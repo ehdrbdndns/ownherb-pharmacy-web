@@ -8,7 +8,7 @@ const SHOTS = CFG.shots || "/tmp";
 const SCREENS = ["check", "home", "pc"];
 const OPTIONS = ["a", "b", "c"];
 
-const task = await taskSpace("pharmacy-web e2e");
+const task = await taskSpace(`pharmacy-web e2e mockups ${Date.now()}`);
 const p = (await task.pages())[0] ?? (await task.newPage());
 const log = [];
 let failed = false;

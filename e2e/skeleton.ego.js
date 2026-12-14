@@ -7,7 +7,7 @@
 const CFG = globalThis.E2E || {};
 const APP = CFG.app || "http://localhost:5180";
 const SHOTS = CFG.shots || "/tmp";
-const SPACE_NAME = "pharmacy-web e2e";
+const SPACE_NAME = `pharmacy-web e2e skeleton ${Date.now()}`;
 
 const task = await taskSpace(SPACE_NAME);
 const p = (await task.pages())[0] ?? (await task.newPage());
@@ -87,6 +87,8 @@ try {
       await p.click(tid("demo-toggle"), { label: "시연 판 펼치기" });
       await p.click(tid("demo-reset"), { label: "처음으로" });
       await p.waitForFunction((b) => document.querySelector('[data-testid="today"]')?.textContent === b, before, { timeout: 5000 });
+      // 시연 판은 접어 둔다 — 휴대폰에서 펼친 판(묶음이 늘어 길어짐)이 아래 탭을 덮는다
+      await p.click(tid("demo-toggle"), { label: "시연 판 접기" });
       return await today();
     });
     await step(`${S.name}: 탭 '내 경과' → 화면이 바뀐다`, async () => {

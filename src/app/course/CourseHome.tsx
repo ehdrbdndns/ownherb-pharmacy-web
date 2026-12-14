@@ -12,7 +12,8 @@ import type { Booking, CheckInRecord, ContinueMarketing, Course, CourseAlarm, Co
 import { todayCheck } from "../../course/checkin";
 import { continueWindow } from "../../course/continueRules";
 import { dayNumber, kstDay, kstHHMM, nextCheck } from "../../course/schedule";
-import { getTextSize, setTextSize } from "../../design/textSize";
+import { getTextSize } from "../../design/textSize";
+import { saveTextSize } from "../me/textSizePref";
 import { Button, Card, Notice } from "../../ui";
 import { BookingCard } from "../booking/BookingCard";
 import { bookPath } from "../booking/flow";
@@ -167,7 +168,7 @@ function TextSizeToggle() {
       aria-pressed={large}
       onClick={() => {
         const next = !large;
-        setTextSize(next ? "large" : "normal");
+        saveTextSize(next ? "large" : "normal"); // 내 정보 '글자 크게 보기'와 같은 설정 — 저장해서 새로 고침 뒤에도 남긴다
         setLarge(next);
       }}
     >

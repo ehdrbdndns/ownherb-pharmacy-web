@@ -73,7 +73,9 @@ button {
   cursor: pointer;
 }
 
-:focus-visible {
+:focus-visible,
+/* 날짜 칸: Tab이 안쪽 달력 단추로 가면 바깥 input에 :focus · :focus-visible이 안 붙어 테가 사라진다 — :focus-within으로 보인다 (#118 키보드 여정) */
+input[type="date"]:focus-within {
   outline: var(--focus-width) solid var(--color-focus);
   outline-offset: var(--focus-offset);
 }
@@ -205,6 +207,8 @@ html {
   align-items: flex-end;
   gap: var(--space-2);
   max-width: calc(100vw - var(--space-4));
+  /* 글자 크게 보기를 켜면 판이 화면보다 길어진다 — 판 안에서 스크롤 (아래 단추에 닿지 못하던 것, #118) */
+  max-height: calc(100dvh - var(--space-4));
 }
 
 .demo-toggle {
@@ -223,6 +227,8 @@ html {
   border: var(--border-width) dashed var(--color-border);
   border-radius: var(--radius);
   font-size: var(--font-size-small);
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .demo-row {

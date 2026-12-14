@@ -12,9 +12,26 @@ Vite + React + TypeScript · 라우터 `react-router` · 시험 Vitest + Testing
 | 타입 검사 | `npm run typecheck` |
 | 빌드 | `npm run build` |
 | 가짜 구현 · 시연 판 빼고 빌드되나 | `npm run check:removable` |
-| 브라우저 e2e | `npm run e2e` (전부) · `bash e2e/run-e2e.sh skeleton` (하나) |
+| 브라우저 e2e | `npm run e2e` (전부 순서대로) · `bash e2e/run-e2e.sh skeleton` (하나) |
+| 전체 여정 + 접근성 실측 | `bash e2e/run-e2e.sh journey` |
 
 e2e는 `ego-browser`가 깔려 있어야 한다. 앱이 안 떠 있으면 실행기가 개발 서버를 띄우고 끝나면 내린다. 스크린샷은 `SHOTS`(기본 `/tmp/pharmacy-web-e2e`).
+
+### e2e 전부 한 번에 (티켓 #118)
+
+```bash
+cd pharmacy-web
+npm run e2e                                   # = bash e2e/run-e2e.sh — 아래 순서로 13개, 끝에 요약 표 · 하나라도 FAIL이면 종료 코드 1
+APP=http://localhost:5188 npm run e2e         # 다른 worktree가 5180을 쓰고 있을 때 (실행기는 떠 있는 서버를 그대로 쓴다 — 남의 서버를 재지 않게 포트를 바꾼다)
+JOURNEY_RUNS=pc-keyboard bash e2e/run-e2e.sh journey   # 전체 여정의 일부 실행만
+```
+
+- 순서: skeleton → parts → mockups → booking → booking-manage → check → guardian → course → checkin → progress → ask → continue → journey (`run-e2e.sh`의 `ORDER`. 목록에 없는 새 파일은 뒤에 붙는다). 전부 약 5분.
+- **한 번에 하나씩** 돌린다: 같은 브라우저 · 같은 앱 저장소(localStorage)를 쓴다. 작업 공간 이름은 실행마다 달라서(`… ${Date.now()}`) 다른 worktree와 이름이 부딪히지는 않는다.
+- `journey`(전체 여정) — 시연 판으로 1단계 예약 → 2단계 체크(두 갈래 · 아이 + 보호자 동의) → 6단계(수령 완료 → 3일째 점검 '검은 변' → 안전 신호 119 · 경보 → 연락 완료 → 한약사에게 묻기 → 12일째 이어서 받기 → 21일째 다 드신 뒤 점검 → 경과 리포트)를 5번 돈다:
+  휴대폰 · PC × 글자 보통, 휴대폰 · PC × 글자 크게(내 정보에서 켬), PC 키보드만(Tab · Shift+Tab · Enter · Space · 글자 입력만, 마우스 없음).
+  화면이 바뀔 때마다 잰다(시연 판 뺌): 가장 작은 글자 ≥ 14 · 입력 글자 ≥ 16 · 대비 ≥ 4.5 · 누르는 곳 ≥ 44 · 누르는 곳 사이 ≥ 8 · 가로 넘침 · 끝없는 애니메이션 0. 키보드 실행은 포커스가 멈춘 곳마다 테가 보이는지 · 고정 띠에 가리는지도 잰다.
+  출력 끝의 `TABLE` · `MIN` 줄이 여정 통과표와 잰 최솟값이다.
 
 ## 폴더
 
@@ -80,6 +97,7 @@ e2e/
   checkin.ego.js      6단계 점검 · 안전 신호 119 · 경보 · 지금 컨디션 '전부 없었어요' · 점검 날 아님 (휴대폰 · PC + 실측)
   course.ego.js       6단계 복약 중 시작 여정 (수령 완료 → 복약 중 홈 → 날짜 넘기기) 휴대폰 · PC + 실측
   booking.ego.js      1단계 예약 여정 (휴대폰: 시간 제안 → 다른 시간 → 받기 · PC: 거절 → 다시 예약 → 확정) + 화면마다 실측
+  journey.ego.js      ★ 전체 여정 1 → 2 → 6단계 × (휴대폰 · PC · 글자 크게 · 키보드만) + 화면마다 접근성 실측 (#118)
   check.ego.js        상담 전 체크 첫 길 (휴대폰: 불편한 곳으로 시작 끝까지 · 새로 고침 이어서 · PC: 가운데 한 칸 · 불편한 곳 없어요 · 내 정보 동의)
 scripts/
   check-removable.sh  mock · demo · test를 지운 사본에 대역 boot를 넣고 타입 검사 + 빌드

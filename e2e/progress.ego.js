@@ -9,7 +9,7 @@ const CFG = globalThis.E2E || {};
 const APP = CFG.app || "http://localhost:5180";
 const SHOTS = CFG.shots || "/tmp";
 
-const task = await taskSpace("pharmacy-web e2e progress");
+const task = await taskSpace(`pharmacy-web e2e progress ${Date.now()}`);
 const p = (await task.pages())[0] ?? (await task.newPage());
 const log = [];
 let failed = false;

@@ -120,4 +120,17 @@ describe("복약 중 홈", () => {
     });
     expect(await screen.findByTestId("booking-card")).toBeInTheDocument();
   });
+
+  // #118 전체 여정: 홈에서 켠 글자 크게 보기가 내 정보 · 새로 고침에도 이어져야 한다 (내 정보 단추와 같은 설정)
+  it("홈에서 '글자 크게 보기 켜기'를 누르면 저장되어 내 정보에서도 켜져 있다", async () => {
+    const { user } = renderApp({ now: MON_1400_KST });
+    await completePickup(user, { days: "14", receivedOn: "2026-12-07" });
+    const home = await screen.findByTestId("course-home");
+    await user.click(within(home).getByRole("button", { name: "글자 크게 보기 켜기" }));
+    expect(document.documentElement).toHaveAttribute("data-text-size", "large");
+
+    await user.click(within(screen.getByTestId("main-nav")).getByRole("link", { name: "내 정보" }));
+    expect(await screen.findByRole("checkbox", { name: /글자 크게 보기/ })).toBeChecked();
+    document.documentElement.removeAttribute("data-text-size");
+  });
 });

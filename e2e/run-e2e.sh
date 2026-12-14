@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # ego-browser e2e 실행기 (선례: consult-app/e2e/run-journey.sh).
 # 앱이 안 떠 있으면 Vite 개발 서버를 띄우고, 끝나면 내린다.
-# 실행: e2e/run-e2e.sh [이름 …]     예) e2e/run-e2e.sh skeleton   (이름 없으면 e2e/*.ego.js 전부)
+# 실행: e2e/run-e2e.sh [이름 …]     예) e2e/run-e2e.sh skeleton   (이름 없으면 아래 ORDER 순서로 전부 — npm run e2e)
 #       APP=http://localhost:5180 · SHOTS=/tmp/pharmacy-web-e2e 로 바꿀 수 있음
+#       JOURNEY_RUNS=mobile,pc-keyboard — journey의 일부 실행만 (mobile · pc · mobile-large · pc-large · pc-keyboard)
+#       e2e는 한 번에 하나씩 (같은 브라우저 · 같은 앱 저장소를 쓴다). 다른 worktree가 5180을 쓰면 APP 포트를 바꾼다.
 # 성패: 각 스크립트의 마지막 "RESULT PASS|FAIL" 줄. 하나라도 FAIL이면 종료 코드 1.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -20,13 +22,23 @@ if ! curl -sf -o /dev/null "$APP"; then
   curl -sf -o /dev/null "$APP" || { echo "개발 서버가 뜨지 않아요 — $SHOTS/vite.log"; exit 1; }
 fi
 
-if [ $# -eq 0 ]; then set -- $(ls e2e/*.ego.js | xargs -n1 basename | sed 's/\.ego\.js$//'); fi
+# 이름 없이 부르면 정해진 순서로 전부 (뼈대 → 부품 → 1단계 → 2단계 → 6단계 → 전체 여정). 목록에 없는 새 파일은 뒤에 붙는다.
+ORDER="skeleton parts mockups booking booking-manage check guardian course checkin progress ask continue journey"
+if [ $# -eq 0 ]; then
+  rest=$(ls e2e/*.ego.js | xargs -n1 basename | sed 's/\.ego\.js$//' | grep -vxF -f <(tr ' ' '\n' <<<"$ORDER") || true)
+  set -- $ORDER $rest
+fi
 status=0
+summary=""
 for name in "$@"; do
   echo "== $name"
-  out=$({ echo "globalThis.E2E={app:\"$APP\",shots:\"$SHOTS\"}"; cat "e2e/$name.ego.js"; } | ego-browser nodejs 2>&1 || true)
+  start=$(date +%s)
+  out=$({ echo "globalThis.E2E={app:\"$APP\",shots:\"$SHOTS\",runs:\"${JOURNEY_RUNS:-}\"}"; cat "e2e/$name.ego.js"; } | ego-browser nodejs 2>&1 || true)
   echo "$out"
-  echo "$out" | grep -q '^RESULT PASS' || status=1
+  if echo "$out" | grep -q '^RESULT PASS'; then r=PASS; else r=FAIL; status=1; fi
+  summary+="$(printf '%-15s %s  %ss' "$name" "$r" "$(( $(date +%s) - start ))")"$'\n'
 done
+echo "== 요약"
+printf '%s' "$summary"
 echo "== 스크린샷: $SHOTS"
 exit $status

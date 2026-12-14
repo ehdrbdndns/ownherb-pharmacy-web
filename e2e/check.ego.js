@@ -13,7 +13,7 @@ const APP = CFG.app || "http://localhost:5180";
 const SHOTS = CFG.shots || "/tmp";
 const CODE = "123456"; // src/mock/booking.ts DEMO_CODE
 
-const task = await taskSpace("pharmacy-web e2e check");
+const task = await taskSpace(`pharmacy-web e2e check ${Date.now()}`);
 const p = (await task.pages())[0] ?? (await task.newPage());
 const log = [];
 let failed = false;
