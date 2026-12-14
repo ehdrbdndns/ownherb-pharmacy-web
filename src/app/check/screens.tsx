@@ -9,6 +9,9 @@ import { APP_CONS, APP_CONS_RETRACT, APP_CONS_SENS_NOTE, APP_OPT, APP_REQ } from
 import { bySev, picksIn, type Facts, type Screen } from "../../rules/check/order";
 import { A01O, A02O, DAYS, REGIONS, SINCE, SYM_BY_ID, groupsOf, regionOf, topOf } from "../../rules/check/symptoms";
 import type { AppConsentInput } from "../../api/types";
+import { UrgentAndEtc } from "./screensLife";
+import { SUICIDE_HOTLINE, URGENT_ADVICE, isSelfHarm, urgentPicked } from "../../rules/check/body";
+import { ANS3, THY, clockCounts, clockView, healthEff, lifeEff, safetyList, type LifeCtx } from "../../rules/check/life";
 
 export interface ScreenProps {
   screen: Screen;
@@ -251,6 +254,7 @@ export function RegionScreen({ screen, facts, answers, onChange }: ScreenProps) 
           );
         })}
       </div>
+      <UrgentAndEtc ri={ri} answers={answers} onChange={onChange} />
       <button type="button" className="ui-btn ui-btn--quiet" onClick={() => onChange(toggleRegion(answers, ri))}>
         이 부위 빼기
       </button>
@@ -344,6 +348,12 @@ export function ReviewScreen({ facts, answers, onEdit }: Omit<ScreenProps, "onCh
     </div>
   );
   const picks = bySev(answers);
+  const urgent = urgentPicked(answers);
+  const etc = Object.entries(answers.body.etc ?? {}).filter(([, t]) => t.trim());
+  const lc: LifeCtx = { answers, age: facts.age, sex: facts.sex, target: facts.target };
+  const health = healthEff(lc);
+  const clk = answers.clock ? clockCounts(clockView(answers)) : null;
+  const safeYes = safetyList(lc).filter((q) => (health.safety[q.k] ?? 0) > 0);
   return (
     <dl className="check-review">
       {row("생년월일", `${birthText(answers.birth)}${facts.age != null ? ` (만 ${facts.age}세)` : ""}`, "birth")}
@@ -359,11 +369,38 @@ export function ReviewScreen({ facts, answers, onEdit }: Omit<ScreenProps, "onCh
             {picks.map((id) => (
               <li key={id}>{symptomLine(answers, id)}</li>
             ))}
+            {urgent.map((id) => (
+              <li key={id}>바로 진료가 먼저인 증상 · {SYM_BY_ID[id].t}</li>
+            ))}
+            {etc.map(([ri, t]) => (
+              <li key={ri}>
+                직접 씀 · {REGIONS[Number(ri)].t} · {t}
+              </li>
+            ))}
           </ul>
         ),
         "body",
       )}
+      {urgent.length > 0 && (
+        <div className="check-review-warn" role="note">
+          <p>바로 진료가 먼저인 증상 {urgent.length}개를 고르셨어요 · 한약사가 상담 때 먼저 확인해요</p>
+          <p>{URGENT_ADVICE}</p>
+          {urgent.some(isSelfHarm) && <p>{SUICIDE_HOTLINE}</p>}
+        </div>
+      )}
       {answers.pri && row("가장 불편한 것", `${SYM_BY_ID[answers.pri.id].t} · ${answers.pri.value} / 10`, picks.length >= 2 ? "pri" : "body")}
+      {row("하루 시계", clk ? `잠 ${clk.slp}시간 · 식사 ${clk.meal}번 · 커피 · 차 ${clk.caf}번 · 불편이 심한 때 ${clk.bad}칸` : "건너뜀", "clock")}
+      {row("생활", `${Object.keys(lifeEff(lc)).length}개 문항 답함`, "life:a")}
+      {row(
+        "진단받은 질환",
+        health.dx.length ? `${health.dx.join(" · ")}${health.thy != null ? ` (${THY[health.thy]})` : ""}` : "—",
+        "dx",
+      )}
+      {row(
+        "복용 · 안전",
+        safeYes.length ? safeYes.map((q) => `${q.other} · ${ANS3[health.safety[q.k]]}`).join(" / ") : "모두 아니요",
+        "safety",
+      )}
     </dl>
   );
 }

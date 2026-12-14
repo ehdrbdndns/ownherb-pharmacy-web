@@ -2,6 +2,7 @@
 //   휴대폰: 예약 신청 → 시연 판 '예약 확정' → 홈 체크 카드 · 탭 5개 → 생년월일 → 앱 동의 → 성별 → 키 · 몸무게 → 불편한 곳으로 시작
 //          → 몸 그림(건너뛰기 막힘) → 부위 2곳 → 증상마다 언제부터 · 며칠 · 강도(답해야 다음) → 새로 고침 뒤 이어서 → 1순위 고민 → 확인 → 보내기 → 홈 '체크를 보냈어요'
 //   PC:   같은 예약 → 체크 가운데 한 칸 → (동의는 처음 한 번) → '불편한 곳 없어요' → 확인 → 보내기 → 내 정보에서 선택 동의 바꾸기
+//   #110 확장: 부위 화면의 '바로 진료가 먼저인 증상'(안내) · '그 밖에 · 직접 쓰기' → 1순위 고민 뒤 하루 시계 → 생활 4화면(해당 없으면 한 번에) → 건강 · 질병 → 안전 7문항 → 확인 → 보냄(핵심 18문항 · 불편 합계 · 안전 답 확인)
 //   화면마다: 가장 작은 글자 ≥ 14 · 입력 글자 ≥ 16 · 누르는 곳 ≥ 44 · 누르는 곳 사이 ≥ 8 · 대비 ≥ 4.5 · 가로 넘침 없음
 // 실행: e2e/run-e2e.sh check   (다른 worktree가 5180을 쓰면 APP=http://localhost:51xx)
 const CFG = globalThis.E2E || {};
@@ -63,7 +64,9 @@ const measure = () => ev(() => {
   const lum = ([r, g, b]) => { const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
   const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
   const bgOf = (el) => { for (let e = el; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c.length >= 3 && (c.length < 4 || c[3] > 0)) return c.slice(0, 3); } return [255, 255, 255]; };
-  const visible = (el) => { const st = getComputedStyle(el), r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1 && st.display !== "none" && st.visibility !== "hidden"; };
+  // 접힌 <details> 안(요약 줄은 빼고)은 사람이 누를 수 없다 — 크기가 남아 있어도 잰 값에서 뺀다
+  const folded = (el) => { const d = el.closest("details:not([open])"); return !!d && !el.closest("summary"); };
+  const visible = (el) => { const st = getComputedStyle(el), r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1 && st.display !== "none" && st.visibility !== "hidden" && !folded(el); };
   const mine = (el) => !el.closest(".demo-panel") && !el.closest(".ui-visually-hidden");
   let minFont = 99, minInputFont = 99, minTap = 999, minContrast = 99, worst = "", tapWorst = "";
   const all = [...document.body.querySelectorAll("*")].filter((el) => mine(el) && visible(el));
@@ -87,16 +90,16 @@ const measure = () => ev(() => {
     const r = el.getBoundingClientRect();
     return !overlays.some((o) => { const q = o.getBoundingClientRect(), m = 8; return r.left < q.right + m && r.right > q.left - m && r.top < q.bottom + m && r.bottom > q.top - m; });
   };
-  const taps = all.filter((e) => e.matches("button, a[href], input, select, textarea, summary") && !e.matches(".ui-check-input") && reachable(e)).map((e) => e.getBoundingClientRect());
-  let minGap = 999;
+  const taps = all.filter((e) => e.matches("button, a[href], input, select, textarea, summary") && !e.matches(".ui-check-input") && reachable(e)).map((e) => Object.assign(e.getBoundingClientRect().toJSON(), { n: (e.textContent.trim() || e.getAttribute("aria-label") || e.tagName).slice(0, 10) }));
+  let minGap = 999, gapPair = "";
   for (let i = 0; i < taps.length; i++) for (let j = i + 1; j < taps.length; j++) {
     const a = taps[i], b = taps[j];
     const dx = Math.max(b.left - a.right, a.left - b.right), dy = Math.max(b.top - a.bottom, a.top - b.bottom);
     if (dx < 0 && dy < 0) continue;
     const gap = dx < 0 ? dy : dy < 0 ? dx : Math.max(dx, dy);
-    if (gap < 40) minGap = Math.min(minGap, gap);
+    if (gap < 40 && gap < minGap) { minGap = gap; gapPair = `${a.n} ↔ ${b.n}`; }
   }
-  return { minFont, minInputFont: minInputFont === 99 ? null : minInputFont, minTap: Math.round(minTap), tapWorst, minGap: Math.round(minGap), minContrast: +minContrast.toFixed(2), worst, overflowX: document.documentElement.scrollWidth > innerWidth };
+  return { minFont, minInputFont: minInputFont === 99 ? null : minInputFont, minTap: Math.round(minTap), tapWorst, minGap: Math.round(minGap), gapPair, minContrast: +minContrast.toFixed(2), worst, overflowX: document.documentElement.scrollWidth > innerWidth };
 });
 const checkDesign = async (label) => {
   await p.waitForTimeout(300);
@@ -105,7 +108,7 @@ const checkDesign = async (label) => {
   if (m.minFont < 14) bad.push(`글자 ${m.minFont}`);
   if (m.minInputFont !== null && m.minInputFont < 16) bad.push(`입력 글자 ${m.minInputFont}`);
   if (m.minTap < 44) bad.push(`누르는 곳 ${m.minTap} (${m.tapWorst})`);
-  if (m.minGap < 8) bad.push(`누르는 곳 사이 ${m.minGap}`);
+  if (m.minGap < 8) bad.push(`누르는 곳 사이 ${m.minGap} (${m.gapPair})`);
   if (m.minContrast < 4.5) bad.push(`대비 ${m.minContrast} ${m.worst}`);
   if (m.overflowX) bad.push("가로 넘침");
   if (bad.length) throw new Error(`${label}: ${bad.join(" · ")}`);
@@ -195,6 +198,77 @@ async function basics(S, { consent }) {
   });
 }
 
+/** 선택자로 찾은 단추를 화면 가운데로 올려 누른다 (아래 [다음] 띠에 가리지 않게) */
+const pressSel = async (sel, label) => {
+  const id = `e2e-${++mark}`;
+  const ok = await ev(([sel, id]) => { const el = document.querySelector(sel); if (!el) return false; el.setAttribute("data-e2e", id); el.scrollIntoView({ block: "center" }); return true; }, [sel, id]);
+  if (!ok) throw new Error(`${label || sel} 단추가 없어요 (화면: ${await h1()})`);
+  await p.click(`[data-e2e="${id}"]`, { label: label || sel });
+};
+/** 1순위 고민 뒤 ~ 확인 앞 (#110): 하루 시계 → 생활 4화면 → 건강 · 질병 → 안전 7문항. via = 'usual'([이대로 맞아요]) | 'touch'(시간 칸 눌러 고침) */
+async function healthTail(S, via) {
+  await step(`${S.name}: 하루 시계 — ${via === "usual" ? "[이대로 맞아요]" : "시간 칸을 눌러 고침"} (비워도 다음은 열림)`, async () => {
+    await waitH1("하루 시계");
+    if ((await nextBtn()).disabled) throw new Error("하루 시계에서 다음이 막혀 있어요");
+    const cells = await ev(() => document.querySelectorAll("main .check-hour").length);
+    if (cells !== 24) throw new Error(`시간 칸 ${cells}개`);
+    const d = await checkDesign("하루 시계(예시)");
+    await p.screenshot({ path: `${SHOTS}/check-${S.key}-10-clock.png`, fullPage: true });
+    if (via === "usual") await press("이대로 맞아요");
+    else await pressSel('main button[aria-label^="15시 · "]', "15시 칸");
+    await p.waitForFunction(() => !document.querySelector(".check-hour--ghost"), null, { timeout: 5000 });
+    const saved = await ev(() => Object.values(JSON.parse(localStorage.getItem("pharmacy-web:check.drafts") || "{}"))[0]?.clock);
+    if (!saved?.edited) throw new Error("시계가 저장되지 않음 " + JSON.stringify(saved));
+    const d2 = await checkDesign("하루 시계(내 값)");
+    await p.screenshot({ path: `${SHOTS}/check-${S.key}-11-clock-mine.png`, fullPage: true });
+    await next();
+    return `${d} / ${d2}`;
+  });
+  await step(`${S.name}: 생활 4화면 — 시계로 채운 수면 시간 · 커피는 다시 안 묻고, '해당 없으면 한 번에'`, async () => {
+    await waitH1("식사 · 대변 · 소변");
+    const dA = await checkDesign("생활 1/4");
+    await p.screenshot({ path: `${SHOTS}/check-${S.key}-12-life-a.png`, fullPage: true });
+    await next();
+    await waitH1("수면 · 운동 · 스트레스");
+    const info = await ev(() => ({ clk: document.querySelector(".check-clk")?.textContent || "", legends: [...document.querySelectorAll("main legend")].map((l) => l.textContent) }));
+    if (!info.clk.includes("하루 시계에서 가져왔어요")) throw new Error("가져왔다는 안내가 없어요: " + info.clk);
+    if (info.legends.some((t) => t.startsWith("수면 시간"))) throw new Error("수면 시간을 다시 물어요: " + info.legends.join("|"));
+    const dB = await checkDesign("생활 2/4");
+    await p.screenshot({ path: `${SHOTS}/check-${S.key}-13-life-b.png`, fullPage: true });
+    await next();
+    await waitH1("술 · 담배 · 최근 변화");
+    const legC = await ev(() => [...document.querySelectorAll("main legend")].map((l) => l.textContent));
+    if (legC.some((t) => t.startsWith("커피"))) throw new Error("커피를 다시 물어요: " + legC.join("|"));
+    const dC0 = await checkDesign("생활 3/4");
+    await p.screenshot({ path: `${SHOTS}/check-${S.key}-14-life-c.png`, fullPage: true });
+    await press("해당 없으면 한 번에 고르기", { exact: false });
+    await p.waitForSelector("text=모두 답했어요", { state: "visible", timeout: 5000 });
+    const life = await ev(() => Object.values(JSON.parse(localStorage.getItem("pharmacy-web:check.drafts") || "{}"))[0]?.life);
+    if (JSON.stringify(life) !== JSON.stringify({ alc: 0, smk: 0, chg: [5] })) throw new Error("한 번에 채운 값: " + JSON.stringify(life));
+    await next();
+    await waitH1("평소 몸의 경향");
+    const dD = await checkDesign("생활 4/4");
+    await next();
+    return `${dA} / ${dB} / ${dC0} / ${dD}`;
+  });
+  await step(`${S.name}: 건강 · 질병(답해야 다음) → 안전 7문항(모두 답해야 다음 · 모두 아니요)`, async () => {
+    await waitH1("진단받은 질환이 있나요?");
+    if (!(await nextBtn()).disabled) throw new Error("질환을 안 골랐는데 다음이 열려 있어요");
+    const d = await checkDesign("건강 · 질병");
+    await press("없음");
+    await next();
+    await waitH1("복용 및 안전 확인");
+    if (!(await nextBtn()).disabled) throw new Error("안전 문항을 안 답했는데 다음이 열려 있어요");
+    const rows = await ev(() => document.querySelectorAll("main fieldset.check-q").length);
+    if (rows !== 6) throw new Error(`안전 문항 ${rows}개 (만 36세는 6개)`);
+    await press("모두 아니요");
+    const d2 = await checkDesign("안전 문항");
+    await p.screenshot({ path: `${SHOTS}/check-${S.key}-15-safety.png`, fullPage: true });
+    await next();
+    return `${d} / ${d2}`;
+  });
+}
+
 const SIZES = [
   { name: "휴대폰", key: "mobile", w: 390, h: 844, mobile: true },
   { name: "PC", key: "pc", w: 1440, h: 900, mobile: false },
@@ -225,6 +299,12 @@ try {
     await step(`${S.name}: 부위 안 증상 고르기 → 두통 언제부터 · 며칠 · 강도 (답해야 다음)`, async () => {
       await p.click("main details.check-group >> nth=0", { label: "묶음 펼치기" }).catch(() => {});
       await press("두통");
+      // #110: 바로 진료가 먼저인 증상 → 안내 · 그 밖에 · 직접 쓰기
+      await press("갑자기 아주 심한 두통");
+      await p.waitForSelector(".ui-notice--danger", { state: "visible", timeout: 5000 });
+      await p.fill('main input[maxlength="200"]', "눈이 자주 시려요");
+      await p.screenshot({ path: `${SHOTS}/check-${S.key}-5b-urgent.png`, fullPage: true });
+      const dUrg = await checkDesign("부위(위험 신호 안내)");
       const d = await checkDesign("증상 고르기");
       await p.screenshot({ path: `${SHOTS}/check-${S.key}-5-region.png`, fullPage: true });
       await next();
@@ -241,7 +321,7 @@ try {
       await press("7");
       await next();
       await waitH1("마음");
-      return `${d} / 강도 ${d2}`;
+      return `${d} / 위험 신호 ${dUrg} / 강도 ${d2}`;
     });
     await step(`${S.name}: 중간에 새로 고침해도 이어서 한다`, async () => {
       await press("잠들기 어려움");
@@ -269,7 +349,14 @@ try {
       const d = await checkDesign("1순위 고민");
       await p.screenshot({ path: `${SHOTS}/check-${S.key}-7-pri.png`, fullPage: true });
       await next();
+      return d;
+    });
+    await healthTail(S, "usual");
+    await step(`${S.name}: 확인 → 보내기 → 홈 '체크를 보냈어요' · 핵심 18문항 · 불편 합계 · 안전 답`, async () => {
       await waitH1("마지막으로 확인해 주세요");
+      const warn = await ev(() => document.querySelector(".check-review-warn")?.textContent || "");
+      if (!warn.includes("바로 진료가 먼저인 증상 1개")) throw new Error("확인 화면 안내: " + warn);
+      const d = "";
       const d2 = await checkDesign("확인");
       await p.screenshot({ path: `${SHOTS}/check-${S.key}-8-review.png`, fullPage: true });
       await next();
@@ -277,7 +364,12 @@ try {
       await p.screenshot({ path: `${SHOTS}/check-${S.key}-9-sent.png`, fullPage: true });
       const sent = await ev(() => Object.values(JSON.parse(localStorage.getItem("pharmacy-web:check.sent") || "{}"))[0]?.answers?.pri);
       if (!sent || sent.id !== "6.1.0" || sent.value !== 9) throw new Error("보낸 1순위: " + JSON.stringify(sent));
-      return `${d} / ${d2} · 보낸 1순위 ${JSON.stringify(sent)} · 홈 ${await checkDesign("보낸 홈")}`;
+      const all = await ev(() => Object.values(JSON.parse(localStorage.getItem("pharmacy-web:check.sent") || "{}"))[0]?.answers);
+      if (all.core?.sum !== 4 || all.core?.scores?.K05 !== 4) throw new Error("핵심 18문항 · 불편 합계: " + JSON.stringify(all.core));
+      if (JSON.stringify(all.body.urgent) !== '["0.w.0"]' || all.body.etc?.["0"] !== "눈이 자주 시려요") throw new Error("위험 신호 · 직접 쓰기: " + JSON.stringify(all.body));
+      if (all.life?.sleepH5 !== 4 || all.life?.caf !== 1) throw new Error("시계로 채운 생활: " + JSON.stringify(all.life));
+      if (Object.keys(all.health?.safety || {}).length !== 6) throw new Error("안전 답: " + JSON.stringify(all.health));
+      return `${d} / ${d2} · 보낸 1순위 ${JSON.stringify(sent)} · 합계 ${all.core.sum} · 안전 ${Object.keys(all.health.safety).length}문항 · 홈 ${await checkDesign("보낸 홈")}`;
     });
   }
 
@@ -300,6 +392,11 @@ try {
       const d = await checkDesign("몸 그림 PC");
       await p.screenshot({ path: `${SHOTS}/check-${S.key}-4-body-none.png`, fullPage: true });
       await next();
+      return d;
+    });
+    await healthTail(S, "touch");
+    await step(`${S.name}: 확인 → 보내기`, async () => {
+      const d = "";
       await waitH1("마지막으로 확인해 주세요");
       const draft = await ev(() => Object.values(JSON.parse(localStorage.getItem("pharmacy-web:check.drafts") || "{}"))[0]?.body);
       if (!draft?.none) throw new Error("없어요가 저장되지 않음 " + JSON.stringify(draft));

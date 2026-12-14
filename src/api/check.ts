@@ -27,6 +27,33 @@ export interface CheckBody {
   none: boolean;
   regions: number[];
   picks: Record<string, SymptomAnswer>;
+  /** '바로 진료가 먼저인 증상'(위험 신호) 증상 id (고른 순). 몸 그림 부위 화면에 따로 있다 — 자세히 묻지 않고 1순위 고민 후보도 아니다 (#110, N:22182) */
+  urgent?: string[];
+  /** '그 밖에 · 직접 쓰기': 부위 번호(글자) → 목록에 없는 불편함 (#110, N:22183) */
+  etc?: Record<string, string>;
+}
+
+/** 하루 시계: 한 시(0~23, 글자 키)에 잠 · 식사 · 커피·차 중 하나 + 바깥 줄 '불편이 심한 때'(여럿 가능). edited = 고객이 눌러 내 값으로 정함 (#110, N:1805) */
+export interface CheckClock {
+  h: Record<string, "slp" | "meal" | "caf">;
+  bad: number[];
+  edited: boolean;
+}
+
+/** 생활 한 칸의 저장 값 (고객이 직접 고른 것만). 하나 고르기 = 보기 번호 · 여러 개 = 보기 번호 목록 */
+export type LifeAnswers = Record<string, number | number[]>;
+
+/** 건강 · 질병과 안전 7문항. dx = 고른 질환(없음 포함) · thy = 갑상선 종류 0~3 · safety = 안전 문항 키 → 0 아니요 · 1 예 · 2 모름 */
+export interface CheckHealth {
+  dx: string[];
+  thy: number | null;
+  safety: Record<string, number>;
+}
+
+/** 핵심 18문항 점수(0~4)와 불편 합계(K01~K15만 더함, 0~60). 보낼 때 서버가 계산해 붙인다 (#110) */
+export interface CheckCore {
+  scores: Record<string, number>;
+  sum: number | null;
 }
 
 /** 상담 전 체크 답 전체 (이어서 하기 저장 · 보내기에 그대로 쓴다). 다음 티켓(#110 · #111 · #112)이 칸을 더한다 */
@@ -43,6 +70,14 @@ export interface CheckAnswers {
   body: CheckBody;
   /** 1순위 고민: 고른 증상 id와 그 강도 1~10 (몸 그림에서 매긴 값 그대로 — 복용 전 기준) */
   pri: { id: string; value: number } | null;
+  /** 하루 시계 · 생활 · 건강 · 안전 (#110). 안 건드렸으면 없음 */
+  clock?: CheckClock;
+  life?: LifeAnswers;
+  /** [고치기]로 펴 둔 생활 칸 키 (앞 답이 있어도 접지 않음) */
+  lifeOpen?: string[];
+  health?: CheckHealth;
+  /** 보낼 때만 붙는다 (보낸 뒤 읽기용) */
+  core?: CheckCore;
   /** 이어서 하기: 마지막으로 연 화면 id (체크 순서 규칙 모듈의 Screen.id) */
   at?: string;
 }
