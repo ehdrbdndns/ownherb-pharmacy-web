@@ -1,0 +1,25 @@
+import { screen, within } from "@testing-library/react";
+import { renderApp } from "../test/renderApp";
+
+// 2026-12-14 09:00 KST (월)
+const MON_0900_KST = new Date("2026-12-14T00:00:00Z");
+
+describe("고객 웹 뼈대", () => {
+  it("홈이 뜨고 시계의 오늘 날짜를 보여 준다", async () => {
+    renderApp({ now: MON_0900_KST });
+    expect(await screen.findByRole("heading", { level: 1, name: "홈" })).toBeInTheDocument();
+    expect(screen.getByTestId("today")).toHaveTextContent("12월 14일");
+  });
+
+  it("주 메뉴 탭 네 개(홈 · 상담 · 내 경과 · 내 정보)로 화면을 옮긴다", async () => {
+    const { user } = renderApp();
+    const nav = screen.getByRole("navigation", { name: "주 메뉴" });
+    const tabs = within(nav).getAllByRole("link").map((a) => a.textContent);
+    expect(tabs).toEqual(["홈", "상담", "내 경과", "내 정보"]);
+    expect(within(nav).getByRole("link", { name: "홈" })).toHaveAttribute("aria-current", "page");
+
+    await user.click(within(nav).getByRole("link", { name: "내 경과" }));
+    expect(screen.getByRole("heading", { level: 1, name: "내 경과" })).toBeInTheDocument();
+    expect(within(nav).getByRole("link", { name: "내 경과" })).toHaveAttribute("aria-current", "page");
+  });
+});

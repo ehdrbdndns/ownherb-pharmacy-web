@@ -1,0 +1,22 @@
+// 시험용 그리기: 메모리 가짜 구현을 끼운 앱 전체를 그린다.
+// 화면 시험은 이 함수만 쓴다. 반환값의 api · demo로 결과를 확인하거나 상담실 동작을 흉내 낸다.
+import { render } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
+import { App } from "../app/App";
+import { AppProviders } from "../app/AppProviders";
+import { DemoPanel } from "../demo/DemoPanel";
+import { createMemoryMock } from "../mock";
+
+export function renderApp({ path = "/", now = new Date("2026-12-14T00:00:00Z") }: { path?: string; now?: Date } = {}) {
+  const mock = createMemoryMock({ now });
+  const user = userEvent.setup();
+  const utils = render(
+    <MemoryRouter initialEntries={[path]}>
+      <AppProviders api={mock.api} clock={mock.clock}>
+        <App overlay={<DemoPanel controls={mock.demo} />} />
+      </AppProviders>
+    </MemoryRouter>,
+  );
+  return { ...utils, ...mock, user };
+}
