@@ -1,0 +1,194 @@
+// 체크 순서 규칙 모듈 단위 시험 (티켓 #109). 기대값은 새 기준 문서의 순서 · 규칙에서 손으로 적었다 (노트 01 · N:59020 · N:1853-1854).
+import type { CheckAnswers } from "../../api/check";
+import { answerPick, togglePick } from "./body";
+import { canNext, checkScreens, firstIncomplete, newAnswers, nextScreen, prevScreen, resumeAt, submitError, syncPri, type CheckContext, type StepDef } from "./order";
+
+const TODAY = "2026-12-14";
+const ctx = (a: Partial<CheckAnswers> = {}, consented = true): CheckContext => ({ answers: { ...newAnswers(), ...a }, consented, today: TODAY });
+const ids = (c: CheckContext, steps?: StepDef[]) => checkScreens(c, steps).map((s) => s.id);
+
+/** 1990-05-01생 여자, 불편한 곳으로 시작 */
+const ADULT: Partial<CheckAnswers> = { birth: "19900501", sex: "여", start: "body" };
+const full = { since: 2, days: 3, sev: 7 };
+
+describe("체크 순서 — 불편한 곳으로 시작", () => {
+  it("동의 전: 생년월일 → 앱 동의 → 기본정보 → 무엇부터 → 몸 그림 → 부위마다 증상 · 증상마다 언제부터 · 며칠 · 강도 → 1순위 고민 → 확인", () => {
+    const c = ctx({ ...ADULT, body: { none: false, regions: [0, 6], picks: { "0.0.0": {}, "6.1.0": {} } } }, false);
+    expect(ids(c)).toEqual([
+      "birth",
+      "consent",
+      "sex",
+      "size",
+      "start",
+      "body",
+      "region:0",
+      "since:0.0.0",
+      "days:0.0.0",
+      "sev:0.0.0",
+      "region:6",
+      "since:6.1.0",
+      "days:6.1.0",
+      "sev:6.1.0",
+      "pri",
+      "review",
+    ]);
+  });
+
+  it("앱 동의를 이미 했으면 동의 화면이 없다 (처음 한 번만)", () => {
+    expect(ids(ctx(ADULT, true))).not.toContain("consent");
+    expect(ids(ctx(ADULT, false))).toContain("consent");
+  });
+
+  it("'불편한 곳 없어요'면 부위 · 증상 · 1순위 고민 화면 없이 확인으로 간다", () => {
+    const c = ctx({ ...ADULT, body: { none: true, regions: [], picks: {} } });
+    expect(ids(c)).toEqual(["birth", "sex", "size", "start", "body", "review"]);
+  });
+
+  it("고른 증상이 하나면 1순위 고민을 묻지 않고 그 증상 · 강도로 정한다", () => {
+    const body = { none: false, regions: [0], picks: { "0.0.0": { ...full, sev: 6 } } };
+    expect(ids(ctx({ ...ADULT, body }))).not.toContain("pri");
+    expect(syncPri({ ...newAnswers(), ...ADULT, body })).toEqual({ id: "0.0.0", value: 6 });
+  });
+
+  it("추위 · 더위는 '어느 쪽', 대변 불편은 '대변 모양'을 더 묻는다", () => {
+    const c = ctx({ ...ADULT, body: { none: false, regions: [6, 4], picks: { "6.2.0": {}, "4.2.0": {} } } });
+    const s = ids(c);
+    expect(s.slice(s.indexOf("region:6"), s.indexOf("pri"))).toEqual([
+      "region:6",
+      "since:6.2.0",
+      "days:6.2.0",
+      "sev:6.2.0",
+      "dir:6.2.0",
+      "region:4",
+      "since:4.2.0",
+      "days:4.2.0",
+      "sev:4.2.0",
+      "shape:4.2.0",
+    ]);
+  });
+
+  it("고민 분야로 시작하면 몸 그림 제목이 '그 밖에 불편한 곳'이다", () => {
+    const goal = checkScreens(ctx({ ...ADULT, start: "goal" })).find((s) => s.id === "body");
+    const body = checkScreens(ctx(ADULT)).find((s) => s.id === "body");
+    expect(goal?.title).toBe("그 밖에 불편한 곳");
+    expect(body?.title).toBe("어디가 불편하세요?");
+  });
+});
+
+describe("다음으로 가기 (답해야 다음)", () => {
+  it("생년월일은 맞는 8자리 날짜여야 한다 (없는 날 · 미래는 안 됨)", () => {
+    expect(canNext(ctx({ birth: "1990050" }), "birth").ok).toBe(false);
+    expect(canNext(ctx({ birth: "19900231" }), "birth").ok).toBe(false);
+    expect(canNext(ctx({ birth: "20261215" }), "birth").ok).toBe(false);
+    expect(canNext(ctx({ birth: "19900501" }), "birth").ok).toBe(true);
+  });
+
+  it("앱 동의는 필수 셋을 해야 다음 (동의 기록이 있어야)", () => {
+    expect(canNext(ctx(ADULT, false), "consent")).toEqual({ ok: false, reason: "필수 동의 세 가지를 해 주세요" });
+    expect(nextScreen(ctx(ADULT, true), "birth")).toBe("sex");
+  });
+
+  it("몸 그림은 건너뛸 수 없다: 부위를 고르거나 '불편한 곳 없어요'", () => {
+    expect(canNext(ctx(ADULT), "body")).toEqual({ ok: false, reason: "불편한 부위를 고르거나 '불편한 곳 없어요'를 눌러 주세요" });
+    expect(canNext(ctx({ ...ADULT, body: { none: true, regions: [], picks: {} } }), "body").ok).toBe(true);
+    expect(canNext(ctx({ ...ADULT, body: { none: false, regions: [2], picks: {} } }), "body").ok).toBe(true);
+  });
+
+  it("고른 부위에서 증상을 하나 이상 골라야 다음", () => {
+    const c = ctx({ ...ADULT, body: { none: false, regions: [2], picks: {} } });
+    expect(canNext(c, "region:2").ok).toBe(false);
+    expect(canNext(ctx({ ...ADULT, body: { none: false, regions: [2], picks: { "2.3.1": {} } } }), "region:2").ok).toBe(true);
+  });
+
+  it("증상 자세히는 답해야 다음: 언제부터 0~4 · 며칠 1~4 · 강도 1~10", () => {
+    const at = (a: object) => ctx({ ...ADULT, body: { none: false, regions: [0], picks: { "0.0.0": a } } });
+    expect(canNext(at({}), "since:0.0.0").ok).toBe(false);
+    expect(canNext(at({ since: 4 }), "since:0.0.0").ok).toBe(true);
+    expect(canNext(at({ days: 0 }), "days:0.0.0").ok).toBe(false);
+    expect(canNext(at({ days: 4 }), "days:0.0.0").ok).toBe(true);
+    expect(canNext(at({ sev: 0 }), "sev:0.0.0").ok).toBe(false);
+    expect(canNext(at({ sev: 10 }), "sev:0.0.0").ok).toBe(true);
+  });
+});
+
+describe("1순위 고민", () => {
+  const two = { none: false, regions: [0, 6], picks: { "0.0.0": { ...full, sev: 4 }, "6.1.0": { ...full, sev: 9 } } };
+
+  it("고른 증상이 둘 이상이면 고르게 하고, 값은 그 증상의 강도(1~10)를 그대로 쓴다", () => {
+    expect(syncPri({ ...newAnswers(), ...ADULT, body: two })).toBeNull();
+    expect(syncPri({ ...newAnswers(), ...ADULT, body: two, pri: { id: "6.1.0", value: 0 } })).toEqual({ id: "6.1.0", value: 9 });
+  });
+
+  it("고른 증상을 빼면 1순위 고민도 풀린다", () => {
+    const one = { none: false, regions: [0, 6], picks: { "0.0.0": full, "6.1.0": full, "6.6.0": full } };
+    const without = { ...one, picks: { "0.0.0": full, "6.1.0": full } };
+    expect(syncPri({ ...newAnswers(), ...ADULT, body: without, pri: { id: "6.6.0", value: 7 } })).toBeNull();
+  });
+
+  it("하나일 때 저절로 정한 1순위 고민은 증상을 더 고르면 풀려서 다시 고르게 한다", () => {
+    let a: CheckAnswers = { ...newAnswers(), ...ADULT };
+    a = answerPick(togglePick(a, "0.0.0"), "0.0.0", { ...full, sev: 4 });
+    expect(a.pri).toEqual({ id: "0.0.0", value: 4 });
+    a = togglePick(a, "6.1.0");
+    expect(a.pri).toBeNull();
+  });
+
+  it("값이 1~10 밖이면 보낼 수 없다", () => {
+    const base = { ...ADULT, body: two };
+    const ok = ctx({ ...base, pri: { id: "6.1.0", value: 9 } });
+    expect(submitError(ok)).toBeNull();
+    expect(submitError(ctx({ ...base, pri: { id: "6.1.0", value: 0 } }))).toBe("가장 불편한 것 하나를 골라 주세요");
+    expect(submitError(ctx({ ...base, pri: { id: "6.1.0", value: 11 } }))).toBe("가장 불편한 것 하나를 골라 주세요");
+  });
+});
+
+describe("옮기기 · 이어서 하기", () => {
+  const body = { none: false, regions: [0], picks: { "0.0.0": { since: 1 } } };
+
+  it("다음 · 이전은 보이는 화면 순서를 따른다 (첫 화면의 이전은 없음)", () => {
+    const c = ctx({ ...ADULT, body });
+    expect(nextScreen(c, "start")).toBe("body");
+    expect(nextScreen(c, "sev:0.0.0")).toBe("review");
+    expect(prevScreen(c, "body")).toBe("start");
+    expect(prevScreen(c, "birth")).toBeNull();
+  });
+
+  it("저장한 자리로 돌아오되, 그 앞에 덜 된 화면이 있으면 거기서 시작한다", () => {
+    expect(resumeAt(ctx({ ...ADULT, body, at: "days:0.0.0" }))).toBe("days:0.0.0");
+    expect(resumeAt(ctx({ ...ADULT, body, at: "sev:0.0.0" }))).toBe("days:0.0.0");
+    expect(resumeAt(ctx({ ...ADULT, body, at: "없는-화면" }))).toBe("days:0.0.0");
+    expect(resumeAt(ctx({}))).toBe("birth");
+  });
+
+  it("덜 된 첫 화면 (확인에서 고친 뒤 돌아갈 곳): 다 됐으면 확인", () => {
+    expect(firstIncomplete(ctx({ ...ADULT, body }))).toBe("days:0.0.0");
+    expect(firstIncomplete(ctx({ ...ADULT, body: { none: true, regions: [], picks: {} } }))).toBe("review");
+  });
+});
+
+describe("단계 더하기 — 갈래 · 나이 · 성별 · 대상 조건 (다음 티켓 #110 · #111 · #112가 쓰는 자리)", () => {
+  const steps: StepDef[] = [
+    { step: "birth" },
+    { step: "kid-consent", when: { target: ["kid"], maxAge: 14 } },
+    { step: "goal-card", when: { branch: "goal" } },
+    { step: "period", when: { sex: "여", minAge: 8 } },
+    { step: "teen-preg", when: { sex: "여", minAge: 15, maxAge: 19 } },
+    { step: "review" },
+  ];
+
+  it("조건에 맞는 단계만 보인다", () => {
+    expect(ids(ctx({ birth: "19900501", sex: "여", start: "body" }), steps)).toEqual(["birth", "period", "review"]);
+    expect(ids(ctx({ birth: "20100101", sex: "여", start: "goal" }), steps)).toEqual(["birth", "goal-card", "period", "teen-preg", "review"]);
+    expect(ids(ctx({ birth: "20150101", sex: "남", start: "body", target: "kid" }), steps)).toEqual(["birth", "kid-consent", "review"]);
+  });
+
+  it("나이 · 성별을 모르면(아직 안 답함) 나이 · 성별 조건 단계는 숨긴다", () => {
+    expect(ids(ctx({ start: "goal" }), steps)).toEqual(["birth", "goal-card", "review"]);
+  });
+
+  it("show로 다른 조건도 걸 수 있다", () => {
+    const withShow: StepDef[] = [{ step: "birth" }, { step: "only-tall", show: (f) => (f.answers.height ?? 0) >= 180 }];
+    expect(ids(ctx({ height: 181 }), withShow)).toEqual(["birth", "only-tall"]);
+    expect(ids(ctx({ height: 170 }), withShow)).toEqual(["birth"]);
+  });
+});

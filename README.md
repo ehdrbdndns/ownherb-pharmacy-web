@@ -35,10 +35,17 @@ src/
     NoticeList.tsx      화면 안 알림 카드 목록 ([확인했어요]로 닫기)
     booking/            1단계 예약 (#107): flow.ts(경로 · ?date&time&change) · BookPage(/book) · BookLinkPage(/book/link)
                         · BookConfirmPage(/book/confirm) · LinkForm(앱 연결 입력) · BookingCard(홈 예약 상태) · booking.css
+    check/              2단계 상담 전 체크 (#109): CheckPage(/check, 한 화면 한 질문 틀 · 저장 · 옮기기) · screens(화면 본문)
+                        · CheckCard(홈 카드 · '상담 전 체크' 탭 조건) · ConsentSettings(내 정보 앱 동의) · check.css
+  rules/              규칙 모듈 — 화면과 무관한 순수 함수 (화면 · 가짜 구현이 같이 쓴다)
+    check/              order.ts(체크 순서: 단계 정의 CHECK_STEPS · 보이는 화면 · 답해야 다음 · 이어서 하기 · 보내기 검사)
+                        · body.ts(몸 그림 답 고치기 · 1순위 고민 맞춤) · symptoms.ts(부위 7개 · 증상) · basic.ts(생년월일 · 나이 · 키 · 몸무게)
+                        · consent.ts(앱 동의 필수 3 · 선택 5)
   mock/               ★ 전달 때 지움. 가짜 구현
     index.ts            createMock(store, base) · createMemoryMock(시험) · createBrowserMock(시연) · DemoControls · 알림
     context.ts          MockContext: 영역 파일이 받는 도구 (store · now · notify · addNotice · newId)
     booking.ts          예약 · 앱 연결 가짜 구현 + 시연 동작(확정 · 시간 제안 · 거절). DEMO_CODE 123456
+    check.ts            상담 전 체크(이어서 하기 · 보내기 · 상태) + 앱 동의(link.consent · saveConsent · updateOptional)
     store.ts            MockStore: memoryStore · browserStore(localStorage, 키 앞 "pharmacy-web:")
   demo/               ★ 전달 때 지움. 시연 판
     DemoPanel.tsx       접히는 판: SECTIONS(예약 승인: 확정 · 시간 제안 · 거절) · 인증번호 · '날짜 넘기기' · '처음으로'
@@ -60,6 +67,7 @@ e2e/
   parts.ego.js        부품 모음 실측 (글자 · 누르는 곳 · 대비 · 글자 크게 · 동작 줄이기)
   mockups.ego.js      시안 9개 실측 + 스크린샷 <화면>-<안>-<mobile|pc>.png
   booking.ego.js      1단계 예약 여정 (휴대폰: 시간 제안 → 다른 시간 → 받기 · PC: 거절 → 다시 예약 → 확정) + 화면마다 실측
+  check.ego.js        상담 전 체크 첫 길 (휴대폰: 불편한 곳으로 시작 끝까지 · 새로 고침 이어서 · PC: 가운데 한 칸 · 불편한 곳 없어요 · 내 정보 동의)
 scripts/
   check-removable.sh  mock · demo · test를 지운 사본에 대역 boot를 넣고 타입 검사 + 빌드
 ```
@@ -76,7 +84,7 @@ interface PharmacyApi {
 }
 ```
 
-채워진 영역: `booking`(days · mine · request · change · acceptProposal), `link`(status · requestCode · confirm), `notices`. 날짜는 `'YYYY-MM-DD'`, 시간은 `'HH:MM'` 글자로 주고받는다. 오류는 `ApiError(code, message)`.
+채워진 영역: `booking`(days · mine · request · change · acceptProposal), `link`(status · requestCode · confirm · consent · saveConsent · updateOptional), `check`(status · draft · saveDraft · submit — 답 모양은 `src/api/check.ts`의 `CheckAnswers`), `notices`. 날짜는 `'YYYY-MM-DD'`, 시간은 `'HH:MM'` 글자로 주고받는다. 오류는 `ApiError(code, message)`.
 
 **함수 더하는 법** (티켓마다):
 1. `src/api/types.ts`의 자기 영역 인터페이스에 함수와 주고받는 타입을 더한다. 모두 `Promise`를 돌려준다 (실제 서버로 바꿔도 화면이 그대로). 실패는 `ApiError`.
@@ -99,7 +107,7 @@ interface PharmacyApi {
 
 ## 시험 쓰는 법
 
-- 화면 시험: `renderApp({ path, now })` → 화면을 누르고 보이는 글을 본다. 반환값 `api`로 결과를 확인하고, `demo`로 상담실 동작을 흉내 내고, `store`로 미리 채운다. 컴포넌트 내부는 보지 않는다 (설계서 #102 '시험 결정').
+- 화면 시험: `renderApp({ path, now })` → 화면을 누르고 보이는 글을 본다. 미리 채운 가짜 구현으로 그리거나 새로 고침을 흉내 내려면 `renderApp({ mock })`(같은 `mock`으로 다시 그림). 반환값 `api`로 결과를 확인하고, `demo`로 상담실 동작을 흉내 내고, `store`로 미리 채운다. 컴포넌트 내부는 보지 않는다 (설계서 #102 '시험 결정').
 - 규칙 모듈(점검 일정 · 안전 신호와 경보 · 체크 순서)만 단위 시험을 둔다.
 - e2e: `e2e/이름.ego.js`를 더하고 `globalThis.E2E = { app, shots }`를 읽어 단계마다 `OK` / `FAIL`, 끝에 `RESULT PASS|FAIL`을 찍는다. `skeleton.ego.js`의 `device()` · `measure()`(가장 작은 글자 · 누르는 곳 · 가로 넘침)를 가져다 쓴다.
 

@@ -4,6 +4,9 @@
 // 실제 서버로 바꿀 때는 이 인터페이스를 구현한 객체를 src/boot.tsx에서 끼우면 된다.
 
 // 날짜는 한국 날짜 'YYYY-MM-DD', 시간은 'HH:MM' 글자로 주고받는다 (시간대 혼동을 막으려고 Date를 넘기지 않는다).
+import type { AppConsent, AppConsentInput, AppOptKey, CheckAnswers, CheckStatus } from "./check";
+
+export type * from "./check";
 
 /** 예약 상태. 승인 대기 → 확정 · 시간 제안 · 거절 (예약 승인 = 상담실 한약사). 취소는 #108 */
 export type BookingStatus = "승인 대기" | "확정" | "시간 제안" | "거절" | "취소";
@@ -60,17 +63,32 @@ export interface BookingApi {
 /** 앱 연결 상태. 연결하면 이름 · 휴대폰이 예약자가 된다 */
 export type LinkStatus = { linked: false } | { linked: true; name: string; phone: string };
 
-/** 2단계 앱 연결: 인증번호 요청 · 확인 · 앱 동의 저장 · 바꾸기 (동의는 체크 티켓 #109가 더한다) */
+/** 2단계 앱 연결: 인증번호 요청 · 확인 · 앱 동의 저장 · 바꾸기 */
 export interface LinkApi {
   status(): Promise<LinkStatus>;
   /** 인증번호 문자 보내기 (보내기는 서버 몫). 이름 · 휴대폰이 틀리면 ApiError("invalid-input") */
   requestCode(input: { name: string; phone: string }): Promise<void>;
   /** 인증번호 확인 → 연결. 틀리면 ApiError("wrong-code"), 요청 없이 부르면 ApiError("no-code") */
   confirm(input: { name: string; phone: string; code: string }): Promise<LinkStatus>;
+  /** 앱 동의 기록 (아직 안 했으면 null). 처음 한 번만 받는다 (#109) */
+  consent(): Promise<AppConsent | null>;
+  /** 앱 동의 저장 (처음). 필수 셋이 다 아니면 ApiError("invalid-input"), 연결 전이면 ApiError("not-linked") */
+  saveConsent(input: AppConsentInput): Promise<AppConsent>;
+  /** 선택 동의 바꾸기 ('내 정보'). 동의 기록이 없으면 ApiError("not-found") */
+  updateOptional(opt: Partial<Record<AppOptKey, boolean>>): Promise<AppConsent>;
 }
 
-/** 2단계 상담 전 체크: 이어서 하기 저장 · 보내기 · 보호자 동의 요청 · 상태 (체크 티켓이 채운다) */
-export interface CheckApi {}
+/** 2단계 상담 전 체크: 이어서 하기 저장 · 보내기 · 상태 (#109). 보호자 동의 요청은 #112. 답 모양은 api/check.ts */
+export interface CheckApi {
+  /** 지금 체크 상태 — 확정된 예약이 있어야 체크를 한다 */
+  status(): Promise<CheckStatus>;
+  /** 이어서 하기: 저장된 답 (없으면 null) */
+  draft(): Promise<CheckAnswers | null>;
+  /** 이어서 하기 저장. 앱 동의 전에는 저장하지 않는다 → ApiError("conflict"). 확정 예약이 없으면 ApiError("not-found") */
+  saveDraft(answers: CheckAnswers): Promise<void>;
+  /** 보내기 — 덜 된 곳이 있으면 ApiError("invalid-input", 첫 안내). 보내면 저장된 답은 지운다 */
+  submit(answers: CheckAnswers): Promise<void>;
+}
 
 /** 6단계 복약 중: 복약 문서 조회 · 점검 답 · 지금 컨디션 · 질문 · 답 읽음 · 이어서 받기 광고 동의 (복약 중 티켓이 채운다) */
 export interface CourseApi {}

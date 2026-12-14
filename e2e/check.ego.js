@@ -1,0 +1,327 @@
+// ego-browser e2e: 상담 전 체크 첫 길 — 불편한 곳으로 시작 (티켓 #109). 휴대폰 390×844 · PC 1440×900.
+//   휴대폰: 예약 신청 → 시연 판 '예약 확정' → 홈 체크 카드 · 탭 5개 → 생년월일 → 앱 동의 → 성별 → 키 · 몸무게 → 불편한 곳으로 시작
+//          → 몸 그림(건너뛰기 막힘) → 부위 2곳 → 증상마다 언제부터 · 며칠 · 강도(답해야 다음) → 새로 고침 뒤 이어서 → 1순위 고민 → 확인 → 보내기 → 홈 '체크를 보냈어요'
+//   PC:   같은 예약 → 체크 가운데 한 칸 → (동의는 처음 한 번) → '불편한 곳 없어요' → 확인 → 보내기 → 내 정보에서 선택 동의 바꾸기
+//   화면마다: 가장 작은 글자 ≥ 14 · 입력 글자 ≥ 16 · 누르는 곳 ≥ 44 · 누르는 곳 사이 ≥ 8 · 대비 ≥ 4.5 · 가로 넘침 없음
+// 실행: e2e/run-e2e.sh check   (다른 worktree가 5180을 쓰면 APP=http://localhost:51xx)
+const CFG = globalThis.E2E || {};
+const APP = CFG.app || "http://localhost:5180";
+const SHOTS = CFG.shots || "/tmp";
+const CODE = "123456"; // src/mock/booking.ts DEMO_CODE
+
+const task = await taskSpace("pharmacy-web e2e check");
+const p = (await task.pages())[0] ?? (await task.newPage());
+const log = [];
+let failed = false;
+const step = async (name, fn) => {
+  try { const r = await fn(); log.push("OK   " + name + (r ? " :: " + r : "")); }
+  catch (e) { failed = true; log.push("FAIL " + name + " :: " + String(e.message || e).split("\n")[0]); }
+};
+const ev = (fn, a = null) => p.evaluate(fn, a);
+const tid = (id) => `[data-testid="${id}"]`;
+const device = async (w, h, mobile) => {
+  await p.cdp("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: mobile ? 3 : 1, mobile });
+  await p.cdp("Emulation.setTouchEmulationEnabled", mobile ? { enabled: true, maxTouchPoints: 5 } : { enabled: false });
+};
+const h1 = () => ev(() => document.querySelector("main h1")?.textContent || "");
+const waitH1 = (t) => p.waitForFunction((t) => document.querySelector("main h1")?.textContent === t, t, { timeout: 15000 });
+const demo = async (testid) => {
+  const open = await ev(() => document.querySelector('[data-testid="demo-toggle"]').getAttribute("aria-expanded") === "true");
+  if (!open) await p.click(tid("demo-toggle"), { label: "시연 판 펼치기" });
+  await p.click(tid(testid), { label: "시연 판 동작" });
+  const r = await ev(() => document.querySelector('[data-testid="demo-result"]')?.textContent || "");
+  await p.click(tid("demo-toggle"), { label: "시연 판 접기" });
+  return r;
+};
+/** main 안에서 글이 맞는 단추 · 링크를 찾아 누른다 (exact = 글 전체가 같음, 아니면 앞부분) */
+let mark = 0;
+const press = async (text, { exact = true, kind = "button" } = {}) => {
+  const id = `e2e-${++mark}`;
+  const ok = await ev(([text, exact, kind, id]) => {
+    const els = [...document.querySelectorAll(`main ${kind === "link" ? "a" : "button"}`)];
+    const el = els.find((e) => { const t = e.textContent.replace("✓", "").replace(/\s+/g, " ").trim(); return exact ? t === text : t.startsWith(text); });
+    if (!el) return false;
+    el.setAttribute("data-e2e", id);
+    el.scrollIntoView({ block: "center" }); // 사람처럼: 아래 [다음] 띠에 반쯤 가린 단추는 올려서 누른다
+    return true;
+  }, [text, exact, kind, id]);
+  if (!ok) throw new Error(`'${text}' 단추가 없어요 (화면: ${await h1()})`);
+  await p.click(`[data-e2e="${id}"]`, { label: text });
+};
+const nextBtn = () => ev(() => { const b = document.querySelector(".check-foot .ui-btn--primary"); return { text: b?.textContent || "", disabled: !!b?.disabled, hint: document.querySelector(".check-hint")?.textContent || "" }; });
+const next = async () => {
+  const b = await nextBtn();
+  if (b.disabled) throw new Error(`[${b.text}]가 막혀 있어요: ${b.hint} (화면: ${await h1()})`);
+  await p.click(".check-foot .ui-btn--primary", { label: b.text });
+};
+const legend = () => ev(() => document.querySelector("main legend.check-q-legend")?.textContent || "");
+const waitLegend = (t) => p.waitForFunction((t) => (document.querySelector("main legend.check-q-legend")?.textContent || "").startsWith(t), t, { timeout: 10000 });
+
+// 디자인 기준 잣대 (booking.ego.js와 같음: 시연 판은 뺀다)
+const measure = () => ev(() => {
+  const rgb = (s) => (s.match(/[\d.]+/g) || []).map(Number);
+  const lum = ([r, g, b]) => { const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+  const bgOf = (el) => { for (let e = el; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c.length >= 3 && (c.length < 4 || c[3] > 0)) return c.slice(0, 3); } return [255, 255, 255]; };
+  const visible = (el) => { const st = getComputedStyle(el), r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1 && st.display !== "none" && st.visibility !== "hidden"; };
+  const mine = (el) => !el.closest(".demo-panel") && !el.closest(".ui-visually-hidden");
+  let minFont = 99, minInputFont = 99, minTap = 999, minContrast = 99, worst = "", tapWorst = "";
+  const all = [...document.body.querySelectorAll("*")].filter((el) => mine(el) && visible(el));
+  for (const el of all) {
+    const st = getComputedStyle(el);
+    if ([...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) {
+      minFont = Math.min(minFont, parseFloat(st.fontSize));
+      const c = ratio(rgb(st.color).slice(0, 3), bgOf(el));
+      if (c < minContrast) { minContrast = c; worst = `${el.className || el.tagName} "${el.textContent.trim().slice(0, 12)}"`; }
+    }
+    if (el.matches("input, textarea, select")) minInputFont = Math.min(minInputFont, parseFloat(st.fontSize));
+    if (el.matches("button, a[href], input, select, textarea, summary")) {
+      const r = el.getBoundingClientRect(), t = Math.min(r.height, r.width);
+      if (t < minTap) { minTap = t; tapWorst = el.textContent.trim().slice(0, 12) || el.tagName; }
+    }
+  }
+  // 고정 아래 탭 · [다음] 띠 뒤로 지나가는(또는 8px 안으로 닿은) 내용 단추는 스크롤 위치 탓이라 사이 재기에서 뺀다
+  const overlays = [...document.querySelectorAll('[data-testid="main-nav"], .check-foot')];
+  const reachable = (el) => {
+    if (overlays.some((o) => o.contains(el))) return true;
+    const r = el.getBoundingClientRect();
+    return !overlays.some((o) => { const q = o.getBoundingClientRect(), m = 8; return r.left < q.right + m && r.right > q.left - m && r.top < q.bottom + m && r.bottom > q.top - m; });
+  };
+  const taps = all.filter((e) => e.matches("button, a[href], input, select, textarea, summary") && !e.matches(".ui-check-input") && reachable(e)).map((e) => e.getBoundingClientRect());
+  let minGap = 999;
+  for (let i = 0; i < taps.length; i++) for (let j = i + 1; j < taps.length; j++) {
+    const a = taps[i], b = taps[j];
+    const dx = Math.max(b.left - a.right, a.left - b.right), dy = Math.max(b.top - a.bottom, a.top - b.bottom);
+    if (dx < 0 && dy < 0) continue;
+    const gap = dx < 0 ? dy : dy < 0 ? dx : Math.max(dx, dy);
+    if (gap < 40) minGap = Math.min(minGap, gap);
+  }
+  return { minFont, minInputFont: minInputFont === 99 ? null : minInputFont, minTap: Math.round(minTap), tapWorst, minGap: Math.round(minGap), minContrast: +minContrast.toFixed(2), worst, overflowX: document.documentElement.scrollWidth > innerWidth };
+});
+const checkDesign = async (label) => {
+  await p.waitForTimeout(300);
+  const m = await measure();
+  const bad = [];
+  if (m.minFont < 14) bad.push(`글자 ${m.minFont}`);
+  if (m.minInputFont !== null && m.minInputFont < 16) bad.push(`입력 글자 ${m.minInputFont}`);
+  if (m.minTap < 44) bad.push(`누르는 곳 ${m.minTap} (${m.tapWorst})`);
+  if (m.minGap < 8) bad.push(`누르는 곳 사이 ${m.minGap}`);
+  if (m.minContrast < 4.5) bad.push(`대비 ${m.minContrast} ${m.worst}`);
+  if (m.overflowX) bad.push("가로 넘침");
+  if (bad.length) throw new Error(`${label}: ${bad.join(" · ")}`);
+  return `글자 ${m.minFont} · 누르는 곳 ${m.minTap} · 사이 ${m.minGap} · 대비 ${m.minContrast}`;
+};
+
+/** 처음으로 → 내일 첫 빈 시간 예약 → 앱 연결 → 신청 → 시연 판 '예약 확정' → 홈 체크 카드 */
+async function bookAndApprove(S) {
+  await step(`${S.name}: 처음으로 → 예약 신청 → 시연 판 '예약 확정' → 홈에 체크 카드 · 탭 5개`, async () => {
+    await p.goto(APP + "/", { timeout: 30000 });
+    await waitH1("홈");
+    await p.click(tid("demo-toggle"), { label: "시연 판 펼치기" });
+    await p.click(tid("demo-reset"), { label: "처음으로" });
+    await p.click(tid("demo-toggle"), { label: "시연 판 접기" });
+    await p.waitForSelector('a[href="/book"]', { state: "visible", timeout: 15000 });
+    await p.click('a[href="/book"]', { label: "상담 예약하기" });
+    await waitH1("상담 예약");
+    await p.click(".book-days button >> nth=1", { label: "내일" });
+    await p.click(".book-slots button:not(:disabled) >> nth=0", { label: "빈 시간" });
+    await p.click("loc=role:button[name='다음']", { label: "다음" });
+    await waitH1("앱 연결");
+    await p.fill('input[autocomplete="name"]', "김지수");
+    await p.fill('input[type="tel"]', "010-1234-5678");
+    await p.click("loc=role:button[name='인증번호 받기']", { label: "인증번호 받기" });
+    await p.waitForSelector('input[autocomplete="one-time-code"]', { state: "visible", timeout: 5000 });
+    await p.fill('input[autocomplete="one-time-code"]', CODE);
+    await p.click("loc=role:button[name='확인']", { label: "확인" });
+    await waitH1("예약 확인");
+    await p.click("loc=role:button[name='예약 신청']", { label: "예약 신청" });
+    await p.waitForSelector(tid("booking-card"), { state: "visible", timeout: 15000 });
+    await demo("demo-approve");
+    await p.waitForFunction(() => document.querySelector('[data-testid="check-card"] h2')?.textContent === "상담 전 체크", null, { timeout: 15000 });
+    const tabs = await ev(() => [...document.querySelectorAll('[data-testid="main-nav"] a')].map((a) => a.textContent));
+    if (tabs.join(",") !== "홈,상담 전 체크,상담,내 경과,내 정보") throw new Error(tabs.join(","));
+    await p.screenshot({ path: `${SHOTS}/check-${S.key}-0-home.png`, fullPage: true });
+    let gaps = "";
+    if (S.mobile) {
+      const g = await ev(() => { const r = [...document.querySelectorAll('[data-testid="main-nav"] a')].map((a) => a.getBoundingClientRect()); return r.slice(1).map((b, i) => Math.round(b.left - r[i].right)); });
+      if (g.some((x) => x < 8)) throw new Error("탭 사이 " + g.join(","));
+      gaps = ` · 사이 ${g.join(",")}`;
+    }
+    return `탭 ${tabs.length}개${gaps} · ${await checkDesign("홈")}`;
+  });
+}
+
+/** 생년월일 → (동의) → 성별 → 키 · 몸무게 → 시작 갈래 */
+async function basics(S, { consent }) {
+  await step(`${S.name}: 생년월일${consent ? " → 앱 동의(필수 3 · 선택 5)" : " → 동의 화면 없이 성별"}`, async () => {
+    await p.click(`${tid("check-card")} a`, { label: "체크 시작하기" });
+    await waitH1("생년월일");
+    const before = await nextBtn();
+    if (!before.disabled) throw new Error("생년월일 없이 다음이 열려 있어요");
+    await p.fill('main input[inputmode="numeric"]', "19900501");
+    await p.waitForSelector("text=만 36세", { state: "visible", timeout: 5000 });
+    const d1 = await checkDesign("생년월일");
+    await p.screenshot({ path: `${SHOTS}/check-${S.key}-1-birth.png`, fullPage: true });
+    await next();
+    if (!consent) { await waitH1("성별"); return d1; }
+    await waitH1("동의 설정을 해 주세요");
+    const saved = await ev(() => localStorage.getItem("pharmacy-web:check.drafts"));
+    if (saved) throw new Error("동의 전에 답이 저장됐어요: " + saved);
+    const boxes = await ev(() => document.querySelectorAll("main .ui-check-input").length);
+    for (const t of ["만 14세 이상입니다", "앱 이용 · 개인정보 수집", "건강 관련 민감정보"]) {
+      await p.click(`loc=role:checkbox[name*="${t}"]`, { label: t });
+    }
+    const d2 = await checkDesign("앱 동의");
+    await p.screenshot({ path: `${SHOTS}/check-${S.key}-2-consent.png`, fullPage: true });
+    await next();
+    await waitH1("성별");
+    const after = await ev(() => JSON.parse(localStorage.getItem("pharmacy-web:check.drafts") || "{}"));
+    if (!Object.values(after).some((a) => a.birth === "19900501")) throw new Error("동의 뒤 생년월일 저장 안 됨");
+    return `체크 칸 ${boxes}개 · ${d2}`;
+  });
+  await step(`${S.name}: 성별 → 키 · 몸무게(비워 둠) → '불편한 곳으로 시작'`, async () => {
+    await press("여자");
+    await next();
+    await waitH1("키와 몸무게");
+    const d = await checkDesign("키 · 몸무게");
+    await next();
+    await waitH1("무엇부터 이야기할까요?");
+    await press("불편한 곳으로 시작", { exact: false });
+    const d2 = await checkDesign("무엇부터");
+    await p.screenshot({ path: `${SHOTS}/check-${S.key}-3-start.png`, fullPage: true });
+    await next();
+    await waitH1("어디가 불편하세요?");
+    return `${d} / ${d2}`;
+  });
+}
+
+const SIZES = [
+  { name: "휴대폰", key: "mobile", w: 390, h: 844, mobile: true },
+  { name: "PC", key: "pc", w: 1440, h: 900, mobile: false },
+];
+
+try {
+  // ── 휴대폰: 불편한 곳으로 시작 끝까지 ──
+  {
+    const S = SIZES[0];
+    await device(S.w, S.h, S.mobile);
+    await bookAndApprove(S);
+    await basics(S, { consent: true });
+    await step(`${S.name}: 몸 그림 — 건너뛸 수 없고, 부위 2곳 고름`, async () => {
+      const b = await nextBtn();
+      if (!b.disabled || !b.hint.includes("불편한 곳 없어요")) throw new Error(JSON.stringify(b));
+      const regions = await ev(() => document.querySelectorAll("main .check-rows .check-choice").length);
+      if (regions !== 7) throw new Error(`부위 ${regions}개`);
+      await press("머리 · 얼굴", { exact: false });
+      await press("마음", { exact: false });
+      const pressed = await ev(() => [...document.querySelectorAll("main .check-choice[aria-pressed=true]")].map((e) => e.querySelector(".ui-chip-mark")?.textContent).join(""));
+      if (pressed !== "✓✓") throw new Error("고른 표시(✓)가 없어요: " + pressed);
+      const d = await checkDesign("몸 그림");
+      await p.screenshot({ path: `${SHOTS}/check-${S.key}-4-body.png`, fullPage: true });
+      await next();
+      await waitH1("머리 · 얼굴");
+      return `부위 7개 · ${d}`;
+    });
+    await step(`${S.name}: 부위 안 증상 고르기 → 두통 언제부터 · 며칠 · 강도 (답해야 다음)`, async () => {
+      await p.click("main details.check-group >> nth=0", { label: "묶음 펼치기" }).catch(() => {});
+      await press("두통");
+      const d = await checkDesign("증상 고르기");
+      await p.screenshot({ path: `${SHOTS}/check-${S.key}-5-region.png`, fullPage: true });
+      await next();
+      await waitH1("두통");
+      if ((await nextBtn()).disabled !== true) throw new Error("답 없이 다음이 열려 있어요");
+      await press("1달 안");
+      await next();
+      await waitLegend("지난 7일 가운데 며칠");
+      await press("3~4일");
+      await next();
+      await waitLegend("있었던 날, 얼마나 불편했나요?");
+      const d2 = await checkDesign("강도 1~10");
+      await p.screenshot({ path: `${SHOTS}/check-${S.key}-6-sev.png`, fullPage: true });
+      await press("7");
+      await next();
+      await waitH1("마음");
+      return `${d} / 강도 ${d2}`;
+    });
+    await step(`${S.name}: 중간에 새로 고침해도 이어서 한다`, async () => {
+      await press("잠들기 어려움");
+      await next();
+      await waitH1("잠들기 어려움");
+      await press("1년 넘게");
+      await next();
+      await waitLegend("지난 7일 가운데 며칠");
+      await p.reload({ timeout: 30000 });
+      await waitH1("잠들기 어려움");
+      const l = await legend();
+      if (!l.startsWith("지난 7일 가운데 며칠")) throw new Error("이어서 한 질문: " + l);
+      return `${await h1()} · ${l}`;
+    });
+    await step(`${S.name}: 1순위 고민(값 = 몸 그림 강도) → 확인 → 보내기 → 홈 '체크를 보냈어요'`, async () => {
+      await press("매일");
+      await next();
+      await waitLegend("있었던 날, 얼마나 불편했나요?");
+      await press("9");
+      await next();
+      await waitH1("가장 불편한 것 하나");
+      if (!(await nextBtn()).disabled) throw new Error("고르지 않고 다음이 열려 있어요");
+      await press("잠들기 어려움", { exact: false });
+      await p.waitForSelector("text=복용 전 기준: 잠들기 어려움 9 / 10", { state: "visible", timeout: 5000 });
+      const d = await checkDesign("1순위 고민");
+      await p.screenshot({ path: `${SHOTS}/check-${S.key}-7-pri.png`, fullPage: true });
+      await next();
+      await waitH1("마지막으로 확인해 주세요");
+      const d2 = await checkDesign("확인");
+      await p.screenshot({ path: `${SHOTS}/check-${S.key}-8-review.png`, fullPage: true });
+      await next();
+      await p.waitForFunction(() => document.querySelector('[data-testid="check-card"] h2')?.textContent === "체크를 보냈어요", null, { timeout: 15000 });
+      await p.screenshot({ path: `${SHOTS}/check-${S.key}-9-sent.png`, fullPage: true });
+      const sent = await ev(() => Object.values(JSON.parse(localStorage.getItem("pharmacy-web:check.sent") || "{}"))[0]?.answers?.pri);
+      if (!sent || sent.id !== "6.1.0" || sent.value !== 9) throw new Error("보낸 1순위: " + JSON.stringify(sent));
+      return `${d} / ${d2} · 보낸 1순위 ${JSON.stringify(sent)} · 홈 ${await checkDesign("보낸 홈")}`;
+    });
+  }
+
+  // ── PC: 가운데 한 칸 · 불편한 곳 없어요 · 내 정보 선택 동의 ──
+  {
+    const S = SIZES[1];
+    await device(S.w, S.h, S.mobile);
+    await bookAndApprove(S);
+    await basics(S, { consent: true });
+    await step(`${S.name}: 체크는 가운데 한 칸`, async () => {
+      const r = await ev(() => {
+        const c = document.querySelector("main .check").getBoundingClientRect(), m = document.querySelector("main").getBoundingClientRect();
+        return { w: Math.round(c.width), center: Math.round(c.left + c.width / 2), mainCenter: Math.round(m.left + m.width / 2) };
+      });
+      if (r.w > 560 || Math.abs(r.center - r.mainCenter) > 2) throw new Error(JSON.stringify(r));
+      return `폭 ${r.w}px · 가운데 ${r.center} = ${r.mainCenter}`;
+    });
+    await step(`${S.name}: '불편한 곳 없어요' → 따로 저장 → 확인 → 보내기`, async () => {
+      await press("불편한 곳 없어요");
+      const d = await checkDesign("몸 그림 PC");
+      await p.screenshot({ path: `${SHOTS}/check-${S.key}-4-body-none.png`, fullPage: true });
+      await next();
+      await waitH1("마지막으로 확인해 주세요");
+      const draft = await ev(() => Object.values(JSON.parse(localStorage.getItem("pharmacy-web:check.drafts") || "{}"))[0]?.body);
+      if (!draft?.none) throw new Error("없어요가 저장되지 않음 " + JSON.stringify(draft));
+      await p.screenshot({ path: `${SHOTS}/check-${S.key}-8-review.png`, fullPage: true });
+      await next();
+      await p.waitForFunction(() => document.querySelector('[data-testid="check-card"] h2')?.textContent === "체크를 보냈어요", null, { timeout: 15000 });
+      return `${d} · 저장 ${JSON.stringify(draft)}`;
+    });
+    await step(`${S.name}: 내 정보에서 선택 동의(광고성 정보) 바꾸기`, async () => {
+      await p.click('[data-testid="main-nav"] a[href="/me"]', { label: "내 정보 탭" });
+      await waitH1("내 정보");
+      await p.click('loc=role:checkbox[name*="광고성 정보 받기"]', { label: "광고성 정보 받기" });
+      await p.waitForSelector("text=광고성 정보 받기: 동의로 바꿨어요", { state: "visible", timeout: 5000 });
+      const mkt = await ev(() => JSON.parse(localStorage.getItem("pharmacy-web:link.consent")).opt.mkt);
+      if (mkt !== true) throw new Error("저장 안 됨");
+      await p.screenshot({ path: `${SHOTS}/check-${S.key}-10-me.png`, fullPage: true });
+      return await checkDesign("내 정보");
+    });
+  }
+} finally {
+  await p.cdp("Emulation.clearDeviceMetricsOverride", {}).catch(() => {});
+  console.log(log.join("\n"));
+  console.log("RESULT " + (failed ? "FAIL" : "PASS"));
+  await task.finish({ keep: [] });
+}

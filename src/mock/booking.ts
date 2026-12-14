@@ -128,7 +128,7 @@ export function createBookingMock(ctx: MockContext, { seedDemo = false }: { seed
       }),
   };
 
-  const link: LinkApi = {
+  const link: Pick<LinkApi, "status" | "requestCode" | "confirm"> = {
     status: async () => linked(),
     requestCode: async ({ name, phone }) => {
       if (name.trim().length < 2) throw new ApiError("invalid-input", "이름을 두 글자 이상 넣어 주세요");

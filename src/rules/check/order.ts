@@ -1,0 +1,284 @@
+// 체크 순서 규칙 모듈 (티켓 #109) — 화면과 무관한 순수 함수. 체크 화면 · 가짜 구현(보내기 검사)이 같이 쓴다.
+// consult-app/src/domain/check.ts · checkBody.ts(CHECK_ORDER · StepGate · checkSteps · checkNextStep · checkResumeAt · syncPri)를 복사해 새 기준으로 고침.
+// 근거(새 기준 N:): 순서 '누구 → 생년월일 → 동의 → 기본정보' N:28116 · 두 갈래 N:28670-28688 · N:59020 · 몸 그림 건너뛰기 없음 N:1854
+//                  · 증상 자세히 답해야 다음 N:55908 · 1순위 고민 = 몸 그림 1~10 N:1853-1854 · 체크는 한 화면 한 질문(시안 선택 ①-A)
+//
+// ── 단계 더하기 (다음 티켓) ──────────────────────────────────────────────────────────────
+// CHECK_STEPS 배열의 알맞은 자리에 { step, title, lead, when, show, check } 하나를 끼우면 된다.
+//   when: { branch: "goal" | "body", minAge, maxAge(미만), sex: "여" | "남", target: ["self" | "kid" | "other"] } — 모두 맞을 때만 보임.
+//         나이 · 성별 조건은 아직 모르면(생년월일 · 성별 전) 숨긴다.
+//   show: (f) => boolean — 그 밖의 조건 (예: 하루 시계 답으로 생활 문항 숨기기)
+//   check: (f) => 안내 글 | null — 답해야 다음일 때만. 없으면 늘 통과
+//   expand: (f) => ScreenSpec[] — 한 단계가 여러 화면일 때 (예: 부위마다 · 증상마다)
+// 자리: #112 대상 · 보호자 동의 = birth 앞뒤 / #111 고민 분야 갈래 = start 뒤 · body 앞 (when.branch "goal")
+//       · 추가 안전 확인 · 생리 · 임신 · 수유 = #110 건강 뒤 / #110 하루 시계 · 생활 4화면 · 건강 · 안전 7문항 = pri 뒤 · review 앞
+import type { CheckAnswers, CheckSex, CheckStart, CheckTarget } from "../../api/check";
+import { ageOf, birthState, sizeError } from "./basic";
+import { A01O, A02O, BOWEL, COLD_HOT, DAYS, REGIONS, SINCE, SYM_BY_ID, regionOf } from "./symptoms";
+
+export interface CheckContext {
+  answers: CheckAnswers;
+  /** 앱 동의(필수 3)를 했나 */
+  consented: boolean;
+  /** 한국 날짜 'YYYY-MM-DD' (나이 계산) */
+  today: string;
+}
+
+/** 단계 조건이 읽는 사실 — 답에서 나이 · 성별 · 대상 · 갈래를 미리 꺼내 둔다 */
+export interface Facts extends CheckContext {
+  age: number | null;
+  sex: CheckSex | null;
+  target: CheckTarget;
+  branch: CheckStart | null;
+}
+
+/** 화면 하나. id = 'step' 또는 'step:arg' (이어서 하기 at에 저장) */
+export interface Screen {
+  id: string;
+  step: string;
+  arg?: string;
+  title: string;
+  lead?: string;
+  /** 제목 위 작은 줄 (예: '고른 증상 2 / 3 · 머리 · 얼굴') */
+  eyebrow?: string;
+}
+
+/** 답해야 다음: 통과면 null, 아니면 화면에 보일 안내 */
+export type Rule = (f: Facts) => string | null;
+export type ScreenSpec = Screen & { check?: Rule };
+
+export interface StepWhen {
+  branch?: CheckStart;
+  minAge?: number;
+  /** 이 나이 미만 */
+  maxAge?: number;
+  sex?: CheckSex;
+  target?: CheckTarget[];
+}
+
+export interface StepDef {
+  step: string;
+  title?: string | ((f: Facts) => string);
+  lead?: string | ((f: Facts) => string);
+  when?: StepWhen;
+  show?: (f: Facts) => boolean;
+  check?: Rule;
+  expand?: (f: Facts) => ScreenSpec[];
+}
+
+export function newAnswers(): CheckAnswers {
+  return { ver: 3, target: "self", birth: "", sex: null, height: null, weight: null, start: null, body: { none: false, regions: [], picks: {} }, pri: null };
+}
+
+export function factsOf(ctx: CheckContext): Facts {
+  const a = ctx.answers;
+  return { ...ctx, age: ageOf(a.birth, ctx.today), sex: a.sex, target: a.target, branch: a.start };
+}
+
+// ── 몸 그림 · 1순위 고민 도우미 ──
+/** 고른 증상 id (고른 순). '불편한 곳 없어요'면 없음 */
+export const pickedIds = (a: CheckAnswers) => (a.body.none ? [] : Object.keys(a.body.picks).filter((id) => SYM_BY_ID[id]));
+/** 한 부위에서 고른 증상 */
+export const picksIn = (a: CheckAnswers, ri: number) => pickedIds(a).filter((id) => regionOf(id) === ri);
+/** 고른 증상을 강도 순으로 (같으면 고른 순) — 1순위 고민 후보 · 확인 화면 */
+export const bySev = (a: CheckAnswers) =>
+  pickedIds(a)
+    .map((id, i) => ({ id, i, s: a.body.picks[id].sev ?? -1 }))
+    .sort((x, y) => y.s - x.s || x.i - y.i)
+    .map((x) => x.id);
+
+const inRange = (v: number | undefined, lo: number, hi: number) => v != null && Number.isInteger(v) && v >= lo && v <= hi;
+
+/**
+ * 1순위 고민을 몸 그림 답에 맞춘다 (몸 그림을 고칠 때마다 · 보내기 전에 부른다).
+ * 후보 1개면 그것으로 저절로 · 고른 증상이 빠지면 풀림 · 값은 늘 그 증상의 강도 1~10 (원문 '고르는 순간 0' 오류 고침, N:1854)
+ */
+export function syncPri(a: CheckAnswers): CheckAnswers["pri"] {
+  const c = pickedIds(a);
+  const id = c.length === 1 ? c[0] : a.pri && c.includes(a.pri.id) ? a.pri.id : null;
+  const value = id ? a.body.picks[id].sev : undefined;
+  return id && inRange(value, 1, 10) ? { id, value: value! } : null;
+}
+
+const kidPrefix = (f: Facts) => (f.target === "kid" && (f.age == null || f.age < 19) ? "아이: " : "");
+
+/** 몸 그림 뒤 화면들: 고른 부위마다 증상 고르기 → 고른 증상마다 언제부터 · 며칠 · 강도 (+ 추위 · 더위 방향 · 대변 모양) */
+function bodyDetail(f: Facts): ScreenSpec[] {
+  const a = f.answers;
+  if (a.body.none) return [];
+  const regions = a.body.regions;
+  const all = regions.flatMap((ri) => picksIn(a, ri));
+  return regions.flatMap((ri, n) => {
+    const r = REGIONS[ri];
+    const head: ScreenSpec = {
+      id: `region:${ri}`,
+      step: "region",
+      arg: String(ri),
+      title: `${kidPrefix(f)}${r.t}`,
+      lead: "해당하는 증상을 모두 골라 주세요.",
+      eyebrow: `고른 부위 ${n + 1} / ${regions.length}`,
+      check: (x) => (picksIn(x.answers, ri).length ? null : "이 부위에서 불편한 증상을 하나 이상 골라 주세요"),
+    };
+    return [
+      head,
+      ...picksIn(a, ri).flatMap((id) => {
+        const s = SYM_BY_ID[id];
+        const eyebrow = `고른 증상 ${all.indexOf(id) + 1} / ${all.length} · ${r.t}`;
+        const q = (step: string, ok: (v: CheckAnswers["body"]["picks"][string]) => boolean, msg: string): ScreenSpec => ({
+          id: `${step}:${id}`,
+          step,
+          arg: id,
+          title: s.t,
+          eyebrow,
+          check: (x) => (ok(x.answers.body.picks[id] ?? {}) ? null : msg),
+        });
+        return [
+          q("since", (v) => inRange(v.since, 0, SINCE.length - 1), "언제부터인지 골라 주세요"),
+          q("days", (v) => inRange(v.days, DAYS[0][0], DAYS[DAYS.length - 1][0]), "며칠 있었는지 골라 주세요"),
+          q("sev", (v) => inRange(v.sev, 1, 10), "얼마나 불편했는지 골라 주세요"),
+          ...(id === COLD_HOT ? [q("dir", (v) => inRange(v.dir, 0, A01O.length - 1), "어느 쪽인지 골라 주세요")] : []),
+          ...(id === BOWEL ? [q("shape", (v) => inRange(v.shape, 0, A02O.length - 1), "대변 모양을 골라 주세요")] : []),
+        ];
+      }),
+    ];
+  });
+}
+
+/** 체크 단계 정의 — 위에서 아래 순서. 다음 티켓은 맨 위 주석의 '자리'에 단계를 끼운다 */
+export const CHECK_STEPS: StepDef[] = [
+  // ← #112: 대상(누가 상담받으세요?)
+  {
+    step: "birth",
+    title: "생년월일",
+    lead: "만 나이를 확인해서 보호자 동의가 필요한지 정해요. 생년월일은 나이 확인에만 쓰고, 동의 전에는 저장하지 않아요.",
+    check: (f) => {
+      const st = birthState(f.answers.birth, f.today);
+      return st === "ok" ? null : st === "bad" ? "생년월일을 다시 확인해 주세요" : "생년월일 8자리를 넣어 주세요";
+    },
+  },
+  // ← #112: 보호자 동의 (when: { maxAge: 14 })
+  {
+    step: "consent",
+    title: "동의 설정을 해 주세요",
+    lead: "여기서 한 번만 받아요. 필수 세 가지에 동의하면 시작할 수 있고, 선택은 나중에 '내 정보'에서 바꿀 수 있어요.",
+    show: (f) => !f.consented,
+    check: (f) => (f.consented ? null : "필수 동의 세 가지를 해 주세요"),
+  },
+  { step: "sex", title: "성별", lead: "약 고르기와 용량에 쓰여요.", check: (f) => (f.sex ? null : "성별을 골라 주세요") },
+  {
+    step: "size",
+    title: "키와 몸무게",
+    lead: "대략이어도 괜찮아요. 모르면 비워 두고 [다음]을 눌러 주세요.",
+    check: (f) => sizeError(f.answers.height, f.answers.weight, f.age),
+  },
+  {
+    step: "start",
+    title: "무엇부터 이야기할까요?",
+    lead: "고민 분야로 시작하거나, 불편한 곳으로 시작할 수 있어요. 어느 쪽이든 나머지는 뒤에서 이어 여쭤요.",
+    check: (f) => (f.branch ? null : "어느 쪽으로 시작할지 골라 주세요"),
+  },
+  // ← #111: 고민 분야로 시작 — 분야 카드 · 분야 체크 · 고른 증상 자세히 (when: { branch: "goal" })
+  {
+    step: "body",
+    title: (f) => (f.branch === "goal" ? "그 밖에 불편한 곳" : "어디가 불편하세요?"),
+    lead: (f) =>
+      f.branch === "goal"
+        ? "분야 체크에 없던 불편이 있으면 골라 주세요. 겹쳐도 괜찮아요."
+        : "불편한 부위를 모두 골라 주세요. 다음 화면에서 부위마다 증상을 골라요.",
+    check: (f) => (f.answers.body.none || f.answers.body.regions.length ? null : "불편한 부위를 고르거나 '불편한 곳 없어요'를 눌러 주세요"),
+  },
+  { step: "body-detail", expand: bodyDetail },
+  {
+    step: "pri",
+    title: "가장 불편한 것 하나",
+    lead: "방금 고른 증상 가운데 가장 불편한 것 하나를 골라 주세요. 복약 중 경과를 볼 때 기준이 돼요.",
+    show: (f) => pickedIds(f.answers).length >= 2,
+    check: (f) => {
+      const p = f.answers.pri;
+      return p && pickedIds(f.answers).includes(p.id) && inRange(p.value, 1, 10) ? null : "가장 불편한 것 하나를 골라 주세요";
+    },
+  },
+  // ← #110: 하루 시계 → 생활 4화면 → 건강 · 질병 → 안전 7문항 / #111: 추가 안전 확인 · 생리 · 임신 · 수유
+  { step: "review", title: "마지막으로 확인해 주세요", lead: "고칠 것이 있으면 [고치기]를 눌러 주세요. 다 맞으면 [보내기]를 눌러 주세요." },
+];
+
+function visible(d: StepDef, f: Facts): boolean {
+  const w = d.when;
+  if (w) {
+    if (w.branch && f.branch !== w.branch) return false;
+    if ((w.minAge != null || w.maxAge != null) && f.age == null) return false;
+    if (w.minAge != null && f.age! < w.minAge) return false;
+    if (w.maxAge != null && f.age! >= w.maxAge) return false;
+    if (w.sex && f.sex !== w.sex) return false;
+    if (w.target && !w.target.includes(f.target)) return false;
+  }
+  return !d.show || d.show(f);
+}
+
+const text = (t: StepDef["title"], f: Facts) => (typeof t === "function" ? t(f) : t ?? "");
+
+function build(ctx: CheckContext, steps: StepDef[]): ScreenSpec[] {
+  const f = factsOf(ctx);
+  return steps
+    .filter((d) => visible(d, f))
+    .flatMap((d) =>
+      d.expand
+        ? d.expand(f)
+        : [{ id: d.step, step: d.step, title: kidPrefix(f) + text(d.title, f), lead: text(d.lead, f) || undefined, check: d.check }],
+    );
+}
+
+/** 지금 답으로 보이는 화면 목록 (순서대로). steps는 시험 · 미리보기용 */
+export function checkScreens(ctx: CheckContext, steps: StepDef[] = CHECK_STEPS): Screen[] {
+  return build(ctx, steps).map(({ check: _c, ...s }) => s);
+}
+
+const failOf = (s: ScreenSpec, f: Facts) => (s.check ? s.check(f) : null);
+
+/** 이 화면에서 [다음]을 눌러도 되나 */
+export function canNext(ctx: CheckContext, id: string, steps: StepDef[] = CHECK_STEPS): { ok: true } | { ok: false; reason: string } {
+  const s = build(ctx, steps).find((x) => x.id === id);
+  if (!s) return { ok: false, reason: "지금 답으로는 없는 질문이에요" };
+  const reason = failOf(s, factsOf(ctx));
+  return reason ? { ok: false, reason } : { ok: true };
+}
+
+/** 다음 화면 id (마지막이면 null) */
+export function nextScreen(ctx: CheckContext, id: string, steps: StepDef[] = CHECK_STEPS): string | null {
+  const list = build(ctx, steps);
+  const i = list.findIndex((s) => s.id === id);
+  return i >= 0 ? list[i + 1]?.id ?? null : null;
+}
+
+/** 앞 화면 id (첫 화면이면 null) */
+export function prevScreen(ctx: CheckContext, id: string, steps: StepDef[] = CHECK_STEPS): string | null {
+  const list = build(ctx, steps);
+  const i = list.findIndex((s) => s.id === id);
+  return i > 0 ? list[i - 1].id : null;
+}
+
+/** 덜 된 첫 화면. 다 됐으면 마지막(확인) 화면 */
+export function firstIncomplete(ctx: CheckContext, steps: StepDef[] = CHECK_STEPS): string {
+  const list = build(ctx, steps);
+  const f = factsOf(ctx);
+  return (list.find((s) => failOf(s, f)) ?? list[list.length - 1]).id;
+}
+
+/** 다시 열 때 갈 화면: 저장한 자리(at). 그 앞에 덜 된 화면이 있거나 자리가 없어졌으면 덜 된 첫 화면 */
+export function resumeAt(ctx: CheckContext, steps: StepDef[] = CHECK_STEPS): string {
+  const list = build(ctx, steps);
+  const f = factsOf(ctx);
+  const i = ctx.answers.at ? list.findIndex((s) => s.id === ctx.answers.at) : -1;
+  if (i < 0) return firstIncomplete(ctx, steps);
+  return (list.slice(0, i).find((s) => failOf(s, f)) ?? list[i]).id;
+}
+
+/** 보내도 되나 (서버가 보내기 전에 부른다): 보이는 화면을 차례로 보고 처음 걸리는 안내. 통과면 null */
+export function submitError(ctx: CheckContext, steps: StepDef[] = CHECK_STEPS): string | null {
+  const f = factsOf(ctx);
+  for (const s of build(ctx, steps)) {
+    const r = failOf(s, f);
+    if (r) return r;
+  }
+  return null;
+}

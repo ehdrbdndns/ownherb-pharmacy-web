@@ -2,6 +2,7 @@
 import type { Clock } from "../api/clock";
 import type { NoticeCard, PharmacyApi } from "../api/types";
 import { createBookingMock, type BookingDemo } from "./booking";
+import { createCheckMock } from "./check";
 import type { MockContext } from "./context";
 import { browserStore, memoryStore, type MockStore } from "./store";
 
@@ -54,10 +55,12 @@ export function createMock(store: MockStore, base: () => Date, { seedDemo = fals
   };
 
   const bookingMock = createBookingMock(ctx, { seedDemo });
+  const checkMock = createCheckMock(ctx, { bookings: bookingMock.api.booking.mine, linkStatus: bookingMock.api.link.status });
 
   const api: PharmacyApi = {
     ...bookingMock.api,
-    check: {},
+    link: { ...bookingMock.api.link, ...checkMock.api.link },
+    check: checkMock.api.check,
     course: {},
     notices: {
       list: async () =>

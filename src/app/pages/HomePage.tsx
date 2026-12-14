@@ -4,6 +4,7 @@ import { formatKstDate } from "../../api/clock";
 import { useApiData, useNow } from "../../api/context";
 import { SkeletonScreen } from "../../ui";
 import { BookingCard, currentBooking } from "../booking/BookingCard";
+import { CheckCard } from "../check/CheckCard";
 import { NoticeList } from "../NoticeList";
 
 export function HomePage() {
@@ -28,6 +29,7 @@ export function HomePage() {
           </div>
           <div className="home-main">
             <BookingCard booking={data.booking} onChanged={reload} />
+            <CheckCard />
           </div>
         </div>
       )}

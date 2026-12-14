@@ -8,10 +8,10 @@ import { AppProviders } from "../app/AppProviders";
 import { DemoPanel } from "../demo/DemoPanel";
 import { partsRoute } from "../demo/PartsGallery";
 import { mockupRoutes } from "../demo/mockups";
-import { createMemoryMock } from "../mock";
+import { createMemoryMock, type Mock } from "../mock";
 
-export function renderApp({ path = "/", now = new Date("2026-12-14T00:00:00Z") }: { path?: string; now?: Date } = {}) {
-  const mock = createMemoryMock({ now });
+/** mock을 넘기면 그 가짜 구현(저장된 데이터 그대로)으로 다시 그린다 — 새로 고침 흉내 */
+export function renderApp({ path = "/", now = new Date("2026-12-14T00:00:00Z"), mock = createMemoryMock({ now }) }: { path?: string; now?: Date; mock?: Mock } = {}) {
   const user = userEvent.setup();
   const utils = render(
     <MemoryRouter initialEntries={[path]}>
@@ -20,5 +20,5 @@ export function renderApp({ path = "/", now = new Date("2026-12-14T00:00:00Z") }
       </AppProviders>
     </MemoryRouter>,
   );
-  return { ...utils, ...mock, user };
+  return { ...utils, ...mock, mock, user };
 }

@@ -1,0 +1,376 @@
+/* 상담 전 체크 (/check) · 홈 체크 카드 · 내 정보 앱 동의. 값은 tokens.css 변수만 (styles.test.ts가 지킨다).
+   한 화면 한 질문(시안 ①-A): 휴대폰 · PC 모두 가운데 한 칸(--column-max). */
+
+.check {
+  display: grid;
+  gap: var(--space-6);
+  max-width: var(--column-max);
+  margin: 0 auto;
+}
+
+.check-head > * {
+  margin: 0;
+}
+
+.check-head {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.check-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-left: calc(-1 * var(--space-3));
+}
+
+.check-count {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.check-track {
+  height: var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+  border: var(--border-width) solid var(--color-border);
+  overflow: hidden;
+}
+
+.check-fill {
+  height: 100%;
+  background: var(--color-accent);
+}
+
+.check-eyebrow {
+  margin-top: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.check-title {
+  margin-top: var(--space-2);
+}
+
+.check-title:focus {
+  outline: none;
+}
+
+.check-title:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: var(--focus-offset);
+}
+
+.check-title--display {
+  font-size: var(--font-size-display);
+}
+
+.check-lead {
+  color: var(--color-text-muted);
+}
+
+.check-body {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.check-body > p {
+  margin: 0;
+}
+
+.check-note {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.check-note:empty {
+  display: none;
+}
+
+/* 질문 하나 (fieldset) */
+.check-q {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.check-q-legend {
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  font-family: var(--font-family-serif);
+  font-size: var(--font-size-h2);
+  line-height: var(--line-height-heading);
+}
+
+.check-q-sub {
+  margin: calc(-1 * var(--space-2)) 0 var(--space-3);
+  color: var(--color-text-muted);
+}
+
+.check-rows {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.check-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* 큰 줄 단추 (보기 하나 · 부위 하나) */
+.check-choice.ui-chip {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: var(--control-height);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-lead);
+  text-align: left;
+}
+
+.check-choice-text {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.check-choice-desc {
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-muted);
+}
+
+.check-choice[aria-pressed="true"] .check-choice-desc {
+  color: var(--color-on-accent);
+}
+
+/* 1~10 눈금: 다섯 칸 두 줄 */
+.check-scale {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: var(--space-2);
+}
+
+.check-scale .ui-chip {
+  justify-content: center;
+  padding-left: 0;
+  padding-right: 0;
+  font-size: var(--font-size-lead);
+}
+
+.check-q-ends {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+/* '불편한 곳 없어요' — 따로 떨어진 굵은 테두리 단추 (N:1806 강조) */
+.check-none {
+  padding-top: var(--space-4);
+  border-top: var(--border-width) solid var(--color-border);
+}
+
+.check-none-btn.ui-chip {
+  justify-content: center;
+  min-height: calc(var(--control-height) + var(--space-4));
+  border-width: var(--border-width-strong);
+  border-color: var(--color-text);
+  font-size: var(--font-size-h3);
+  font-weight: var(--font-weight-bold);
+}
+
+.check-none .check-q-sub {
+  margin: var(--space-2) 0 0;
+  text-align: center;
+}
+
+/* 부위 안 '더 찾아보기' 묶음 */
+.check-groups {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.check-groups > .check-q-legend {
+  margin-bottom: var(--space-1);
+}
+
+.check-group,
+.check-detail {
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.check-group > summary,
+.check-detail > summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  padding: var(--space-2) var(--space-4);
+  cursor: pointer;
+}
+
+.check-group > .check-chips {
+  padding: var(--space-2) var(--space-4) var(--space-4);
+}
+
+/* 앱 동의 */
+.check-sub-h {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-h3);
+}
+
+.check-consent {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.check-consent-item {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.check-detail > summary {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.check-detail dl {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0 var(--space-4) var(--space-4);
+}
+
+.check-detail dt {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.check-detail dd {
+  margin: 0;
+}
+
+.check-detail .check-note {
+  padding: 0 var(--space-4) var(--space-4);
+}
+
+/* 키 · 몸무게 */
+.check-size {
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+}
+
+/* 확인 */
+.check-review {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.check-review-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.check-review-row dt {
+  grid-column: 1;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.check-review-row dd {
+  grid-column: 1;
+  margin: 0;
+}
+
+.check-review-row .check-review-edit {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+}
+
+.check-review-list {
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+/* [다음] 띠: 휴대폰은 아래 탭 바로 위에 붙음 */
+.check-foot {
+  position: sticky;
+  bottom: calc(var(--tap-min) + var(--space-3) + var(--space-2) + env(safe-area-inset-bottom));
+  z-index: 1;
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  background: var(--color-bg);
+  text-align: center;
+}
+
+.check-foot > p {
+  margin: 0;
+}
+
+.check-hint {
+  color: var(--color-text-muted);
+}
+
+/* 키보드 이동 · 자동 스크롤이 [다음] 띠(와 아래 탭)에 가리지 않게 (WCAG 2.4.11 초점 가리지 않기) */
+html:has(.check-foot) {
+  scroll-padding-bottom: calc(var(--tap-min) + var(--space-8) + var(--space-12) * 3 + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 1024px) {
+  .check-foot {
+    bottom: 0;
+  }
+
+  html:has(.check-foot) {
+    scroll-padding-bottom: calc(var(--space-12) * 3);
+  }
+}
+
+/* 홈 체크 카드 · 내 정보 */
+.home-main > .check-card {
+  margin-top: var(--space-4);
+}
+
+.check-card > * {
+  margin: 0;
+}
+
+.check-card {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.check-card-desc {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.me {
+  display: grid;
+  gap: var(--space-4);
+  max-width: var(--column-max);
+}
+
+.me > h1 {
+  margin: 0;
+}
+
+.me .ui-card {
+  display: grid;
+  gap: var(--space-3);
+}
