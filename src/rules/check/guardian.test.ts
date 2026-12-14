@@ -4,6 +4,7 @@
 import type { CheckAnswers, CheckTarget } from "../../api/check";
 import { ageOf } from "./basic";
 import { needsGuardian } from "./guardian";
+import { setAllNo, setDx } from "./life";
 import { canNext, checkScreens, firstIncomplete, newAnswers, nextScreen, resumeAt, submitError, type CheckContext } from "./order";
 
 const TODAY = "2026-12-14";
@@ -22,6 +23,8 @@ const done = (birth: string, target: CheckTarget = "self", more: Partial<CheckAn
   sex: "남",
   start: "body",
   body: { none: true, regions: [], picks: {} },
+  // 건강 · 안전은 다 답한 것 (#110): 질환 없음 · 안전 문항 모두 아니요 — 문항은 나이로 달라진다
+  health: setAllNo({ answers: setDx(newAnswers(), "없음"), age: ageOf(birth, TODAY), sex: "남" }).health,
   ...more,
 });
 

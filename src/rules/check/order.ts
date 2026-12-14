@@ -14,6 +14,8 @@
 //       · 추가 안전 확인 · 생리 · 임신 · 수유 = #110 건강 뒤 / #110 하루 시계 · 생활 4화면 · 건강 · 안전 7문항 = pri 뒤 · review 앞
 import type { CheckAnswers, CheckSex, CheckStart, CheckTarget } from "../../api/check";
 import { ageOf, birthState, sizeError } from "./basic";
+import { LIFE_SCREENS, dxCheck, safetyCheck } from "./life";
+import { urgentIn } from "./body";
 import { guardianFirst, needsGuardian } from "./guardian";
 import { GOAL_BY_KEY, MENS_OPTIONS, extraList, extraVal, goalsFor, pregList } from "./goals";
 import { A01O, A02O, BOWEL, COLD_HOT, DAYS, REGIONS, SINCE, SYM_BY_ID, regionOf } from "./symptoms";
@@ -104,7 +106,7 @@ export function syncPri(a: CheckAnswers): CheckAnswers["pri"] {
   return id && inRange(value, 1, 10) ? { id, value: value! } : null;
 }
 
-const kidPrefix = (f: Facts) => (f.target === "kid" && (f.age == null || f.age < 19) ? "아이: " : "");
+export const kidPrefix = (f: Facts) => (f.target === "kid" && (f.age == null || f.age < 19) ? "아이: " : "");
 
 /** 고른 증상 하나의 자세히 화면들: 언제부터 · 며칠 · 강도 (+ 추위 · 더위 방향 · 대변 모양) */
 function detailSpecs(id: string, eyebrow: string): ScreenSpec[] {
@@ -144,7 +146,10 @@ function bodyDetail(f: Facts): ScreenSpec[] {
       title: `${kidPrefix(f)}${r.t}`,
       lead: "해당하는 증상을 모두 골라 주세요.",
       eyebrow: `고른 부위 ${n + 1} / ${regions.length}`,
-      check: (x) => (picksIn(x.answers, ri).length ? null : "이 부위에서 불편한 증상을 하나 이상 골라 주세요"),
+      check: (x) =>
+        picksIn(x.answers, ri).length || urgentIn(x.answers, ri).length || x.answers.body.etc?.[String(ri)]?.trim()
+          ? null
+          : "이 부위에서 불편한 증상을 하나 이상 골라 주세요",
     };
     return [head, ...ownIn(a, ri).flatMap((id) => detailSpecs(id, `고른 증상 ${all.indexOf(id) + 1} / ${all.length} · ${r.t}`))];
   });
@@ -289,7 +294,36 @@ export const CHECK_STEPS: StepDef[] = [
       return p && pickedIds(f.answers).includes(p.id) && inRange(p.value, 1, 10) ? null : "가장 불편한 것 하나를 골라 주세요";
     },
   },
-  // ← #110: 하루 시계 → 생활 4화면 → 건강 · 질병 → 안전 7문항 / #111: 추가 안전 확인 · 생리 · 임신 · 수유
+  // ← #110: 하루 시계 → 생활 4화면 → 건강 · 질병 → 안전 7문항
+  {
+    step: "clock",
+    title: "하루 시계",
+    lead: "잠 · 식사 · 커피 · 차 · 불편이 심한 때를 칠해 주세요. 대략이면 돼요. 모르면 다음으로 넘어가요.",
+  },
+  {
+    step: "life",
+    expand: (f) =>
+      LIFE_SCREENS.map((s) => ({
+        id: `life:${s.key}`,
+        step: "life",
+        arg: s.key,
+        title: kidPrefix(f) + s.title,
+        lead: s.lead,
+        // check 없음 = 막지 않는다: 빈 칸이 있어도 넘어가고 상담 때 한약사가 여쭤본다 (N:35859 SOFT · N:35980)
+      })),
+  },
+  {
+    step: "dx",
+    title: "진단받은 질환이 있나요?",
+    lead: "해당되는 것을 모두 골라 주세요. 없으면 ‘없음’을 눌러 주세요.",
+    check: dxCheck,
+  },
+  {
+    step: "safety",
+    title: "복용 및 안전 확인",
+    lead: "모든 문항에 ‘아니요 · 예 · 모름’ 중 하나를 골라 주세요. 모르면 ‘모름’을 고르면 한약사가 상담 때 확인해요.",
+    check: safetyCheck,
+  },
   // ← #111: 추가 안전 확인(분야로 시작했을 때만) · 생리 · 임신 · 수유(여자 만 15~55세)
   { step: "extra-safety", when: { branch: "goal" }, expand: extraSafety },
   { step: "period-preg", when: { sex: "여", minAge: 15, maxAge: 56 }, expand: periodPreg },

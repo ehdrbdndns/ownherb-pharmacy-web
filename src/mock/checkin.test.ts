@@ -1,6 +1,7 @@
 // 점검 · 지금 컨디션 API 이음매 (티켓 #114) — 복용 전 기준 채우기 · 보내기 · 안전 신호 · 경보 기록.
 import type { CheckAnswers, CheckInAnswers } from "../api/types";
 import { createMemoryMock, type Mock } from ".";
+import { setAllNo, setDx } from "../rules/check/life";
 import { newAnswers } from "../rules/check/order";
 import { rejects } from "./testKit";
 
@@ -21,6 +22,8 @@ async function sendCheck(mock: Mock, over: Partial<CheckAnswers> = {}) {
     body: { none: false, regions: [6], picks: { "6.1.0": { since: 2, days: 2, sev: 4 } } },
     pri: { id: "6.1.0", value: 4 },
     mens: 2,
+    // 건강 · 안전은 다 답한 것 (#110)
+    health: setAllNo({ answers: setDx(newAnswers(), "없음"), age: 36, sex: "여" }).health,
     preg: { now: 0, plan: 0, lact: 0, ivf: 0, maybe: 0 },
     ...over,
   });

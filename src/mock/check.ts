@@ -8,6 +8,9 @@ import type { AppConsent, Booking, CheckAnswers, CheckApi, CheckStatus, CheckTar
 import { GUARDIAN_LINK_MIN, GUARDIAN_MAX_SEND, guardianInputError, needsGuardian, phoneText } from "../rules/check/guardian";
 import { birthState } from "../rules/check/basic";
 import { APP_CONS_VERSION, APP_OPT, APP_REQ, reqDone } from "../rules/check/consent";
+import { ageOf } from "../rules/check/basic";
+import { coreOf } from "../rules/check/core";
+import { healthEff, lifeEff } from "../rules/check/life";
 import { submitError, syncPri } from "../rules/check/order";
 import { kstDate, type MockContext } from "./context";
 
@@ -137,6 +140,12 @@ export function createCheckMock(ctx: MockContext, deps: CheckMockDeps) {
       const today = kstDate(ctx.now());
       const err = submitError({ answers: final, consented, today, guardianOk: !!g?.agreedAt });
       if (err) throw new ApiError("invalid-input", err);
+      // 서버가 하는 일: 핵심 18문항 · 불편 합계를 계산하고, 하루 시계 · 앞 답으로 채운 생활 · 안전 답까지 합쳐 담는다 (한약사 PC가 읽는 모양)
+      const f = { answers: final, age: ageOf(final.birth, kstDate(ctx.now())), sex: final.sex, target: final.target };
+      final.core = coreOf({ body: final.body, sex: final.sex, age: f.age });
+      final.life = lifeEff(f);
+      final.health = healthEff(f);
+      delete final.lifeOpen;
       const guardian = needsGuardian(final, today) && g ? viewGuardian(g) : undefined;
       const { [b.id]: _done, ...rest } = drafts();
       store.set("check.drafts", rest);

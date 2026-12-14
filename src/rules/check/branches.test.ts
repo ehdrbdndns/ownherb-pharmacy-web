@@ -3,6 +3,7 @@
 import type { CheckAnswers } from "../../api/check";
 import { toggleCell, setExtra } from "./chkMirror";
 import { CELLS } from "./cells";
+import { setAllNo, setDx } from "./life";
 import { canNext, checkScreens, newAnswers, submitError, type CheckContext } from "./order";
 
 const TODAY = "2026-12-14";
@@ -142,7 +143,8 @@ describe("생리 · 임신 · 수유 — 나이 · 성별 규칙 (여자 만 15~
     expect(canNext(ctx({ ...WOMAN, start: "body", body: c.answers.body, mens: 0 }), "mens").ok).toBe(true);
   });
   it("보낼 때도 걸린다: 만 15~18세는 '가능성'만 답하면 보낼 수 있다", () => {
-    const base = { birth: bornAt(16), sex: "여" as const, start: "body" as const, body: { none: true, regions: [], picks: {} }, height: null, weight: null };
+    const health = setAllNo({ answers: setDx(newAnswers(), "없음"), age: 16, sex: "여" }).health; // 건강 · 안전은 다 답한 것 (#110)
+    const base = { birth: bornAt(16), sex: "여" as const, start: "body" as const, body: { none: true, regions: [], picks: {} }, height: null, weight: null, health };
     expect(submitError(ctx({ ...base }))).toBe("지난 생리 양을 골라 주세요");
     expect(submitError(ctx({ ...base, mens: 2 }))).toBe("임신 가능성을 골라 주세요");
     expect(submitError(ctx({ ...base, mens: 2, preg: { maybe: 0 } }))).toBeNull();

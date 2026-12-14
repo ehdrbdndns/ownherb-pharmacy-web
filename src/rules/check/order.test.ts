@@ -1,6 +1,7 @@
 // 체크 순서 규칙 모듈 단위 시험 (티켓 #109). 기대값은 새 기준 문서의 순서 · 규칙에서 손으로 적었다 (노트 01 · N:59020 · N:1853-1854).
 import type { CheckAnswers } from "../../api/check";
-import { answerPick, togglePick } from "./body";
+import { answerPick, setEtc, toggleUrgent, togglePick } from "./body";
+import { clearClock, paintHour, setAllNo, setDx, setSafety, setThy } from "./life";
 import { canNext, checkScreens, firstIncomplete, newAnswers, nextScreen, prevScreen, resumeAt, submitError, syncPri, type CheckContext, type StepDef } from "./order";
 
 const TODAY = "2026-12-14";
@@ -10,6 +11,10 @@ const ids = (c: CheckContext, steps?: StepDef[]) => checkScreens(c, steps).map((
 /** 1990-05-01생 남자, 불편한 곳으로 시작 (여자 만 15~55세에게는 생리 · 임신 화면이 더 붙는다 — branches.test.ts) */
 const ADULT: Partial<CheckAnswers> = { birth: "19900501", sex: "남", start: "body" };
 const full = { since: 2, days: 3, sev: 7 };
+/** 1순위 고민 뒤 ~ 확인 앞: 하루 시계 · 생활 4화면 · 건강 · 안전 (#110) */
+const TAIL = ["clock", "life:a", "life:b", "life:c", "life:d", "dx", "safety"];
+/** 건강 · 질병 · 안전 7문항을 다 답한 답 (만 36세) */
+const HEALTHY = setAllNo({ answers: setDx(newAnswers(), "없음"), age: 36, sex: "여" }).health;
 
 describe("체크 순서 — 불편한 곳으로 시작", () => {
   it("동의 전: 생년월일 → 앱 동의 → 기본정보 → 무엇부터 → 몸 그림 → 부위마다 증상 · 증상마다 언제부터 · 며칠 · 강도 → 1순위 고민 → 확인", () => {
@@ -30,6 +35,7 @@ describe("체크 순서 — 불편한 곳으로 시작", () => {
       "days:6.1.0",
       "sev:6.1.0",
       "pri",
+      ...TAIL,
       "review",
     ]);
   });
@@ -41,7 +47,7 @@ describe("체크 순서 — 불편한 곳으로 시작", () => {
 
   it("'불편한 곳 없어요'면 부위 · 증상 · 1순위 고민 화면 없이 확인으로 간다", () => {
     const c = ctx({ ...ADULT, body: { none: true, regions: [], picks: {} } });
-    expect(ids(c)).toEqual(["birth", "sex", "size", "start", "body", "review"]);
+    expect(ids(c)).toEqual(["birth", "sex", "size", "start", "body", ...TAIL, "review"]);
   });
 
   it("고른 증상이 하나면 1순위 고민을 묻지 않고 그 증상 · 강도로 정한다", () => {
@@ -135,10 +141,10 @@ describe("1순위 고민", () => {
 
   it("값이 1~10 밖이면 보낼 수 없다", () => {
     const base = { ...ADULT, body: two };
-    const ok = ctx({ ...base, pri: { id: "6.1.0", value: 9 } });
+    const ok = ctx({ ...base, pri: { id: "6.1.0", value: 9 }, health: HEALTHY });
     expect(submitError(ok)).toBeNull();
-    expect(submitError(ctx({ ...base, pri: { id: "6.1.0", value: 0 } }))).toBe("가장 불편한 것 하나를 골라 주세요");
-    expect(submitError(ctx({ ...base, pri: { id: "6.1.0", value: 11 } }))).toBe("가장 불편한 것 하나를 골라 주세요");
+    expect(submitError(ctx({ ...base, pri: { id: "6.1.0", value: 0 }, health: HEALTHY }))).toBe("가장 불편한 것 하나를 골라 주세요");
+    expect(submitError(ctx({ ...base, pri: { id: "6.1.0", value: 11 }, health: HEALTHY }))).toBe("가장 불편한 것 하나를 골라 주세요");
   });
 });
 
@@ -148,7 +154,8 @@ describe("옮기기 · 이어서 하기", () => {
   it("다음 · 이전은 보이는 화면 순서를 따른다 (첫 화면의 이전은 없음)", () => {
     const c = ctx({ ...ADULT, body });
     expect(nextScreen(c, "start")).toBe("body");
-    expect(nextScreen(c, "sev:0.0.0")).toBe("review");
+    expect(nextScreen(c, "sev:0.0.0")).toBe("clock");
+    expect(nextScreen(c, "safety")).toBe("review");
     expect(prevScreen(c, "body")).toBe("start");
     expect(prevScreen(c, "birth")).toBeNull();
   });
@@ -162,7 +169,8 @@ describe("옮기기 · 이어서 하기", () => {
 
   it("덜 된 첫 화면 (확인에서 고친 뒤 돌아갈 곳): 다 됐으면 확인", () => {
     expect(firstIncomplete(ctx({ ...ADULT, body }))).toBe("days:0.0.0");
-    expect(firstIncomplete(ctx({ ...ADULT, body: { none: true, regions: [], picks: {} } }))).toBe("review");
+    expect(firstIncomplete(ctx({ ...ADULT, body: { none: true, regions: [], picks: {} } }))).toBe("dx");
+    expect(firstIncomplete(ctx({ ...ADULT, body: { none: true, regions: [], picks: {} }, health: HEALTHY }))).toBe("review");
   });
 });
 
@@ -190,5 +198,69 @@ describe("단계 더하기 — 갈래 · 나이 · 성별 · 대상 조건 (다�
     const withShow: StepDef[] = [{ step: "birth" }, { step: "only-tall", show: (f) => (f.answers.height ?? 0) >= 180 }];
     expect(ids(ctx({ height: 181 }), withShow)).toEqual(["birth", "only-tall"]);
     expect(ids(ctx({ height: 170 }), withShow)).toEqual(["birth"]);
+  });
+});
+
+describe("체크 순서 — 하루 시계 · 생활 4화면 · 건강 · 안전 (#110)", () => {
+  const oneSym = { none: false, regions: [0], picks: { "0.0.0": { ...full, sev: 6 } } };
+
+  it("1순위 고민 뒤: 하루 시계 → 생활 4화면 → 건강 · 질병 → 안전 7문항 → 확인 (하루 시계는 생활 앞)", () => {
+    const s = ids(ctx({ ...ADULT, body: oneSym }));
+    expect(s.slice(s.indexOf("sev:0.0.0") + 1)).toEqual(["clock", "life:a", "life:b", "life:c", "life:d", "dx", "safety", "review"]);
+  });
+
+  it("'불편한 곳 없어요'여도 하루 시계 · 생활 · 건강 · 안전은 묻는다", () => {
+    const s = ids(ctx({ ...ADULT, body: { none: true, regions: [], picks: {} } }));
+    expect(s.slice(s.indexOf("body") + 1)).toEqual(["clock", "life:a", "life:b", "life:c", "life:d", "dx", "safety", "review"]);
+  });
+
+  it("하루 시계 · 생활 화면은 비워 둬도 넘어간다 (빈 칸은 상담 때 한약사가 여쭤봄)", () => {
+    const c = ctx({ ...ADULT, body: oneSym });
+    for (const id of ["clock", "life:a", "life:b", "life:c", "life:d"]) expect(canNext(c, id).ok).toBe(true);
+  });
+
+  it("건강 · 질병은 질환(또는 '없음')을 골라야 다음, 안전 문항은 모두 답해야 다음", () => {
+    const c = ctx({ ...ADULT, body: oneSym });
+    expect(canNext(c, "dx")).toEqual({ ok: false, reason: "진단받은 질환을 고르거나 ‘없음’을 눌러 주세요" });
+    const withDx = ctx({ ...ADULT, body: oneSym, health: setDx(newAnswers(), "없음").health });
+    expect(canNext(withDx, "dx").ok).toBe(true);
+    expect(canNext(withDx, "safety")).toEqual({ ok: false, reason: "6개 문항이 남았어요 · 모르면 ‘모름’" });
+    const done = setAllNo({ answers: { ...withDx.answers }, age: 36, sex: "여" });
+    expect(canNext(ctx({ ...ADULT, body: oneSym, health: done.health }), "safety").ok).toBe(true);
+  });
+
+  it("보내기 전 검사: 질환 · 안전 문항이 비었으면 보낼 수 없다", () => {
+    const base = { ...ADULT, body: oneSym };
+    expect(submitError(ctx(base))).toBe("진단받은 질환을 고르거나 ‘없음’을 눌러 주세요");
+    let a: CheckAnswers = { ...newAnswers(), ...base };
+    a = setDx(a, "당뇨");
+    expect(submitError({ answers: a, consented: true, today: TODAY })).toBe("6개 문항이 남았어요 · 모르면 ‘모름’");
+    a = setAllNo({ answers: a, age: 36, sex: "여" });
+    expect(submitError({ answers: a, consented: true, today: TODAY })).toBeNull();
+    a = setThy(setDx(a, "갑상선 질환"), 0);
+    expect(submitError({ answers: a, consented: true, today: TODAY })).toBeNull();
+    a = setSafety(a, "meds", 1);
+    expect(submitError({ answers: a, consented: true, today: TODAY })).toBeNull();
+  });
+
+  it("하루 시계를 칠했어도 화면 순서는 그대로 (숨기는 것은 문항이다)", () => {
+    const a = paintHour(clearClock({ ...newAnswers(), ...ADULT, body: oneSym }), "slp", 1);
+    expect(ids({ answers: a, consented: true, today: TODAY })).toContain("life:b");
+  });
+});
+
+describe("바로 진료가 먼저인 증상 · 그 밖에 · 직접 쓰기 — 부위 화면 통과 (#110)", () => {
+  const regionOnly = (a: CheckAnswers) => ctx({ ...ADULT, body: a.body });
+
+  it("증상 없이 위험 신호 증상만 골랐어도 그 부위는 넘어간다 (자세히 묻는 화면은 없다)", () => {
+    const a = toggleUrgent({ ...newAnswers(), ...ADULT }, "2.w.0");
+    expect(canNext(regionOnly(a), "region:2").ok).toBe(true);
+    expect(ids(regionOnly(a))).toEqual(expect.arrayContaining(["region:2"]));
+    expect(ids(regionOnly(a)).some((x) => x.startsWith("since:"))).toBe(false);
+  });
+
+  it("그 밖에 · 직접 쓰기로 적은 부위도 넘어간다", () => {
+    const a = setEtc({ ...newAnswers(), ...ADULT }, 0, "눈이 자주 시려요");
+    expect(canNext(regionOnly(a), "region:0").ok).toBe(true);
   });
 });

@@ -1,9 +1,9 @@
-// 핵심 18문항 · 불편 합계 · 복용 전 기준 (티켓 #114). consult-app/src/domain/checkCore.ts를 새 기준으로 복사 — 원본은 고치지 않는다.
+// 핵심 18문항 · 불편 합계 · 복용 전 기준 (티켓 #114) · 증상 답에서 저절로 채움 coreOf (티켓 #110). consult-app/src/domain/checkCore.ts를 새 기준으로 복사 — 원본은 고치지 않는다.
 // 근거: raw/assignment/v3/ownherb-pharmacy-v13.15R.html
 //   문항 KQ :5844-5862 (질문 글 · A01은 점검에서 뺌) · 점수 식 :15352-15367 (며칠 0이면 0 · 아니면 (며칠 + 강도 4단계) ÷ 2 반올림)
 //   몸 그림 → 18문항 :22154-22158 (고르지 않은 K = 0 · A01 비슷 2 · A02 보통 1 · W01 여성만)
 // 새 체크 답의 며칠(days 1~4 = 1~2 · 3~4 · 5~6일 · 매일)은 원문 KF 칸 번호(0 없었어요 · 1~4)와 같다.
-import type { CheckAnswers, CheckSex } from "../../api/check";
+import type { CheckAnswers, CheckBody, CheckSex } from "../../api/check";
 import type { CourseBaseline } from "../../api/types";
 import { pickedIds } from "./order";
 import { BOWEL, COLD_HOT, SYM_BY_ID } from "./symptoms";
@@ -94,4 +94,51 @@ export function baselineOf(a: CheckAnswers): CourseBaseline {
   core.A02 = picks[BOWEL]?.shape ?? A02_NONE;
   const pri = a.pri && pickedIds(a).includes(a.pri.id) ? { label: SYM_BY_ID[a.pri.id].t, value: a.pri.value } : null;
   return { core, priority: pri, sex: a.sex as CheckSex | null, birth: a.birth };
+}
+
+/** 생리통 문항을 받는 가장 어린 나이 (원문 '생리 여성 만 8세 이상' N:1855) */
+export const W01_MIN_AGE = 8;
+
+const inRange = (v: number | undefined, lo: number, hi: number): v is number => v != null && Number.isInteger(v) && v >= lo && v <= hi;
+
+export interface CoreInput {
+  body: CheckBody;
+  sex: CheckSex | null;
+  /** 만 나이 (모르면 null — 생리통 나이 조건을 걸지 않는다) */
+  age?: number | null;
+}
+export interface CoreResult {
+  scores: Partial<Record<CoreId, number>>;
+  /** K01~K15 합 (0~60). 값이 하나도 없으면 null */
+  sum: number | null;
+}
+
+/**
+ * 증상 답 → 핵심 18문항 점수 (티켓 #110). 값이 없는 문항은 키가 없다.
+ * - 고른 증상의 답(며칠 1~4 · 강도 1~10)이 다 되면 접는 식 · 덜 되면 없음
+ * - done(몸 그림을 끝냄)이면 고르지 않은 K · W01은 0, A01은 2(비슷함), A02는 1(보통). 기본은 끝낸 것으로 본다(보낼 때)
+ * - W01은 여성(만 8세 이상)만 · A01은 방향만 · A02는 '대변 불편'의 모양
+ * - '불편한 곳 없어요'여도 분야 체크(#111)로 고른 증상(c6)은 picks에 남아 있으므로 picks를 그대로 본다 (#114와 같은 기준)
+ */
+export function coreOf(input: CoreInput, opts: { done?: boolean } = {}): CoreResult {
+  const done = opts.done ?? true;
+  const picks = input.body.picks;
+  const scores: Partial<Record<CoreId, number>> = {};
+  for (const c of CORE) {
+    if (c.dirOptions) continue;
+    if (c.fem && !(input.sex === "여" && (input.age == null || input.age >= W01_MIN_AGE))) continue;
+    const a = picks[c.sym];
+    if (a) {
+      if (inRange(a.days, 1, 4) && inRange(a.sev, 1, 10)) scores[c.id] = foldScore(a.days, a.sev) ?? undefined;
+    } else if (done) scores[c.id] = 0;
+  }
+  const a01 = picks[COLD_HOT];
+  const a02 = picks[BOWEL];
+  if (a01) {
+    if (inRange(a01.dir, 0, 5)) scores.A01 = a01.dir;
+  } else if (done) scores.A01 = A01_NONE;
+  if (a02) {
+    if (inRange(a02.shape, 0, 2)) scores.A02 = a02.shape;
+  } else if (done) scores.A02 = A02_NONE;
+  return { scores, sum: coreSum(scores as Record<string, number>) };
 }

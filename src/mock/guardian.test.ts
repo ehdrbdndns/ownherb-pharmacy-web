@@ -2,6 +2,7 @@
 // 근거: 만 14세 미만 필수 · 링크 10분 · 최대 3번 · 번호 바꾸면 먼저 보낸 링크 만료 N:1855 · N:28186-28230, 동의 전에는 보호자 이름 · 번호만 받음 N:28161.
 import { createMemoryMock, type Mock } from ".";
 import type { CheckAnswers, CheckTarget } from "../api/types";
+import { setAllNo, setDx } from "../rules/check/life";
 import { newAnswers } from "../rules/check/order";
 import { NOW, rejects } from "./testKit";
 
@@ -32,6 +33,8 @@ const kidAnswers = (more: Partial<CheckAnswers> = {}): CheckAnswers => ({
   sex: "남",
   start: "body",
   body: { none: true, regions: [], picks: {} },
+  // 건강 · 안전은 다 답한 것 (#110) — 보내는 쪽 나이에 맞춘 문항
+  health: setAllNo({ answers: setDx(newAnswers(), "없음"), age: 11, sex: "남" }).health,
   ...more,
 });
 
@@ -195,7 +198,7 @@ describe("아이 체크 답은 아이 대상으로 저장된다", () => {
 
   it("보호자 동의가 필요 없는 체크는 보호자 기록 없이 보낸다", async () => {
     const { api } = setup("self");
-    await api.check.submit(kidAnswers({ target: "self", under14: undefined, birth: "19900501" }));
+    await api.check.submit(kidAnswers({ target: "self", under14: undefined, birth: "19900501", health: setAllNo({ answers: setDx(newAnswers(), "없음"), age: 36, sex: "남" }).health }));
     const st = await api.check.status();
     expect(st).toMatchObject({ state: "sent", answers: { target: "self" } });
     expect(st.state === "sent" && st.guardian).toBeUndefined();
