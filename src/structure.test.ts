@@ -16,14 +16,26 @@ function walk(dir: string): string[] {
   });
 }
 
+/** 지우는 폴더(mock · demo)를 가져오나 — 정적 import · export from · 동적 import("…") 모두 */
+const importsRemovable = (code: string) => /(?:from\s+|import\s*\(\s*)["'][./]*\/?(mock|demo)(\/[^"']*)?["']/.test(code);
+
 describe("구조", () => {
+  it("가져오기 검사는 정적 · 동적 import를 모두 잡는다", () => {
+    expect(importsRemovable(`import { createMock } from "./mock";`)).toBe(true);
+    expect(importsRemovable(`export { DemoPanel } from "../demo/DemoPanel";`)).toBe(true);
+    expect(importsRemovable(`const m = await import("./mock");`)).toBe(true);
+    expect(importsRemovable(`const m = await import( '../../demo/DemoPanel' );`)).toBe(true);
+    expect(importsRemovable(`import { x } from "./mockups-like";`)).toBe(false);
+    expect(importsRemovable(`import { Button } from "../ui";`)).toBe(false);
+  });
+
   it("화면 코드는 가짜 구현 · 시연 판을 가져오지 않는다 (src/boot.tsx 한 곳에서만 끼운다)", () => {
     const offenders = walk(SRC)
       .map((f) => relative(SRC, f))
       .filter((rel) => !ALLOWED(rel))
       .filter((rel) => {
         const code = readFileSync(join(SRC, rel), "utf8");
-        return /from\s+["'][./]*\/?(mock|demo)(\/[^"']*)?["']/.test(code);
+        return importsRemovable(code);
       });
     expect(offenders).toEqual([]);
   });
@@ -31,6 +43,6 @@ describe("구조", () => {
   it("main.tsx는 boot.tsx만 거쳐 구현을 받는다", () => {
     const main = readFileSync(join(SRC, "main.tsx"), "utf8");
     expect(main).toMatch(/from\s+["']\.\/boot["']/);
-    expect(main).not.toMatch(/from\s+["']\.\/(mock|demo)/);
+    expect(importsRemovable(main)).toBe(false);
   });
 });

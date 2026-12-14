@@ -3,7 +3,7 @@
 //   → 한 화면 한 문항 (질문 n / N) → 새 증상 '있어요' → '검은 변' 누르는 즉시 '안전 신호 119' → 핵심 문항 · 1순위 고민 눈금(0 없었어요 · 1 가벼움 ~ 10 견디기 힘듦) …
 //   → 보내기 → 안전 신호 119 + '경보 · 약국이 연락드릴게요' → 홈에 경보 · 오늘의 점검 사라짐
 //   → 지금 컨디션 '전부 없었어요'(한 번 더 확인) → 추위 · 더위부터 이어서 → 기록 → 홈 '마지막 기록'
-//   → 날짜 넘기기 1일 → /check-in '오늘은 점검 날이 아니에요'
+//   → 날짜 넘기기 1일 → /check-in '지금 답할 점검이 없어요'
 //   화면마다: 가장 작은 글자 ≥ 14 · 누르는 곳 ≥ 44 · 사이 ≥ 8 · 대비 ≥ 4.5 · 가로 넘침 없음
 // 실행: e2e/run-e2e.sh checkin   (다른 worktree가 5180을 쓰면 APP=http://localhost:51xx). e2e는 한 번에 하나씩.
 const CFG = globalThis.E2E || {};
@@ -235,10 +235,10 @@ async function journey(S) {
     await p.waitForFunction(() => /마지막 기록: .* 3일째/.test(document.querySelector(".course-cond")?.textContent || ""), null, { timeout: 10000 });
     return `${c} · ${dDialog} · ${await text(".course-cond .course-muted")}`;
   });
-  await step(`${S.name}: 날짜 넘기기 1일 → 점검 날 아님 → /check-in 열리지 않음`, async () => {
+  await step(`${S.name}: 날짜 넘기기 1일 → 답한 점검 뒤라 열린 점검 없음 → /check-in 열리지 않음`, async () => {
     await advance(1);
     await p.goto(APP + "/check-in", { timeout: 30000 });
-    await p.waitForFunction(() => /오늘은 점검 날이 아니에요/.test(document.querySelector("main")?.textContent || ""), null, { timeout: 15000 });
+    await p.waitForFunction(() => /지금 답할 점검이 없어요/.test(document.querySelector("main")?.textContent || ""), null, { timeout: 15000 });
     return (await text("main .ui-card p")).slice(0, 60);
   });
 }

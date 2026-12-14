@@ -228,7 +228,7 @@ export interface CourseApi {
   setContinueMarketing(agree: boolean): Promise<void>;
   /** 조제 보류 · 진료 뒤 재방문이면 그 안내, 아니면(풀렸으면) null */
   hold(): Promise<CourseHold | null>;
-  /** 점검 · 지금 컨디션 기록, 보낸 순서 (#114). 오늘의 점검은 src/rules/course/checkin.ts todayCheck로 센다 */
+  /** 점검 · 지금 컨디션 기록, 보낸 순서 (#114). 열린 점검은 src/rules/course/checkin.ts openCheckIn으로 센다 */
   checkIns(): Promise<CheckInRecord[]>;
   /**
    * 점검 보내기 (#114). 오늘이 그 점검 날이 아니거나 이미 답했으면 ApiError("conflict"), 덜 답했으면 ApiError("invalid-input").

@@ -36,7 +36,7 @@ export function App({ overlay, routes = [] }: { overlay?: ReactNode; routes?: Ex
           {/* 내 경과 = 경과 리포트 · 내 기록 막대 (#115) */}
           <Route path="progress" element={<ProgressPage />} />
           <Route path="me" element={<MePage />} />
-          {/* 6단계 오늘의 점검 · 지금 컨디션 (#114) — 규칙은 course/checkin.ts · course/safety.ts */}
+          {/* 6단계 오늘의 점검 · 지금 컨디션 (#114) — 규칙은 rules/course/checkin.ts · rules/course/safety.ts */}
           <Route path="check-in" element={<CheckInPage />} />
           <Route path="condition" element={<ConditionPage />} />
           {/* 1단계 예약 흐름 — 이동 규칙은 booking/flow.ts */}

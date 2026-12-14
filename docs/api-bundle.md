@@ -90,7 +90,7 @@ PharmacyApi = { booking, link, check, course, notices }   // src/api/types.ts
 | `course.setContinueMarketing` | `agree: boolean` | `void` | — | 고른 것을 저장하고, 앱 동의 기록이 있으면 `opt.mkt`와 `updatedAt`도 함께 바꾼다 |
 | `course.hold` | 없음 | `CourseHold \| null` | — | 조제 보류(확인할 답 N건) · 진료 뒤 재방문 안내. 풀렸으면 `null`. 보류는 상담실이 건다 |
 | `course.checkIns` | 없음 | `CheckInRecord[]` | — | 점검 · 지금 컨디션 기록, 보낸 순서 |
-| `course.submitCheckIn` | `day: number, answers: CheckInAnswers` | `CheckInResult` | `conflict` `invalid-input` | 복약 중이 아니거나 그 날 점검이 없거나 **오늘이 그 점검 날이 아니거나** 이미 답했으면 `conflict`, 덜 답했으면 `invalid-input`. **서버가 판정**: 핵심 점수 · 불편 합계 · 안전 신호(`safety`) · 경보 까닭(`reasons`). 까닭이 있으면 `연락 필요` 경보를 만든다. 다 드신 뒤 점검이고 경보가 없으면 경과 리포트를 보내고 알림 카드를 남긴다 |
+| `course.submitCheckIn` | `day: number, answers: CheckInAnswers` | `CheckInResult` | `conflict` `invalid-input` | 복약 중이 아니거나 그 날 점검이 없거나 **그 점검이 지금 열려 있지 않거나**(점검은 그날부터 다음 점검 날 전까지, 다 드신 뒤 점검은 다 드신 뒤 14일까지 — `openCheckIn`) 이미 답했으면 `conflict`, 덜 답했으면 `invalid-input`. **서버가 판정**: 핵심 점수 · 불편 합계 · 안전 신호(`safety`) · 경보 까닭(`reasons`). 까닭이 있으면 `연락 필요` 경보를 만든다. 다 드신 뒤 점검이고 경보가 없으면 경과 리포트를 보내고 알림 카드를 남긴다 |
 | `course.submitCondition` | `answers: CheckInAnswers` | `CheckInResult` | `conflict` `invalid-input` | 지금 컨디션 남기기(점검 날이 아니어도 됨). 복약 중이 아니면 `conflict`, 덜 답했으면 `invalid-input`. 판정은 점검과 같음(안전 신호는 점검에서만) |
 | `course.alerts` | 없음 | `CourseAlert[]` | — | 경보 목록, 생긴 순서. `연락 필요` → `연락 완료`는 **약국이 연락한 뒤 서버(상담실)가 바꾼다** — 이 앱에는 바꾸는 함수가 없다 |
 | `course.report` | 없음 | `CourseReport \| null` | — | 다 드신 뒤 점검에 답했고 `연락 필요` 경보가 하나도 없을 때만. 아니면 `null`(보류). 복용 전 기준이 없으면 `from: null`. 판정 문구는 담지 않는다 |

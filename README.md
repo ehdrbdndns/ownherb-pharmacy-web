@@ -58,32 +58,41 @@ src/
     App.tsx             경로 표. overlay 자리(시연 판)
     AppProviders.tsx    API 묶음 · 시계를 넣는 Provider
     AppShell.tsx        반응형 틀: 휴대폰 아래 탭 · 1024px 이상 왼쪽 메뉴
-    pages/              탭 화면 (홈 = 알림 카드 + 예약 카드 · 상담 · 내 경과 · 내 정보는 빈 화면)
+    pages/              HomePage(홈 = 안내 카드 · 예약 카드 · 체크 카드, 복약 중이면 CourseHome)
     NoticeList.tsx      화면 안 알림 카드 목록 ([확인했어요]로 닫기)
-    booking/            1단계 예약 (#107): flow.ts(경로 · ?date&time&change) · BookPage(/book) · BookLinkPage(/book/link)
-                        · BookConfirmPage(/book/confirm) · LinkForm(앱 연결 입력) · BookingCard(홈 예약 상태) · booking.css
-    course/             6단계 복약 중 홈 (#113): CourseHome(안전 → 인사 → 진행 고리 · 점검 칩 · 날짜 띠 → 오늘 복약 → 컨디션 · 글자 크게 · 질문 · 다음 상담) · course.css
-    progress/           6단계 내 경과 (/progress, #115): ProgressPage(경과 리포트 · 보류 안내 · 내 기록 막대 0~30) · progress.css
-    checkin/            6단계 오늘의 점검(/check-in) · 지금 컨디션(/condition) (#114): CheckInFlow(한 화면 한 문항 n/N) · screens · ResultView · signals(안전 신호 · 경보 표시)
-  course/             점검 일정 규칙 (순수 함수): schedule.ts — checkSchedule · checkDate · dayNumber · nextCheck · kstDay · kstHHMM
-                      · checkin.ts(점검 · 컨디션 문항 순서 · 답했나 · 비교 기준 · 오늘의 점검 · 경과 리포트 보류) · safety.ts(안전 신호 3단계 · 경보 조건) · report.ts(경과 리포트 · 내 기록 막대)
-    check/              2단계 상담 전 체크 (#109): CheckPage(/check, 한 화면 한 질문 틀 · 저장 · 옮기기) · screens(화면 본문)
-                        · CheckCard(홈 카드 · '상담 전 체크' 탭 조건) · ConsentSettings(내 정보 앱 동의) · check.css
-  rules/              규칙 모듈 — 화면과 무관한 순수 함수 (화면 · 가짜 구현이 같이 쓴다)
-    check/              order.ts(체크 순서: 단계 정의 CHECK_STEPS · 보이는 화면 · 답해야 다음 · 이어서 하기 · 보내기 검사)
-                        · body.ts(몸 그림 답 고치기 · 1순위 고민 맞춤) · symptoms.ts(부위 7개 · 증상) · basic.ts(생년월일 · 나이 · 키 · 몸무게)
-                        · consent.ts(앱 동의 필수 3 · 선택 5) · core.ts(핵심 18문항 · 점수 · 불편 합계 · 복용 전 기준 baselineOf)
+    booking/            1단계 예약 (#107 · #108): flow.ts(경로 · ?date&time&change) · BookPage(/book) · BookLinkPage(/book/link)
+                        · BookConfirmPage(/book/confirm) · LinkForm(앱 연결 입력) · BookingCard · BookingCards · BookingActions · VisitCheckCard · booking.css
+    check/              2단계 상담 전 체크 (#109~#112): CheckPage(/check, 저장 · 옮기기) · QuestionFrame(한 화면 한 질문 틀 — 점검도 씀)
+                        · screens · screensLife(화면 본문) · GuardianScreen(보호자 동의) · CheckCard(홈 카드 · '상담 전 체크' 탭 조건 · '다른 분' 예약 안내)
+                        · ConsentSettings(내 정보 앱 동의) · check.css · guardian.css
+    course/             6단계 복약 중 홈 (#113 · #117): CourseHome(안전 → 인사 → 진행 고리 · 점검 칩 · 열린 점검 카드 → 오늘 복약 → 컨디션 · 글자 크게 · 질문 · 다음 상담)
+                        · ContinueCard(이어서 받기) · HoldCard(조제 보류 · 진료 뒤 재방문) · course.css · continue.css
+    checkin/            6단계 오늘의 점검(/check-in) · 지금 컨디션(/condition) (#114): CheckInPages · CheckInFlow(QuestionFrame 위 한 화면 한 문항 n/N) · screens · ResultView · signals(안전 신호 · 경보 표시)
+    progress/           6단계 내 경과 (/progress, #115): ProgressPage(경과 리포트 · 보류 안내 · 내 기록 막대 불편 합계 0~60) · progress.css
+    ask/                6단계 한약사에게 묻기 (/consult, #116): ConsultPage · AskPage · AskedPage · flow.ts · ask.css
+    me/                 내 정보 (/me): MePage · TextSizeToggle · textSizePref
+  rules/              규칙 모듈 — 화면과 무관한 순수 함수 (화면 · 가짜 구현이 같이 쓴다. 실제 서버도 같은 결과를 내야 한다)
+    date.ts             한국 날짜 · 시각 하나뿐인 곳: kstDate · kstTime · addDays · daysBetween
+    booking.ts          예약 규칙: 취소 이유 · 바꾸기 4시간 전 · 방문 전 확인 때 · 대상 이름 · 다가오는 예약
+    check/              order.ts(체크 순서: 단계 정의 CHECK_STEPS · 보이는 화면 · 답해야 다음 · 이어서 하기 · 보내기 검사 · minorSelf)
+                        · body.ts(몸 그림 답 고치기 · 1순위 고민 맞춤) · symptoms.ts(부위 7개 · 증상) · basic.ts(생년월일 · 만 나이 ageOf · 키 · 몸무게)
+                        · consent.ts(앱 동의 필수 3 · 선택 5 · 만 14세 미만 본인은 보호자 동의로 대신) · core.ts(핵심 18문항 · 점수 coreOf · 불편 합계 · 복용 전 기준 baselineOf · W01 만 12세)
+                        · goals.ts · cells.ts · goalCheckLink.ts(분야 체크 ↔ 몸 그림) · life.ts(하루 시계 · 생활 · 건강 · 안전) · guardian.ts(보호자 동의)
+    course/             schedule.ts(점검 일정 checkSchedule · checkDate · dayNumber · nextCheck)
+                        · checkin.ts(점검 · 컨디션 문항 순서 · 답했나 · 비교 기준 · 열린 점검 openCheckIn · 다음 점검 날 · openAlerts · 경과 리포트 보류 reportGate)
+                        · safety.ts(안전 신호 3단계 · 경보 조건 alertReasons) · report.ts(경과 리포트 · 내 기록 막대 recordBars) · continueRules.ts(이어서 받기 기간) · ask.ts(질문 분야 · 답 시각)
   mock/               ★ 전달 때 지움. 가짜 구현
     index.ts            createMock(store, base) · createMemoryMock(시험) · createBrowserMock(시연) · DemoControls · 알림
     context.ts          MockContext: 영역 파일이 받는 도구 (store · now · notify · addNotice · newId)
     booking.ts          예약 · 앱 연결 가짜 구현 + 시연 동작(확정 · 시간 제안 · 거절). DEMO_CODE 123456
     check.ts            상담 전 체크(이어서 하기 · 보내기 · 상태) + 앱 동의(link.consent · saveConsent · updateOptional)
     course.ts           복약 중 가짜 구현(course.current) + 시연 동작 completePickup · today. 예시 드릴 것 DEMO_PICKUP_PRESETS
+    ask.ts · continue.ts  한약사에게 묻기(+ 시연 '답 넣기') · 이어서 받기 광고 수신 · 보류 안내(+ 시연 '조제 보류')
     checkin.ts          점검 · 지금 컨디션 보내기 · 기록 · 경보 (course.checkIns · course.alerts)
     report.ts           경과 리포트 발송(다 드신 뒤 점검 · 연락 완료 뒤 알림 카드, course.reportSentAt) · 시연 판 '연락 완료' contactAlerts
     store.ts            MockStore: memoryStore · browserStore(localStorage, 키 앞 "pharmacy-web:")
   demo/               ★ 전달 때 지움. 시연 판
-    DemoPanel.tsx       접히는 판: SECTIONS(예약 승인: 확정 · 시간 제안 · 거절) · 인증번호 · '날짜 넘기기' · '처음으로'
+    DemoPanel.tsx       접히는 판: SECTIONS(예약 승인 · 보호자 동의 · 질문 답 · 경보 연락 · 조제 보류) · 인증번호 · '날짜 넘기기' · '다음 점검 날로' · '처음으로'
     PickupDemo.tsx      시연 판 '수령 완료'(예시 드릴 것 · 복용 일수 · 수령일)
     PartsGallery.tsx    부품 모음 화면 /parts (boot.tsx가 routes로 끼움) + gallery.css
     mockups/            대표 화면 시안 /mockups (티켓 #105, 3화면 × 3안)
@@ -96,7 +105,7 @@ src/
   test/
     setup.ts            jest-dom · 시험마다 정리 + localStorage 비움
     renderApp.tsx       메모리 가짜 구현을 끼운 앱 전체 그리기
-  structure.test.ts   구조 규칙: mock · demo는 boot.tsx · test · 시험 파일만 가져올 수 있다
+  structure.test.ts   구조 규칙: mock · demo는 boot.tsx · test · 시험 파일만 가져올 수 있다 (정적 · 동적 import 모두 검사)
 e2e/
   run-e2e.sh          실행기 (선례 consult-app/e2e/run-journey.sh)
   skeleton.ego.js     휴대폰 390×844 · PC 1440×900 뼈대 여정
@@ -104,7 +113,7 @@ e2e/
   mockups.ego.js      시안 9개 실측 + 스크린샷 <화면>-<안>-<mobile|pc>.png
   booking-manage.ego.js  예약 대상 · 바꾸기 · 취소 · 내 정보 · 방문 전 확인 · 글자 크게 보기 (#108)
   progress.ego.js     6단계 경과 리포트 (휴대폰: 경보 없음 → 리포트 알림 · 내 경과 / PC: 경보 → 보류 → 연락 완료 → 리포트) + 실측
-  checkin.ego.js      6단계 점검 · 안전 신호 119 · 경보 · 지금 컨디션 '전부 없었어요' · 점검 날 아님 (휴대폰 · PC + 실측)
+  checkin.ego.js      6단계 점검 · 안전 신호 119 · 경보 · 지금 컨디션 '전부 없었어요' · 열린 점검 없음 (휴대폰 · PC + 실측)
   course.ego.js       6단계 복약 중 시작 여정 (수령 완료 → 복약 중 홈 → 날짜 넘기기) 휴대폰 · PC + 실측
   booking.ego.js      1단계 예약 여정 (휴대폰: 시간 제안 → 다른 시간 → 받기 · PC: 거절 → 다시 예약 → 확정) + 화면마다 실측
   journey.ego.js      ★ 전체 여정 1 → 2 → 6단계 × (휴대폰 · PC · 글자 크게 · 키보드만) + 화면마다 접근성 실측 (#118)
@@ -127,7 +136,14 @@ interface PharmacyApi {
 }
 ```
 
-채워진 영역: `booking`(days · mine · request(대상) · change · cancel · changeTarget · confirmVisit · acceptProposal, 규칙은 `rules/booking.ts`), `link`(status · requestCode · confirm · consent · saveConsent · updateOptional), `check`(status · draft · saveDraft · submit — 답 모양은 `src/api/check.ts`의 `CheckAnswers`), `course`(current — 복약 문서), `notices`. 날짜는 `'YYYY-MM-DD'`, 시간은 `'HH:MM'` 글자로 주고받는다. 오류는 `ApiError(code, message)`.
+채워진 영역 (함수 36개 — 자세히는 [docs/api-bundle.md](docs/api-bundle.md)):
+- `booking` 8: days · mine · request(대상) · change · cancel · changeTarget · confirmVisit · acceptProposal (규칙 `rules/booking.ts`)
+- `link` 6: status · requestCode · confirm · consent · saveConsent · updateOptional
+- `check` 8: status · draft · saveDraft · submit · guardian · requestGuardian · resendGuardian · agreeGuardianHere (답 모양 `src/api/check.ts`의 `CheckAnswers`)
+- `course` 12: current · ask · questions · markAnswerRead · continueMarketing · setContinueMarketing · hold · checkIns · submitCheckIn · submitCondition · alerts · report
+- `notices` 2: list · dismiss
+
+날짜는 `'YYYY-MM-DD'`, 시간은 `'HH:MM'` 글자로 주고받는다(날짜 · 시간 묶음은 `BookingSlotInput`). 오류는 `ApiError(code, message)`.
 
 **함수 더하는 법** (티켓마다):
 1. `src/api/types.ts`의 자기 영역 인터페이스에 함수와 주고받는 타입을 더한다. 모두 `Promise`를 돌려준다 (실제 서버로 바꿔도 화면이 그대로). 실패는 `ApiError`.
@@ -140,7 +156,7 @@ interface PharmacyApi {
 - 화면은 `new Date()` · `Date.now()`를 쓰지 않고 `useNow()`를 쓴다. 가짜 구현도 `clock.now()`만 쓴다.
 - 시연: 실제 시각 + 넘긴 날수(저장소 `clock.offsetMs`). 시험: `createMemoryMock({ now })`의 고정 시각 + 넘긴 날수.
 - `Clock.subscribe`는 날짜 넘기기 · 처음으로 · 시연 판 동작(`ctx.notify()`) 때 불린다. `useApiData`가 여기에 걸려 있어 화면이 다시 불러온다.
-- 날짜 표시는 한국 시각(`formatKstDate`).
+- 날짜 글자는 `src/rules/date.ts`(kstDate · kstTime · addDays) 하나에서, 표시는 한국 시각(`formatKstDate` · `formatDay`).
 
 ## 시연 판 · 가짜 구현 끼우는 곳
 
@@ -152,6 +168,7 @@ interface PharmacyApi {
 
 - 화면 시험: `renderApp({ path, now })` → 화면을 누르고 보이는 글을 본다. 미리 채운 가짜 구현으로 그리거나 새로 고침을 흉내 내려면 `renderApp({ mock })`(같은 `mock`으로 다시 그림). 반환값 `api`로 결과를 확인하고, `demo`로 상담실 동작을 흉내 내고, `store`로 미리 채운다. 컴포넌트 내부는 보지 않는다 (설계서 #102 '시험 결정').
 - 규칙 모듈(점검 일정 · 안전 신호와 경보 · 체크 순서)만 단위 시험을 둔다.
+- 전체 여정 하나는 API 묶음 위에서: `src/mock/journey.test.ts` (예약 → 승인 → 체크 → 보내기 → 수령 완료 → 점검 → 경보 → 연락 완료 → 경과 리포트).
 - e2e: `e2e/이름.ego.js`를 더하고 `globalThis.E2E = { app, shots }`를 읽어 단계마다 `OK` / `FAIL`, 끝에 `RESULT PASS|FAIL`을 찍는다. `skeleton.ego.js`의 `device()` · `measure()`(가장 작은 글자 · 누르는 곳 · 가로 넘침)를 가져다 쓴다.
 
 ## 디자인 토큰 · 기본 부품 (티켓 #104)

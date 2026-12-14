@@ -192,6 +192,7 @@ async function journey(S) {
       await waitH1("내 경과");
       await p.waitForFunction(() => /약국이 먼저 연락드린 뒤 경과 리포트를 보내 드려요/.test(document.querySelector("main")?.textContent || ""), null, { timeout: 10000 });
       if (await ev(() => !!document.querySelector(".pg-report"))) throw new Error("연락 완료 전에 리포트");
+      if (await ev(() => !!document.querySelector('[data-testid="bar-latest"]'))) throw new Error("연락 완료 전에 막대에 다 드신 뒤 기록");
       await p.screenshot({ path: `${SHOTS}/progress-${S.key}-1-hold.png`, fullPage: true });
       return await checkDesign("보류 중 내 경과");
     });
@@ -220,7 +221,7 @@ async function journey(S) {
     await p.screenshot({ path: `${SHOTS}/progress-${S.key}-2-report.png`, fullPage: true });
     return `${r.img} · ${r.rows.join(" / ")} · ${await checkDesign("경과 리포트")}`;
   });
-  await step(`${S.name}: 내 기록 막대 — 복용 전 6 · 9일째 5 (0~30, 글자 · 값 · 점선 오차 칸)`, async () => {
+  await step(`${S.name}: 내 기록 막대 — 복용 전 6 · 9일째 5 (0~60, 글자 · 값 · 점선 오차 칸)`, async () => {
     const r = await ev(() => {
       const box = document.querySelector(".pg-record");
       const w = (id) => { const b = box.querySelector(`[data-testid="${id}"]`); const t = b.parentElement.getBoundingClientRect(); return Math.round((b.getBoundingClientRect().width / t.width) * 100); };
@@ -232,7 +233,7 @@ async function journey(S) {
         band: !!box.querySelector(".pg-bar-band"), legend: box.querySelector(".pg-legend")?.textContent.trim(),
       };
     });
-    if (r.labels.join() !== "복용 전,9일째" || r.values.join() !== "6,5" || r.wb !== 20 || Math.abs(r.wl - 17) > 1 || !r.band || !/측정 오차 ±4점/.test(r.legend)) throw new Error(JSON.stringify(r));
+    if (r.labels.join() !== "복용 전,9일째" || r.values.join() !== "6,5" || r.wb !== 10 || Math.abs(r.wl - 8) > 1 || !r.band || !/측정 오차 ±4점/.test(r.legend)) throw new Error(JSON.stringify(r));
     // PC는 두 칸: 리포트 왼쪽 · 내 기록 오른쪽
     if (!S.mobile) {
       const side = await ev(() => document.querySelector(".pg-record").getBoundingClientRect().left > document.querySelector(".pg-report").getBoundingClientRect().right);

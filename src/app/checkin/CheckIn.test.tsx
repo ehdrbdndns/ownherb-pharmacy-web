@@ -1,4 +1,4 @@
-// 점검 · 지금 컨디션 화면 여정 (티켓 #114) — 점검 날에만 열림 · 한 화면 한 문항 n/N · 안전 신호 바로 보임 · 경보 '약국이 연락드릴게요'.
+// 점검 · 지금 컨디션 화면 여정 (티켓 #114) — 열린 점검(그날부터 다음 점검 날 전까지) · 한 화면 한 문항 n/N · 안전 신호 바로 보임 · 경보 '약국이 연락드릴게요'.
 import { screen, within } from "@testing-library/react";
 import { createMemoryMock } from "../../mock";
 import { renderApp } from "../../test/renderApp";
