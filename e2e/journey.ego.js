@@ -2,7 +2,7 @@
 //   1단계 예약 신청 → 시연 판 '예약 확정'
 //   2단계 상담 전 체크 → 보내기 (불편한 곳으로 시작 · 고민 분야로 시작 두 갈래, 아이 예약이면 '만 14세 미만' → 보호자 동의(휴대폰 요청 → 시연 판 동의 · 곁에서 동의))
 //   6단계 시연 판 '수령 완료'(14일치) → 2일 넘김 = 3일째 첫 반응 점검: 새 증상 '검은 변' → 안전 신호 119 · 경보 → 시연 판 '연락 완료' → 경보 사라짐
-//         → 한약사에게 묻기 → 시연 판 '답 넣기' → 답 읽음 → 9일 넘김 = 12일째 '이어서 받기'(받을게요 · 같은 처방 이어서 받기 = 웹 예약)
+//         → 한약사에게 묻기 → 시연 판 '답 넣기' → 답 읽음 → 9일 넘김 = 12일째 '이어서 받기'(받을게요 · 맞춤 한약 이어서 받기 = 웹 예약)
 //         → 9일 넘김 = 21일째 다 드신 뒤 점검 → '경과 리포트가 왔어요' → 내 경과 리포트
 //   실행 5번: 휴대폰 · PC × 글자 보통, 휴대폰 · PC × 글자 크게(내 정보 '글자 크게 보기'), PC 키보드만(Tab · Shift+Tab · Enter · Space · 글자 입력)
 //   화면이 바뀔 때마다 잰다 (시연 판은 뺌): 가장 작은 글자 ≥ 14 · 입력 글자 ≥ 16 · 대비 ≥ 4.5 · 누르는 곳 ≥ 44 · 누르는 곳 사이 ≥ 8 · 가로 넘침 없음 · 끝없이 도는 애니메이션 0
@@ -528,7 +528,7 @@ async function journey() {
     await seen("답 읽음");
     return "질문 → 답 → 읽음";
   });
-  await phase("9일 넘김 = 12일째 '이어서 받기' → 받을게요 → 같은 처방 이어서 받기 = 웹 예약", async () => {
+  await phase("9일 넘김 = 12일째 '이어서 받기' → 받을게요 → 맞춤 한약 이어서 받기 = 웹 예약", async () => {
     await tapTab("홈");
     await waitSel(tid("course-home"));
     await advance(9);
@@ -538,7 +538,7 @@ async function journey() {
     await shot("9-continue");
     await tapText("받을게요", { scope: tid("continue-card") });
     await waitFn(() => /언제든 끌 수 있어요/.test(document.querySelector('[data-testid="continue-card"]').textContent), null, 10000);
-    await tapText("같은 처방 이어서 받기", { scope: tid("continue-card"), kind: "link" });
+    await tapText("맞춤 한약 이어서 받기", { scope: tid("continue-card"), kind: "link" });
     await waitH1("상담 예약");
     await seen("이어서 받기 → 상담 예약");
     await tapTab("홈");

@@ -9,7 +9,7 @@ export const QUESTION_CATEGORIES: { id: QuestionCategory; label: string; example
   { id: "side", label: "불편 · 부작용", examples: ["먹고 나서 속이 쓰려요", "잠이 잘 안 와요", "두드러기가 났어요"] },
   { id: "drug", label: "다른 약과 함께", examples: ["감기약과 같이 먹어도 되나요?", "유산균은 시간 간격을 둬야 하나요?", "병원 약이 새로 생겼어요"] },
   { id: "life", label: "생활 · 식사", examples: ["커피 마셔도 되나요?", "이번 주에 술자리가 있어요", "운동은 언제 하는 게 좋을까요?"] },
-  { id: "order", label: "재주문 · 배송", examples: ["같은 처방으로 다시 받고 싶어요", "택배로 받을 수 있나요?"] },
+  { id: "order", label: "다시 받기 · 배송", examples: ["맞춤 한약을 다시 받고 싶어요", "택배로 받을 수 있나요?"] },
   { id: "etc", label: "기타", examples: ["리포트를 다시 받고 싶어요"] },
 ];
 

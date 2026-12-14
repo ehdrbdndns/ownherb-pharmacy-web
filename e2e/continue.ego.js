@@ -1,6 +1,6 @@
 // ego-browser e2e: 이어서 받기 · 보류 카드 · 복약 끝난 홈 · 자녀 띠 (티켓 #117). 휴대폰 390×844 · PC 1440×900.
 //   처음으로 → 시연 판 '수령 완료'(14일치 · 11일 전 수령 = 12일째) → '약이 2일 뒤에 끝나요' 카드(진행 아래 · 오늘 복약 위)
-//   → [받을게요](새로 고침 뒤에도 안 묻는다) → [같은 처방 이어서 받기] = 웹 예약 /book
+//   → [받을게요](새로 고침 뒤에도 안 묻는다) → [맞춤 한약 이어서 받기] = 웹 예약 /book
 //   → 날짜 넘기기 3일: '다 드신 지 1일째' + '복약이 끝났어요' 홈 → 14일 더: 카드 사라짐
 //   → 시연 판 조제 보류 · 진료 뒤 재방문(복약 중 홈) → 보류 풀기 → 처음으로 뒤 방문 전 홈에서도 보류 카드 → [다음 방문 예약하기] = /book
 //   → 아이 이름을 넣고 수령 완료하면 '자녀 ○○ 님의 기록이에요' 띠
@@ -133,7 +133,7 @@ async function journey(S) {
     await waitRing("12일째");
     await waitSel("continue-card");
     const t = await textOf("continue-card");
-    if (!/약이 2일 뒤에 끝나요/.test(t) || !/같은 처방 이어서 받기/.test(t)) throw new Error(t);
+    if (!/약이 2일 뒤에 끝나요/.test(t) || !/맞춤 한약 이어서 받기/.test(t)) throw new Error(t);
     if (!/광고 · 선택/.test(t) || !/동의하지 않아도 이어 받기는 그대로/.test(t)) throw new Error("광고 수신 질문: " + t);
     await p.screenshot({ path: `${SHOTS}/continue-${S.key}-1-soon.png`, fullPage: true });
     return t.slice(0, 50);
@@ -176,8 +176,8 @@ async function journey(S) {
     if (/받을게요|괜찮아요/.test(t) || !/언제든 끌 수 있어요/.test(t)) throw new Error("다시 물음: " + t);
     return "agree 유지";
   });
-  await step(`${S.name}: [같은 처방 이어서 받기] → 웹 예약 화면 (/book)`, async () => {
-    await p.click('[data-testid="continue-card"] a', { label: "같은 처방 이어서 받기" });
+  await step(`${S.name}: [맞춤 한약 이어서 받기] → 웹 예약 화면 (/book)`, async () => {
+    await p.click('[data-testid="continue-card"] a', { label: "맞춤 한약 이어서 받기" });
     await waitH1("상담 예약");
     const path = await ev(() => location.pathname);
     if (path !== "/book") throw new Error(path);

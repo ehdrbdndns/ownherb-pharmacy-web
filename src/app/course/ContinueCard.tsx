@@ -1,6 +1,6 @@
 // 이어서 받기 카드 (티켓 #117) — 약이 끝나기 3일 전 ~ 다 드신 뒤 14일 (규칙: src/rules/course/continueRules.ts).
 // 근거: raw/assignment/v3/ownherb-pharmacy-v13.15R.html:1724-1725 (카드 · 수신 의사) · :59775-59810 (카드 글 · 받을게요 / 괜찮아요).
-// 원문은 '같은 처방 이어서 받기'가 기존 재주문 흐름으로 가지만, 우리는 재주문 없이 웹 예약으로 간다 (설계서 #102).
+// 원문 단추 '맞춤 한약 이어서 받기'는 옛 다시 받기 흐름으로 가지만, 우리는 '맞춤 한약 이어서 받기'(GLOSSARY 맞춤 한약)로 웹 예약에 간다 (설계서 #102).
 import { Link } from "react-router";
 import { useApi } from "../../api/context";
 import type { ContinueMarketing } from "../../api/types";
@@ -59,12 +59,12 @@ export function ContinueCard({
   return (
     <Card title="이어서 드시고 싶으세요?" className="course-continue" data-testid="continue-card">
       <p className="course-continue-head">{headline(window)}</p>
-      <p>지난 처방 그대로 이어 받으려면 상담 예약을 먼저 잡아 주세요. 몸이 달라졌거나 불편했던 점이 있으면 한약사 상담이 먼저예요.</p>
+      <p>맞춤 한약을 이어서 받으려면 상담 예약을 먼저 잡아 주세요. 몸이 달라졌거나 불편했던 점이 있으면 한약사 상담이 먼저예요.</p>
       {hasBooking ? (
         <p className="course-muted">다음 상담 예약이 있어요. 예약 카드에서 시간을 확인해 주세요.</p>
       ) : (
         <Link to={bookPath()} className="ui-btn ui-btn--primary ui-btn--block">
-          같은 처방 이어서 받기
+          맞춤 한약 이어서 받기
         </Link>
       )}
       <MarketingAsk marketing={marketing} onChanged={onChanged} />

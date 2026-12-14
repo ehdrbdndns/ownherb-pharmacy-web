@@ -5,10 +5,13 @@
 import type { AppConsent, AppConsentInput, AppOptKey, AppReqKey } from "../../api/check";
 
 /** 동의 문구 판 — 기록(AppConsent.ver)에 같이 남긴다. 문구를 바꾸면 판을 올린다 */
-export const APP_CONS_VERSION = "v13.15R";
+export const APP_CONS_VERSION = "v13.15R-2026-12-14";
 
 export const APP_REQ: AppReqKey[] = ["age", "basic", "sens"];
 export const APP_OPT: AppOptKey[] = ["noti", "track", "hq", "mkt", "wear"];
+
+/** 건강 앱 연결 기능이 아직 없음 (R4) — 동의해도 지금은 아무것도 받지 않는다 */
+export const WEAR_NOT_YET = "지금은 연결 기능이 없어요 · 앱 연결 기능이 생기면 쓰여요";
 
 /** 보관 기간 (원문 값, [확인 필요] 표시도 원문 그대로) */
 const KEEP = { visitYears: 5, notiDays: 90, mktRecheckYears: 2, wearDeleteDays: 90 };
@@ -106,7 +109,7 @@ export const APP_CONS: AppConsItem[] = [
     rows: [
       ["제공받는 자", "주식회사 오너브(본사) 및 오너브 가맹 지점"],
       ["제공받는 자의 이용 목적", "다른 지점에서도 내 기록을 이어서 상담, 본사의 이상반응 감시·품질 관리"],
-      ["제공 항목", "이름, 휴대폰 번호(암호화 보관), 생년월일, 성별, 문진·점검 응답, 처방·조제 기록 · 건강 정보(민감정보) 포함"],
+      ["제공 항목", "이름, 휴대폰 번호(암호화 보관), 생년월일, 성별, 상담 전 체크 · 점검 답, 처방·조제 기록 · 건강 정보(민감정보) 포함"],
       ["제공받는 자의 보유 · 이용 기간", `마지막 방문 후 ${KEEP.visitYears}년 · 철회하면 즉시 본사 실명 열람 중단`],
     ],
     no: "동의하지 않아도 이 지점의 상담 · 조제 · 복약 안내는 그대로 · 본사는 이름·연락처를 지운 통계로만 보고, 다른 지점에서는 기록을 이어 볼 수 없어요",
@@ -131,14 +134,16 @@ export const APP_CONS: AppConsItem[] = [
     req: false,
     sens: true,
     t: "워치 · 건강 앱 기록 보내기",
-    sub: "걸음 · 수면 · 심박 하루 합계",
+    // 2026-12-14 결정 R4: 동의는 남기되 지금 웹에는 연결 기능이 없음을 밝힌다 (건강 앱 연결은 네이티브 앱 때)
+    sub: `걸음 · 수면 · 심박 하루 합계 · ${WEAR_NOT_YET}`,
     law: "개인정보 보호법 제15조 제2항 · 제23조 제1항 제1호",
     rows: [
       ["수집 항목", "건강 정보(민감정보) · 걸음 · 수면 · 심박 하루 합계"],
       ["이용 목적", "경과 확인"],
+      ["지금", WEAR_NOT_YET],
       ["보유 · 이용 기간", `연결을 끊을 때까지 · 끊으면 ${KEEP.wearDeleteDays}일 뒤 삭제`],
     ],
-    no: "동의하지 않아도 상담 · 조제는 그대로 · 설문 응답으로만 경과를 봐요",
+    no: "동의하지 않아도 상담 · 조제는 그대로 · 점검 답으로만 경과를 봐요",
   },
 ];
 

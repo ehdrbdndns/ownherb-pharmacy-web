@@ -78,6 +78,8 @@ describe("상담 전 체크 — 불편한 곳으로 시작", () => {
     expect(await api.check.draft()).toBeNull();
     expect(await api.link.consent()).toBeNull();
     const agree = screen.getByRole("button", { name: "동의하고 다음" });
+    // R4: 건강 앱 선택 동의는 남기되 지금은 연결 기능이 없음을 밝힌다
+    expect(screen.getByRole("checkbox", { name: /워치 · 건강 앱 기록 보내기/ })).toHaveAccessibleDescription(/앱 연결 기능이 생기면 쓰여요/);
     expect(agree).toBeDisabled();
     await user.click(screen.getByRole("checkbox", { name: /만 14세 이상입니다/ }));
     await user.click(screen.getByRole("checkbox", { name: /앱 이용 · 개인정보 수집/ }));

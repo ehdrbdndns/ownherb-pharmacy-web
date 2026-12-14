@@ -62,11 +62,11 @@ describe("이어서 받기 카드 — 노출 기간", () => {
 });
 
 describe("이어서 받기 카드 — 예약 · 광고 수신", () => {
-  it("[같은 처방 이어서 받기]는 웹 예약 화면으로 간다", async () => {
+  it("[맞춤 한약 이어서 받기]는 웹 예약 화면으로 간다", async () => {
     const { user } = renderApp({ now: MON_1400_KST });
     await pickup(user, { receivedOn: "2026-12-04" });
     const card = await screen.findByTestId("continue-card");
-    const link = within(card).getByRole("link", { name: /같은 처방 이어서 받기/ });
+    const link = within(card).getByRole("link", { name: /맞춤 한약 이어서 받기/ });
     expect(link).toHaveAttribute("href", "/book");
     await user.click(link);
     expect(await screen.findByRole("heading", { level: 1, name: "상담 예약" })).toBeInTheDocument();
@@ -93,7 +93,7 @@ describe("이어서 받기 카드 — 예약 · 광고 수신", () => {
     await user.click(within(card).getByRole("button", { name: "괜찮아요" }));
     await act(async () => {});
     expect(within(card).queryByRole("button", { name: "괜찮아요" })).not.toBeInTheDocument();
-    expect(within(card).getByRole("link", { name: /같은 처방 이어서 받기/ })).toBeInTheDocument();
+    expect(within(card).getByRole("link", { name: /맞춤 한약 이어서 받기/ })).toBeInTheDocument();
     expect(await api.course.continueMarketing()).toBe("decline");
   });
 });
