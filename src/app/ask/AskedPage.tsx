@@ -3,8 +3,8 @@
 import { Link, Navigate, useParams } from "react-router";
 import { formatDay, formatSlot } from "../../api/clock";
 import { useApiData } from "../../api/context";
-import { answerMinutes, categoryLabel } from "../../course/ask";
-import { kstDay, kstHHMM } from "../../course/schedule";
+import { answerMinutes, categoryLabel } from "../../rules/course/ask";
+import { kstDate, kstTime } from "../../rules/date";
 import { SkeletonScreen } from "../../ui";
 import { CONSULT_PATH } from "./flow";
 import "./ask.css";
@@ -17,7 +17,7 @@ export function AskedPage() {
   if (!q) return <Navigate to={CONSULT_PATH} replace />;
 
   const asked = new Date(q.askedAt);
-  const sameDay = q.answerBy.date === kstDay(asked);
+  const sameDay = q.answerBy.date === kstDate(asked);
   const by = sameDay ? q.answerBy.time : formatSlot(q.answerBy);
   const minutes = answerMinutes(q.cat);
   const span = minutes >= 60 && minutes % 60 === 0 ? `${minutes / 60}시간` : `${minutes}분`;
@@ -39,7 +39,7 @@ export function AskedPage() {
       </blockquote>
       <ol className="ask-flow" aria-label="답변 순서">
         <li data-on="">
-          질문 접수<em>{kstHHMM(asked)}</em>
+          질문 접수<em>{kstTime(asked)}</em>
         </li>
         <li>
           한약사 확인<em>영업시간 {span} 안</em>

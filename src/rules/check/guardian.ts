@@ -39,8 +39,5 @@ export const phoneText = (p: string) => {
   return d.length > 7 ? `${d.slice(0, 3)}-${d.slice(3, 7)}-${d.slice(7)}` : d.length > 3 ? `${d.slice(0, 3)}-${d.slice(3)}` : d;
 };
 
-/** ISO 시각 → 한국 시각 'HH:MM' */
-export const kstTime = (iso: string) => new Date(Date.parse(iso) + 9 * 3600e3).toISOString().slice(11, 16);
-
 /** 다시 보낼 수 있나 */
 export const canResend = (g: GuardianConsent) => (g.state === "waiting" || g.state === "expired") && g.sentCount < GUARDIAN_MAX_SEND;

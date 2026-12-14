@@ -2,10 +2,11 @@
 // 규칙 원천: consult-app/src/domain/booking.ts (SLOT_TIMES · BOOK_DAYS · daySlots · proposeTime · acceptProposal · DECLINE_REASONS)를 복사해 고침.
 // 저장 키: booking.list(내 예약) · booking.others(다른 고객이 잡은 시간) · link.status · link.pending
 import { formatSlot } from "../api/clock";
-import { canChangeBooking, CANCEL_REASONS, CHANGE_LATE, isOpenBooking as isOpen, showVisitCheck, slotMs } from "../api/bookingRules";
+import { canChangeBooking, CANCEL_REASONS, CHANGE_LATE, isOpenBooking as isOpen, showVisitCheck, slotMs } from "../rules/booking";
 import { ApiError } from "../api/errors";
 import type { Booking, BookingApi, BookingDay, BookingSlotInput, BookingTarget, LinkApi, LinkStatus, Slot } from "../api/types";
-import { addDays, kstDate, kstTime, type MockContext } from "./context";
+import { addDays, kstDate, kstTime } from "../rules/date";
+import { type MockContext } from "./context";
 
 /** 상담 시간: 30분 간격 10:30–19:30 (19칸) */
 export const SLOT_TIMES: string[] = Array.from({ length: 19 }, (_, i) => {

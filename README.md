@@ -127,7 +127,7 @@ interface PharmacyApi {
 }
 ```
 
-채워진 영역: `booking`(days · mine · request(대상) · change · cancel · changeTarget · confirmVisit · acceptProposal, 규칙은 `api/bookingRules.ts`), `link`(status · requestCode · confirm · consent · saveConsent · updateOptional), `check`(status · draft · saveDraft · submit — 답 모양은 `src/api/check.ts`의 `CheckAnswers`), `course`(current — 복약 문서), `notices`. 날짜는 `'YYYY-MM-DD'`, 시간은 `'HH:MM'` 글자로 주고받는다. 오류는 `ApiError(code, message)`.
+채워진 영역: `booking`(days · mine · request(대상) · change · cancel · changeTarget · confirmVisit · acceptProposal, 규칙은 `rules/booking.ts`), `link`(status · requestCode · confirm · consent · saveConsent · updateOptional), `check`(status · draft · saveDraft · submit — 답 모양은 `src/api/check.ts`의 `CheckAnswers`), `course`(current — 복약 문서), `notices`. 날짜는 `'YYYY-MM-DD'`, 시간은 `'HH:MM'` 글자로 주고받는다. 오류는 `ApiError(code, message)`.
 
 **함수 더하는 법** (티켓마다):
 1. `src/api/types.ts`의 자기 영역 인터페이스에 함수와 주고받는 타입을 더한다. 모두 `Promise`를 돌려준다 (실제 서버로 바꿔도 화면이 그대로). 실패는 `ApiError`.

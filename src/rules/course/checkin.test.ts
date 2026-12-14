@@ -1,8 +1,8 @@
 // 점검 · 지금 컨디션 규칙 (티켓 #114): 무엇을 어떤 순서로 묻나 · 다 답했나 · 점검 날 · 비교 기준 · 경과 리포트 보류.
 // 원문: raw/assignment/v3/ownherb-pharmacy-v13.15R.html — 점검 문항 :6066-6075 · :14564 (모든 단계 take · side · need) · :14809 (body · pri · gic)
 //       · :14817 (묽은 변) · :56229-56236 (다 드신 뒤 take 빼기 · 앞말) · :14555 (임신 질문 · 새 기준 15~55 :56238-56241) · 지금 컨디션 :47660-47675
-import type { CheckInAnswers, CheckInRecord, CourseAlarm } from "../api/checkin";
-import type { Course, CourseBaseline } from "../api/types";
+import type { CheckInAnswers, CheckInRecord, CourseAlarm } from "../../api/checkin";
+import type { Course, CourseBaseline } from "../../api/types";
 import { allNone, canNext, checkInScreens, cleanAnswers, firstMissing, referenceFor, reportGate, scoreCore, todayCheck, type CheckInFacts } from "./checkin";
 
 const empty = (): CheckInAnswers => ({ side: [], core: {} });

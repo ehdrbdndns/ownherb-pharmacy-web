@@ -1,5 +1,5 @@
 // API 묶음 — 점검 · 지금 컨디션 · 안전 신호 · 경보의 데이터 모양 (티켓 #114). types.ts의 CourseApi가 이 파일의 타입을 쓴다.
-// 규칙(무엇을 묻나 · 안전 신호 · 경보 판정)은 src/course/checkin.ts · src/course/safety.ts.
+// 규칙(무엇을 묻나 · 안전 신호 · 경보 판정)은 src/rules/course/checkin.ts · src/rules/course/safety.ts.
 // 근거: raw/assignment/v3/ownherb-pharmacy-v13.15R.html — 점검 문항 :6066-6075 · :14564-14570 · :14810-14817, 지금 컨디션 :47540-47720,
 //       안전 3단계 :12209-12212 · :14562-14564, 경보 :6058-6061 · :14827-14836 · :56192-56248.
 

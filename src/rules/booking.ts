@@ -1,6 +1,6 @@
 // 예약 규칙 — 화면과 가짜 구현(그리고 실제 서버를 만들 때 맞출 기준)이 같이 쓰는 값 · 함수. 시각은 늘 인자로 받는다(시계는 한 곳).
 // 원천: consult-app/src/domain/booking.ts (CANCEL_REASONS · CHECK_MIN · DEPART_MIN · CHANGE_LATE · canChange · showCheck). 예약금 · 환불 규칙은 v3에서 없어져 가져오지 않았다.
-import type { Booking } from "./types";
+import type { Booking } from "../api/types";
 
 /** 취소 이유 (고르지 않아도 된다) */
 export const CANCEL_REASONS = ["일정이 생겼어요", "몸 상태가 바뀌었어요", "다른 곳에서 상담해요", "기타"];

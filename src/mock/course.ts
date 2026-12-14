@@ -1,11 +1,12 @@
 // 가짜 구현 — 복약 중 영역 + 시연 판의 '수령 완료'. 전달 때 src/mock과 함께 지운다.
-// 규칙 원천: consult-app/src/domain/course.ts (newCourse · courseRows · SLOT_W)를 새 기준으로 고침. 점검 일정은 src/course/schedule.ts.
+// 규칙 원천: consult-app/src/domain/course.ts (newCourse · courseRows · SLOT_W)를 새 기준으로 고침. 점검 일정은 src/rules/course/schedule.ts.
 // 저장 키: course.current (복약 문서 하나). 복용 전 기준은 보낸 상담 전 체크(check.sent, #109) 가운데 가장 최근 것에서 (#114)
 import { formatDay } from "../api/clock";
 import type { CheckAnswers, Course, CourseApi, CourseBaseline, CourseDose } from "../api/types";
 import { baselineOf } from "../rules/check/core";
-import { checkDate, checkSchedule } from "../course/schedule";
-import { kstDate, type MockContext } from "./context";
+import { checkDate, checkSchedule } from "../rules/course/schedule";
+import { kstDate } from "../rules/date";
+import { type MockContext } from "./context";
 
 /** 때마다의 시각 (옛 SLT_W: 아침 08:00 · 점심 12:30 · 저녁 18:30 · 자기 전 22:00) */
 const SLOT_TIME: Record<CourseDose["slot"], string> = { 아침: "08:00", 점심: "12:30", 저녁: "18:30", "자기 전": "22:00" };

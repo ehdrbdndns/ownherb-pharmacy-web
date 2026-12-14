@@ -2,8 +2,8 @@
 // 서버 흉내: 다 드신 뒤 점검에 답한 뒤 reportGate가 ready가 되는 순간(점검 보낼 때 · 연락 완료 때) 한 번 보내고 알림 카드를 남긴다.
 // 저장 키: course.reportSentAt (보낸 때 ISO). 경보는 course.alarms (#114) — 연락 완료가 status · contactedAt을 바꾼다.
 import type { CheckInRecord, Course, CourseAlarm, CourseApi } from "../api/types";
-import { reportGate } from "../course/checkin";
-import { buildReport } from "../course/report";
+import { reportGate } from "../rules/course/checkin";
+import { buildReport } from "../rules/course/report";
 import type { MockContext } from "./context";
 
 export interface ReportDemo {

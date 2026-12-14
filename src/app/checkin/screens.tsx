@@ -12,8 +12,8 @@ import {
   W01_DAYS_OPTIONS,
   type CheckInFacts,
   type CheckInScreen,
-} from "../../course/checkin";
-import { SAFETY, SAFETY_ORDER, safetyOf } from "../../course/safety";
+} from "../../rules/course/checkin";
+import { SAFETY, SAFETY_ORDER, safetyOf } from "../../rules/course/safety";
 import { CORE_BY_ID } from "../../rules/check/core";
 import { Chip } from "../../ui";
 import { SafetySignal } from "./signals";

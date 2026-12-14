@@ -4,8 +4,9 @@ import { Link } from "react-router";
 import { formatDay } from "../../api/clock";
 import { useApi, useApiData, useNow } from "../../api/context";
 import type { CheckInRecord, Course } from "../../api/types";
-import { factsFor, todayCheck } from "../../course/checkin";
-import { dayNumber, kstDay, nextCheck } from "../../course/schedule";
+import { factsFor, todayCheck } from "../../rules/course/checkin";
+import { dayNumber, nextCheck } from "../../rules/course/schedule";
+import { kstDate } from "../../rules/date";
 import { Card, SkeletonScreen } from "../../ui";
 import { CheckInFlow } from "./CheckInFlow";
 import "../check/check.css";
@@ -42,7 +43,7 @@ function nextText(course: Course, records: CheckInRecord[], today: string, justD
 
 export function CheckInPage() {
   const api = useApi();
-  const today = kstDay(useNow());
+  const today = kstDate(useNow());
   const { data } = useCourseData();
   if (!data) return <SkeletonScreen label="오늘의 점검을 불러오는 중" />;
   const { course, records } = data;
@@ -65,7 +66,7 @@ export function CheckInPage() {
 
 export function ConditionPage() {
   const api = useApi();
-  const today = kstDay(useNow());
+  const today = kstDate(useNow());
   const { data } = useCourseData();
   if (!data) return <SkeletonScreen label="지금 컨디션을 불러오는 중" />;
   const { course } = data;

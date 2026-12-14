@@ -4,8 +4,8 @@
 //   안전 3단계 :12209-12212 (SAFE_T, 점검 질문 = 안전 카드 = 완료 화면 = 약국 알림이 같은 목록) · :14562-14564 (o 이름 · y 증상 목록)
 //   경보 :6058-6061 (불편 신고 · 2단계 이상 악화 · 전반 나빠짐 · 별 2개 이하) · :14833-14834 ('심함' 이상 새로 생김 · 묽은 변)
 //        :14591 (임신 가능성) · :56192-56206 (경보 조건 요약) · 지금 컨디션 :6478-6482 (복용 전 기준 대비 2단계 악화)
-import type { AlarmReason, CheckInAnswers, SafetyLevel } from "../api/checkin";
-import { CORE, CORE_BY_ID, type CoreId } from "../rules/check/core";
+import type { AlarmReason, CheckInAnswers, SafetyLevel } from "../../api/checkin";
+import { CORE, CORE_BY_ID, type CoreId } from "../check/core";
 
 export interface SafetyTier {
   level: SafetyLevel;
@@ -89,7 +89,7 @@ export interface AlarmInput {
   answers: CheckInAnswers;
   /** 이번 답의 핵심 문항 점수 */
   core: Record<string, number>;
-  /** 2단계 악화 비교 기준 (src/course/checkin.ts referenceFor). 없으면 null */
+  /** 2단계 악화 비교 기준 (src/rules/course/checkin.ts referenceFor). 없으면 null */
   ref: Record<string, number> | null;
   /** '심함' 새로 생김 비교 기준 = 복용 전 기준 (없으면 ref). 둘 다 없으면 null */
   base: Record<string, number> | null;

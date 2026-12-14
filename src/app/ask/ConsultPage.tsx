@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import { formatSlot } from "../../api/clock";
 import { useApi, useApiData } from "../../api/context";
 import type { Question } from "../../api/types";
-import { categoryLabel } from "../../course/ask";
+import { categoryLabel } from "../../rules/course/ask";
 import { bookPath } from "../booking/flow";
 import { Button, Card, SkeletonScreen } from "../../ui";
 import { CONSULT_ASK_PATH } from "./flow";

@@ -3,7 +3,7 @@
 //  안전 3단계 :12209-12212 (SAFE_T) + :14562-14564 (o 이름 · y 증상 목록 바뀜)
 //  경보 :6058-6061 (불편 신고 · 2단계 이상 악화 · 전반 나빠짐 · 별 2개 이하) + :14833-14834 ('심함' 이상 새로 생김 · 묽은 변) + :14591 (임신 가능성)
 //      + :56192-56206 (경보 = 불편 신고 · 2단계 이상 악화 · 전반 나빠짐 · 별 2개 이하 · 묽은 변) · 지금 컨디션 :6478-6482 (2단계 악화)
-import type { CheckInAnswers } from "../api/checkin";
+import type { CheckInAnswers } from "../../api/checkin";
 import { alarmReasons, safetyOf, severity } from "./safety";
 
 describe("안전 신호 3단계", () => {

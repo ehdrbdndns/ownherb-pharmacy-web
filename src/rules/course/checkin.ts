@@ -5,10 +5,10 @@
 //   다 드실 즈음(옛 14일째) 만족 별 :5912 · :6073 · 다 드신 뒤 take 빼기 · 앞말 '약을 다 드신 뒤 1주일 동안' :56229-56236
 //   앞말 KPRE :5868 · 1순위 고민 눈금 '0 없었어요 · 1 가벼움 ~ 10 견디기 힘듦' :14814 · 임신 질문 15~55세 :56238-56241
 //   A01은 점검에서 뺌 :5861 · 생리통은 해당 없으면 넘어감(opt) :5860 · 지금 컨디션 = 18문항 + 맛 + 복용 편의 :47660-47675 · '전부 없었어요' :56298-56330
-import type { CheckSex } from "../api/check";
-import type { CheckInAnswers, CheckInRecord, CourseAlarm, ReportGate } from "../api/checkin";
-import type { Course, CourseBaseline, CourseCheck } from "../api/types";
-import { CORE, CORE_BY_ID, foldScore, type CoreId } from "../rules/check/core";
+import type { CheckSex } from "../../api/check";
+import type { CheckInAnswers, CheckInRecord, CourseAlarm, ReportGate } from "../../api/checkin";
+import type { Course, CourseBaseline, CourseCheck } from "../../api/types";
+import { CORE, CORE_BY_ID, foldScore, type CoreId } from "../check/core";
 import { dayNumber } from "./schedule";
 
 export type CheckInStage = CourseCheck["stage"];

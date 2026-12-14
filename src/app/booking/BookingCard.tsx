@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import { formatSlot } from "../../api/clock";
 import { useApi } from "../../api/context";
 import { errorMessage } from "../../api/errors";
-import { targetLabel } from "../../api/bookingRules";
+import { targetLabel } from "../../rules/booking";
 import type { Booking } from "../../api/types";
 import { Button, Card } from "../../ui";
 import { BookingActions } from "./BookingActions";

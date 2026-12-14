@@ -2,7 +2,7 @@
 // 서버 규칙 흉내: 확정된 예약이 있어야 체크 · 앱 동의 전에는 답을 저장하지 않음(생년월일 N:28116) · 보내기 전 체크 순서 규칙으로 검사.
 // 저장 키: link.consent(앱 동의) · check.drafts(예약 id → 이어서 하기 답) · check.sent(예약 id → 보낸 답 · 때)
 //          · check.guardian(예약 id → 보호자 동의 #112). 만 14세 미만 답은 보호자 동의 전에는 저장하지 않음(N:1855)
-import { nextBookings } from "../api/bookingRules";
+import { nextBookings } from "../rules/booking";
 import { ApiError } from "../api/errors";
 import type { AppConsent, Booking, CheckAnswers, CheckApi, CheckStatus, CheckTarget, GuardianConsent, LinkApi, LinkStatus } from "../api/types";
 import { GUARDIAN_LINK_MIN, GUARDIAN_MAX_SEND, guardianInputError, needsGuardian, phoneText } from "../rules/check/guardian";
@@ -12,7 +12,8 @@ import { ageOf } from "../rules/check/basic";
 import { coreOf } from "../rules/check/core";
 import { healthEff, lifeEff } from "../rules/check/life";
 import { submitError, syncPri } from "../rules/check/order";
-import { kstDate, type MockContext } from "./context";
+import { kstDate } from "../rules/date";
+import { type MockContext } from "./context";
 
 interface Sent {
   answers: CheckAnswers;

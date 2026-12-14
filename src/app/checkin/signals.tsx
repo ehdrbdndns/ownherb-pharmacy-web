@@ -1,6 +1,6 @@
 // 안전 신호 · 경보 표시 — 색만으로 전하지 않는다: Notice의 아이콘 + 종류 글 + 단계 글('119' · '오늘 연락' · '알려 주세요').
 import type { SafetyLevel } from "../../api/types";
-import { SAFETY } from "../../course/safety";
+import { SAFETY } from "../../rules/course/safety";
 import { Notice, type NoticeTone } from "../../ui";
 
 const TONE: Record<SafetyLevel, NoticeTone> = { "119": "danger", today: "warn", tell: "info" };

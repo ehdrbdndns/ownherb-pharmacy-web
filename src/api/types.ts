@@ -56,7 +56,7 @@ export interface Booking {
   proposed?: { date: string; time: string };
   /** 거절 사유 (상태 '거절'일 때만) */
   declineReason?: string;
-  /** 취소 이유 (상태 '취소'이고 고객이 골랐을 때만. 목록은 bookingRules의 CANCEL_REASONS) */
+  /** 취소 이유 (상태 '취소'이고 고객이 골랐을 때만. 목록은 rules/booking의 CANCEL_REASONS) */
   cancelReason?: string;
   /** 방문 전 확인 카드에서 '그대로 갈게요'를 눌렀다 */
   visitConfirmed?: boolean;
@@ -143,7 +143,7 @@ export interface CourseDose {
   what: string;
 }
 
-/** 점검 일정 한 줄. 규칙은 src/course/schedule.ts (수령일 = 1일째) */
+/** 점검 일정 한 줄. 규칙은 src/rules/course/schedule.ts (수령일 = 1일째) */
 export interface CourseCheck {
   /** N일째 */
   day: number;
@@ -166,7 +166,7 @@ export interface CourseBaseline {
 
 /**
  * 복약 문서 — 수령 완료 때 한 상담에 하나 생긴다. 고객 화면에는 처방 이름이 없다('맞춤 한약').
- * n일째 · 다음 점검은 저장하지 않고 화면이 시계로 센다 (src/course/schedule.ts).
+ * n일째 · 다음 점검은 저장하지 않고 화면이 시계로 센다 (src/rules/course/schedule.ts).
  */
 export interface Course {
   id: string;
@@ -188,7 +188,7 @@ export interface Course {
   baseline: CourseBaseline | null;
 }
 
-/** 질문 분야 (한약사에게 묻기). 이름 · 자주 묻는 문장은 src/course/ask.ts */
+/** 질문 분야 (한약사에게 묻기). 이름 · 자주 묻는 문장은 src/rules/course/ask.ts */
 export type QuestionCategory = "how" | "side" | "drug" | "life" | "order" | "etc";
 
 /** 한약사에게 보낸 질문 하나와 (있다면) 그 답 */
@@ -228,18 +228,18 @@ export interface CourseApi {
   setContinueMarketing(agree: boolean): Promise<void>;
   /** 조제 보류 · 진료 뒤 재방문이면 그 안내, 아니면(풀렸으면) null */
   hold(): Promise<CourseHold | null>;
-  /** 점검 · 지금 컨디션 기록, 보낸 순서 (#114). 오늘의 점검은 src/course/checkin.ts todayCheck로 센다 */
+  /** 점검 · 지금 컨디션 기록, 보낸 순서 (#114). 오늘의 점검은 src/rules/course/checkin.ts todayCheck로 센다 */
   checkIns(): Promise<CheckInRecord[]>;
   /**
    * 점검 보내기 (#114). 오늘이 그 점검 날이 아니거나 이미 답했으면 ApiError("conflict"), 덜 답했으면 ApiError("invalid-input").
-   * 안전 신호 · 경보를 판정해 기록하고, 경보가 생기면 '연락 필요' 경보를 하나 남긴다 (규칙 src/course/safety.ts)
+   * 안전 신호 · 경보를 판정해 기록하고, 경보가 생기면 '연락 필요' 경보를 하나 남긴다 (규칙 src/rules/course/safety.ts)
    */
   submitCheck(day: number, answers: CheckInAnswers): Promise<CheckInResult>;
   /** 지금 컨디션 남기기 (#114). 점검 날이 아니어도 된다. 덜 답했으면 ApiError("invalid-input") */
   submitCondition(answers: CheckInAnswers): Promise<CheckInResult>;
-  /** 경보 목록, 생긴 순서 (#114). 연락 완료는 #115가 더한다 — 연락 필요 경보가 있으면 경과 리포트는 보류 (src/course/checkin.ts reportGate) */
+  /** 경보 목록, 생긴 순서 (#114). 연락 완료는 #115가 더한다 — 연락 필요 경보가 있으면 경과 리포트는 보류 (src/rules/course/checkin.ts reportGate) */
   alarms(): Promise<CourseAlarm[]>;
-  /** 경과 리포트 (#115). 다 드신 뒤 점검에 답했고 연락 필요 경보가 하나도 없을 때만, 아니면 null (보류 규칙 src/course/checkin.ts reportGate) */
+  /** 경과 리포트 (#115). 다 드신 뒤 점검에 답했고 연락 필요 경보가 하나도 없을 때만, 아니면 null (보류 규칙 src/rules/course/checkin.ts reportGate) */
   report(): Promise<CourseReport | null>;
 }
 

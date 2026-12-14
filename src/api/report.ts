@@ -1,4 +1,4 @@
-// API 묶음 — 경과 리포트 데이터 모양 (티켓 #115). types.ts의 CourseApi.report()가 쓴다. 만드는 규칙은 src/course/report.ts.
+// API 묶음 — 경과 리포트 데이터 모양 (티켓 #115). types.ts의 CourseApi.report()가 쓴다. 만드는 규칙은 src/rules/course/report.ts.
 // 근거: raw/assignment/v3/ownherb-pharmacy-v13.15R.html — 발송 :56192-56248 · 불편해진 것 먼저 :56255-56290 · 판정 문구 없음 :1797 · '가장 불편했던 것 0~10' :1848
 
 /** 핵심 문항 하나의 바뀐 값 (점수 0~4) */

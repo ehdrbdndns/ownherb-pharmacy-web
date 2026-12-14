@@ -1,7 +1,8 @@
 // 한약사에게 묻기 규칙 (순수 함수 · 화면과 가짜 구현이 함께 씀).
 // 근거: 새 기준 raw/assignment/v3/ownherb-pharmacy-v13.15R.html:6166 (분야 · 자주 묻는 문장 QCAT) · :6173 (답 시간 qSla) · :6247 (영업시간 안내).
 // 옛 구현: consult-app/src/domain/course.ts (QCAT · qSla).
-import type { QuestionCategory } from "../api/types";
+import type { QuestionCategory } from "../../api/types";
+import { addDays } from "../date";
 
 export const QUESTION_CATEGORIES: { id: QuestionCategory; label: string; examples: string[] }[] = [
   { id: "how", label: "복용 방법", examples: ["식전 · 식후 언제 먹나요?", "하루 한 번 빼먹었어요. 두 번 먹어도 되나요?", "데워서 먹어야 하나요?"] },
@@ -29,7 +30,7 @@ export function answerBy(date: string, minute: number, sla: number): { date: str
   let left = sla;
   for (;;) {
     if (t >= CLOSE) {
-      day = new Date(Date.parse(day + "T00:00:00Z") + 86400e3).toISOString().slice(0, 10);
+      day = addDays(day, 1);
       t = OPEN;
     }
     const room = CLOSE - t;

@@ -3,8 +3,9 @@
 // 시연 답 문장 원천: 새 기준 raw/assignment/v3/ownherb-pharmacy-v13.15R.html:6168 (QANS)
 import { ApiError } from "../api/errors";
 import type { Course, CourseApi, NoticeCard, Question, QuestionCategory } from "../api/types";
-import { answerBy, answerMinutes, categoryLabel, QUESTION_CATEGORIES } from "../course/ask";
-import { kstDate, kstTime, type MockContext } from "./context";
+import { answerBy, answerMinutes, categoryLabel, QUESTION_CATEGORIES } from "../rules/course/ask";
+import { kstDate, kstTime } from "../rules/date";
+import { type MockContext } from "./context";
 
 const DEMO_ANSWERS: Record<QuestionCategory, string[]> = {
   how: [

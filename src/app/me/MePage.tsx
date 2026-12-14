@@ -1,7 +1,7 @@
 // 내 정보: 연결 정보 · 다음 예약(바꾸기 · 취소) · 지난 예약 · 글자 크게 보기 · 앱 동의(선택 동의 바꾸기, #109).
 import { Link } from "react-router";
 import { formatSlot } from "../../api/clock";
-import { nextBookings, pastBookings, targetLabel } from "../../api/bookingRules";
+import { nextBookings, pastBookings, targetLabel } from "../../rules/booking";
 import { useApiData, useNow } from "../../api/context";
 import { Card, SkeletonScreen } from "../../ui";
 import { BookingCard } from "../booking/BookingCard";

@@ -1,7 +1,7 @@
 // 예약 카드 아래 [예약 바꾸기] · [예약 취소]. 바꾸기는 예약 화면(/book?change=)으로 보내고, 취소는 카드 안에서 이유(고르지 않아도 됨)를 받는다.
 import { useState } from "react";
 import { Link } from "react-router";
-import { CANCEL_REASONS, CHANGE_LATE, canChangeBooking } from "../../api/bookingRules";
+import { CANCEL_REASONS, CHANGE_LATE, canChangeBooking } from "../../rules/booking";
 import { useApi, useNow } from "../../api/context";
 import { errorMessage } from "../../api/errors";
 import type { Booking } from "../../api/types";

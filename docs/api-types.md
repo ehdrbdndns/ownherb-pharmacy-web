@@ -63,7 +63,7 @@ type BookingTarget = { kind: "본인" } | { kind: "아이"; name: string } | { k
 | `guardianName` | `string` | 아니오 | 대상이 아이일 때 보호자 (연결한 사람) 이름 |
 | `proposed` | `{ date: string; time: string }` | 아니오 | 한약사가 제안한 시간 (상태 '시간 제안'일 때만) |
 | `declineReason` | `string` | 아니오 | 거절 사유 (상태 '거절'일 때만) |
-| `cancelReason` | `string` | 아니오 | 취소 이유 (상태 '취소'이고 고객이 골랐을 때만. 목록은 bookingRules의 CANCEL_REASONS) |
+| `cancelReason` | `string` | 아니오 | 취소 이유 (상태 '취소'이고 고객이 골랐을 때만. 목록은 rules/booking의 CANCEL_REASONS) |
 | `visitConfirmed` | `boolean` | 아니오 | 방문 전 확인 카드에서 '그대로 갈게요'를 눌렀다 |
 | `requestedAt` | `string` | 예 | 신청한 때 ISO 문자열 |
 
@@ -145,7 +145,7 @@ type LinkStatus = { linked: false } | { linked: true; name: string; phone: strin
 
 ### `CourseCheck`
 
-점검 일정 한 줄. 규칙은 src/course/schedule.ts (수령일 = 1일째)
+점검 일정 한 줄. 규칙은 src/rules/course/schedule.ts (수령일 = 1일째)
 
 | 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
@@ -166,7 +166,7 @@ type LinkStatus = { linked: false } | { linked: true; name: string; phone: strin
 
 ### `Course`
 
-복약 문서 — 수령 완료 때 한 상담에 하나 생긴다. 고객 화면에는 처방 이름이 없다('맞춤 한약'). n일째 · 다음 점검은 저장하지 않고 화면이 시계로 센다 (src/course/schedule.ts).
+복약 문서 — 수령 완료 때 한 상담에 하나 생긴다. 고객 화면에는 처방 이름이 없다('맞춤 한약'). n일째 · 다음 점검은 저장하지 않고 화면이 시계로 센다 (src/rules/course/schedule.ts).
 
 | 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
@@ -183,7 +183,7 @@ type LinkStatus = { linked: false } | { linked: true; name: string; phone: strin
 
 ### `QuestionCategory`
 
-질문 분야 (한약사에게 묻기). 이름 · 자주 묻는 문장은 src/course/ask.ts
+질문 분야 (한약사에게 묻기). 이름 · 자주 묻는 문장은 src/rules/course/ask.ts
 
 ```ts
 type QuestionCategory = "how" | "side" | "drug" | "life" | "order" | "etc";
@@ -232,11 +232,11 @@ type CourseHold = { kind: "hold"; checkCount: number } | { kind: "defer" };
 | `continueMarketing` | 없음 | `ContinueMarketing` | 이어서 받기 카드의 광고 수신(선택). 앱 동의 기록(link.consent)의 '광고성 정보 받기'와 같은 값 — 그 기록에서 받겠다고 했으면 'agree' |
 | `setContinueMarketing` | `agree: boolean` | `void` | 받을게요(true) · 괜찮아요(false). 앱 동의 기록이 있으면 그 선택 항목에도 함께 저장하고 고른 때를 남긴다 |
 | `hold` | 없음 | `CourseHold \| null` | 조제 보류 · 진료 뒤 재방문이면 그 안내, 아니면(풀렸으면) null |
-| `checkIns` | 없음 | `CheckInRecord[]` | 점검 · 지금 컨디션 기록, 보낸 순서 (#114). 오늘의 점검은 src/course/checkin.ts todayCheck로 센다 |
-| `submitCheck` | `day: number, answers: CheckInAnswers` | `CheckInResult` | 점검 보내기 (#114). 오늘이 그 점검 날이 아니거나 이미 답했으면 ApiError("conflict"), 덜 답했으면 ApiError("invalid-input"). 안전 신호 · 경보를 판정해 기록하고, 경보가 생기면 '연락 필요' 경보를 하나 남긴다 (규칙 src/course/safety.ts) |
+| `checkIns` | 없음 | `CheckInRecord[]` | 점검 · 지금 컨디션 기록, 보낸 순서 (#114). 오늘의 점검은 src/rules/course/checkin.ts todayCheck로 센다 |
+| `submitCheck` | `day: number, answers: CheckInAnswers` | `CheckInResult` | 점검 보내기 (#114). 오늘이 그 점검 날이 아니거나 이미 답했으면 ApiError("conflict"), 덜 답했으면 ApiError("invalid-input"). 안전 신호 · 경보를 판정해 기록하고, 경보가 생기면 '연락 필요' 경보를 하나 남긴다 (규칙 src/rules/course/safety.ts) |
 | `submitCondition` | `answers: CheckInAnswers` | `CheckInResult` | 지금 컨디션 남기기 (#114). 점검 날이 아니어도 된다. 덜 답했으면 ApiError("invalid-input") |
-| `alarms` | 없음 | `CourseAlarm[]` | 경보 목록, 생긴 순서 (#114). 연락 완료는 #115가 더한다 — 연락 필요 경보가 있으면 경과 리포트는 보류 (src/course/checkin.ts reportGate) |
-| `report` | 없음 | `CourseReport \| null` | 경과 리포트 (#115). 다 드신 뒤 점검에 답했고 연락 필요 경보가 하나도 없을 때만, 아니면 null (보류 규칙 src/course/checkin.ts reportGate) |
+| `alarms` | 없음 | `CourseAlarm[]` | 경보 목록, 생긴 순서 (#114). 연락 완료는 #115가 더한다 — 연락 필요 경보가 있으면 경과 리포트는 보류 (src/rules/course/checkin.ts reportGate) |
+| `report` | 없음 | `CourseReport \| null` | 경과 리포트 (#115). 다 드신 뒤 점검에 답했고 연락 필요 경보가 하나도 없을 때만, 아니면 null (보류 규칙 src/rules/course/checkin.ts reportGate) |
 
 ### `NoticeCard`
 

@@ -1,10 +1,10 @@
-// 이어서 받기 카드 (티켓 #117) — 약이 끝나기 3일 전 ~ 다 드신 뒤 14일 (규칙: src/course/continueRules.ts).
+// 이어서 받기 카드 (티켓 #117) — 약이 끝나기 3일 전 ~ 다 드신 뒤 14일 (규칙: src/rules/course/continueRules.ts).
 // 근거: raw/assignment/v3/ownherb-pharmacy-v13.15R.html:1724-1725 (카드 · 수신 의사) · :59775-59810 (카드 글 · 받을게요 / 괜찮아요).
 // 원문은 '같은 처방 이어서 받기'가 기존 재주문 흐름으로 가지만, 우리는 재주문 없이 웹 예약으로 간다 (설계서 #102).
 import { Link } from "react-router";
 import { useApi } from "../../api/context";
 import type { ContinueMarketing } from "../../api/types";
-import type { ContinueWindow } from "../../course/continueRules";
+import type { ContinueWindow } from "../../rules/course/continueRules";
 import { Button, Card } from "../../ui";
 import { bookPath } from "../booking/flow";
 

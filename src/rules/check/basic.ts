@@ -3,9 +3,6 @@
 
 export type BirthState = "empty" | "short" | "bad" | "ok";
 
-/** 한국 날짜 'YYYY-MM-DD' (나이 계산의 '오늘') */
-export const kstToday = (d: Date) => new Date(d.getTime() + 9 * 3600e3).toISOString().slice(0, 10);
-
 /** 생년월일 표시: '1990년 5월 1일' */
 export const birthText = (b: string) => (b.length === 8 ? `${+b.slice(0, 4)}년 ${+b.slice(4, 6)}월 ${+b.slice(6)}일` : b);
 

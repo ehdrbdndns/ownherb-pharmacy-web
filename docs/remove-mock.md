@@ -13,7 +13,7 @@
 | `src/styles/app.css`의 `demo-css:start` ~ `demo-css:end` | 시연 판 CSS | 없음 |
 | `e2e/` (선택) | 시연 판 단추로 상황을 만드는 브라우저 시험 | 없음 |
 
-**남는 것**: `src/api/`(API 묶음 타입 · 오류 · 시계) · `src/app/`(화면) · `src/rules/` · `src/course/`(규칙 — 화면이 질문 흐름 · 점검 일정에 쓴다. 서버도 같은 값을 내야 한다: [api-bundle.md §4](api-bundle.md)) · `src/ui/` · `src/design/` · `src/styles/` · `src/main.tsx` · `src/boot.tsx`.
+**남는 것**: `src/api/`(API 묶음 타입 · 오류 · 시계) · `src/app/`(화면) · `src/rules/` · `src/rules/course/`(규칙 — 화면이 질문 흐름 · 점검 일정에 쓴다. 서버도 같은 값을 내야 한다: [api-bundle.md §4](api-bundle.md)) · `src/ui/` · `src/design/` · `src/styles/` · `src/main.tsx` · `src/boot.tsx`.
 
 화면 코드는 `src/mock` · `src/demo`를 가져오지 않는다(`src/structure.test.ts`가 지킨다). 끼우는 곳은 **`src/boot.tsx` 한 파일**뿐이다.
 

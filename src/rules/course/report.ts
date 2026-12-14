@@ -4,8 +4,8 @@
 //   바뀐 문항은 불편해진 것 먼저 — '+' 큰 것부터, 그다음 '−' 큰 것부터, 나머지는 원래 순서 :56276-56281
 //   '가장 불편했던 것 · 0~10' 줄 :1848 · 판정 문구 없음 :1797
 //   내 기록: 복용 전 막대 + 최근 기록 막대, 축 0~30, 오차 띠는 '복용 전' 막대에만(기본 ±4) :53435 · :53577-53593 · :48024-48035
-import type { CheckInRecord, Course, CourseReport, ReportItem } from "../api/types";
-import { CORE, coreSum } from "../rules/check/core";
+import type { CheckInRecord, Course, CourseReport, ReportItem } from "../../api/types";
+import { CORE, coreSum } from "../check/core";
 
 /** 비교하는 문항 — 점수 문항(K01~K15 · 생리통). 어느 쪽 문항(A01 · A02)은 많고 적음이 없어 뺀다 */
 const SCORED = CORE.filter((c) => !c.dirOptions);

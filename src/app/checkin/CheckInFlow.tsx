@@ -1,11 +1,11 @@
 // 점검 · 지금 컨디션 공통 틀 — 한 화면 한 문항 + 진행 n / N + 이전 / 다음 (상담 전 체크와 같은 꼴, 시안 ①-A).
-// 무엇을 어떤 순서로 묻나는 규칙 모듈(src/course/checkin.ts), 안전 신호 · 경보 판정은 src/course/safety.ts · 가짜 구현(서버)이 한다.
+// 무엇을 어떤 순서로 묻나는 규칙 모듈(src/rules/course/checkin.ts), 안전 신호 · 경보 판정은 src/rules/course/safety.ts · 가짜 구현(서버)이 한다.
 // 안전 신호는 답하는 그 화면에서 바로 보인다(새 증상 · 묽은 변 · 임신 가능성). 보낸 뒤에는 결과 화면(CheckInResult).
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { errorMessage } from "../../api/errors";
 import type { CheckInAnswers, CheckInResult } from "../../api/types";
-import { allNone, canNext, checkInScreens, firstMissing, type CheckInFacts } from "../../course/checkin";
+import { allNone, canNext, checkInScreens, firstMissing, type CheckInFacts } from "../../rules/course/checkin";
 import { Button } from "../../ui";
 import { ResultView } from "./ResultView";
 import { ScreenBody } from "./screens";

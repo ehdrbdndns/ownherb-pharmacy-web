@@ -6,7 +6,7 @@ import { Link, useNavigate } from "react-router";
 import { useApi, useApiData } from "../../api/context";
 import { errorMessage } from "../../api/errors";
 import type { QuestionCategory } from "../../api/types";
-import { QUESTION_CATEGORIES } from "../../course/ask";
+import { QUESTION_CATEGORIES } from "../../rules/course/ask";
 import { Button, Chip, Notice, SkeletonScreen } from "../../ui";
 import { consultAskedPath, CONSULT_PATH } from "./flow";
 import "./ask.css";

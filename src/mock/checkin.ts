@@ -1,13 +1,14 @@
 // 가짜 구현 — 점검 · 지금 컨디션 · 경보 (티켓 #114). 전달 때 src/mock과 함께 지운다.
-// 서버 규칙 흉내: 점검 날에만 · 한 번만 · 다 답해야 보냄. 판정은 순수 규칙(src/course/safety.ts · checkin.ts)을 그대로 쓴다.
+// 서버 규칙 흉내: 점검 날에만 · 한 번만 · 다 답해야 보냄. 판정은 순수 규칙(src/rules/course/safety.ts · checkin.ts)을 그대로 쓴다.
 // 저장 키: course.checkIns (기록 목록) · course.alarms (경보 목록 — #115가 status · contactedAt을 바꾼다)
 import { ApiError } from "../api/errors";
 import type { CheckInAnswers, CheckInRecord, CheckInResult, Course, CourseAlarm, CourseApi } from "../api/types";
-import { cleanAnswers, factsFor, firstMissing, referenceFor, scoreCore } from "../course/checkin";
-import { alarmReasons, safetyOf } from "../course/safety";
-import { dayNumber } from "../course/schedule";
+import { cleanAnswers, factsFor, firstMissing, referenceFor, scoreCore } from "../rules/course/checkin";
+import { alarmReasons, safetyOf } from "../rules/course/safety";
+import { dayNumber } from "../rules/course/schedule";
 import { coreSum } from "../rules/check/core";
-import { kstDate, type MockContext } from "./context";
+import { kstDate } from "../rules/date";
+import { type MockContext } from "./context";
 
 export function createCheckInMock(ctx: MockContext) {
   const { store } = ctx;

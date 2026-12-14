@@ -3,6 +3,7 @@
 import { Link } from "react-router";
 import { useApiData } from "../../api/context";
 import type { CheckStatus } from "../../api/types";
+import { kstDate, kstTime } from "../../rules/date";
 import { Card } from "../../ui";
 import "./check.css";
 
@@ -15,8 +16,8 @@ export function useCheckOpen(): boolean {
 }
 
 const sentText = (iso: string) => {
-  const d = new Date(new Date(iso).getTime() + 9 * 3600e3);
-  return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일 ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}에 보냈어요`;
+  const [, m, d] = kstDate(iso).split("-").map(Number);
+  return `${m}월 ${d}일 ${kstTime(iso)}에 보냈어요`;
 };
 
 export function CheckCard() {

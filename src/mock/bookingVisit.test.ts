@@ -1,5 +1,5 @@
 // 방문 전 확인 — 규칙(시작 4시간 전 ~ 1시간 전, 확정, 한 번 답하면 끝)을 시계로 시험한다.
-import { showVisitCheck } from "../api/bookingRules";
+import { showVisitCheck } from "../rules/booking";
 import { createMemoryMock } from ".";
 import { linked, NOW, rejects } from "./testKit";
 

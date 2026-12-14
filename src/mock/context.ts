@@ -14,8 +14,3 @@ export interface MockContext {
   newId(prefix: string): string;
 }
 
-/** 한국 날짜 'YYYY-MM-DD' · 시각 'HH:MM' */
-export const kstDate = (d: Date) => new Date(d.getTime() + 9 * 3600e3).toISOString().slice(0, 10);
-export const kstTime = (d: Date) => new Date(d.getTime() + 9 * 3600e3).toISOString().slice(11, 16);
-/** 날짜 글자에 n일 더하기 */
-export const addDays = (date: string, n: number) => new Date(Date.parse(date + "T00:00:00Z") + n * 86400e3).toISOString().slice(0, 10);

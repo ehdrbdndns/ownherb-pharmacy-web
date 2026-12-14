@@ -49,7 +49,7 @@ PharmacyApi = { booking, link, check, course, notices }   // src/api/types.ts
 | `booking.mine` | 없음 | `Booking[]` | — | 로그인(앱 연결)한 휴대폰의 예약 전부, 신청 순서(앞이 먼저). 취소 · 거절 포함 |
 | `booking.request` | `input: BookingRequestInput` | `Booking` | `not-linked` `conflict` `invalid-input` `slot-taken` | 상태 `승인 대기`로 만든다. 4자리 예약번호(`code`) 발급. 같은 대상에 진행 중 예약이 있으면 `conflict`. 날짜 · 시간이 범위 밖이면 `invalid-input`, 찬 칸이면 `slot-taken`(동시에 두 명이 눌러도 한 명만 되게 서버가 잠근다). 대상 `아이` · `다른 분` 이름은 2자 이상, `다른 분` 휴대폰은 010 번호이고 예약자와 달라야 `invalid-input` |
 | `booking.change` | `id: string, input: BookingSlotInput` | `Booking` | `not-found` `conflict` `invalid-input` `slot-taken` | 시간을 바꾸면 다시 `승인 대기`(한약사가 새로 승인), `proposed` 지운다. 진행 중 예약만, 확정은 시작 4시간 전까지만(`conflict`) |
-| `booking.cancel` | `id: string, reason?: string` | `Booking` | `not-found` `conflict` `invalid-input` | 상태 `취소`. 진행 중 예약만(아니면 `conflict`). `reason`은 없거나 취소 이유 목록(`CANCEL_REASONS`, `src/api/bookingRules.ts`) 중 하나(아니면 `invalid-input`) |
+| `booking.cancel` | `id: string, reason?: string` | `Booking` | `not-found` `conflict` `invalid-input` | 상태 `취소`. 진행 중 예약만(아니면 `conflict`). `reason`은 없거나 취소 이유 목록(`CANCEL_REASONS`, `src/rules/booking.ts`) 중 하나(아니면 `invalid-input`) |
 | `booking.changeTarget` | `id: string, target: BookingTarget` | `Booking` | `not-found` `not-linked` `conflict` `invalid-input` | 대상(본인 · 아이 · 다른 분)과 예약자 이름 · 휴대폰을 바꾼다. 시간 · 상태는 그대로. 진행 중 예약만, 이미 진행 중 예약이 있는 대상이면 `conflict` |
 | `booking.confirmVisit` | `id: string` | `Booking` | `not-found` `conflict` | `visitConfirmed`를 참으로. 확정 예약의 시작 4시간 전 ~ 1시간 전(서버 시각)에만, 아니면 `conflict` |
 | `booking.acceptProposal` | `id: string` | `Booking` | `not-found` `conflict` | `시간 제안` 상태의 `proposed` 시간을 예약 시간으로 하고 `확정`. 제안이 없으면 `conflict` |
@@ -113,7 +113,7 @@ PharmacyApi = { booking, link, check, course, notices }   // src/api/types.ts
 | 만 14세 미만 막기 | `check.saveDraft` · `check.submit` | 보호자 동의 전이면 `conflict` | 같은 규칙으로 막기(만 14세 미만 = 생년월일이 있으면 만 나이, 아직 없으면 아이 길의 '만 14세 미만인가요?' 답) |
 | 화면 안 알림 카드 | `notices.list` | 아래 표의 때에 가짜 구현이 카드를 만듦 | 같은 때에 카드를 만들어 `notices.list`가 돌려주게 하기. 문자 · 알림톡 · 푸시로도 보낼지는 회사가 정한다(웹은 카드만 보인다) |
 | 점검 알림 시각 | (함수 없음) | **보내지 않는다.** 화면이 시계로 '오늘 점검'을 센다 | 점검 날(`Course.checks[].date` = 수령일 + (N−1)일)에 알림을 보낼지 · **몇 시에 보낼지는 정해지지 않았다**(원문은 점검 알림톡 `raw/assignment/v3/ownherb-pharmacy-v13.15R.html:2300` · `:4706`, 알림 동의를 안 한 고객에게는 보내지 않음 `:1781`). 보낸다면 `AppConsent.opt.noti`가 켜진 고객에게만. 참고로 복약 시각표는 아침 08:00 · 점심 12:30 · 저녁 18:30 · 자기 전 22:00(`src/mock/course.ts`) |
-| 판정 · 계산 | `check.submit` · `course.submitCheck` · `course.submitCondition` · `course.ask` · `course.report` | 가짜 구현이 규칙 모듈(`src/rules/check/*`, `src/course/*`)을 불러 계산 | 서버가 같은 결과를 내야 한다. 아래 '규칙을 서버도 맞춰야 하는 곳' |
+| 판정 · 계산 | `check.submit` · `course.submitCheck` · `course.submitCondition` · `course.ask` · `course.report` | 가짜 구현이 규칙 모듈(`src/rules/check/*`, `src/rules/course/*`)을 불러 계산 | 서버가 같은 결과를 내야 한다. 아래 '규칙을 서버도 맞춰야 하는 곳' |
 | 시계 | 모든 함수 | 브라우저 시각 + 시연 판 '날짜 넘기기' | **서버 시각 하나**로 판정(예약 4시간 전 · 방문 확인 때 · 점검 날 · 보호자 링크 만료 · 질문 답 시각). 화면의 `systemClock`은 표시용 |
 
 ### 알림 카드를 만드는 때
@@ -131,18 +131,18 @@ PharmacyApi = { booking, link, check, course, notices }   // src/api/types.ts
 
 ### 규칙을 서버도 맞춰야 하는 곳
 
-판정 규칙은 화면도 쓰기 때문에 `src/rules/check/*` · `src/course/*`(순수 함수, 서버 호출 없음)에 있다. 걷어 내도 지워지지 않는다. 서버가 같은 값을 내도록 이 모듈을 보고 구현하거나(또는 공유 패키지로 뽑기 — 결정 필요) 같은 시험 값으로 맞춘다.
+판정 규칙은 화면도 쓰기 때문에 `src/rules/check/*` · `src/rules/course/*`(순수 함수, 서버 호출 없음)에 있다. 걷어 내도 지워지지 않는다. 서버가 같은 값을 내도록 이 모듈을 보고 구현하거나(또는 공유 패키지로 뽑기 — 결정 필요) 같은 시험 값으로 맞춘다.
 
 | 서버가 계산하는 값 | 규칙 위치 |
 |---|---|
 | 체크 보낸 답의 `core`(핵심 18문항 점수 · 불편 합계), `life` · `health` 채우기, 보낼 수 있는지 검사 | `src/rules/check/core.ts` · `life.ts` · `order.ts`(`submitError`) |
 | 보호자 동의가 필요한 나이 · 링크 10분 · 3번 | `src/rules/check/guardian.ts` |
 | 앱 동의 필수 3 · 선택 5 | `src/rules/check/consent.ts` |
-| 점검 일정(수령일 = 1일째, 3 · 7 · 15 · 30(· 45)일째 중 복용 기간 안 + 다 드신 뒤는 마지막 날 + 7) | `src/course/schedule.ts` |
-| 점검 · 지금 컨디션의 점수 · 안전 신호 3단계 · 경보 까닭 | `src/course/checkin.ts` · `safety.ts` |
-| 경과 리포트 발송 조건(다 드신 뒤 점검 + `연락 필요` 경보 없음)과 내용 | `src/course/checkin.ts`(`reportGate`) · `report.ts` |
-| 질문 답 기한(영업시간 · 분야별 30분 / 2시간) | `src/course/ask.ts` |
-| 예약 규칙(4시간 전 변경 · 방문 확인 때 · 취소 이유 · 홈에 보일 예약) | `src/api/bookingRules.ts` |
+| 점검 일정(수령일 = 1일째, 3 · 7 · 15 · 30(· 45)일째 중 복용 기간 안 + 다 드신 뒤는 마지막 날 + 7) | `src/rules/course/schedule.ts` |
+| 점검 · 지금 컨디션의 점수 · 안전 신호 3단계 · 경보 까닭 | `src/rules/course/checkin.ts` · `safety.ts` |
+| 경과 리포트 발송 조건(다 드신 뒤 점검 + `연락 필요` 경보 없음)과 내용 | `src/rules/course/checkin.ts`(`reportGate`) · `report.ts` |
+| 질문 답 기한(영업시간 · 분야별 30분 / 2시간) | `src/rules/course/ask.ts` |
+| 예약 규칙(4시간 전 변경 · 방문 확인 때 · 취소 이유 · 홈에 보일 예약) | `src/rules/booking.ts` |
 
 ## 5. 상담실이 하던 일 (시연 판 → 실제)
 

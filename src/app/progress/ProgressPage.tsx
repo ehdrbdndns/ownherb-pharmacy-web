@@ -3,7 +3,7 @@
 // 차트는 색만으로 구별하지 않는다: 줄마다 글자 이름 + 숫자 값, 복용 전 오차는 점선 칸 + 범례 글.
 import { useApiData } from "../../api/context";
 import type { CourseReport } from "../../api/types";
-import { BAR_MAX, BAR_NOISE, recordBars, type RecordBar } from "../../course/report";
+import { BAR_MAX, BAR_NOISE, recordBars, type RecordBar } from "../../rules/course/report";
 import { Card, SkeletonScreen } from "../../ui";
 import "./progress.css";
 

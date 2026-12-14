@@ -9,9 +9,10 @@ import { Link } from "react-router";
 import { formatDay } from "../../api/clock";
 import { useNow } from "../../api/context";
 import type { Booking, CheckInRecord, ContinueMarketing, Course, CourseAlarm, CourseCheck, CourseHold, NoticeCard } from "../../api/types";
-import { todayCheck } from "../../course/checkin";
-import { continueWindow } from "../../course/continueRules";
-import { dayNumber, kstDay, kstHHMM, nextCheck } from "../../course/schedule";
+import { todayCheck } from "../../rules/course/checkin";
+import { continueWindow } from "../../rules/course/continueRules";
+import { dayNumber, nextCheck } from "../../rules/course/schedule";
+import { kstDate, kstTime } from "../../rules/date";
 import { getTextSize } from "../../design/textSize";
 import { saveTextSize } from "../me/textSizePref";
 import { Button, Card, Notice } from "../../ui";
@@ -194,12 +195,12 @@ function TodayCheck({ check }: { check: CourseCheck }) {
 /** '마지막 기록' 글 — 가장 최근 지금 컨디션 */
 function lastConditionText(records: CheckInRecord[]) {
   const last = [...records].reverse().find((r) => r.kind === "condition");
-  return last ? `마지막 기록: ${formatDay(kstDay(new Date(last.at)))} · ${last.day}일째` : "아직 남긴 기록이 없어요";
+  return last ? `마지막 기록: ${formatDay(kstDate(last.at))} · ${last.day}일째` : "아직 남긴 기록이 없어요";
 }
 
 export function CourseHome({ course, notices, booking, hold, marketing, checkIns, alarms, onChanged }: CourseHomeProps) {
   const now = useNow();
-  const today = kstDay(now);
+  const today = kstDate(now);
   const day = dayNumber(course.startDate, today);
   const taking = day <= course.days;
   // 다음 상담: 오늘 이후의 예약이 있으면 그 카드, 없으면 [다음 상담 예약]
@@ -233,7 +234,7 @@ export function CourseHome({ course, notices, booking, hold, marketing, checkIns
           {/* #117 자리: 보류 안내(있으면 먼저) → 이어서 받기(기간 안에서만) */}
           {hold && <HoldCard hold={hold} hasBooking={!!upcoming} />}
           {offer && <ContinueCard window={offer} marketing={marketing} hasBooking={!!upcoming} onChanged={onChanged} />}
-          {taking ? <Doses course={course} nowHHMM={kstHHMM(now)} /> : <Ended afterDays={day - course.days} />}
+          {taking ? <Doses course={course} nowHHMM={kstTime(now)} /> : <Ended afterDays={day - course.days} />}
         </div>
         <div className="course-col">
           <section className="course-cond" aria-label="지금 컨디션">

@@ -7,7 +7,7 @@ import { useApi, useApiData, useNow } from "../../api/context";
 import { errorMessage } from "../../api/errors";
 import type { AppConsentInput, CheckAnswers, CheckTarget, GuardianConsent } from "../../api/types";
 import { Button, Card, SkeletonScreen } from "../../ui";
-import { kstToday } from "../../rules/check/basic";
+import { kstDate } from "../../rules/date";
 import { emptyConsent, reqDone } from "../../rules/check/consent";
 import { needsGuardian } from "../../rules/check/guardian";
 import { canNext, checkScreens, factsOf, firstIncomplete, newAnswers, nextScreen, prevScreen, resumeAt, type CheckContext } from "../../rules/check/order";
@@ -86,7 +86,7 @@ function CheckFlow({
 }) {
   const api = useApi();
   const navigate = useNavigate();
-  const today = kstToday(useNow());
+  const today = kstDate(useNow());
   const [answers, setAnswers] = useState<CheckAnswers>(() => ({ ...(initial ?? newAnswers()), target }));
   const [consented, setConsented] = useState(consentedAtStart);
   const [consentInput, setConsentInput] = useState<AppConsentInput>(emptyConsent);
