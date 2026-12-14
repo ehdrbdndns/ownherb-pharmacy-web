@@ -6,14 +6,15 @@ import { AppProviders } from "./app/AppProviders";
 import { boot } from "./boot";
 import "./styles/tokens.css";
 import "./styles/app.css";
+import "./styles/ui.css";
 
-const { api, clock, overlay } = boot();
+const { api, clock, overlay, routes } = boot();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter>
       <AppProviders api={api} clock={clock}>
-        <App overlay={overlay} />
+        <App overlay={overlay} routes={routes} />
       </AppProviders>
     </BrowserRouter>
   </StrictMode>,

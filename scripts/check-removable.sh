@@ -15,7 +15,7 @@ import type { ReactNode } from "react";
 import { systemClock, type Clock } from "./api/clock";
 import type { PharmacyApi } from "./api/types";
 
-export interface Boot { api: PharmacyApi; clock: Clock; overlay?: ReactNode }
+export interface Boot { api: PharmacyApi; clock: Clock; overlay?: ReactNode; routes?: import("./app/App").ExtraRoute[] }
 
 // 실제 API가 들어올 자리의 대역: 어떤 함수를 불러도 '아직 없음' 오류를 낸다.
 const notYet: ProxyHandler<object> = { get: (_t, area) => new Proxy({}, { get: (_t2, fn) => () => Promise.reject(new Error(`실제 API 없음: ${String(area)}.${String(fn)}`)) }) };
@@ -28,5 +28,5 @@ sed -i.bak 's/, "vitest\/globals", "@testing-library\/jest-dom\/vitest"//' "$TMP
 cd "$TMP"
 npx tsc -p tsconfig.json --noEmit
 npx vite build --logLevel warn
-if grep -rqE 'createBrowserMock|시연 판' "$TMP/dist"; then echo "FAIL 빌드 결과에 가짜 구현 · 시연 판 흔적이 남음"; exit 1; fi
+if grep -rqE 'createBrowserMock|시연 판|부품 모음' "$TMP/dist"; then echo "FAIL 빌드 결과에 가짜 구현 · 시연 판 흔적이 남음"; exit 1; fi
 echo "PASS 가짜 구현 · 시연 판 없이 타입 검사 · 빌드 통과"

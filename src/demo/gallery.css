@@ -1,0 +1,65 @@
+/* 부품 모음 화면 CSS — src/demo와 함께 지운다. 값은 토큰 변수만. */
+.parts {
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: var(--space-4);
+  padding-bottom: var(--space-12);
+}
+
+.parts[data-frame="phone"] {
+  max-width: var(--phone-width);
+  border-left: var(--border-width) dashed var(--color-border);
+  border-right: var(--border-width) dashed var(--color-border);
+}
+
+.parts-head {
+  margin-bottom: var(--space-6);
+}
+
+.parts-muted {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.parts-grid {
+  align-items: start;
+  display: grid;
+  gap: var(--space-4);
+}
+
+.parts-inner-card {
+  background: var(--color-surface-sunken);
+}
+
+.parts-type,
+.parts-swatches {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.parts-swatch {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.parts-swatch-chip {
+  flex: none;
+  width: var(--space-10);
+  height: var(--space-10);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+@media (min-width: 1024px) {
+  .parts {
+    padding: var(--space-8);
+  }
+
+  .parts[data-frame="full"] .parts-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}

@@ -1,8 +1,13 @@
-/* 최소 · 중립 틀. 값은 tokens.css의 변수만 쓴다. */
+/* 기본 틀. 값은 tokens.css의 변수만 쓴다 (styles.test.ts가 지킨다). 부품 CSS는 ui.css. */
 *,
 *::before,
 *::after {
   box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 html,
@@ -12,12 +17,39 @@ body {
   color: var(--color-text);
   font-family: var(--font-family);
   font-size: var(--font-size-body);
+  font-weight: var(--font-weight-regular);
   line-height: var(--line-height-body);
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-family-serif);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-heading);
+  margin: 0 0 var(--space-4);
 }
 
 h1 {
   font-size: var(--font-size-h1);
+}
+
+h2 {
+  font-size: var(--font-size-h2);
+}
+
+h3 {
+  font-size: var(--font-size-h3);
+}
+
+p {
   margin: 0 0 var(--space-4);
+}
+
+a {
+  color: var(--color-accent);
 }
 
 button,
@@ -26,22 +58,35 @@ select,
 textarea {
   font: inherit;
   font-size: var(--font-size-input);
+  color: inherit;
 }
 
+/* 부품(ui.css)이 아닌 맨 단추 — 시연 판 등 */
 button {
   min-height: var(--tap-min);
   min-width: var(--tap-min);
   padding: 0 var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-bg);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
   color: var(--color-text);
   cursor: pointer;
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-focus);
-  outline-offset: 2px;
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: var(--focus-offset);
+}
+
+/* 동작 줄이기: 모든 움직임을 끈다 (설계서 #102 '움직임') */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* ── 반응형 틀: 휴대폰 = 아래 탭 ── */
@@ -62,7 +107,7 @@ button {
   right: 0;
   bottom: 0;
   background: var(--color-bg);
-  border-top: 1px solid var(--color-border);
+  border-top: var(--border-width) solid var(--color-border);
   padding-bottom: env(safe-area-inset-bottom);
 }
 
@@ -85,8 +130,8 @@ button {
 }
 
 .shell-tab[aria-current="page"] {
-  color: var(--color-text);
-  font-weight: 700;
+  color: var(--color-accent);
+  font-weight: var(--font-weight-bold);
 }
 
 /* ── 1024px 이상 = 왼쪽 메뉴 ── */
@@ -103,7 +148,7 @@ button {
     grid-row: 1;
     height: 100dvh;
     border-top: 0;
-    border-right: 1px solid var(--color-border);
+    border-right: var(--border-width) solid var(--color-border);
     padding: var(--space-6) var(--space-3);
   }
 
@@ -121,6 +166,10 @@ button {
 
   .shell-tab[aria-current="page"] {
     background: var(--color-surface);
+  }
+
+  .shell-tab {
+    border-radius: var(--radius-pill);
   }
 
   .shell-main {
@@ -146,6 +195,7 @@ button {
 
 .demo-toggle {
   background: var(--color-accent);
+  font-weight: var(--font-weight-bold);
   color: var(--color-on-accent);
   border-color: var(--color-accent);
 }
@@ -156,7 +206,7 @@ button {
   gap: var(--space-2);
   padding: var(--space-3);
   background: var(--color-bg);
-  border: 1px dashed var(--color-text-muted);
+  border: var(--border-width) dashed var(--color-border);
   border-radius: var(--radius);
   font-size: var(--font-size-small);
 }

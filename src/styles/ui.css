@@ -1,0 +1,380 @@
+/* 기본 부품 CSS (src/ui). 값은 tokens.css의 변수만 쓴다 — styles.test.ts가 지킨다.
+   누르는 곳 ≥ 44 · 입력 글자 16 · 상태는 색 + 글자 · 표시 · 움직임은 --motion-duration(동작 줄이기 = 0). */
+
+/* ── 배치 도우미: 누르는 것 사이 8px 이상 ── */
+.ui-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ui-stack {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.ui-visually-hidden {
+  position: absolute;
+  width: var(--border-width);
+  height: var(--border-width);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ── 단추 ── */
+.ui-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  min-width: var(--tap-min);
+  padding: var(--space-2) var(--space-6);
+  border: var(--border-width-strong) solid transparent;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-family);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-heading);
+  text-align: center;
+  cursor: pointer;
+  transition: background-color var(--motion-duration) ease, border-color var(--motion-duration) ease;
+}
+
+.ui-btn--primary {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.ui-btn--primary:hover:not(:disabled) {
+  background: var(--color-accent-hover);
+  border-color: var(--color-accent-hover);
+}
+
+.ui-btn--secondary {
+  background: transparent;
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.ui-btn--quiet {
+  min-height: var(--tap-min);
+  padding: var(--space-2) var(--space-3);
+  background: transparent;
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-medium);
+  text-decoration: underline;
+  text-underline-offset: var(--space-1);
+}
+
+/* 꺼짐: 채움을 빼고 점선 — 흐린 색만으로 알리지 않는다 */
+.ui-btn:disabled {
+  background: transparent;
+  border-color: var(--color-border);
+  border-style: dashed;
+  color: var(--color-text-subtle);
+  cursor: not-allowed;
+}
+
+.ui-btn--block {
+  display: flex;
+  width: 100%;
+}
+
+/* ── 칩 ── */
+.ui-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap-min);
+  min-width: var(--tap-min);
+  padding: var(--space-2) var(--space-4);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-heading);
+  cursor: pointer;
+  transition: background-color var(--motion-duration) ease;
+}
+
+.ui-chip[aria-pressed="true"] {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: var(--font-weight-bold);
+}
+
+.ui-chip-mark {
+  font-weight: var(--font-weight-bold);
+}
+
+/* ── 입력 칸 ── */
+.ui-field {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.ui-field-label {
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-medium);
+}
+
+.ui-field-input {
+  width: 100%;
+  min-height: var(--control-height);
+  padding: var(--space-2) var(--space-4);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  color: var(--color-text);
+  font-size: var(--font-size-input);
+}
+
+.ui-field-input::placeholder {
+  color: var(--color-text-subtle);
+  opacity: 1;
+}
+
+.ui-field--error .ui-field-input {
+  border-color: var(--color-danger);
+  border-width: var(--border-width-strong);
+}
+
+.ui-field-hint,
+.ui-field-error {
+  margin: 0;
+  font-size: var(--font-size-small);
+}
+
+.ui-field-hint {
+  color: var(--color-text-muted);
+}
+
+.ui-field-error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  color: var(--color-danger);
+  font-weight: var(--font-weight-medium);
+}
+
+.ui-field-error-mark {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--space-5);
+  height: var(--space-5);
+  border: var(--border-width-strong) solid currentColor;
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+}
+
+/* ── 체크 칸: 줄 전체가 누르는 곳 ── */
+.ui-check {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-height: var(--tap-min);
+  padding: var(--space-2) 0;
+}
+
+/* 이어진 체크 칸 사이 8px (누르는 곳끼리 붙지 않게) */
+.ui-check + .ui-check {
+  margin-top: var(--space-2);
+}
+
+.ui-check-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 1;
+}
+
+.ui-check-box {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--check-size);
+  height: var(--check-size);
+  border: var(--border-width-strong) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+}
+
+.ui-check-input:checked + .ui-check-box {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.ui-check-input:checked + .ui-check-box::after {
+  content: "✓";
+}
+
+.ui-check-input:focus-visible + .ui-check-box {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: var(--focus-offset);
+}
+
+.ui-check-input:disabled {
+  cursor: not-allowed;
+}
+
+.ui-check-input:disabled + .ui-check-box {
+  border-style: dashed;
+}
+
+.ui-check-input:disabled ~ .ui-check-text {
+  color: var(--color-text-subtle);
+}
+
+.ui-check-text {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.ui-check-label {
+  font-size: var(--font-size-body);
+}
+
+.ui-check-desc {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+/* ── 카드 ── */
+.ui-card {
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.ui-card-title {
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-size-h3);
+}
+
+.ui-card > :last-child {
+  margin-bottom: 0;
+}
+
+/* ── 알림 카드: 왼쪽 굵은 선 + 아이콘 + 종류 글 ── */
+.ui-notice {
+  --notice-color: var(--color-info);
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-left: var(--border-width-accent) solid var(--notice-color);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.ui-notice--ok {
+  --notice-color: var(--color-ok);
+}
+
+.ui-notice--warn {
+  --notice-color: var(--color-warn);
+}
+
+.ui-notice--danger {
+  --notice-color: var(--color-danger);
+}
+
+.ui-notice-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--check-size);
+  height: var(--check-size);
+  border: var(--border-width-strong) solid var(--notice-color);
+  border-radius: var(--radius-pill);
+  color: var(--notice-color);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+}
+
+.ui-notice-body {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.ui-notice-title {
+  margin: 0;
+  font-family: var(--font-family);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-heading);
+}
+
+.ui-notice-tone {
+  margin-right: var(--space-2);
+  color: var(--notice-color);
+}
+
+.ui-notice-text {
+  color: var(--color-text-muted);
+}
+
+.ui-notice-action {
+  margin-top: var(--space-1);
+}
+
+/* ── 뼈대 화면: 움직이지 않는 덩어리 ── */
+.ui-skeleton {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.ui-skeleton-block {
+  border-radius: var(--radius-sm);
+  background: var(--color-skeleton);
+}
+
+.ui-skeleton-title {
+  width: 60%;
+  height: var(--space-8);
+  margin-bottom: var(--space-4);
+}
+
+.ui-skeleton-card {
+  display: grid;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.ui-skeleton-line {
+  height: var(--space-4);
+}
+
+.ui-skeleton-line--short {
+  width: 40%;
+}
+
+@media (min-width: 1024px) {
+  .ui-card,
+  .ui-notice {
+    padding: var(--space-6);
+  }
+}

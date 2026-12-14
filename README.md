@@ -36,9 +36,13 @@ src/
     store.ts            MockStore: memoryStore · browserStore(localStorage, 키 앞 "pharmacy-web:")
   demo/               ★ 전달 때 지움. 시연 판
     DemoPanel.tsx       접히는 판: '날짜 넘기기'(넘길 날수) · '처음으로'
+    PartsGallery.tsx    부품 모음 화면 /parts (boot.tsx가 routes로 끼움) + gallery.css
+  design/             디자인 토큰 값(tokens.ts) · 대비 계산(contrast.ts) · 글자 크게 보기(textSize.ts)
+  ui/                 기본 부품: Button · Chip · TextField · Checkbox · Card · Notice(알림 카드) · SkeletonScreen(뼈대 화면)
   styles/
-    tokens.css          디자인 토큰 자리 (CSS 변수, 값은 임시 · 중립)
-    app.css             틀 · 시연 판 CSS. 값은 변수만 쓴다
+    tokens.css          디자인 토큰 (CSS 변수). 값은 design/tokens.ts와 같다
+    app.css             기본 틀 · 시연 판 CSS. 값은 변수만 쓴다
+    ui.css              기본 부품 CSS
   test/
     setup.ts            jest-dom · 시험마다 정리 + localStorage 비움
     renderApp.tsx       메모리 가짜 구현을 끼운 앱 전체 그리기
@@ -46,6 +50,7 @@ src/
 e2e/
   run-e2e.sh          실행기 (선례 consult-app/e2e/run-journey.sh)
   skeleton.ego.js     휴대폰 390×844 · PC 1440×900 뼈대 여정
+  parts.ego.js        부품 모음 실측 (글자 · 누르는 곳 · 대비 · 글자 크게 · 동작 줄이기)
 scripts/
   check-removable.sh  mock · demo · test를 지운 사본에 대역 boot를 넣고 타입 검사 + 빌드
 ```
@@ -79,7 +84,7 @@ interface PharmacyApi {
 
 `src/boot.tsx` **한 곳**. `main.tsx`는 `boot()`가 준 `{ api, clock, overlay }`만 쓴다. `structure.test.ts`가 다른 파일이 `mock` · `demo`를 가져오면 실패시킨다.
 
-전달 때: `src/mock` · `src/demo` 지움 → `boot.tsx`를 실제 API(`createHttpApi()` 등) + `systemClock`으로 바꿈 → `app.css`의 시연 판 CSS 지움 → `npm run check:removable`로 미리 확인할 수 있다.
+전달 때: `src/mock` · `src/demo`(시연 판 · 부품 모음) 지움 → `boot.tsx`를 실제 API(`createHttpApi()` 등) + `systemClock`으로 바꿈 → `app.css`의 시연 판 CSS 지움 → `npm run check:removable`로 미리 확인할 수 있다.
 
 ## 시험 쓰는 법
 
@@ -87,6 +92,78 @@ interface PharmacyApi {
 - 규칙 모듈(점검 일정 · 안전 신호와 경보 · 체크 순서)만 단위 시험을 둔다.
 - e2e: `e2e/이름.ego.js`를 더하고 `globalThis.E2E = { app, shots }`를 읽어 단계마다 `OK` / `FAIL`, 끝에 `RESULT PASS|FAIL`을 찍는다. `skeleton.ego.js`의 `device()` · `measure()`(가장 작은 글자 · 누르는 곳 · 가로 넘침)를 가져다 쓴다.
 
-## 디자인
+## 디자인 토큰 · 기본 부품 (티켓 #104)
 
-아직 정해지지 않았다(#104 · #105). 지금 스타일은 회색조 최소 틀이다. 색 · 글자 · 간격 · 크기는 `src/styles/tokens.css`의 변수만 쓰고, 토큰이 정해지면 그 파일 값만 바꾼다. `--font-scale`이 글자 크게 보기(1.2배) 자리다.
+분위기는 원문 B-8 '밤의 청록'(어두운 청록 바탕 · 금색 강조 · 아이보리 글자 · 제목 명조)을 잇고, 크기 단계는 원문 실제 사용 값(11 · 10.5px)이 아니라 원문 변수와 설계서 #102 기준을 따른다.
+값의 기준은 `src/design/tokens.ts`, CSS 변수는 `src/styles/tokens.css` — 둘이 같은지 `styles.test.ts`가 지킨다. **화면 CSS는 변수만 쓴다** (색 값 · 글자 px · 4의 배수 아닌 px를 쓰면 시험이 실패).
+
+### 토큰
+
+| 묶음 | CSS 변수 · 값 |
+|---|---|
+| 바탕 | `--color-bg` #072B29 · `--color-surface` #0C3A37 (카드) · `--color-surface-sunken` #09322F (입력 칸 · 안쪽 카드) |
+| 글자 | `--color-text` #F3EBDA · `--color-text-muted` #C6D4D0 (보조) · `--color-text-subtle` #88A39C (약한 · 꺼짐 · 입력 힌트) |
+| 강조 | `--color-accent` #D8B878 (금색) · `--color-accent-hover` #E6CB93 · `--color-on-accent` #0A2E2B (금색 위 글자) |
+| 선 | `--color-border` #7F9C95 (입력 · 칩 · 체크 테두리) · `--color-focus` #F3EBDA (포커스 3px · 간격 3px) |
+| 상태 | `--color-info` #66A7B3 · `--color-ok` #41B181 · `--color-warn` #E2C489 · `--color-danger` #D58985 — 늘 아이콘 · 글자와 함께 |
+| 장식 | `--color-skeleton` #1A524C (뼈대 덩어리, 대비 검사 밖) |
+| 글꼴 | `--font-family` Noto Sans KR → 시스템 · `--font-family-serif` Noto Serif KR → 명조 (h1~h3). 웹 글꼴 파일은 아직 안 불러옴 |
+| 글자 | `--font-size-small` 14 · `body` 16 · `input` 16 · `lead` 18 · `h3` 18 · `h2` 20 · `h1` 24 · `display` 32 — 모두 `calc(Npx * var(--font-scale))` |
+| 글자 크게 보기 | `html[data-text-size="large"]` → `--font-scale: 1.2`. 켜기: `setTextSize("large")` (`src/design/textSize.ts`) |
+| 간격 | `--space-1` 4 · `2` 8 · `3` 12 · `4` 16 · `5` 20 · `6` 24 · `8` 32 · `10` 40 · `12` 48 |
+| 크기 | `--tap-min` 44 · `--control-height` 56 (PC 1024px 이상 48) · `--check-size` 24 · 선 1 / 2 / 강조 4 |
+| 모서리 | `--radius-sm` 8 · `md` 16 · `lg` 20 · `pill` 999 |
+| 움직임 | `--motion-duration` 150ms (동작 줄이기 = 0ms, 그리고 모든 요소 animation · transition none). 끝없는 애니메이션 금지 |
+
+### 브랜드 색 원본 → 조정값
+
+AA(글자 4.5 · 선 3)를 세 바탕(bg · surface · surface-sunken) 모두에서 넘는지 본다. 넘는 색은 그대로, 모자란 색만 색상 · 채도를 두고 밝기만 올렸다. (`brandColors` in tokens.ts — 시험이 "원본은 모자라고 조정값은 넘는다"를 확인)
+
+| 원문 색 | 원본 | 최저 대비 | 토큰 | 조정값 | 최저 대비 |
+|---|---|---|---|---|---|
+| 바탕 · 카드 · 카드2 | #072B29 · #0C3A37 · #09322F | — | bg · surface · surface-sunken | 그대로 | — |
+| 아이보리 (기본 글자 · 포커스) | #F3EBDA | 10.56 | text · focus | 그대로 | 10.56 |
+| 보조 글자 | #C6D4D0 | 8.19 | text-muted | 그대로 | 8.19 |
+| 금색 | #D8B878 | 6.59 | accent | 그대로 | 6.59 |
+| 금색 위 글자 | #0A2E2B | 7.68 (금색 위) | on-accent | 그대로 | 7.68 |
+| 주의 글자 | #E2C489 | 7.45 | warn | 그대로 | 7.45 |
+| 약한 글자 | #7F9C95 | 4.23 | text-subtle | **#88A39C** | 4.63 |
+| 〃 (테두리로) | #7F9C95 | 4.23 (선 기준 3) | border | 그대로 | 4.23 |
+| 꺼짐 글자 | #56766F | 2.52 | text-subtle (합침) | **#88A39C** | 4.63 |
+| 입력 힌트 | #6F8B84 | 3.40 | text-subtle (합침) | **#88A39C** | 4.63 |
+| 위험 (옛 red) | #BF4D46 | 2.60 | danger | **#D58985** | 4.62 |
+| 정상 (옛 ok) | #2E7D5B | 2.51 | ok | **#41B181** | 4.67 |
+| 안내 (옛 sky) | #61A4B0 | 4.44 | info | **#66A7B3** | 4.62 |
+
+꺼짐은 흐린 색만으로 알리지 않는다 — 단추는 채움을 빼고 점선 테두리, 체크 칸은 점선 네모.
+
+### 기본 부품 (`src/ui`, CSS `src/styles/ui.css`)
+
+```tsx
+import { Button, Card, Checkbox, Chip, Notice, SkeletonScreen, TextField } from "../ui";
+
+<Button>다음</Button>                          // primary 금색 채움 (화면에 하나)
+<Button variant="secondary">나중에 할게요</Button>  // 금색 선
+<Button variant="quiet">이전</Button>             // 글자 + 밑줄, 높이 44
+<Button block disabled>다음</Button>               // 줄 가득 · 꺼짐(점선). 기본 type="button"
+<Chip selected={on} onChange={setOn}>소화</Chip>   // aria-pressed, 켜지면 금색 + ✓
+<TextField label="휴대폰 번호" hint="- 없이 숫자만" error={err} inputMode="numeric" />  // 16px, 틀림은 ! + 글 + aria-invalid
+<Checkbox label="[필수] 개인정보 수집 · 이용" description="…" checked={v} onChange={…} />  // 줄 전체가 누르는 곳
+<Card title="오늘 복약">…</Card>                    // 제목 있으면 이름 붙은 section
+<Notice tone="warn" title="오늘은 점검할 날이에요" action={<Button variant="secondary">점검하기</Button>}>1분이면 끝나요.</Notice>
+                                                  // tone: info 알림 · ok 완료 · warn 주의 · danger 중요 (아이콘 + 글)
+<SkeletonScreen label="복약 문서를 불러오는 중" cards={2} />  // role=status, 움직이지 않음
+```
+
+배치 도우미: `.ui-row` (가로 · 8px 간격 · 줄바꿈) · `.ui-stack` (세로 · 16px 간격) · `.ui-visually-hidden`.
+
+### 부품 모음 화면 `/parts` (시연 · 개발용, 전달 때 지움)
+
+`src/demo/PartsGallery.tsx` + `gallery.css`. `boot.tsx`가 `routes`로 끼운다(주 메뉴 틀 밖). 모든 부품 · 글자 단계 · 색 표(대비 수치)를 보고, '글자 크게 보기'와 '휴대폰 너비로 보기(390px)'를 켤 수 있다.
+
+### 시험
+
+- `src/design/tokens.test.ts` — 색 표의 모든 글자 · 아이콘/바탕(4.5) · 테두리/바탕(3) · 채운 바탕 조합, 브랜드 조정 표, 글자 단계(16 · 14 · 입력 16 · 12 이하 없음), 간격 4의 배수, 누르는 곳 44
+- `src/styles/styles.test.ts` — tokens.css = tokens.ts, 다른 CSS는 변수만(색 · 글자 크기 · 4의 배수 px), 끝없는 애니메이션 없음, 움직임은 `--motion-duration`만, 동작 줄이기 시 전부 끔, 부품 최소 높이 · 너비 44, 입력 16
+- `src/ui/ui.test.tsx` — 부품을 이름 · 역할 · 키보드로
+- `e2e/parts.ego.js` — 휴대폰 · PC × 글자 보통 · 크게: 본문 16/19.2 · 가장 작은 글자 14/16.8 · 입력 ≥ 16 · 누르는 곳 ≥ 44 · 사이 ≥ 8 · 실제 대비 ≥ 4.5 · 넘침 · 잘림 없음, 끝없는 애니메이션 0, 동작 줄이기 시 움직임 0

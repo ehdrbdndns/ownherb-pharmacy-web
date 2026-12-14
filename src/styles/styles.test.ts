@@ -1,0 +1,137 @@
+// CSS 규칙 시험 — 브라우저 없이 CSS 글을 읽어 확인한다 (실제 배치 측정은 e2e/parts.ego.js).
+// ① tokens.css 값 = src/design/tokens.ts 값  ② 다른 CSS는 토큰 변수만 쓴다  ③ 동작 줄이기 · 깜빡임.
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
+import { LARGE_TEXT_SCALE, color, fontSize, size, space } from "../design/tokens";
+
+const SRC = join(__dirname, "..");
+const TOKENS_CSS = readFileSync(join(__dirname, "tokens.css"), "utf8");
+const kebab = (s: string) => s.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase());
+const stripComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
+
+function cssFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const p = join(dir, name);
+    return statSync(p).isDirectory() ? cssFiles(p) : name.endsWith(".css") ? [p] : [];
+  });
+}
+/** tokens.css 밖의 CSS (화면 · 부품 · 시연) */
+const OTHER_CSS = cssFiles(SRC)
+  .filter((f) => !f.endsWith("tokens.css"))
+  .map((f) => ({ file: relative(SRC, f), css: stripComments(readFileSync(f, "utf8")) }));
+
+/** 블록 하나의 본문: selector { … } (중첩 한 단계까지) */
+function block(css: string, selector: string): string {
+  const i = css.indexOf(selector);
+  if (i < 0) return "";
+  let depth = 0;
+  const start = css.indexOf("{", i);
+  for (let j = start; j < css.length; j++) {
+    if (css[j] === "{") depth++;
+    if (css[j] === "}" && --depth === 0) return css.slice(start + 1, j);
+  }
+  return "";
+}
+const decl = (css: string, name: string) => css.match(new RegExp(`${name}\\s*:\\s*([^;]+);`))?.[1].trim();
+
+describe("tokens.css = 토큰 표", () => {
+  const root = block(stripComments(TOKENS_CSS), ":root {");
+
+  it("색 변수가 표와 같고 표 밖의 색 변수가 없다", () => {
+    for (const [k, v] of Object.entries(color)) expect(decl(root, `--color-${kebab(k)}`)?.toUpperCase(), k).toBe(v);
+    const declared = [...root.matchAll(/--color-([a-z-]+)\s*:/g)].map((m) => m[1]);
+    expect(declared.sort()).toEqual(Object.keys(color).map(kebab).sort());
+  });
+
+  it("글자 단계는 모두 배율 하나(--font-scale)를 곱한다", () => {
+    expect(decl(root, "--font-scale")).toBe("1");
+    for (const [k, v] of Object.entries(fontSize)) {
+      expect(decl(root, `--font-size-${k}`), k).toBe(`calc(${v}px * var(--font-scale))`);
+    }
+  });
+
+  it("글자 크게 보기를 켜면 배율이 1.2", () => {
+    expect(decl(block(stripComments(TOKENS_CSS), ':root[data-text-size="large"]'), "--font-scale")).toBe(String(LARGE_TEXT_SCALE));
+  });
+
+  it("간격 · 누르는 영역 · 단추 높이(휴대폰 56 · PC 48)", () => {
+    for (const [k, v] of Object.entries(space)) expect(decl(root, `--space-${k}`), `space ${k}`).toBe(`${v}px`);
+    expect(decl(root, "--tap-min")).toBe(`${size.tapMin}px`);
+    expect(decl(root, "--control-height")).toBe(`${size.controlHeight}px`);
+    const pc = block(stripComments(TOKENS_CSS), "@media (min-width: 1024px)");
+    expect(decl(pc, "--control-height")).toBe(`${size.controlHeightPc}px`);
+  });
+
+  it("동작 줄이기를 켜면 움직임 시간이 0", () => {
+    const reduce = block(stripComments(TOKENS_CSS), "@media (prefers-reduced-motion: reduce)");
+    expect(decl(reduce, "--motion-duration")).toBe("0ms");
+  });
+});
+
+describe("다른 CSS는 토큰만 쓴다", () => {
+  it.each(OTHER_CSS)("$file: 색 값을 직접 쓰지 않는다", ({ css }) => {
+    expect(css.match(/#[0-9a-fA-F]{3,8}\b|\b(rgb|rgba|hsl|hsla)\(/g) ?? []).toEqual([]);
+  });
+
+  it.each(OTHER_CSS)("$file: 글자 크기는 --font-size-* 변수만", ({ css }) => {
+    const bad = [...css.matchAll(/font-size\s*:\s*([^;]+);/g)].map((m) => m[1].trim()).filter((v) => !/^(var\(--font-size-[a-z0-9]+\)|inherit)$/.test(v));
+    expect(bad).toEqual([]);
+  });
+
+  it.each(OTHER_CSS)("$file: px 값은 4의 배수 (선 굵기 1~3px만 예외)", ({ css }) => {
+    const bad = [...css.matchAll(/([a-z-]+)\s*:\s*([^;{}]+);/g)].flatMap(([, prop, val]) =>
+      [...val.matchAll(/(-?\d*\.?\d+)px/g)]
+        .map((m) => Number(m[1]))
+        .filter((n) => n % 4 !== 0 && !(/border|outline|box-shadow/.test(prop) && Math.abs(n) <= 3))
+        .map((n) => `${prop}: ${n}px`),
+    );
+    expect(bad).toEqual([]);
+  });
+});
+
+describe("움직임 · 깜빡임", () => {
+  it.each(OTHER_CSS)("$file: 끝없이 도는 애니메이션이 없다", ({ css }) => {
+    expect(css).not.toMatch(/infinite/);
+  });
+
+  it.each(OTHER_CSS)("$file: transition · animation 시간은 --motion-duration만", ({ css }) => {
+    const bad = [...css.matchAll(/(transition|animation)(-duration)?\s*:\s*([^;]+);/g)]
+      .map((m) => m[3].trim())
+      .filter((v) => !/^none\b/.test(v) && !/var\(--motion-duration\)/.test(v));
+    expect(bad).toEqual([]);
+  });
+
+  it("뼈대 화면 덩어리는 움직이지 않는다 (반짝임 · 숨쉬기 없음)", () => {
+    const UI = stripComments(readFileSync(join(__dirname, "ui.css"), "utf8"));
+    expect(UI).not.toMatch(/\.ui-skeleton[^{]*\{[^}]*(animation|transition)/);
+  });
+
+  it("동작 줄이기를 켜면 모든 요소의 transition · animation을 끈다", () => {
+    const all = OTHER_CSS.map((f) => f.css).join("\n");
+    const reduce = block(all, "@media (prefers-reduced-motion: reduce)");
+    expect(reduce).toMatch(/\*,\s*\*::before,\s*\*::after\s*\{[^}]*animation:\s*none\s*!important;[^}]*transition:\s*none\s*!important;/);
+  });
+});
+
+describe("부품 누르는 영역 · 입력 글자 (ui.css)", () => {
+  const UI = stripComments(readFileSync(join(__dirname, "ui.css"), "utf8"));
+  const TAP = /^var\(--(tap-min|control-height)\)$/;
+
+  it.each([".ui-btn {", ".ui-chip {", ".ui-field-input {", ".ui-check {"])("%s 최소 높이 ≥ 44 (--tap-min · --control-height)", (sel) => {
+    expect(decl(block(UI, sel), "min-height"), sel).toMatch(TAP);
+  });
+
+  it.each([".ui-btn {", ".ui-chip {"])("%s 최소 너비 ≥ 44", (sel) => {
+    expect(decl(block(UI, sel), "min-width"), sel).toMatch(TAP);
+  });
+
+  it("체크 칸의 진짜 input은 줄 전체를 덮는다 (누르는 곳 = 줄)", () => {
+    const b = block(UI, ".ui-check-input {");
+    expect(decl(b, "position")).toBe("absolute");
+    expect(decl(b, "inset")).toBe("0");
+  });
+
+  it("입력 칸 글자 = --font-size-input (16)", () => {
+    expect(decl(block(UI, ".ui-field-input {"), "font-size")).toBe("var(--font-size-input)");
+  });
+});

@@ -4,8 +4,14 @@ import { AppShell } from "./AppShell";
 import { HomePage } from "./pages/HomePage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
 
-/** 고객 웹 화면 전체. overlay는 시연 판처럼 화면 위에 얹는 것(전달 때는 비운다). */
-export function App({ overlay }: { overlay?: ReactNode }) {
+/** 주 메뉴 틀 밖에 덧붙이는 경로 (부품 모음처럼 시연 · 개발용). src/boot.tsx가 정하고 전달 때는 없다. */
+export interface ExtraRoute {
+  path: string;
+  element: ReactNode;
+}
+
+/** 고객 웹 화면 전체. overlay는 시연 판처럼 화면 위에 얹는 것, routes는 덧붙이는 경로(전달 때는 둘 다 비운다). */
+export function App({ overlay, routes = [] }: { overlay?: ReactNode; routes?: ExtraRoute[] }) {
   return (
     <>
       <Routes>
@@ -15,6 +21,9 @@ export function App({ overlay }: { overlay?: ReactNode }) {
           <Route path="progress" element={<PlaceholderPage title="내 경과" />} />
           <Route path="me" element={<PlaceholderPage title="내 정보" />} />
         </Route>
+        {routes.map((r) => (
+          <Route key={r.path} path={r.path} element={r.element} />
+        ))}
       </Routes>
       {overlay}
     </>
