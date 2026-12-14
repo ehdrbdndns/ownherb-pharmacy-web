@@ -3,6 +3,15 @@
 예약 · 앱 연결 · 상담 전 체크 · 복약 중을 다루는 반응형 웹. 설계서 GitHub #102 · ADR `docs/adr/0002-*.md` · 용어 `GLOSSARY.md`.
 Vite + React + TypeScript · 라우터 `react-router` · 시험 Vitest + Testing Library · 브라우저 e2e ego-browser.
 
+## 문서 (회사 개발자용 · 전달)
+
+| 문서 | 내용 |
+|---|---|
+| [docs/api-bundle.md](docs/api-bundle.md) | API 묶음의 모든 함수 · 입력 · 출력 · 오류 · 서버가 맡을 것(문자 인증 · 보호자 동의 문자 · 알림 · 점검 알림) |
+| [docs/api-types.md](docs/api-types.md) | 주고받는 데이터 모양 전부 (타입에서 자동 생성, `npm run docs:api`) |
+| [docs/remove-mock.md](docs/remove-mock.md) | 가짜 구현 · 시연 판 · 부품 모음 · 시안을 걷어 내고 실제 API를 끼우는 단계 |
+| [docs/run-and-test.md](docs/run-and-test.md) | 실행 · 시험 · e2e 방법 |
+
 ## 명령
 
 | 할 일 | 명령 |
@@ -11,7 +20,8 @@ Vite + React + TypeScript · 라우터 `react-router` · 시험 Vitest + Testing
 | 화면 · 규칙 시험 | `npm test` (지켜보기 `npm run test:watch`) |
 | 타입 검사 | `npm run typecheck` |
 | 빌드 | `npm run build` |
-| 가짜 구현 · 시연 판 빼고 빌드되나 | `npm run check:removable` |
+| 가짜 구현 · 시연 판 빼고 빌드되나 (+ 빌드 결과에 시연 흔적 없나) | `npm run check:removable` |
+| API 타입 문서 다시 만들기 | `npm run docs:api` |
 | 브라우저 e2e | `npm run e2e` (전부 순서대로) · `bash e2e/run-e2e.sh skeleton` (하나) |
 | 전체 여정 + 접근성 실측 | `bash e2e/run-e2e.sh journey` |
 
@@ -81,7 +91,7 @@ src/
   ui/                 기본 부품: Button · Chip · TextField · Checkbox · Card · Notice(알림 카드) · SkeletonScreen(뼈대 화면)
   styles/
     tokens.css          디자인 토큰 (CSS 변수). 값은 design/tokens.ts와 같다
-    app.css             기본 틀 · 시연 판 CSS. 값은 변수만 쓴다
+    app.css             기본 틀 · 시연 판 CSS(demo-css:start ~ demo-css:end, 전달 때 지움). 값은 변수만 쓴다
     ui.css              기본 부품 CSS
   test/
     setup.ts            jest-dom · 시험마다 정리 + localStorage 비움
@@ -100,7 +110,9 @@ e2e/
   journey.ego.js      ★ 전체 여정 1 → 2 → 6단계 × (휴대폰 · PC · 글자 크게 · 키보드만) + 화면마다 접근성 실측 (#118)
   check.ego.js        상담 전 체크 첫 길 (휴대폰: 불편한 곳으로 시작 끝까지 · 새로 고침 이어서 · PC: 가운데 한 칸 · 불편한 곳 없어요 · 내 정보 동의)
 scripts/
-  check-removable.sh  mock · demo · test를 지운 사본에 대역 boot를 넣고 타입 검사 + 빌드
+  check-removable.sh  mock · demo · test · 시연 판 CSS를 지운 사본에 대역 boot를 넣고 타입 검사 + 빌드 + 빌드 결과 시연 흔적 검사
+  api-docs.mjs        src/api 타입 → docs/api-types.md 생성 · docs/api-bundle.md가 타입과 같은지 확인 (npm run docs:api)
+docs/                 전달 문서 (API 묶음 · 걷어 내기 · 실행 · 시험)
 ```
 
 ## API 묶음 모양 (`src/api/types.ts`)
@@ -134,7 +146,7 @@ interface PharmacyApi {
 
 `src/boot.tsx` **한 곳**. `main.tsx`는 `boot()`가 준 `{ api, clock, overlay }`만 쓴다. `structure.test.ts`가 다른 파일이 `mock` · `demo`를 가져오면 실패시킨다.
 
-전달 때: `src/mock` · `src/demo`(시연 판 · 부품 모음) 지움 → `boot.tsx`를 실제 API(`createHttpApi()` 등) + `systemClock`으로 바꿈 → `app.css`의 시연 판 CSS 지움 → `npm run check:removable`로 미리 확인할 수 있다.
+전달 때: `src/mock` · `src/demo`(시연 판 · 부품 모음) 지움 → `boot.tsx`를 실제 API(`createHttpApi()` 등) + `systemClock`으로 바꿈 → `app.css`의 시연 판 CSS 지움 → `npm run check:removable`로 미리 확인할 수 있다. 단계별 안내는 [docs/remove-mock.md](docs/remove-mock.md).
 
 ## 시험 쓰는 법
 

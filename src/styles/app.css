@@ -194,7 +194,7 @@ html {
   }
 }
 
-/* ── 시연 판 (전달 때 src/demo와 함께 지운다) ── */
+/* demo-css:start — 시연 판 (전달 때 src/demo와 함께 이 줄부터 파일 끝의 끝 표시 줄까지 지운다. docs/remove-mock.md 4단계) */
 /* 휴대폰: 오른쪽 위에 둔다 (아래쪽은 탭 · 예약 [다음] 띠 같은 주요 단추 자리). PC: 오른쪽 아래 */
 
 .demo-panel {
@@ -277,3 +277,4 @@ html {
     right: var(--space-4);
   }
 }
+/* demo-css:end */

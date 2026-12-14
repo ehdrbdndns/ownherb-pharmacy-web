@@ -11,7 +11,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "bash e2e/run-e2e.sh",
-    "check:removable": "bash scripts/check-removable.sh"
+    "check:removable": "bash scripts/check-removable.sh",
+    "docs:api": "node scripts/api-docs.mjs"
   },
   "dependencies": {
     "react": "^19.3.1",
