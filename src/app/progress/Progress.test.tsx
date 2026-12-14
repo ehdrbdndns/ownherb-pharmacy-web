@@ -2,6 +2,7 @@
 import { screen, within } from "@testing-library/react";
 import type { CheckAnswers, CheckInAnswers } from "../../api/types";
 import { createMemoryMock, type Mock } from "../../mock";
+import { setAllNo, setDx } from "../../rules/check/life";
 import { newAnswers } from "../../rules/check/order";
 import { renderApp } from "../../test/renderApp";
 
@@ -23,6 +24,8 @@ async function onAfterDay() {
     start: "body",
     body: { none: false, regions: [6], picks: { "6.1.0": { since: 2, days: 2, sev: 4 }, "6.1.1": { since: 2, days: 4, sev: 8 } } },
     pri: { id: "6.1.0", value: 4 },
+    // 건강 · 안전은 다 답한 것 (#110)
+    health: setAllNo({ answers: setDx(newAnswers(), "없음"), age: 36, sex: "남" }).health,
   };
   await mock.api.check.submit(check);
   mock.demo.completePickup({ preset: "tang-2", days: 2, receivedOn: "2026-12-06" });

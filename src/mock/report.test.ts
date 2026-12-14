@@ -1,6 +1,7 @@
 // 경과 리포트 · 연락 완료 API 이음매 (티켓 #115) — 다 드신 뒤 점검 답 → 리포트 알림 · 경보가 있으면 연락 완료 뒤.
 import type { CheckAnswers, CheckInAnswers } from "../api/types";
 import { createMemoryMock, type Mock } from ".";
+import { setAllNo, setDx } from "../rules/check/life";
 import { newAnswers } from "../rules/check/order";
 
 // 2026-12-14 (월) 14:00 KST
@@ -19,6 +20,8 @@ async function sendCheck(mock: Mock, over: Partial<CheckAnswers> = {}) {
     start: "body",
     body: { none: false, regions: [6], picks: { "6.1.0": { since: 2, days: 2, sev: 4 }, "6.1.1": { since: 2, days: 4, sev: 8 } } },
     pri: { id: "6.1.0", value: 4 },
+    // 건강 · 안전은 다 답한 것 (#110)
+    health: setAllNo({ answers: setDx(newAnswers(), "없음"), age: 36, sex: "남" }).health,
     ...over,
   });
 }
