@@ -7,8 +7,8 @@ const TODAY = "2026-12-14";
 const ctx = (a: Partial<CheckAnswers> = {}, consented = true): CheckContext => ({ answers: { ...newAnswers(), ...a }, consented, today: TODAY });
 const ids = (c: CheckContext, steps?: StepDef[]) => checkScreens(c, steps).map((s) => s.id);
 
-/** 1990-05-01생 여자, 불편한 곳으로 시작 */
-const ADULT: Partial<CheckAnswers> = { birth: "19900501", sex: "여", start: "body" };
+/** 1990-05-01생 남자, 불편한 곳으로 시작 (여자 만 15~55세에게는 생리 · 임신 화면이 더 붙는다 — branches.test.ts) */
+const ADULT: Partial<CheckAnswers> = { birth: "19900501", sex: "남", start: "body" };
 const full = { since: 2, days: 3, sev: 7 };
 
 describe("체크 순서 — 불편한 곳으로 시작", () => {

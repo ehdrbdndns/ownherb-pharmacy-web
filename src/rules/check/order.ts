@@ -15,6 +15,7 @@
 import type { CheckAnswers, CheckSex, CheckStart, CheckTarget } from "../../api/check";
 import { ageOf, birthState, sizeError } from "./basic";
 import { guardianFirst, needsGuardian } from "./guardian";
+import { GOAL_BY_KEY, MENS_OPTIONS, extraList, extraVal, goalsFor, pregList } from "./goals";
 import { A01O, A02O, BOWEL, COLD_HOT, DAYS, REGIONS, SINCE, SYM_BY_ID, regionOf } from "./symptoms";
 
 export interface CheckContext {
@@ -70,7 +71,7 @@ export interface StepDef {
 }
 
 export function newAnswers(): CheckAnswers {
-  return { ver: 3, target: "self", birth: "", sex: null, height: null, weight: null, start: null, body: { none: false, regions: [], picks: {} }, pri: null };
+  return { ver: 3, target: "self", birth: "", sex: null, height: null, weight: null, start: null, body: { none: false, regions: [], picks: {} }, pri: null, goal: null, chk: [], extra: {}, mens: null, preg: {} };
 }
 
 export function factsOf(ctx: CheckContext): Facts {
@@ -79,8 +80,8 @@ export function factsOf(ctx: CheckContext): Facts {
 }
 
 // ── 몸 그림 · 1순위 고민 도우미 ──
-/** 고른 증상 id (고른 순). '불편한 곳 없어요'면 없음 */
-export const pickedIds = (a: CheckAnswers) => (a.body.none ? [] : Object.keys(a.body.picks).filter((id) => SYM_BY_ID[id]));
+/** 고른 증상 id (고른 순). '불편한 곳 없어요'는 몸 그림 증상을 비우므로(분야 체크로 고른 증상은 남음) 따로 가르지 않는다 */
+export const pickedIds = (a: CheckAnswers) => Object.keys(a.body.picks).filter((id) => SYM_BY_ID[id]);
 /** 한 부위에서 고른 증상 */
 export const picksIn = (a: CheckAnswers, ri: number) => pickedIds(a).filter((id) => regionOf(id) === ri);
 /** 고른 증상을 강도 순으로 (같으면 고른 순) — 1순위 고민 후보 · 확인 화면 */
@@ -105,12 +106,35 @@ export function syncPri(a: CheckAnswers): CheckAnswers["pri"] {
 
 const kidPrefix = (f: Facts) => (f.target === "kid" && (f.age == null || f.age < 19) ? "아이: " : "");
 
+/** 고른 증상 하나의 자세히 화면들: 언제부터 · 며칠 · 강도 (+ 추위 · 더위 방향 · 대변 모양) */
+function detailSpecs(id: string, eyebrow: string): ScreenSpec[] {
+  const s = SYM_BY_ID[id];
+  const q = (step: string, ok: (v: CheckAnswers["body"]["picks"][string]) => boolean, msg: string): ScreenSpec => ({
+    id: `${step}:${id}`,
+    step,
+    arg: id,
+    title: s.t,
+    eyebrow,
+    check: (x) => (ok(x.answers.body.picks[id] ?? {}) ? null : msg),
+  });
+  return [
+    q("since", (v) => inRange(v.since, 0, SINCE.length - 1), "언제부터인지 골라 주세요"),
+    q("days", (v) => inRange(v.days, DAYS[0][0], DAYS[DAYS.length - 1][0]), "며칠 있었는지 골라 주세요"),
+    q("sev", (v) => inRange(v.sev, 1, 10), "얼마나 불편했는지 골라 주세요"),
+    ...(id === COLD_HOT ? [q("dir", (v) => inRange(v.dir, 0, A01O.length - 1), "어느 쪽인지 골라 주세요")] : []),
+    ...(id === BOWEL ? [q("shape", (v) => inRange(v.shape, 0, A02O.length - 1), "대변 모양을 골라 주세요")] : []),
+  ];
+}
+
+/** 몸 그림에서 직접 고른 증상 (분야 체크로 고른 c6 증상은 분야 체크 바로 뒤에서 이미 물었다) */
+const ownIn = (a: CheckAnswers, ri: number) => picksIn(a, ri).filter((id) => !a.body.picks[id].c6);
+
 /** 몸 그림 뒤 화면들: 고른 부위마다 증상 고르기 → 고른 증상마다 언제부터 · 며칠 · 강도 (+ 추위 · 더위 방향 · 대변 모양) */
 function bodyDetail(f: Facts): ScreenSpec[] {
   const a = f.answers;
   if (a.body.none) return [];
   const regions = a.body.regions;
-  const all = regions.flatMap((ri) => picksIn(a, ri));
+  const all = regions.flatMap((ri) => ownIn(a, ri));
   return regions.flatMap((ri, n) => {
     const r = REGIONS[ri];
     const head: ScreenSpec = {
@@ -122,28 +146,7 @@ function bodyDetail(f: Facts): ScreenSpec[] {
       eyebrow: `고른 부위 ${n + 1} / ${regions.length}`,
       check: (x) => (picksIn(x.answers, ri).length ? null : "이 부위에서 불편한 증상을 하나 이상 골라 주세요"),
     };
-    return [
-      head,
-      ...picksIn(a, ri).flatMap((id) => {
-        const s = SYM_BY_ID[id];
-        const eyebrow = `고른 증상 ${all.indexOf(id) + 1} / ${all.length} · ${r.t}`;
-        const q = (step: string, ok: (v: CheckAnswers["body"]["picks"][string]) => boolean, msg: string): ScreenSpec => ({
-          id: `${step}:${id}`,
-          step,
-          arg: id,
-          title: s.t,
-          eyebrow,
-          check: (x) => (ok(x.answers.body.picks[id] ?? {}) ? null : msg),
-        });
-        return [
-          q("since", (v) => inRange(v.since, 0, SINCE.length - 1), "언제부터인지 골라 주세요"),
-          q("days", (v) => inRange(v.days, DAYS[0][0], DAYS[DAYS.length - 1][0]), "며칠 있었는지 골라 주세요"),
-          q("sev", (v) => inRange(v.sev, 1, 10), "얼마나 불편했는지 골라 주세요"),
-          ...(id === COLD_HOT ? [q("dir", (v) => inRange(v.dir, 0, A01O.length - 1), "어느 쪽인지 골라 주세요")] : []),
-          ...(id === BOWEL ? [q("shape", (v) => inRange(v.shape, 0, A02O.length - 1), "대변 모양을 골라 주세요")] : []),
-        ];
-      }),
-    ];
+    return [head, ...ownIn(a, ri).flatMap((id) => detailSpecs(id, `고른 증상 ${all.indexOf(id) + 1} / ${all.length} · ${r.t}`))];
   });
 }
 
@@ -162,6 +165,55 @@ const GUARDIAN: ScreenSpec = {
   lead: "만 14세 미만 아동의 개인정보는 법정대리인(보호자) 동의가 필요해요 (개인정보 보호법 제22조의2). 보호자가 동의해야 체크를 이어 가요.",
   check: (f) => (f.guardianOk ? null : "보호자 동의를 받아야 다음으로 갈 수 있어요"),
 };
+
+/** 분야 체크로 고른 증상마다 언제부터 · 며칠 · 강도 (#111) */
+function chkDetail(f: Facts): ScreenSpec[] {
+  const ids = pickedIds(f.answers).filter((id) => f.answers.body.picks[id].c6);
+  return ids.flatMap((id, i) => detailSpecs(id, `고른 증상 ${i + 1} / ${ids.length} · 분야 체크`));
+}
+
+const PREG_MISS: Record<string, string> = {
+  now: "임신 중인지 골라 주세요",
+  plan: "임신 준비 중인지 골라 주세요",
+  lact: "수유 중인지 골라 주세요",
+  ivf: "난임 시술 중인지 골라 주세요",
+  maybe: "임신 가능성을 골라 주세요",
+};
+
+/** 추가 안전 확인: 질문마다 한 화면 */
+function extraSafety(f: Facts): ScreenSpec[] {
+  return extraList(f.answers).map((x) => ({
+    id: `extra:${x.id}`,
+    step: "extra",
+    arg: x.id,
+    title: kidPrefix(f) + x.q,
+    eyebrow: "추가 안전 확인",
+    check: (g: Facts) => (extraVal(g.answers, x) != null ? null : x.options.length > 2 ? "답을 골라 주세요 · 모르면 ‘모름’" : "아니요 · 예 중에서 골라 주세요"),
+  }));
+}
+
+/** 생리 · 임신 · 수유 (여자 만 15~55세): 지난 생리 양 → 임신 질문마다 한 화면. 만 15~18세는 '가능성' 하나 */
+function periodPreg(f: Facts): ScreenSpec[] {
+  return [
+    {
+      id: "mens",
+      step: "mens",
+      title: kidPrefix(f) + "지난 생리 양은 어땠나요?",
+      lead: "모르면 ‘보통’에 가까운 것을 골라 주세요.",
+      eyebrow: "생리 · 임신 · 수유",
+      check: (g) => (g.answers.mens != null && g.answers.mens >= 0 && g.answers.mens < MENS_OPTIONS.length ? null : "지난 생리 양을 골라 주세요"),
+    },
+    ...pregList(f.age, f.sex).map((p) => ({
+      id: `preg:${p.id}`,
+      step: "preg",
+      arg: p.id,
+      title: kidPrefix(f) + p.q,
+      lead: "모르면 ‘모름’을 골라 주세요.",
+      eyebrow: "생리 · 임신 · 수유",
+      check: (g: Facts) => (g.answers.preg[p.id] != null ? null : PREG_MISS[p.id]),
+    })),
+  ];
+}
 
 /** 체크 단계 정의 — 위에서 아래 순서. 다음 티켓은 맨 위 주석의 '자리'에 단계를 끼운다 */
 export const CHECK_STEPS: StepDef[] = [
@@ -203,6 +255,21 @@ export const CHECK_STEPS: StepDef[] = [
   },
   // ← #111: 고민 분야로 시작 — 분야 카드 · 분야 체크 · 고른 증상 자세히 (when: { branch: "goal" })
   {
+    step: "goal",
+    title: "어느 분야가 가장 신경 쓰이세요?",
+    lead: "하나만 골라 주세요. 그 밖의 불편은 뒤에서 몸 그림으로 더해요.",
+    when: { branch: "goal" },
+    check: (f) => (f.answers.goal && goalsFor(f.age, f.sex).includes(f.answers.goal) ? null : "분야를 하나 골라 주세요"),
+  },
+  {
+    step: "goal-check",
+    title: (f) => `${f.answers.goal ? GOAL_BY_KEY[f.answers.goal].t : "분야"}에서 해당하는 것`,
+    lead: "해당하는 것을 모두 골라 주세요. 없으면 그대로 [다음]을 눌러 주세요.",
+    when: { branch: "goal" },
+    show: (f) => !!f.answers.goal && goalsFor(f.age, f.sex).includes(f.answers.goal),
+  },
+  { step: "chk-detail", when: { branch: "goal" }, expand: chkDetail },
+  {
     step: "body",
     title: (f) => (f.branch === "goal" ? "그 밖에 불편한 곳" : "어디가 불편하세요?"),
     lead: (f) =>
@@ -223,6 +290,9 @@ export const CHECK_STEPS: StepDef[] = [
     },
   },
   // ← #110: 하루 시계 → 생활 4화면 → 건강 · 질병 → 안전 7문항 / #111: 추가 안전 확인 · 생리 · 임신 · 수유
+  // ← #111: 추가 안전 확인(분야로 시작했을 때만) · 생리 · 임신 · 수유(여자 만 15~55세)
+  { step: "extra-safety", when: { branch: "goal" }, expand: extraSafety },
+  { step: "period-preg", when: { sex: "여", minAge: 15, maxAge: 56 }, expand: periodPreg },
   { step: "review", title: "마지막으로 확인해 주세요", lead: "고칠 것이 있으면 [고치기]를 눌러 주세요. 다 맞으면 [보내기]를 눌러 주세요." },
 ];
 

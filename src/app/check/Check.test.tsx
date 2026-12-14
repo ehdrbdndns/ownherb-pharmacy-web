@@ -56,7 +56,7 @@ describe("상담 전 체크 — 불편한 곳으로 시작", () => {
     expect(await h1("성별")).toBeInTheDocument();
     expect(await api.link.consent()).toMatchObject({ req: { age: true, basic: true, sens: true }, opt: { mkt: false } });
     expect(await api.check.draft()).toMatchObject({ birth: "19900501" });
-    await user.click(screen.getByRole("button", { name: "여자" }));
+    await user.click(screen.getByRole("button", { name: "남자" })); // 여자 만 15~55세는 생리 · 임신 화면이 더 붙는다 (CheckGoal.test.tsx)
     await user.click(next());
 
     expect(await h1("키와 몸무게")).toBeInTheDocument();

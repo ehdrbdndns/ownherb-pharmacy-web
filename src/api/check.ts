@@ -9,6 +9,12 @@ import type { GuardianConsent } from "./guardian";
 export type CheckTarget = "self" | "kid" | "other";
 /** '무엇부터 이야기할까요?' 두 갈래: 고민 분야로 시작 · 불편한 곳으로 시작 */
 export type CheckStart = "goal" | "body";
+/** 고민 분야 8개 (원문 GOALS, N:2713). 한 사람에게는 나이 · 성별에 맞는 6개 안팎만 카드로 보인다 */
+export type GoalKey = "뷰티" | "다이어트" | "여성" | "수면" | "원기" | "소화" | "남성" | "아이";
+/** 추가 안전 확인 질문 (먹고 토함 · 피임약 · 주의력결핍 약, N:55910) — 값 0 아니요 · 1 예 · 2 모름 */
+export type ExtraId = "purge" | "oc" | "adhd";
+/** 생리 · 임신 · 수유 질문 (N:56000 부근 PGQ) — 값 0 아니요 · 1 예 · 2 모름. 만 15~18세는 maybe 하나만 */
+export type PregId = "now" | "plan" | "lact" | "ivf" | "maybe";
 /** 성별 (화면 표기는 나이와 상관없이 '여자 · 남자', N:1855) */
 export type CheckSex = "여" | "남";
 
@@ -22,6 +28,8 @@ export interface SymptomAnswer {
   sev?: number;
   dir?: number;
   shape?: number;
+  /** 분야 체크에서 고른 증상 (몸 그림에는 부위를 켜지 않고 증상만 이어 둠, 원문 c6 표시) — 자세히는 분야 체크 뒤에서 물음 */
+  c6?: true;
 }
 
 /** 몸 그림 답. none = '불편한 곳 없어요'(따로 저장 — 건너뛴 것과 구별) · regions = 고른 부위 번호(고른 순) · picks = 고른 증상 id → 답(고른 순) */
@@ -45,6 +53,15 @@ export interface CheckAnswers {
   body: CheckBody;
   /** 1순위 고민: 고른 증상 id와 그 강도 1~10 (몸 그림에서 매긴 값 그대로 — 복용 전 기준) */
   pri: { id: string; value: number } | null;
+  /** 고민 분야로 시작했을 때 고른 분야 하나 (불편한 곳으로 시작하면 null) */
+  goal: GoalKey | null;
+  /** 분야 체크 가운데 '체크만 하는 칸'(몸 그림 증상과 안 이어진 칸) 이름표. 이어진 칸은 body.picks에서 읽는다 */
+  chk: string[];
+  /** 추가 안전 확인 답. 피임약 · 토함은 예일 때 chk에도 켜진다 */
+  extra: Partial<Record<ExtraId, 0 | 1 | 2>>;
+  /** 지난 생리 양: 0 없음 · 1 적음 · 2 보통 · 3 많음 (여자 만 15~55세) */
+  mens: number | null;
+  preg: Partial<Record<PregId, 0 | 1 | 2>>;
   /** 이어서 하기: 마지막으로 연 화면 id (체크 순서 규칙 모듈의 Screen.id) */
   at?: string;
   /** 대상이 아이일 때 '아이가 만 14세 미만인가요?' 답 (#112). 생년월일은 보호자 동의 뒤에 받는다 N:56973 */
