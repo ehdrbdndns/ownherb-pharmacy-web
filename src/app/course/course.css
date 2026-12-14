@@ -1,0 +1,284 @@
+/* 6단계 복약 중 홈 (티켓 #113). 값은 tokens.css 변수만 (styles.test.ts가 지킨다). */
+
+.course-home {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.course-safety {
+  margin: 0;
+}
+
+/* 휴대폰 한 줄 · PC 두 칸 (왼쪽: 알림 · 인사 · 진행 · 오늘 복약 / 오른쪽: 컨디션 · 글자 크게 · 질문 · 다음 상담) */
+.course-grid {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.course-col {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+@media (min-width: 1024px) {
+  .course-grid {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+    gap: var(--space-6);
+  }
+}
+
+/* ── 인사 · 맞춤 한약 ── */
+.course-greeting h2 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-h1);
+}
+
+.course-greeting p {
+  margin: 0;
+}
+
+.course-med {
+  font-size: var(--font-size-lead);
+}
+
+.course-med-sub {
+  color: var(--color-text-muted);
+}
+
+.course-muted {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+/* ── 진행 고리 + 다음 점검 + 점검 날 칩 + 날짜 띠 ── */
+.course-progress {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.course-progress-top {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.course-ring {
+  position: relative;
+  width: calc(var(--space-12) * 3);
+  aspect-ratio: 1;
+}
+
+.course-ring-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.course-ring-track,
+.course-ring-fill {
+  fill: none;
+  stroke-width: 8px;
+}
+
+.course-ring-track {
+  stroke: var(--color-surface);
+}
+
+.course-ring-fill {
+  stroke: var(--color-accent);
+  stroke-linecap: round;
+}
+
+.course-ring-text {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  margin: 0;
+  text-align: center;
+}
+
+.course-ring-main {
+  font-family: var(--font-family-serif);
+  font-size: var(--font-size-h3);
+  line-height: var(--line-height-heading);
+}
+
+.course-ring-sub {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.course-next-title {
+  margin: 0 0 var(--space-1);
+  font-family: var(--font-family-serif);
+  font-size: var(--font-size-h2);
+  line-height: var(--line-height-heading);
+}
+
+.course-next-sub {
+  margin: 0 0 var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.course-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.course-chip {
+  padding: var(--space-1) var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text);
+  font-size: var(--font-size-body);
+}
+
+.course-chip[data-next] {
+  border-color: var(--color-accent);
+  border-width: var(--border-width-strong);
+  color: var(--color-accent);
+  font-weight: var(--font-weight-bold);
+}
+
+.course-chip[data-passed] {
+  border-style: dashed;
+  color: var(--color-text-muted);
+}
+
+.course-strip {
+  padding-top: var(--space-6);
+}
+
+.course-strip-track {
+  position: relative;
+  height: var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+}
+
+.course-strip-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+}
+
+.course-strip-tick {
+  position: absolute;
+  top: 50%;
+  width: var(--space-3);
+  height: var(--space-3);
+  transform: translate(-50%, -50%);
+  border: var(--border-width-strong) solid var(--color-text);
+  border-radius: var(--radius-pill);
+  background: var(--color-bg);
+}
+
+.course-strip-tick[data-passed] {
+  background: var(--color-text-muted);
+}
+
+.course-strip-today {
+  position: absolute;
+  bottom: calc(100% + var(--space-1));
+  transform: translateX(-50%);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-bold);
+  white-space: nowrap;
+}
+
+/* ── 오늘 복약 (시간 크게 · 누르는 곳 없음) ── */
+.course-doses-note {
+  margin: 0 0 var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.course-dose-list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.course-dose {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "what time"
+    "state time";
+  align-items: center;
+  gap: 0 var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: var(--border-width) solid var(--color-border);
+}
+
+.course-dose:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.course-dose-time {
+  grid-area: time;
+  font-family: var(--font-family-serif);
+  font-size: var(--font-size-display);
+  line-height: var(--line-height-heading);
+}
+
+.course-dose-what {
+  grid-area: what;
+  font-size: var(--font-size-lead);
+}
+
+.course-dose-state {
+  grid-area: state;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.course-dose-state:empty {
+  display: none;
+}
+
+.course-dose[data-state="next"] .course-dose-state {
+  color: var(--color-accent);
+  font-weight: var(--font-weight-bold);
+}
+
+.course-dose[data-state="past"] .course-dose-time,
+.course-dose[data-state="past"] .course-dose-what {
+  color: var(--color-text-muted);
+}
+
+/* ── 지금 컨디션 · 작은 칸 ── */
+.course-cond {
+  display: grid;
+  gap: var(--space-2);
+  text-align: center;
+}
+
+.course-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+.course-pair .ui-btn {
+  padding-left: var(--space-3);
+  padding-right: var(--space-3);
+}
