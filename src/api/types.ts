@@ -100,8 +100,60 @@ export interface LinkApi {
 /** 2단계 상담 전 체크: 이어서 하기 저장 · 보내기 · 보호자 동의 요청 · 상태 (체크 티켓이 채운다) */
 export interface CheckApi {}
 
-/** 6단계 복약 중: 복약 문서 조회 · 점검 답 · 지금 컨디션 · 질문 · 답 읽음 · 이어서 받기 광고 동의 (복약 중 티켓이 채운다) */
-export interface CourseApi {}
+/** 하루 복용 시간표 한 줄 (고객 화면 '오늘 복약'. 누르는 단추 없음) */
+export interface CourseDose {
+  /** 아침 · 점심 · 저녁 · 자기 전 */
+  slot: "아침" | "점심" | "저녁" | "자기 전";
+  /** 'HH:MM' (한국 시각) */
+  time: string;
+  /** 무엇을 얼마나 ('탕약 1봉') */
+  what: string;
+}
+
+/** 점검 일정 한 줄. 규칙은 src/course/schedule.ts (수령일 = 1일째) */
+export interface CourseCheck {
+  /** N일째 */
+  day: number;
+  /** 그 날짜 'YYYY-MM-DD' = 수령일 + (N − 1)일 */
+  date: string;
+  stage: "첫 반응" | "중간 점검" | "다 드실 즈음" | "다 드신 뒤";
+}
+
+/** 복용 전 기준 — 상담 전 체크의 핵심 18문항 · 1순위 고민. 체크 답이 이어지면 채운다 (복약 중 점검 티켓 #114) */
+export interface CourseBaseline {
+  /** 핵심 18문항 점수 (문항 id → 점수) */
+  core: Record<string, number>;
+  /** 1순위 고민과 그 1~10 값 */
+  priority: { label: string; value: number } | null;
+}
+
+/**
+ * 복약 문서 — 수령 완료 때 한 상담에 하나 생긴다. 고객 화면에는 처방 이름이 없다('맞춤 한약').
+ * n일째 · 다음 점검은 저장하지 않고 화면이 시계로 센다 (src/course/schedule.ts).
+ */
+export interface Course {
+  id: string;
+  /** 고객 이름 ('○○님을 위한 맞춤 한약') */
+  name: string;
+  /** 주 제형 ('탕' · '정' · '과립제') */
+  form: string;
+  /** 복용 일수 ('14일치') */
+  days: number;
+  /** 수령일 = 1일째, 'YYYY-MM-DD' */
+  startDate: string;
+  /** '식후 30분' */
+  timing: string;
+  doses: CourseDose[];
+  checks: CourseCheck[];
+  /** 복용 전 기준. 아직 없으면 null */
+  baseline: CourseBaseline | null;
+}
+
+/** 6단계 복약 중: 복약 문서 조회 (점검 답 · 지금 컨디션 · 질문 · 답 읽음 · 이어서 받기 광고 동의는 뒤 티켓이 더한다) */
+export interface CourseApi {
+  /** 지금 복약 중인 문서. 수령 완료 전이면 null */
+  current(): Promise<Course | null>;
+}
 
 /** 화면 안 알림 카드 하나 */
 export interface NoticeCard {

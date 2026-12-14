@@ -1,0 +1,200 @@
+// 복약 중 홈 (티켓 #113). 정보 순서는 시안 선택(노트 06 ②)을 따른다:
+//  안전 안내 → 인사 · 맞춤 한약 → 진행 고리 + 다음 점검 + 점검 날 칩 → 날짜 띠 → 오늘 복약(시간 크게) → 지금 컨디션 → 글자 크게 → 작은 칸(질문 · 다음 상담)
+// 휴대폰은 한 줄, PC(1024px~)는 두 칸: 왼쪽(알림 · 인사 · 진행 · 오늘 복약) / 오른쪽(컨디션 · 글자 크게 · 질문 · 다음 상담).
+// 근거: 새 기준 raw/assignment/v3/ownherb-pharmacy-v13.15R.html:46855-46906 (홈) · :52266 (오늘 복약은 시간표만).
+// 뒤 티켓 자리: 지금 컨디션 #114 · 한약사 질문 #116 · 이어서 받기 · 보류 카드 · 복약 끝난 홈 #117 (아래 'SLOT' 표시).
+import { useState } from "react";
+import { Link } from "react-router";
+import { formatDay } from "../../api/clock";
+import { useNow } from "../../api/context";
+import type { Booking, Course, CourseCheck, NoticeCard } from "../../api/types";
+import { dayNumber, kstDay, kstHHMM, nextCheck } from "../../course/schedule";
+import { getTextSize, setTextSize } from "../../design/textSize";
+import { Button, Card, Notice } from "../../ui";
+import { BookingCard } from "../booking/BookingCard";
+import { bookPath } from "../booking/flow";
+import { NoticeList } from "../NoticeList";
+import "./course.css";
+
+export interface CourseHomeProps {
+  course: Course;
+  notices: NoticeCard[];
+  /** 다음 상담으로 볼 예약 (없으면 [다음 상담 예약] 단추) */
+  booking: Booking | null;
+  onChanged: () => void;
+}
+
+/** 안전 안내 한 줄 (옛 SAFE_T 119 단계와 같은 증상). 아이콘 + 글 — 색만으로 전하지 않는다 */
+function Safety() {
+  return <Notice tone="danger" title="숨이 차거나 입술 · 목이 붓거나 가슴이 아프면 지금 119" className="course-safety" />;
+}
+
+/** 진행 고리: 숫자 + 글이 함께 (고리만으로 전하지 않음) */
+function Ring({ day, total, label, sub }: { day: number; total: number; label: string; sub: string }) {
+  const r = 52;
+  const c = 2 * Math.PI * r;
+  const filled = c * Math.min(1, Math.max(0, day / total));
+  return (
+    <div className="course-ring">
+      <svg viewBox="0 0 120 120" aria-hidden="true" className="course-ring-svg">
+        <circle cx="60" cy="60" r={r} className="course-ring-track" />
+        <circle cx="60" cy="60" r={r} className="course-ring-fill" strokeDasharray={`${filled} ${c}`} transform="rotate(-90 60 60)" />
+      </svg>
+      <p className="course-ring-text">
+        <span className="course-ring-main">{label}</span>
+        <span className="course-ring-sub">{sub}</span>
+      </p>
+    </div>
+  );
+}
+
+/** 날짜 띠: 지난 날 채움 · 점검 날 표시 (띠는 장식, 같은 내용을 글로도 쓴다) */
+function DayStrip({ day, span, checks }: { day: number; span: number; checks: CourseCheck[] }) {
+  const pct = (d: number) => `${Math.min(100, Math.max(0, (d / span) * 100))}%`;
+  return (
+    <div className="course-strip" role="img" aria-label={`오늘 ${day}일째. 점검 날 ${checks.map((c) => `${c.day}일째`).join(", ")}`}>
+      <div className="course-strip-track" aria-hidden="true">
+        <div className="course-strip-fill" style={{ width: pct(day) }} />
+        {checks.map((c) => (
+          <span key={c.day} className="course-strip-tick" data-passed={c.day < day ? "" : undefined} style={{ left: pct(c.day) }} />
+        ))}
+        <span className="course-strip-today" style={{ left: pct(day) }}>
+          오늘
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function Progress({ course, day }: { course: Course; day: number }) {
+  const next = nextCheck(course.checks, day);
+  const taking = day <= course.days;
+  const afterDays = day - course.days;
+  const span = course.checks[course.checks.length - 1].day;
+  return (
+    <section className="course-progress" aria-label="복용 진행">
+      <div className="course-progress-top">
+        <Ring
+          day={Math.min(day, course.days)}
+          total={course.days}
+          label={taking ? `${day}일째` : `다 드신 뒤 ${afterDays}일`}
+          sub={taking ? `${course.days}일 가운데` : `${course.days}일치 끝`}
+        />
+        <div className="course-next">
+          {next ? (
+            <>
+              <p className="course-next-title">{next.left === 0 ? "오늘은 점검 날이에요" : `다음 점검까지 ${next.left}일`}</p>
+              <p className="course-next-sub">
+                {formatDay(course.checks.find((c) => c.day === next.day)?.date ?? "")} · {next.day}일째 {next.stage}
+              </p>
+            </>
+          ) : (
+            <p className="course-next-title">예정된 점검을 모두 마쳤어요</p>
+          )}
+          <ul className="course-chips" aria-label="점검 날">
+            {course.checks.map((c) => (
+              <li key={c.day} className="course-chip" data-passed={c.day < day ? "" : undefined} data-next={next?.day === c.day ? "" : undefined}>
+                {c.day}일
+                <span className="ui-visually-hidden">{c.day < day ? " 지남" : next?.day === c.day ? " 다음" : ""}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+      <DayStrip day={day} span={span} checks={course.checks} />
+    </section>
+  );
+}
+
+/** 오늘 복약 — 시간표만 (누르는 단추 없음). 지난 시간 · 다음 표시는 글로도 쓴다 */
+function Doses({ course, nowHHMM }: { course: Course; nowHHMM: string }) {
+  const nextIdx = course.doses.findIndex((d) => d.time > nowHHMM);
+  return (
+    <Card title="오늘 복약" className="course-doses">
+      <p className="course-doses-note">
+        {course.timing} · 상담에서 정한 대로
+      </p>
+      <ol className="course-dose-list">
+        {course.doses.map((d, i) => (
+          <li key={d.slot} className="course-dose" data-state={i === nextIdx ? "next" : d.time <= nowHHMM ? "past" : undefined}>
+            <span className="course-dose-time">{d.time}</span>
+            <span className="course-dose-what">
+              {d.slot} · {d.what}
+            </span>
+            <span className="course-dose-state">{i === nextIdx ? "▶ 다음" : d.time <= nowHHMM ? "지난 시간" : ""}</span>
+          </li>
+        ))}
+      </ol>
+    </Card>
+  );
+}
+
+function TextSizeToggle() {
+  const [large, setLarge] = useState(() => getTextSize() === "large");
+  return (
+    <Button
+      variant="secondary"
+      block
+      aria-pressed={large}
+      onClick={() => {
+        const next = !large;
+        setTextSize(next ? "large" : "normal");
+        setLarge(next);
+      }}
+    >
+      글자 크게 보기 {large ? "끄기" : "켜기"}
+    </Button>
+  );
+}
+
+export function CourseHome({ course, notices, booking, onChanged }: CourseHomeProps) {
+  const now = useNow();
+  const today = kstDay(now);
+  const day = dayNumber(course.startDate, today);
+  const taking = day <= course.days;
+  // 다음 상담: 오늘 이후의 예약이 있으면 그 카드, 없으면 [다음 상담 예약]
+  const upcoming = booking && booking.date >= today ? booking : null;
+
+  return (
+    <div className="course-home" data-testid="course-home">
+      <Safety />
+      <div className="course-grid">
+        <div className="course-col">
+          <NoticeList notices={notices} onChanged={onChanged} />
+          <header className="course-greeting">
+            <h2>{course.name}님, 오늘 몸은 어떠세요?</h2>
+            <p className="course-med">{course.name}님을 위한 맞춤 한약</p>
+            <p className="course-med-sub">
+              {course.form} · {course.days}일치 {taking ? `중 ${day}일째` : `· 다 드신 뒤 ${day - course.days}일`}
+            </p>
+          </header>
+          <Progress course={course} day={day} />
+          <Doses course={course} nowHHMM={kstHHMM(now)} />
+        </div>
+        <div className="course-col">
+          {/* SLOT #117: 이어서 받기 · 보류 카드 (약 끝나기 3일 전 ~ 다 드신 뒤 14일 / 조제 보류 · 진료 뒤 재방문) — 이 칸 맨 위에 끼운다 */}
+          <section className="course-cond" aria-label="지금 컨디션">
+            {/* SLOT #114: 지금 컨디션 남기기 — 지금은 자리만 (/condition 은 빈 화면) */}
+            <Link to="/condition" className="ui-btn ui-btn--primary ui-btn--block">
+              지금 컨디션 남기기
+            </Link>
+            <p className="course-muted">1분 · 점검 날이 아니어도 언제든 남길 수 있어요. 아직 남긴 기록이 없어요.</p>
+          </section>
+          <TextSizeToggle />
+          {upcoming && <BookingCard booking={upcoming} onChanged={onChanged} />}
+          <div className="course-pair">
+            {/* SLOT #116: 한약사에게 질문 — 질문은 '상담' 탭에 들어간다 */}
+            <Link to="/consult" className="ui-btn ui-btn--secondary ui-btn--block">
+              한약사에게 질문
+            </Link>
+            {!upcoming && (
+              <Link to={bookPath()} className="ui-btn ui-btn--secondary ui-btn--block">
+                다음 상담 예약
+              </Link>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

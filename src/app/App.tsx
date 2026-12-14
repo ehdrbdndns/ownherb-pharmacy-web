@@ -27,6 +27,8 @@ export function App({ overlay, routes = [] }: { overlay?: ReactNode; routes?: Ex
           <Route path="consult" element={<PlaceholderPage title="상담" />} />
           <Route path="progress" element={<PlaceholderPage title="내 경과" />} />
           <Route path="me" element={<MePage />} />
+          {/* 지금 컨디션 — #114가 이 자리를 채운다 */}
+          <Route path="condition" element={<PlaceholderPage title="지금 컨디션" />} />
           {/* 1단계 예약 흐름 — 이동 규칙은 booking/flow.ts */}
           <Route path="book" element={<BookPage />} />
           <Route path="book/link" element={<BookLinkPage />} />
