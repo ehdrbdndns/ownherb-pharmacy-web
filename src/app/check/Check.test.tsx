@@ -151,11 +151,11 @@ describe("상담 전 체크 — 불편한 곳으로 시작", () => {
     const st = await api.check.status();
     expect(st.state).toBe("sent");
     if (st.state !== "sent") return;
-    expect(st.answers.pri).toEqual({ id: "6.1.0", value: 9 });
+    expect(st.answers.priority).toEqual({ id: "6.1.0", value: 9 });
     expect(st.answers.body).toMatchObject({
       none: false,
       regions: [0, 6],
-      picks: { "0.0.0": { since: 1, days: 2, sev: 7 }, "6.1.0": { since: 4, days: 4, sev: 9 } },
+      picks: { "0.0.0": { since: 1, days: 2, intensity: 7 }, "6.1.0": { since: 4, days: 4, intensity: 9 } },
     });
     // 핵심 18문항 · 불편 합계: 잠들기(K05) (4 + 4) / 2 = 4, 나머지 K는 0
     expect(st.answers.core).toMatchObject({ scores: { K05: 4, K01: 0, A01: 2, A02: 1 }, sum: 4 });
@@ -181,7 +181,7 @@ describe("상담 전 체크 — 불편한 곳으로 시작", () => {
     await throughHealth(user);
     expect(await h1("마지막으로 확인해 주세요")).toBeInTheDocument();
     expect(screen.getByText("불편한 곳 없어요")).toBeInTheDocument();
-    expect(await api.check.draft()).toMatchObject({ body: { none: true, regions: [], picks: {} }, pri: null });
+    expect(await api.check.draft()).toMatchObject({ body: { none: true, regions: [], picks: {} }, priority: null });
   });
 
   it("새로 고침 뒤에도 답이 남아 그 질문부터 이어서 한다", async () => {

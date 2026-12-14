@@ -1,15 +1,14 @@
-// 점검 · 지금 컨디션 공통 틀 — 한 화면 한 문항 + 진행 n / N + 이전 / 다음 (상담 전 체크와 같은 꼴, 시안 ①-A).
+// 점검 · 지금 컨디션 흐름 — 한 화면 한 문항 + 진행 n / N + 이전 / 다음. 틀은 상담 전 체크와 같은 부품 QuestionFrame (시안 ①-A).
 // 무엇을 어떤 순서로 묻나는 규칙 모듈(src/rules/course/checkin.ts), 안전 신호 · 경보 판정은 src/rules/course/safety.ts · 가짜 구현(서버)이 한다.
 // 안전 신호는 답하는 그 화면에서 바로 보인다(새 증상 · 묽은 변 · 임신 가능성). 보낸 뒤에는 결과 화면(CheckInResult).
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router";
 import { errorMessage } from "../../api/errors";
 import type { CheckInAnswers, CheckInResult } from "../../api/types";
 import { allNone, canNext, checkInScreens, firstMissing, type CheckInFacts } from "../../rules/course/checkin";
 import { Button } from "../../ui";
 import { ResultView } from "./ResultView";
 import { ScreenBody } from "./screens";
-import "../check/check.css";
+import { QuestionFrame } from "../check/QuestionFrame";
 import "./checkin.css";
 
 export interface CheckInFlowProps {
@@ -70,31 +69,24 @@ export function CheckInFlow({ facts, label, submit, nextText }: CheckInFlowProps
   const noneOffer = facts.kind === "condition" && index === 0;
 
   return (
-    <section className="check checkin" aria-labelledby="checkin-title">
-      <header className="check-head">
-        <div className="check-bar">
-          {index > 0 ? (
-            <Button variant="quiet" onClick={() => go(index - 1)}>
-              ‹ 이전
-            </Button>
-          ) : (
-            <Link to="/" className="ui-btn ui-btn--quiet">
-              ‹ 홈
-            </Link>
-          )}
-          <span className="check-count" data-testid="checkin-count">
-            {label} · 질문 {index + 1} / {screens.length}
-          </span>
-        </div>
-        <div className="check-track" aria-hidden="true">
-          <div className="check-fill" style={{ width: `${progress}%` }} />
-        </div>
-        {screen.eyebrow && <p className="check-eyebrow">{screen.eyebrow}</p>}
-        <h1 id="checkin-title" ref={headingRef} tabIndex={-1} className="check-title">
-          {screen.title}
-        </h1>
-        {screen.lead && <p className="check-lead">{screen.lead}</p>}
-      </header>
+    <QuestionFrame
+      className="checkin"
+      titleId="checkin-title"
+      headingRef={headingRef}
+      onPrev={index > 0 ? () => go(index - 1) : undefined}
+      count={`${label} · 질문 ${index + 1} / ${screens.length}`}
+      countTestId="checkin-count"
+      progress={progress}
+      eyebrow={screen.eyebrow}
+      title={screen.title}
+      lead={screen.lead}
+      hint={ok ? null : "답을 골라 주세요"}
+      hintId="checkin-hint"
+      error={error}
+      nextLabel={last ? (facts.kind === "condition" ? "기록하기" : "보내기") : "다음"}
+      nextDisabled={!ok || busy}
+      onNext={onNext}
+    >
       <ScreenBody screen={screen} facts={facts} answers={answers} onChange={setAnswers} />
       {noneOffer && (
         <button type="button" className="checkin-none" onClick={() => setConfirmNone(true)}>
@@ -126,21 +118,6 @@ export function CheckInFlow({ facts, label, submit, nextText }: CheckInFlowProps
           </div>
         </div>
       )}
-      <footer className="check-foot">
-        {!ok && (
-          <p className="check-hint" id="checkin-hint">
-            답을 골라 주세요
-          </p>
-        )}
-        {error && (
-          <p className="booking-error" role="alert">
-            {error}
-          </p>
-        )}
-        <Button block disabled={!ok || busy} aria-describedby={!ok ? "checkin-hint" : undefined} onClick={onNext}>
-          {last ? (facts.kind === "condition" ? "기록하기" : "보내기") : "다음"}
-        </Button>
-      </footer>
-    </section>
+    </QuestionFrame>
   );
 }

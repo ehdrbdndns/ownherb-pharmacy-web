@@ -22,8 +22,8 @@ async function onAfterDay() {
     birth: "19900501",
     sex: "남",
     start: "body",
-    body: { none: false, regions: [6], picks: { "6.1.0": { since: 2, days: 2, sev: 4 }, "6.1.1": { since: 2, days: 4, sev: 8 } } },
-    pri: { id: "6.1.0", value: 4 },
+    body: { none: false, regions: [6], picks: { "6.1.0": { since: 2, days: 2, intensity: 4 }, "6.1.1": { since: 2, days: 4, intensity: 8 } } },
+    priority: { id: "6.1.0", value: 4 },
     // 건강 · 안전은 다 답한 것 (#110)
     health: setAllNo({ answers: setDx(newAnswers(), "없음"), age: 36, sex: "남" }).health,
   };
@@ -34,8 +34,8 @@ async function onAfterDay() {
 const after = (over: Partial<CheckInAnswers> = {}, core: CheckInAnswers["core"] = {}): CheckInAnswers => ({
   sideAny: false,
   side: [],
-  core: { ...Object.fromEntries(K.map((k) => [k, { days: 0 }])), A02: { dir: 1 }, ...core },
-  pri: 1,
+  core: { ...Object.fromEntries(K.map((k) => [k, { days: 0 }])), A02: { direction: 1 }, ...core },
+  priority: 1,
   overall: 2,
   loose: false,
   newMed: false,
@@ -48,21 +48,21 @@ const toProgress = (user: User) => user.click(within(screen.getByTestId("main-na
 const VERDICT = /좋아졌|나빠졌|좋아짐|나빠짐|개선|악화|효과|판정|호전/;
 
 async function submitAfter(mock: Mock, a: CheckInAnswers) {
-  await mock.api.course.submitCheck(9, a);
+  await mock.api.course.submitCheckIn(9, a);
 }
 
 describe("경과 리포트", () => {
   it("경보 없음: 다 드신 뒤 점검 답 → 홈 알림 카드 → 내 경과에 리포트 ('가장 불편했던 것 0~10' 비교, 판정 문구 없음)", async () => {
     const mock = await onAfterDay();
     // 잠들기 2 → 0 · 자다 깸 4 → 4 · 오후 기력 0 → 1
-    await submitAfter(mock, after({}, { K06: { days: 4, sev: 8 }, K01: { days: 1, sev: 1 } }));
+    await submitAfter(mock, after({}, { K06: { days: 4, intensity: 8 }, K01: { days: 1, intensity: 1 } }));
     const { user } = renderApp({ now: NOW, mock });
     expect(await screen.findByText("경과 리포트가 왔어요")).toBeInTheDocument();
 
     await toProgress(user);
     const rep = await screen.findByRole("region", { name: "경과 리포트" });
     expect(within(rep).getByText("복용 전 → 다 드신 뒤 9일째")).toBeInTheDocument();
-    const pri = within(rep).getByTestId("report-pri");
+    const pri = within(rep).getByTestId("report-priority");
     expect(pri).toHaveTextContent("가장 불편했던 것 · 잠들기 어려움");
     expect(pri).toHaveTextContent("0~10");
     expect(within(pri).getByRole("img", { name: "잠들기 어려움 복용 전 4, 다 드신 뒤 1 (0~10, 0 없었어요)" })).toBeInTheDocument();
@@ -78,7 +78,7 @@ describe("경과 리포트", () => {
     const mock = await onAfterDay();
     await submitAfter(mock, after({ loose: true }));
     const { user } = renderApp({ now: NOW, mock });
-    expect(await screen.findByTestId("alarm-notice")).toBeInTheDocument();
+    expect(await screen.findByTestId("alert-notice")).toBeInTheDocument();
     expect(screen.queryByText("경과 리포트가 왔어요")).not.toBeInTheDocument();
 
     await toProgress(user);
@@ -92,7 +92,7 @@ describe("경과 리포트", () => {
 
     await user.click(within(screen.getByTestId("main-nav")).getByRole("link", { name: "홈" }));
     expect(await screen.findByText("경과 리포트가 왔어요")).toBeInTheDocument();
-    expect(screen.queryByTestId("alarm-notice")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("alert-notice")).not.toBeInTheDocument();
   });
 
   it("다 드신 뒤 점검 전에는 언제 오는지만 알린다", async () => {
@@ -104,19 +104,35 @@ describe("경과 리포트", () => {
 });
 
 describe("내 기록 막대", () => {
-  it("복용 전 · 최근 기록의 불편 합계(0~30)를 막대와 숫자로 보인다", async () => {
+  it("복용 전 · 최근 기록의 불편 합계(0~60, 리포트 표기와 같음)를 막대와 숫자로 보인다", async () => {
     const mock = await onAfterDay();
-    await submitAfter(mock, after({}, { K06: { days: 3, sev: 6 } })); // 합계 3
+    await submitAfter(mock, after({}, { K06: { days: 3, intensity: 6 } })); // 합계 3
     renderApp({ now: NOW, mock, path: "/progress" });
     const rec = await screen.findByRole("region", { name: "내 기록" });
-    const bars = within(rec).getByRole("img", { name: "불편 합계 복용 전 6점, 9일째 3점 (0~30점, 낮을수록 편함). 점선 칸은 복용 전 점수의 측정 오차 ±4점" });
+    const bars = within(rec).getByRole("img", { name: "불편 합계 복용 전 6점, 9일째 3점 (0~60점, 낮을수록 편함). 점선 칸은 복용 전 점수의 측정 오차 ±4점" });
     expect(within(bars).getByText("복용 전")).toBeInTheDocument();
     expect(within(bars).getByText("9일째")).toBeInTheDocument();
     expect(within(rec).getByTestId("bar-before")).toHaveTextContent("6");
     expect(within(rec).getByTestId("bar-latest")).toHaveTextContent("3");
-    expect(within(rec).getByTestId("bar-before").style.width).toBe("20%");
-    expect(within(rec).getByTestId("bar-latest").style.width).toBe("10%");
+    expect(within(rec).getByTestId("bar-before").style.width).toBe("10%");
+    expect(within(rec).getByTestId("bar-latest").style.width).toBe("5%");
+    expect(rec).toHaveTextContent("불편 합계 (15문항 · 0~60)");
     expect(rec.textContent).not.toMatch(VERDICT);
+  });
+
+  it("연락 완료 전에는 막대에도 다 드신 뒤 기록이 보이지 않는다 (리포트 보류와 같은 규칙)", async () => {
+    const mock = await onAfterDay();
+    await submitAfter(mock, after({ loose: true }, { K06: { days: 3, intensity: 6 } })); // 경보 · 합계 3
+    const { user } = renderApp({ now: NOW, mock, path: "/progress" });
+    const rec = await screen.findByRole("region", { name: "내 기록" });
+    expect(within(rec).getByTestId("bar-before")).toHaveTextContent("6");
+    expect(within(rec).queryByTestId("bar-latest")).not.toBeInTheDocument();
+    expect(within(rec).queryByText("9일째")).not.toBeInTheDocument();
+    expect(rec).toHaveTextContent("다 드신 뒤 기록은 약국이 연락드린 뒤 함께 보여 드려요");
+
+    await user.click(screen.getByTestId("demo-toggle"));
+    await user.click(screen.getByTestId("demo-contact"));
+    expect(await within(screen.getByRole("region", { name: "내 기록" })).findByTestId("bar-latest")).toHaveTextContent("3");
   });
 
   it("기록이 없으면 그렇다고 보인다", async () => {

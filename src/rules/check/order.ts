@@ -73,7 +73,7 @@ export interface StepDef {
 }
 
 export function newAnswers(): CheckAnswers {
-  return { ver: 3, target: "self", birth: "", sex: null, height: null, weight: null, start: null, body: { none: false, regions: [], picks: {} }, pri: null, goal: null, chk: [], extra: {}, mens: null, preg: {} };
+  return { ver: 3, target: "self", birth: "", sex: null, height: null, weight: null, start: null, body: { none: false, regions: [], picks: {} }, priority: null, goal: null, chk: [], extra: {}, mens: null, preg: {} };
 }
 
 export function factsOf(ctx: CheckContext): Facts {
@@ -89,7 +89,7 @@ export const picksIn = (a: CheckAnswers, ri: number) => pickedIds(a).filter((id)
 /** 고른 증상을 강도 순으로 (같으면 고른 순) — 1순위 고민 후보 · 확인 화면 */
 export const bySev = (a: CheckAnswers) =>
   pickedIds(a)
-    .map((id, i) => ({ id, i, s: a.body.picks[id].sev ?? -1 }))
+    .map((id, i) => ({ id, i, s: a.body.picks[id].intensity ?? -1 }))
     .sort((x, y) => y.s - x.s || x.i - y.i)
     .map((x) => x.id);
 
@@ -99,10 +99,10 @@ const inRange = (v: number | undefined, lo: number, hi: number) => v != null && 
  * 1순위 고민을 몸 그림 답에 맞춘다 (몸 그림을 고칠 때마다 · 보내기 전에 부른다).
  * 후보 1개면 그것으로 저절로 · 고른 증상이 빠지면 풀림 · 값은 늘 그 증상의 강도 1~10 (원문 '고르는 순간 0' 오류 고침, N:1854)
  */
-export function syncPri(a: CheckAnswers): CheckAnswers["pri"] {
+export function syncPri(a: CheckAnswers): CheckAnswers["priority"] {
   const c = pickedIds(a);
-  const id = c.length === 1 ? c[0] : a.pri && c.includes(a.pri.id) ? a.pri.id : null;
-  const value = id ? a.body.picks[id].sev : undefined;
+  const id = c.length === 1 ? c[0] : a.priority && c.includes(a.priority.id) ? a.priority.id : null;
+  const value = id ? a.body.picks[id].intensity : undefined;
   return id && inRange(value, 1, 10) ? { id, value: value! } : null;
 }
 
@@ -122,14 +122,14 @@ function detailSpecs(id: string, eyebrow: string): ScreenSpec[] {
   return [
     q("since", (v) => inRange(v.since, 0, SINCE.length - 1), "언제부터인지 골라 주세요"),
     q("days", (v) => inRange(v.days, DAYS[0][0], DAYS[DAYS.length - 1][0]), "며칠 있었는지 골라 주세요"),
-    q("sev", (v) => inRange(v.sev, 1, 10), "얼마나 불편했는지 골라 주세요"),
-    ...(id === COLD_HOT ? [q("dir", (v) => inRange(v.dir, 0, A01O.length - 1), "어느 쪽인지 골라 주세요")] : []),
+    q("sev", (v) => inRange(v.intensity, 1, 10), "얼마나 불편했는지 골라 주세요"),
+    ...(id === COLD_HOT ? [q("dir", (v) => inRange(v.direction, 0, A01O.length - 1), "어느 쪽인지 골라 주세요")] : []),
     ...(id === BOWEL ? [q("shape", (v) => inRange(v.shape, 0, A02O.length - 1), "대변 모양을 골라 주세요")] : []),
   ];
 }
 
-/** 몸 그림에서 직접 고른 증상 (분야 체크로 고른 c6 증상은 분야 체크 바로 뒤에서 이미 물었다) */
-const ownIn = (a: CheckAnswers, ri: number) => picksIn(a, ri).filter((id) => !a.body.picks[id].c6);
+/** 몸 그림에서 직접 고른 증상 (분야 체크로 고른 fromGoalCheck 증상은 분야 체크 바로 뒤에서 이미 물었다) */
+const ownIn = (a: CheckAnswers, ri: number) => picksIn(a, ri).filter((id) => !a.body.picks[id].fromGoalCheck);
 
 /** 몸 그림 뒤 화면들: 고른 부위마다 증상 고르기 → 고른 증상마다 언제부터 · 며칠 · 강도 (+ 추위 · 더위 방향 · 대변 모양) */
 function bodyDetail(f: Facts): ScreenSpec[] {
@@ -173,7 +173,7 @@ const GUARDIAN: ScreenSpec = {
 
 /** 분야 체크로 고른 증상마다 언제부터 · 며칠 · 강도 (#111) */
 function chkDetail(f: Facts): ScreenSpec[] {
-  const ids = pickedIds(f.answers).filter((id) => f.answers.body.picks[id].c6);
+  const ids = pickedIds(f.answers).filter((id) => f.answers.body.picks[id].fromGoalCheck);
   return ids.flatMap((id, i) => detailSpecs(id, `고른 증상 ${i + 1} / ${ids.length} · 분야 체크`));
 }
 
@@ -290,7 +290,7 @@ export const CHECK_STEPS: StepDef[] = [
     lead: "방금 고른 증상 가운데 가장 불편한 것 하나를 골라 주세요. 복약 중 경과를 볼 때 기준이 돼요.",
     show: (f) => pickedIds(f.answers).length >= 2,
     check: (f) => {
-      const p = f.answers.pri;
+      const p = f.answers.priority;
       return p && pickedIds(f.answers).includes(p.id) && inRange(p.value, 1, 10) ? null : "가장 불편한 것 하나를 골라 주세요";
     },
   },

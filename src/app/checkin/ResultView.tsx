@@ -3,11 +3,11 @@ import type { RefObject } from "react";
 import { Link } from "react-router";
 import type { CheckInResult } from "../../api/types";
 import { Card } from "../../ui";
-import { AlarmNotice, SafetySignal } from "./signals";
+import { AlertNotice, SafetySignal } from "./signals";
 
 export function ResultView({ result, nextText, headingRef }: { result: CheckInResult; nextText?: string; headingRef: RefObject<HTMLHeadingElement | null> }) {
-  const { record, alarm } = result;
-  const isCheck = record.kind === "check";
+  const { record, alert } = result;
+  const isCheck = record.kind === "check-in";
   return (
     <section className="check checkin" aria-labelledby="checkin-done">
       <header className="check-head">
@@ -17,9 +17,9 @@ export function ResultView({ result, nextText, headingRef }: { result: CheckInRe
         <p className="check-lead">{isCheck ? `${record.day}일째 · ${record.stage}` : `복용 ${record.day}일째로 기록됐어요`}</p>
       </header>
       {record.safety && <SafetySignal level={record.safety} />}
-      {alarm && <AlarmNotice />}
+      {alert && <AlertNotice />}
       <Card>
-        <p>{alarm ? "기다리시는 동안 불편이 심해지면 복용을 멈춰 주세요." : "답변 고마워요. 답하신 그대로 기록했어요."}</p>
+        <p>{alert ? "기다리시는 동안 불편이 심해지면 복용을 멈춰 주세요." : "답변 고마워요. 답하신 그대로 기록했어요."}</p>
         {nextText && <p className="check-note">{nextText}</p>}
         <Link to="/" className="ui-btn ui-btn--secondary ui-btn--block">
           홈으로

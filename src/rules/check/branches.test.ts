@@ -1,7 +1,7 @@
 // 체크 두 갈래 · 나이 · 성별 조건 단위 시험 (티켓 #111). 순서 모듈(order.ts)이 어떤 답에서 어떤 화면을 보이고 숨기는지만 본다.
 // 기대값은 새 기준 문서에서 손으로 적었다: 두 갈래 N:28670-28688 · N:59020, 추가 안전 확인 N:56013-56020, 임신 N:55909 · N:2800, 키 · 몸무게 N:1754.
 import type { CheckAnswers } from "../../api/check";
-import { toggleCell, setExtra } from "./chkMirror";
+import { toggleCell, setExtra } from "./goalCheckLink";
 import { CELLS } from "./cells";
 import { setAllNo, setDx } from "./life";
 import { canNext, checkScreens, newAnswers, submitError, type CheckContext } from "./order";

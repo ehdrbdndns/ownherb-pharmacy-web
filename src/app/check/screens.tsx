@@ -6,7 +6,7 @@ import { Checkbox, Chip, TextField } from "../../ui";
 import { birthMessage, birthState, birthText, sizeError } from "../../rules/check/basic";
 import { answerPick, choosePri, setNone, setSex, togglePick, toggleRegion } from "../../rules/check/body";
 import { APP_CONS, APP_CONS_RETRACT, APP_CONS_SENS_NOTE, APP_OPT, APP_REQ } from "../../rules/check/consent";
-import { setExtra, setGoal, toggleCell, toggleSub } from "../../rules/check/chkMirror";
+import { setExtra, setGoal, toggleCell, toggleSub } from "../../rules/check/goalCheckLink";
 import { GOAL_BY_KEY, MENS_OPTIONS, cardExamples, cellOn, cellsOf, extraList, extraVal, goalsFor, pregAsk, pregList } from "../../rules/check/goals";
 import { bySev, picksIn, type Facts, type Screen } from "../../rules/check/order";
 import { GUARDIAN_AGE } from "../../rules/check/guardian";
@@ -238,7 +238,7 @@ export function GoalCheckScreen({ facts, answers, onChange }: ScreenProps) {
                 <p className="check-q-sub">어느 쪽이에요? 여러 개 골라도 돼요</p>
                 <div className="check-chips">
                   {c.sub.map(([label, id]) => (
-                    <Chip key={id} selected={!!answers.body.picks[id]} onChange={() => onChange(toggleSub(answers, c, id))}>
+                    <Chip key={id} selected={!!answers.body.picks[id]} onChange={() => onChange(toggleSub(answers, id))}>
                       {label}
                     </Chip>
                   ))}
@@ -302,7 +302,7 @@ export function BodyScreen({ facts, answers, onChange }: ScreenProps) {
         <div className="check-rows">
           {REGIONS.map((r) => {
             const inRegion = picksIn(answers, r.ri);
-            const viaChk = inRegion.filter((id) => answers.body.picks[id].c6).length; // 분야 체크로 고른 증상도 여기에 표시한다
+            const viaChk = inRegion.filter((id) => answers.body.picks[id].fromGoalCheck).length; // 분야 체크로 고른 증상도 여기에 표시한다
             const own = inRegion.length - viaChk;
             return (
               <Choice
@@ -368,16 +368,16 @@ export function RegionScreen({ screen, facts, answers, onChange }: ScreenProps) 
   );
 }
 
-const QUESTIONS: Record<string, { legend: string; sub?: string; key: "since" | "days" | "sev" | "dir" | "shape"; options: [number, string][]; scale?: boolean }> = {
+const QUESTIONS: Record<string, { legend: string; sub?: string; key: "since" | "days" | "intensity" | "direction" | "shape"; options: [number, string][]; scale?: boolean }> = {
   since: { legend: "언제부터 그랬나요?", key: "since", options: indexed(SINCE) },
   days: { legend: "지난 7일 가운데 며칠 그랬나요?", sub: "대략이면 돼요", key: "days", options: DAYS },
   sev: {
     legend: "있었던 날, 얼마나 불편했나요?",
-    key: "sev",
+    key: "intensity",
     options: Array.from({ length: 10 }, (_, i) => [i + 1, String(i + 1)] as [number, string]),
     scale: true,
   },
-  dir: { legend: "어느 쪽인가요?", key: "dir", options: indexed(A01O) },
+  dir: { legend: "어느 쪽인가요?", key: "direction", options: indexed(A01O) },
   shape: { legend: "대변 모양은 주로 어떤가요?", key: "shape", options: indexed(A02O) },
 };
 
@@ -410,16 +410,16 @@ export function PriScreen({ answers, onChange }: ScreenProps) {
             <Choice
               key={id}
               title={SYM_BY_ID[id].t}
-              desc={`강도 ${answers.body.picks[id].sev ?? "—"} · ${REGIONS[regionOf(id)].t}`}
-              selected={answers.pri?.id === id}
+              desc={`강도 ${answers.body.picks[id].intensity ?? "—"} · ${REGIONS[regionOf(id)].t}`}
+              selected={answers.priority?.id === id}
               onPick={() => onChange(choosePri(answers, id))}
             />
           ))}
         </div>
       </fieldset>
-      {answers.pri && (
+      {answers.priority && (
         <p className="check-note" aria-live="polite">
-          복용 전 기준: {SYM_BY_ID[answers.pri.id].t} {answers.pri.value} / 10
+          복용 전 기준: {SYM_BY_ID[answers.priority.id].t} {answers.priority.value} / 10
         </p>
       )}
     </div>
@@ -433,8 +433,8 @@ export function symptomLine(a: CheckAnswers, id: string): string {
     SYM_BY_ID[id].t,
     v.since != null ? SINCE[v.since] : null,
     v.days != null ? DAYS.find(([d]) => d === v.days)?.[1] : null,
-    v.sev != null ? `강도 ${v.sev}` : null,
-    v.dir != null ? A01O[v.dir] : null,
+    v.intensity != null ? `강도 ${v.intensity}` : null,
+    v.direction != null ? A01O[v.direction] : null,
     v.shape != null ? `대변 ${A02O[v.shape]}` : null,
   ]
     .filter(Boolean)
@@ -504,7 +504,7 @@ export function ReviewScreen({ facts, answers, onEdit }: Omit<ScreenProps, "onCh
           [`지난 생리 양 ${answers.mens != null ? MENS_OPTIONS[answers.mens] : "—"}`, ...pregList(facts.age, facts.sex).map((p) => `${p.q} ${["아니요", "예", "모름"][answers.preg[p.id] ?? -1] ?? "—"}`)].join(" / "),
           "mens",
         )}
-      {answers.pri && row("가장 불편한 것", `${SYM_BY_ID[answers.pri.id].t} · ${answers.pri.value} / 10`, picks.length >= 2 ? "pri" : "body")}
+      {answers.priority && row("가장 불편한 것", `${SYM_BY_ID[answers.priority.id].t} · ${answers.priority.value} / 10`, picks.length >= 2 ? "pri" : "body")}
       {row("하루 시계", clk ? `잠 ${clk.slp}시간 · 식사 ${clk.meal}번 · 커피 · 차 ${clk.caf}번 · 불편이 심한 때 ${clk.bad}칸` : "건너뜀", "clock")}
       {row("생활", `${Object.keys(lifeEff(lc)).length}개 문항 답함`, "life:a")}
       {row(

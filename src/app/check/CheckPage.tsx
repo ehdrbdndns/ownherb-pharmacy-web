@@ -6,7 +6,7 @@ import { Link, useNavigate } from "react-router";
 import { useApi, useApiData, useNow } from "../../api/context";
 import { errorMessage } from "../../api/errors";
 import type { AppConsentInput, CheckAnswers, CheckTarget, GuardianConsent } from "../../api/types";
-import { Button, Card, SkeletonScreen } from "../../ui";
+import { Card, SkeletonScreen } from "../../ui";
 import { kstDate } from "../../rules/date";
 import { emptyConsent, reqDone } from "../../rules/check/consent";
 import { needsGuardian } from "../../rules/check/guardian";
@@ -32,6 +32,7 @@ import {
 } from "./screens";
 import { ClockScreen, DxScreen, LifeScreen, SafetyScreen } from "./screensLife";
 import { GuardianScreen, KidAgeScreen } from "./GuardianScreen";
+import { QuestionFrame } from "./QuestionFrame";
 import "./check.css";
 
 export function CheckPage() {
@@ -221,47 +222,24 @@ function CheckFlow({
   const progress = Math.round(((index + 1) / screens.length) * 100);
 
   return (
-    <section className="check" aria-labelledby="check-title">
-      <header className="check-head">
-        <div className="check-bar">
-          {prev ? (
-            <Button variant="quiet" onClick={() => go(prev)}>
-              ‹ 이전
-            </Button>
-          ) : (
-            <Link to="/" className="ui-btn ui-btn--quiet">
-              ‹ 홈
-            </Link>
-          )}
-          <span className="check-count">
-            질문 {index + 1} / {screens.length}
-          </span>
-        </div>
-        <div className="check-track" aria-hidden="true">
-          <div className="check-fill" style={{ width: `${progress}%` }} />
-        </div>
-        {screen.eyebrow && <p className="check-eyebrow">{screen.eyebrow}</p>}
-        <h1 id="check-title" ref={headingRef} tabIndex={-1} className={isSymptomStep(screen.step) ? "check-title check-title--display" : "check-title"}>
-          {screen.title}
-        </h1>
-        {screen.lead && <p className="check-lead">{screen.lead}</p>}
-      </header>
+    <QuestionFrame
+      titleId="check-title"
+      headingRef={headingRef}
+      onPrev={prev ? () => go(prev) : undefined}
+      count={`질문 ${index + 1} / ${screens.length}`}
+      progress={progress}
+      eyebrow={screen.eyebrow}
+      title={screen.title}
+      titleClassName={isSymptomStep(screen.step) ? "check-title check-title--display" : "check-title"}
+      lead={screen.lead}
+      hint={verdict.ok ? null : verdict.reason}
+      hintId="check-hint"
+      error={error}
+      nextLabel={label}
+      nextDisabled={!verdict.ok || busy}
+      onNext={onNext}
+    >
       {body}
-      <footer className="check-foot">
-        {!verdict.ok && (
-          <p className="check-hint" id="check-hint">
-            {verdict.reason}
-          </p>
-        )}
-        {error && (
-          <p className="booking-error" role="alert">
-            {error}
-          </p>
-        )}
-        <Button block disabled={!verdict.ok || busy} aria-describedby={!verdict.ok ? "check-hint" : undefined} onClick={onNext}>
-          {label}
-        </Button>
-      </footer>
-    </section>
+    </QuestionFrame>
   );
 }

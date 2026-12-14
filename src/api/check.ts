@@ -25,11 +25,11 @@ export type CheckSex = "여" | "남";
 export interface SymptomAnswer {
   since?: number;
   days?: number;
-  sev?: number;
-  dir?: number;
+  intensity?: number;
+  direction?: number;
   shape?: number;
-  /** 분야 체크에서 고른 증상 (몸 그림에는 부위를 켜지 않고 증상만 이어 둠, 원문 c6 표시) — 자세히는 분야 체크 뒤에서 물음 */
-  c6?: true;
+  /** 분야 체크에서 고른 증상 (몸 그림에는 부위를 켜지 않고 증상만 이어 둠, 원문 c6 표시 · 우리 이름 fromGoalCheck) — 자세히는 분야 체크 뒤에서 물음 */
+  fromGoalCheck?: true;
 }
 
 /** 몸 그림 답. none = '불편한 곳 없어요'(따로 저장 — 건너뛴 것과 구별) · regions = 고른 부위 번호(고른 순) · picks = 고른 증상 id → 답(고른 순) */
@@ -79,7 +79,7 @@ export interface CheckAnswers {
   start: CheckStart | null;
   body: CheckBody;
   /** 1순위 고민: 고른 증상 id와 그 강도 1~10 (몸 그림에서 매긴 값 그대로 — 복용 전 기준) */
-  pri: { id: string; value: number } | null;
+  priority: { id: string; value: number } | null;
   /** 하루 시계 · 생활 · 건강 · 안전 (#110). 안 건드렸으면 없음 */
   clock?: CheckClock;
   life?: LifeAnswers;

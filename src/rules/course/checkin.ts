@@ -3,29 +3,30 @@
 // 근거: raw/assignment/v3/ownherb-pharmacy-v13.15R.html
 //   점검 문항 fuForm :6066-6075 · 모든 단계에 take · side · need(새 약 · 임신 · 수술) :14564-14570 · body · pri · gic :14809 · 묽은 변 :14817
 //   다 드실 즈음(옛 14일째) 만족 별 :5912 · :6073 · 다 드신 뒤 take 빼기 · 앞말 '약을 다 드신 뒤 1주일 동안' :56229-56236
-//   앞말 KPRE :5868 · 1순위 고민 눈금 '0 없었어요 · 1 가벼움 ~ 10 견디기 힘듦' :14814 · 임신 질문 15~55세 :56238-56241
+//   앞말 KPRE :5868 · 1순위 고민 눈금 '0 없었어요 · 1 가벼움 ~ 10 견디기 힘듦' :14814 · 임신 질문 15~55세 :56238-56241 (체크와 같은 조건 goals.ts pregAsk)
 //   A01은 점검에서 뺌 :5861 · 생리통은 해당 없으면 넘어감(opt) :5860 · 지금 컨디션 = 18문항 + 맛 + 복용 편의 :47660-47675 · '전부 없었어요' :56298-56330
 import type { CheckSex } from "../../api/check";
-import type { CheckInAnswers, CheckInRecord, CourseAlarm, ReportGate } from "../../api/checkin";
+import type { CheckInAnswers, CheckInKind, CheckInRecord, CheckInStage, CourseAlert, ReportGate } from "../../api/checkin";
 import type { Course, CourseBaseline, CourseCheck } from "../../api/types";
-import { CORE, CORE_BY_ID, foldScore, type CoreId } from "../check/core";
+import { ageOf } from "../check/basic";
+import { CORE, CORE_BY_ID, asksW01, foldScore, type CoreId } from "../check/core";
+import { pregAsk } from "../check/goals";
 import { dayNumber } from "./schedule";
 
-export type CheckInStage = CourseCheck["stage"];
 
 /** 무엇을 묻나를 정하는 사실들 */
 export interface CheckInFacts {
-  kind: "check" | "condition";
+  kind: CheckInKind;
   /** 점검 단계 (점검만) */
   stage?: CheckInStage;
   /** 체크 답의 성별 · 만 나이 (모르면 null — 생리통 · 임신 질문을 묻지 않는다) */
   sex: CheckSex | null;
   age: number | null;
   /** 1순위 고민 이름 (모르면 null → '가장 불편한 것') */
-  priLabel: string | null;
+  priorityLabel: string | null;
 }
 
-export type CheckInStep = "take" | "side" | "side-pick" | "core" | "pri" | "overall" | "star" | "loose" | "newMed" | "pregnant" | "surgery" | "taste" | "ease";
+export type CheckInStep = "take" | "side" | "side-pick" | "core" | "priority" | "overall" | "star" | "loose" | "newMed" | "pregnant" | "surgery" | "taste" | "ease";
 
 export interface CheckInScreen {
   /** 'take' · 'core:K05' … */
@@ -59,12 +60,11 @@ const PREFIX: Record<CheckInStage, string> = {
 };
 const prefixOf = (f: CheckInFacts) => (f.kind === "condition" || !f.stage ? "지난 7일 동안, " : PREFIX[f.stage]);
 
-/** 이 사람에게 묻는 핵심 문항 (점검은 A01 뺌 · 생리통은 여성 12세 이상만 — 원문 ikList :15368) */
+/** 이 사람에게 묻는 핵심 문항 (점검은 A01 뺌 · 생리통은 여성 만 12세 이상만 — core.ts W01_MIN_AGE, 원문 ikList :15368) */
 export function coreItems(f: CheckInFacts) {
-  return CORE.filter((c) => (c.id === "A01" ? f.kind === "condition" : true)).filter((c) => !c.fem || (f.sex === "여" && (f.age == null || f.age >= 12)));
+  return CORE.filter((c) => (c.id === "A01" ? f.kind === "condition" : true)).filter((c) => !c.fem || (f.sex != null && asksW01(f.sex, f.age)));
 }
 
-const askPregnancy = (f: CheckInFacts) => f.sex === "여" && f.age != null && f.age >= 15 && f.age <= 55;
 
 /** 화면 목록 (한 화면 한 문항). 답에 따라 '증상 고르기' 화면이 끼어든다 */
 export function checkInScreens(f: CheckInFacts, a: CheckInAnswers): CheckInScreen[] {
@@ -73,8 +73,8 @@ export function checkInScreens(f: CheckInFacts, a: CheckInAnswers): CheckInScree
     id: `core:${c.id}`,
     step: "core",
     arg: c.id,
-    eyebrow: c.t,
-    title: c.fem ? c.q : pre + c.q,
+    eyebrow: c.name,
+    title: c.fem ? c.question : pre + c.question,
     lead: c.fem ? "해당하지 않으면 그대로 다음을 눌러 주세요" : undefined,
   }));
   if (f.kind === "condition")
@@ -88,12 +88,12 @@ export function checkInScreens(f: CheckInFacts, a: CheckInAnswers): CheckInScree
   out.push({ id: "side", step: "side", title: "복용 후 새로 생긴 증상이 있나요?" });
   if (a.sideAny) out.push({ id: "side-pick", step: "side-pick", title: "어떤 증상인가요?", lead: "해당하는 것을 모두 눌러 주세요 (여러 개)" });
   out.push(...core);
-  out.push({ id: "pri", step: "pri", title: `${pre}'${f.priLabel ?? "가장 불편한 것"}'은(는) 어느 정도였나요?`, lead: "처음 고른 고민 그대로예요" });
+  out.push({ id: "priority", step: "priority", title: `${pre}'${f.priorityLabel ?? "가장 불편한 것"}'은(는) 어느 정도였나요?`, lead: "처음 고른 고민 그대로예요" });
   out.push({ id: "overall", step: "overall", title: "복용을 시작하기 전과 비교하면 전반적으로 어떤가요?" });
   if (f.stage === "다 드실 즈음") out.push({ id: "star", step: "star", title: "전체적으로 만족하셨나요?" });
   out.push({ id: "loose", step: "loose", title: "하루 3번 이상 묽은 변을 본 날이 있었나요?" });
   out.push({ id: "newMed", step: "newMed", title: "복용을 시작한 뒤로 새로 시작한 약 · 건강기능식품 · 치료 · 시술이 있나요?", lead: "예이면 한약사가 이름을 여쭤봐요" });
-  if (askPregnancy(f)) out.push({ id: "pregnant", step: "pregnant", title: "생리 예정일이 지났거나 임신 가능성이 생겼나요?", lead: "예이면 바로 복용을 멈추고 한약사에게 연락이 가요" });
+  if (pregAsk(f.age, f.sex)) out.push({ id: "pregnant", step: "pregnant", title: "생리 예정일이 지났거나 임신 가능성이 생겼나요?", lead: "예이면 바로 복용을 멈추고 한약사에게 연락이 가요" });
   out.push({ id: "surgery", step: "surgery", title: "수술 · 치과 발치 예정이 생겼나요?" });
   return out;
 }
@@ -104,9 +104,9 @@ export function canNext(s: CheckInScreen, a: CheckInAnswers): boolean {
     case "core": {
       const c = CORE_BY_ID[s.arg!];
       const v = a.core[c.id];
-      if (c.dirOptions) return v?.dir != null;
+      if (c.dirOptions) return v?.direction != null;
       if (c.fem) return true;
-      return v?.days != null && (v.days === 0 || v.sev != null);
+      return v?.days != null && (v.days === 0 || v.intensity != null);
     }
     case "side":
       return a.sideAny != null;
@@ -126,7 +126,7 @@ export function firstMissing(f: CheckInFacts, a: CheckInAnswers): string | null 
 export function cleanAnswers(f: CheckInFacts, a: CheckInAnswers): CheckInAnswers {
   const asked = new Set(checkInScreens(f, a).map((s) => s.id));
   const out: CheckInAnswers = { side: asked.has("side-pick") ? [...a.side] : [], core: {} };
-  for (const step of ["take", "sideAny", "pri", "overall", "star", "loose", "newMed", "pregnant", "surgery", "taste", "ease"] as const) {
+  for (const step of ["take", "sideAny", "priority", "overall", "star", "loose", "newMed", "pregnant", "surgery", "taste", "ease"] as const) {
     const screen = step === "sideAny" ? "side" : step;
     if (asked.has(screen) && a[step] != null) (out as unknown as Record<string, unknown>)[step] = a[step];
   }
@@ -134,8 +134,8 @@ export function cleanAnswers(f: CheckInFacts, a: CheckInAnswers): CheckInAnswers
     const v = a.core[c.id];
     if (!v) continue;
     if (c.dirOptions) {
-      if (v.dir != null) out.core[c.id] = { dir: v.dir };
-    } else if (v.days != null) out.core[c.id] = v.days === 0 || v.sev == null ? { days: v.days } : { days: v.days, sev: v.sev };
+      if (v.direction != null) out.core[c.id] = { direction: v.direction };
+    } else if (v.days != null) out.core[c.id] = v.days === 0 || v.intensity == null ? { days: v.days } : { days: v.days, intensity: v.intensity };
   }
   return out;
 }
@@ -153,7 +153,7 @@ export function scoreCore(a: CheckInAnswers): Record<string, number> {
   for (const c of CORE) {
     const v = a.core[c.id];
     if (!v) continue;
-    const s = c.dirOptions ? (v.dir ?? null) : foldScore(v.days, v.sev);
+    const s = c.dirOptions ? (v.direction ?? null) : foldScore(v.days, v.intensity);
     if (s != null) out[c.id] = s;
   }
   return out;
@@ -164,9 +164,9 @@ export function scoreCore(a: CheckInAnswers): Record<string, number> {
  * 점검 = 지난 점검(원문 :6059 prev) → 복용 전 기준 · 지금 컨디션 = 복용 전 기준(원문 :6479).
  * 우리 결정: 체크 답(복용 전 기준)이 없으면 가장 최근 기록(점검 · 컨디션)과 비교, 그것도 없으면 null.
  */
-export function referenceFor(kind: "check" | "condition", baseline: CourseBaseline | null, records: CheckInRecord[]): Record<string, number> | null {
+export function referenceFor(kind: CheckInKind, baseline: CourseBaseline | null, records: CheckInRecord[]): Record<string, number> | null {
   const last = (k?: CheckInRecord["kind"]) => [...records].reverse().find((r) => !k || r.kind === k)?.core ?? null;
-  if (kind === "check") return last("check") ?? baseline?.core ?? last();
+  if (kind === "check-in") return last("check-in") ?? baseline?.core ?? last();
   return baseline?.core ?? last();
 }
 
@@ -175,27 +175,27 @@ export function todayCheck(course: Course, records: CheckInRecord[], today: stri
   const day = dayNumber(course.startDate, today);
   const c = course.checks.find((x) => x.day === day);
   if (!c) return null;
-  return records.some((r) => r.kind === "check" && r.day === c.day) ? null : c;
+  return records.some((r) => r.kind === "check-in" && r.day === c.day) ? null : c;
 }
 
-/** 경과 리포트 발송 상태 — 다 드신 뒤 점검에 답한 뒤, 연락 필요 경보가 하나도 없을 때만 보낸다 (GLOSSARY 경보 · 원문 :56192-56248) */
-export function reportGate(records: CheckInRecord[], alarms: CourseAlarm[]): ReportGate {
-  if (!records.some((r) => r.kind === "check" && r.stage === "다 드신 뒤")) return { state: "not-yet" };
-  const open = alarms.filter((x) => x.status === "연락 필요").map((x) => x.id);
-  return open.length ? { state: "hold", alarmIds: open } : { state: "ready" };
-}
+/** 아직 연락하지 않은 경보 ('연락 필요') — 경보를 거르는 하나뿐인 곳 (홈 경보 · 리포트 보류 · 연락 완료가 함께 쓴다) */
+export const openAlerts = (alerts: CourseAlert[]): CourseAlert[] => alerts.filter((x) => x.status === "연락 필요");
 
-/** 만 나이 (생년월일 YYYYMMDD · 오늘 YYYY-MM-DD). 모르면 null */
-export function ageOn(birth: string, today: string): number | null {
-  if (!/^\d{8}$/.test(birth)) return null;
-  const y = +birth.slice(0, 4);
-  const md = birth.slice(4);
-  const [ty, tm, td] = today.split("-");
-  return +ty - y - (`${tm}${td}` < md ? 1 : 0);
+/** 다 드신 뒤 점검 기록인가 */
+export const isAfterCheckIn = (r: CheckInRecord) => r.kind === "check-in" && r.stage === "다 드신 뒤";
+
+/**
+ * 경과 리포트 발송 상태 — 다 드신 뒤 점검에 답한 뒤, 연락 필요 경보가 하나도 없을 때만 보낸다 (GLOSSARY 경보 · 원문 :56192-56248).
+ * 내 경과 막대(report.ts recordBars)도 이 규칙으로 다 드신 뒤 기록을 가린다.
+ */
+export function reportGate(records: CheckInRecord[], alerts: CourseAlert[]): ReportGate {
+  if (!records.some(isAfterCheckIn)) return { state: "not-yet" };
+  const open = openAlerts(alerts).map((x) => x.id);
+  return open.length ? { state: "hold", alertIds: open } : { state: "ready" };
 }
 
 /** 복약 문서 + 오늘 → 묻는 사실 */
-export function factsFor(course: Course, kind: "check" | "condition", today: string, stage?: CheckInStage): CheckInFacts {
+export function factsFor(course: Course, kind: CheckInKind, today: string, stage?: CheckInStage): CheckInFacts {
   const b = course.baseline;
-  return { kind, stage, sex: b?.sex ?? null, age: b ? ageOn(b.birth, today) : null, priLabel: b?.priority?.label ?? null };
+  return { kind, stage, sex: b?.sex ?? null, age: b ? ageOf(b.birth, today) : null, priorityLabel: b?.priority?.label ?? null };
 }

@@ -90,9 +90,9 @@ PharmacyApi = { booking, link, check, course, notices }   // src/api/types.ts
 | `course.setContinueMarketing` | `agree: boolean` | `void` | — | 고른 것을 저장하고, 앱 동의 기록이 있으면 `opt.mkt`와 `updatedAt`도 함께 바꾼다 |
 | `course.hold` | 없음 | `CourseHold \| null` | — | 조제 보류(확인할 답 N건) · 진료 뒤 재방문 안내. 풀렸으면 `null`. 보류는 상담실이 건다 |
 | `course.checkIns` | 없음 | `CheckInRecord[]` | — | 점검 · 지금 컨디션 기록, 보낸 순서 |
-| `course.submitCheck` | `day: number, answers: CheckInAnswers` | `CheckInResult` | `conflict` `invalid-input` | 복약 중이 아니거나 그 날 점검이 없거나 **오늘이 그 점검 날이 아니거나** 이미 답했으면 `conflict`, 덜 답했으면 `invalid-input`. **서버가 판정**: 핵심 점수 · 불편 합계 · 안전 신호(`safety`) · 경보 까닭(`reasons`). 까닭이 있으면 `연락 필요` 경보를 만든다. 다 드신 뒤 점검이고 경보가 없으면 경과 리포트를 보내고 알림 카드를 남긴다 |
+| `course.submitCheckIn` | `day: number, answers: CheckInAnswers` | `CheckInResult` | `conflict` `invalid-input` | 복약 중이 아니거나 그 날 점검이 없거나 **오늘이 그 점검 날이 아니거나** 이미 답했으면 `conflict`, 덜 답했으면 `invalid-input`. **서버가 판정**: 핵심 점수 · 불편 합계 · 안전 신호(`safety`) · 경보 까닭(`reasons`). 까닭이 있으면 `연락 필요` 경보를 만든다. 다 드신 뒤 점검이고 경보가 없으면 경과 리포트를 보내고 알림 카드를 남긴다 |
 | `course.submitCondition` | `answers: CheckInAnswers` | `CheckInResult` | `conflict` `invalid-input` | 지금 컨디션 남기기(점검 날이 아니어도 됨). 복약 중이 아니면 `conflict`, 덜 답했으면 `invalid-input`. 판정은 점검과 같음(안전 신호는 점검에서만) |
-| `course.alarms` | 없음 | `CourseAlarm[]` | — | 경보 목록, 생긴 순서. `연락 필요` → `연락 완료`는 **약국이 연락한 뒤 서버(상담실)가 바꾼다** — 이 앱에는 바꾸는 함수가 없다 |
+| `course.alerts` | 없음 | `CourseAlert[]` | — | 경보 목록, 생긴 순서. `연락 필요` → `연락 완료`는 **약국이 연락한 뒤 서버(상담실)가 바꾼다** — 이 앱에는 바꾸는 함수가 없다 |
 | `course.report` | 없음 | `CourseReport \| null` | — | 다 드신 뒤 점검에 답했고 `연락 필요` 경보가 하나도 없을 때만. 아니면 `null`(보류). 복용 전 기준이 없으면 `from: null`. 판정 문구는 담지 않는다 |
 
 ### 알림 — `notices`
@@ -113,7 +113,7 @@ PharmacyApi = { booking, link, check, course, notices }   // src/api/types.ts
 | 만 14세 미만 막기 | `check.saveDraft` · `check.submit` | 보호자 동의 전이면 `conflict` | 같은 규칙으로 막기(만 14세 미만 = 생년월일이 있으면 만 나이, 아직 없으면 아이 길의 '만 14세 미만인가요?' 답) |
 | 화면 안 알림 카드 | `notices.list` | 아래 표의 때에 가짜 구현이 카드를 만듦 | 같은 때에 카드를 만들어 `notices.list`가 돌려주게 하기. 문자 · 알림톡 · 푸시로도 보낼지는 회사가 정한다(웹은 카드만 보인다) |
 | 점검 알림 시각 | (함수 없음) | **보내지 않는다.** 화면이 시계로 '오늘 점검'을 센다 | 점검 날(`Course.checks[].date` = 수령일 + (N−1)일)에 알림을 보낼지 · **몇 시에 보낼지는 정해지지 않았다**(원문은 점검 알림톡 `raw/assignment/v3/ownherb-pharmacy-v13.15R.html:2300` · `:4706`, 알림 동의를 안 한 고객에게는 보내지 않음 `:1781`). 보낸다면 `AppConsent.opt.noti`가 켜진 고객에게만. 참고로 복약 시각표는 아침 08:00 · 점심 12:30 · 저녁 18:30 · 자기 전 22:00(`src/mock/course.ts`) |
-| 판정 · 계산 | `check.submit` · `course.submitCheck` · `course.submitCondition` · `course.ask` · `course.report` | 가짜 구현이 규칙 모듈(`src/rules/check/*`, `src/rules/course/*`)을 불러 계산 | 서버가 같은 결과를 내야 한다. 아래 '규칙을 서버도 맞춰야 하는 곳' |
+| 판정 · 계산 | `check.submit` · `course.submitCheckIn` · `course.submitCondition` · `course.ask` · `course.report` | 가짜 구현이 규칙 모듈(`src/rules/check/*`, `src/rules/course/*`)을 불러 계산 | 서버가 같은 결과를 내야 한다. 아래 '규칙을 서버도 맞춰야 하는 곳' |
 | 시계 | 모든 함수 | 브라우저 시각 + 시연 판 '날짜 넘기기' | **서버 시각 하나**로 판정(예약 4시간 전 · 방문 확인 때 · 점검 날 · 보호자 링크 만료 · 질문 답 시각). 화면의 `systemClock`은 표시용 |
 
 ### 알림 카드를 만드는 때
@@ -155,7 +155,7 @@ PharmacyApi = { booking, link, check, course, notices }   // src/api/types.ts
 | 보호자 동의함 | 보호자(문자 링크 페이지) | `check.guardian` → `agreed` |
 | 수령 완료(드릴 것 · 일수 · 수령일) | 매장(5단계 수령) | `course.current`가 생김: 복약 문서 + 점검 일정 + 복용 전 기준 |
 | 답 넣기 | 상담실 한약사 | `course.questions`의 `answer` + 알림 카드 |
-| 연락 완료 | 약국(경보 연락 뒤) | `course.alarms`의 `status` · `contactedAt` → 조건이 되면 경과 리포트 발송 |
+| 연락 완료 | 약국(경보 연락 뒤) | `course.alerts`의 `status` · `contactedAt` → 조건이 되면 경과 리포트 발송 |
 | 조제 보류 · 진료 뒤 재방문 · 보류 풀기 | 상담실 | `course.hold` |
 | 날짜 넘기기 · 처음으로 | (필요 없음) | 시연 전용 |
 

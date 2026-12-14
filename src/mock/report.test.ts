@@ -18,8 +18,8 @@ async function sendCheck(mock: Mock, over: Partial<CheckAnswers> = {}) {
     birth: "19900501",
     sex: "남",
     start: "body",
-    body: { none: false, regions: [6], picks: { "6.1.0": { since: 2, days: 2, sev: 4 }, "6.1.1": { since: 2, days: 4, sev: 8 } } },
-    pri: { id: "6.1.0", value: 4 },
+    body: { none: false, regions: [6], picks: { "6.1.0": { since: 2, days: 2, intensity: 4 }, "6.1.1": { since: 2, days: 4, intensity: 8 } } },
+    priority: { id: "6.1.0", value: 4 },
     // 건강 · 안전은 다 답한 것 (#110)
     health: setAllNo({ answers: setDx(newAnswers(), "없음"), age: 36, sex: "남" }).health,
     ...over,
@@ -31,8 +31,8 @@ const K = ["K01", "K02", "K03", "K04", "K05", "K06", "K07", "K08", "K09", "K10",
 const afterCheck = (over: Partial<CheckInAnswers> = {}, core: CheckInAnswers["core"] = {}): CheckInAnswers => ({
   sideAny: false,
   side: [],
-  core: { ...Object.fromEntries(K.map((k) => [k, { days: 0 }])), A02: { dir: 1 }, ...core },
-  pri: 2,
+  core: { ...Object.fromEntries(K.map((k) => [k, { days: 0 }])), A02: { direction: 1 }, ...core },
+  priority: 2,
   overall: 2,
   loose: false,
   newMed: false,
@@ -58,8 +58,8 @@ describe("경과 리포트 발송", () => {
 
   it("경보 없음: 다 드신 뒤 점검에 답하면 리포트 알림 카드가 오고 리포트를 받는다", async () => {
     const mock = await onAfterDay();
-    const r = await mock.api.course.submitCheck(9, afterCheck());
-    expect(r.alarm).toBeNull();
+    const r = await mock.api.course.submitCheckIn(9, afterCheck());
+    expect(r.alert).toBeNull();
     expect(await titles(mock)).toContain("경과 리포트가 왔어요");
     const rep = await mock.api.course.report();
     expect(rep).toMatchObject({ day: 9, from: { label: "복용 전" }, to: { label: "다 드신 뒤 9일째" }, sentAt: MON.toISOString() });
@@ -67,14 +67,14 @@ describe("경과 리포트 발송", () => {
 
   it("경보 있음: 연락 완료 전에는 리포트가 오지 않고, 시연 판 '연락 완료' 뒤 온다", async () => {
     const mock = await onAfterDay();
-    const r = await mock.api.course.submitCheck(9, afterCheck({ loose: true }));
-    expect(r.alarm?.status).toBe("연락 필요");
+    const r = await mock.api.course.submitCheckIn(9, afterCheck({ loose: true }));
+    expect(r.alert?.status).toBe("연락 필요");
     expect(await mock.api.course.report()).toBeNull();
     expect(await titles(mock)).not.toContain("경과 리포트가 왔어요");
 
-    expect(mock.demo.contactAlarms()).toBe("경보 1건 연락 완료 · 경과 리포트를 보냈어요");
-    expect((await mock.api.course.alarms()).map((a) => a.status)).toEqual(["연락 완료"]);
-    expect((await mock.api.course.alarms())[0].contactedAt).toBe(MON.toISOString());
+    expect(mock.demo.contactAlerts()).toBe("경보 1건 연락 완료 · 경과 리포트를 보냈어요");
+    expect((await mock.api.course.alerts()).map((a) => a.status)).toEqual(["연락 완료"]);
+    expect((await mock.api.course.alerts())[0].contactedAt).toBe(MON.toISOString());
     expect(await titles(mock)).toContain("경과 리포트가 왔어요");
     expect(await mock.api.course.report()).not.toBeNull();
   });
@@ -82,17 +82,17 @@ describe("경과 리포트 발송", () => {
   it("다 드신 뒤 점검 전 경보만 연락 완료하면 리포트는 아직이고, 알림도 없다", async () => {
     const mock = createMemoryMock({ now: MON });
     mock.demo.completePickup({ preset: "tang-2", days: 14, receivedOn: "2026-12-12" }); // 3일째 첫 반응
-    await mock.api.course.submitCheck(3, { ...afterCheck({ loose: true }), take: 0 });
-    expect(mock.demo.contactAlarms()).toBe("경보 1건 연락 완료");
+    await mock.api.course.submitCheckIn(3, { ...afterCheck({ loose: true }), take: 0 });
+    expect(mock.demo.contactAlerts()).toBe("경보 1건 연락 완료");
     expect(await mock.api.course.report()).toBeNull();
     expect(await titles(mock)).not.toContain("경과 리포트가 왔어요");
   });
 
   it("연락할 경보가 없으면 그렇다고 알린다 · 리포트 알림은 한 번만", async () => {
     const mock = await onAfterDay();
-    expect(mock.demo.contactAlarms()).toBe("연락할 경보가 없어요");
-    await mock.api.course.submitCheck(9, afterCheck());
-    mock.demo.contactAlarms();
+    expect(mock.demo.contactAlerts()).toBe("연락할 경보가 없어요");
+    await mock.api.course.submitCheckIn(9, afterCheck());
+    mock.demo.contactAlerts();
     expect((await titles(mock)).filter((t) => t === "경과 리포트가 왔어요")).toHaveLength(1);
   });
 });
@@ -100,15 +100,15 @@ describe("경과 리포트 발송", () => {
 describe("경과 리포트 내용 (판정 문구 없음)", () => {
   it("'가장 불편했던 것 0~10'을 복용 전과 다 드신 뒤로 비교한다", async () => {
     const mock = await onAfterDay();
-    await mock.api.course.submitCheck(9, afterCheck({ pri: 1 }));
-    expect((await mock.api.course.report())!.pri).toEqual({ label: "잠들기 어려움", from: 4, to: 1 });
+    await mock.api.course.submitCheckIn(9, afterCheck({ priority: 1 }));
+    expect((await mock.api.course.report())!.priority).toEqual({ label: "잠들기 어려움", from: 4, to: 1 });
   });
 
   it("바뀐 문항은 불편해진 것 먼저 (많이 늘어난 것부터), 그다음 줄어든 것", async () => {
     const mock = await onAfterDay();
     // 복용 전: 잠들기 2 · 자다 깸 4 / 다 드신 뒤: 잠들기 0 · 자다 깸 3 · 오후 기력 1 · 입 마름 3
-    await mock.api.course.submitCheck(9, afterCheck({}, { K06: { days: 3, sev: 6 }, K01: { days: 1, sev: 1 }, K10: { days: 3, sev: 6 } }));
-    mock.demo.contactAlarms(); // 입 마름 '심함' 새로 생김 → 경보 → 연락 완료 뒤 리포트
+    await mock.api.course.submitCheckIn(9, afterCheck({}, { K06: { days: 3, intensity: 6 }, K01: { days: 1, intensity: 1 }, K10: { days: 3, intensity: 6 } }));
+    mock.demo.contactAlerts(); // 입 마름 '심함' 새로 생김 → 경보 → 연락 완료 뒤 리포트
     const rep = (await mock.api.course.report())!;
     expect(rep.changed.map((c) => `${c.name} ${c.from}→${c.to}`)).toEqual(["입 마름 0→3", "오후 기력 0→1", "잠들기 2→0", "자다 깸 4→3"]);
     expect(rep.sum).toEqual({ from: 6, to: 7 });
@@ -117,16 +117,16 @@ describe("경과 리포트 내용 (판정 문구 없음)", () => {
 
   it("체크 답(복용 전 기준)이 없으면 비교 없이 다 드신 뒤 값만", async () => {
     const mock = await onAfterDay(false);
-    await mock.api.course.submitCheck(9, afterCheck({ pri: 3 }));
+    await mock.api.course.submitCheckIn(9, afterCheck({ priority: 3 }));
     const rep = (await mock.api.course.report())!;
     expect(rep.from).toBeNull();
-    expect(rep.pri).toEqual({ label: "가장 불편한 것", from: null, to: 3 });
+    expect(rep.priority).toEqual({ label: "가장 불편한 것", from: null, to: 3 });
     expect(rep.changed).toEqual([]);
   });
 
   it("'처음으로'는 리포트도 지운다", async () => {
     const mock = await onAfterDay();
-    await mock.api.course.submitCheck(9, afterCheck());
+    await mock.api.course.submitCheckIn(9, afterCheck());
     mock.demo.reset();
     expect(await mock.api.course.report()).toBeNull();
   });

@@ -1,21 +1,21 @@
 // 분야 체크 ↔ 몸 그림 이음 (티켓 #111) — 칸을 누를 때마다 부른다. 체크 = 몸 그림과 같은 증상 번호로 저장(양방향, N:56832-56835).
-// 분야 체크로 고른 증상에는 c6 표시를 달고 부위(regions)는 켜지 않는다 — '그 밖에 불편한 곳'에서 부위를 따로 고르게 하려고.
+// 분야 체크로 고른 증상에는 fromGoalCheck 표시를 달고 부위(regions)는 켜지 않는다 — '그 밖에 불편한 곳'에서 부위를 따로 고르게 하려고.
 import type { CheckAnswers, ExtraId, GoalKey } from "../../api/check";
 import { withBody } from "./body";
 import type { Cell } from "./cells";
 import { EXTRA_QS, cellIds, cellOn } from "./goals";
 
-const keepNotC6 = (picks: CheckAnswers["body"]["picks"]) => Object.fromEntries(Object.entries(picks).filter(([, v]) => !v.c6));
+const keepNotFromGoalCheck = (picks: CheckAnswers["body"]["picks"]) => Object.fromEntries(Object.entries(picks).filter(([, v]) => !v.fromGoalCheck));
 
-/** 분야 고르기. 바뀌면 앞 분야로 고른 칸 · 증상(c6) · 추가 안전 확인 답을 지운다 */
+/** 분야 고르기. 바뀌면 앞 분야로 고른 칸 · 증상(fromGoalCheck) · 추가 안전 확인 답을 지운다 */
 export function setGoal(a: CheckAnswers, goal: GoalKey): CheckAnswers {
   if (a.goal === goal) return a;
-  return withBody({ ...a, goal, chk: [], extra: {} }, { ...a.body, picks: keepNotC6(a.body.picks) });
+  return withBody({ ...a, goal, chk: [], extra: {} }, { ...a.body, picks: keepNotFromGoalCheck(a.body.picks) });
 }
 
 const addPicks = (a: CheckAnswers, ids: string[]): CheckAnswers => {
   const picks = { ...a.body.picks };
-  for (const id of ids) if (!picks[id]) picks[id] = { c6: true };
+  for (const id of ids) if (!picks[id]) picks[id] = { fromGoalCheck: true };
   return withBody(a, { ...a.body, picks });
 };
 const dropPicks = (a: CheckAnswers, ids: string[]): CheckAnswers => {
@@ -30,7 +30,7 @@ export function toggleCell(a: CheckAnswers, c: Cell): CheckAnswers {
 }
 
 /** '어느 쪽이에요?' 하나 누르기 (여러 개) */
-export function toggleSub(a: CheckAnswers, _c: Cell, id: string): CheckAnswers {
+export function toggleSub(a: CheckAnswers, id: string): CheckAnswers {
   return a.body.picks[id] ? dropPicks(a, [id]) : addPicks(a, [id]);
 }
 

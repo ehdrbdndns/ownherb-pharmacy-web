@@ -29,9 +29,9 @@ function filled(): CheckAnswers {
     body: {
       none: false,
       regions: [0, 6],
-      picks: { "0.0.0": { since: 1, days: 2, sev: 6 }, "6.1.0": { since: 4, days: 4, sev: 9 } },
+      picks: { "0.0.0": { since: 1, days: 2, intensity: 6 }, "6.1.0": { since: 4, days: 4, intensity: 9 } },
     },
-    pri: { id: "6.1.0", value: 9 },
+    priority: { id: "6.1.0", value: 9 },
     mens: 2,
     preg: { now: 0, plan: 0, lact: 0, ivf: 0, maybe: 0 },
   };
@@ -70,8 +70,8 @@ describe("체크 보내기 — 건강 · 안전 문항", () => {
 
   it("몸 그림에서 '멍이 잘 듦'을 골랐으면 멍 · 출혈 문항은 '예'로 채워져 간다", async () => {
     const api = await ready();
-    const body = { none: false, regions: [6], picks: { "6.5.4": { since: 1, days: 2, sev: 4 } } };
-    let a: CheckAnswers = { ...filled(), body, pri: null };
+    const body = { none: false, regions: [6], picks: { "6.5.4": { since: 1, days: 2, intensity: 4 } } };
+    let a: CheckAnswers = { ...filled(), body, priority: null };
     a = setDx(a, "없음");
     a = setAllNo({ answers: a, age: 36, sex: "여" }); // 멍 · 출혈은 이미 '예'로 채워져 있어 그대로
     await api.check.submit(a);
@@ -94,7 +94,7 @@ describe("체크 보내기 — 핵심 18문항 · 불편 합계", () => {
 
   it("'불편한 곳 없어요'면 불편 합계는 0", async () => {
     const api = await ready();
-    const none: CheckAnswers = { ...filled(), body: { none: true, regions: [], picks: {} }, pri: null };
+    const none: CheckAnswers = { ...filled(), body: { none: true, regions: [], picks: {} }, priority: null };
     await api.check.submit(withHealth(none));
     const st = await api.check.status();
     if (st.state !== "sent") throw new Error("보내지 못했어요");
@@ -117,8 +117,8 @@ describe("체크 보내기 — 하루 시계 · 생활", () => {
 
   it("고객이 고른 생활 답이 담기고, 몸 그림으로 알 수 있는 칸(대변 모양)은 앞 답으로 채워진다", async () => {
     const api = await ready();
-    const body = { none: false, regions: [4], picks: { "4.2.1": { since: 1, days: 2, sev: 4 } } };
-    let a: CheckAnswers = { ...withHealth({ ...filled(), body, pri: null }) };
+    const body = { none: false, regions: [4], picks: { "4.2.1": { since: 1, days: 2, intensity: 4 } } };
+    let a: CheckAnswers = { ...withHealth({ ...filled(), body, priority: null }) };
     const c = { answers: a, age: 36, sex: "여" as const };
     a = setLife(a, "alc", 2, c);
     a = setLife(a, "ex", 1, c);
@@ -131,7 +131,7 @@ describe("체크 보내기 — 하루 시계 · 생활", () => {
 
   it("바로 진료가 먼저인 증상 · 그 밖에 직접 쓴 글도 그대로 간다", async () => {
     const api = await ready();
-    let a = withHealth({ ...filled(), body: { none: false, regions: [6], picks: { "6.1.0": { since: 1, days: 3, sev: 5 } } }, pri: null });
+    let a = withHealth({ ...filled(), body: { none: false, regions: [6], picks: { "6.1.0": { since: 1, days: 3, intensity: 5 } } }, priority: null });
     a = toggleUrgent(a, "6.w.1");
     a = setEtc(a, 6, "요즘 자꾸 깜빡해요");
     await api.check.submit(a);

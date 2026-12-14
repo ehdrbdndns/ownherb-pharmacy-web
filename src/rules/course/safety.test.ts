@@ -4,7 +4,7 @@
 //  경보 :6058-6061 (불편 신고 · 2단계 이상 악화 · 전반 나빠짐 · 별 2개 이하) + :14833-14834 ('심함' 이상 새로 생김 · 묽은 변) + :14591 (임신 가능성)
 //      + :56192-56206 (경보 = 불편 신고 · 2단계 이상 악화 · 전반 나빠짐 · 별 2개 이하 · 묽은 변) · 지금 컨디션 :6478-6482 (2단계 악화)
 import type { CheckInAnswers } from "../../api/checkin";
-import { alarmReasons, safetyOf, severity } from "./safety";
+import { alertReasons, safetyOf, severity } from "./safety";
 
 describe("안전 신호 3단계", () => {
   it("새로 생긴 증상이 없으면 안전 신호가 없다", () => {
@@ -43,7 +43,7 @@ const ans = (over: Partial<CheckInAnswers> = {}): CheckInAnswers => ({ side: [],
 const kinds = (r: { kind: string }[]) => r.map((x) => x.kind);
 /** 점검 하나 판정. ref = 2단계 악화 비교 기준, base = 복용 전 기준 ('심함' 새로 생김 비교) */
 const check = (a: CheckInAnswers, core: Record<string, number> = {}, ref: Record<string, number> | null = null, base = ref) =>
-  alarmReasons({ kind: "check", answers: a, core, ref, base });
+  alertReasons({ kind: "check-in", answers: a, core, ref, base });
 
 describe("문항 불편 정도 (악화 비교에 쓰는 0~4)", () => {
   it("K · W01은 점수 그대로", () => {
@@ -137,9 +137,9 @@ describe("경보 조건 — 비교 기준이 없을 때 (상담 전 체크 답�
 
 describe("경보 조건 — 지금 컨디션", () => {
   it("복용 전 기준보다 2단계 이상 악화면 경보", () => {
-    expect(kinds(alarmReasons({ kind: "condition", answers: ans(), core: { K02: 4 }, ref: { K02: 2 }, base: { K02: 2 } }))).toEqual(["worse"]);
+    expect(kinds(alertReasons({ kind: "condition", answers: ans(), core: { K02: 4 }, ref: { K02: 2 }, base: { K02: 2 } }))).toEqual(["worse"]);
   });
   it("'심함' 새로 생김은 따로 보지 않는다 (원문 :6478-6482)", () => {
-    expect(alarmReasons({ kind: "condition", answers: ans(), core: { K02: 3 }, ref: { K02: 2 }, base: { K02: 2 } })).toEqual([]);
+    expect(alertReasons({ kind: "condition", answers: ans(), core: { K02: 3 }, ref: { K02: 2 }, base: { K02: 2 } })).toEqual([]);
   });
 });

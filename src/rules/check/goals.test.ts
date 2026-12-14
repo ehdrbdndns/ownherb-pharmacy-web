@@ -4,7 +4,7 @@ import type { CheckAnswers } from "../../api/check";
 import { newAnswers } from "./order";
 import { CELLS } from "./cells";
 import { cellOn, cellsOf, goalsFor } from "./goals";
-import { setGoal, toggleCell, toggleSub } from "./chkMirror";
+import { setGoal, toggleCell, toggleSub } from "./goalCheckLink";
 import { togglePick, setNone, toggleRegion } from "./body";
 import { SYM_BY_ID } from "./symptoms";
 
@@ -55,7 +55,7 @@ describe("분야 체크 85칸", () => {
 
   it("칸을 고르면 몸 그림에 같은 증상 번호로 이어진다 (부위는 켜지 않음) — 분야 체크 → 몸 그림", () => {
     const a = toggleCell(goalAnswers(), cell("dg.bloat")); // 식후 더부룩함 = 2.3.0
-    expect(a.body.picks["2.3.0"]).toEqual({ c6: true });
+    expect(a.body.picks["2.3.0"]).toEqual({ fromGoalCheck: true });
     expect(a.body.regions).toEqual([]);
     expect(cellOn(a, cell("dg.bloat"))).toBe(true);
     expect(cellOn(a, cell("en.digest"))).toBe(true); // 같은 증상을 합쳐 읽는 칸(원기 '소화가 불편함')도 켜진 것으로 읽음
@@ -70,12 +70,12 @@ describe("분야 체크 85칸", () => {
   });
 
   it("'어느 쪽이에요?' 칸은 고른 쪽만 증상으로 저장하고, 하나라도 고르면 칸이 켜진다", () => {
-    let a = toggleSub(goalAnswers(), cell("dg.belch"), "2.3.3"); // 신물
+    let a = toggleSub(goalAnswers(), "2.3.3"); // 신물
     expect(Object.keys(a.body.picks)).toEqual(["2.3.3"]);
     expect(cellOn(a, cell("dg.belch"))).toBe(true);
-    a = toggleSub(a, cell("dg.belch"), "2.3.2"); // 트림도
+    a = toggleSub(a, "2.3.2"); // 트림도
     expect(Object.keys(a.body.picks).sort()).toEqual(["2.3.2", "2.3.3"]);
-    a = toggleSub(toggleSub(a, cell("dg.belch"), "2.3.3"), cell("dg.belch"), "2.3.2");
+    a = toggleSub(toggleSub(a, "2.3.3"), "2.3.2");
     expect(cellOn(a, cell("dg.belch"))).toBe(false);
   });
 
@@ -90,8 +90,8 @@ describe("분야 체크 85칸", () => {
   it("'그 밖에 불편한 곳'에서 부위를 끄거나 '더 이상 없어요'를 눌러도 분야 체크로 고른 증상은 남는다", () => {
     let a = toggleCell(goalAnswers(), cell("dg.bloat"));
     a = togglePick(a, "2.3.1"); // 몸 그림에서 속쓰림을 더함 (가슴 · 배 켜짐)
-    expect(toggleRegion(a, 2).body.picks).toEqual({ "2.3.0": { c6: true } });
-    expect(setNone(a).body.picks).toEqual({ "2.3.0": { c6: true } });
+    expect(toggleRegion(a, 2).body.picks).toEqual({ "2.3.0": { fromGoalCheck: true } });
+    expect(setNone(a).body.picks).toEqual({ "2.3.0": { fromGoalCheck: true } });
     expect(setNone(a).body.none).toBe(true);
   });
 

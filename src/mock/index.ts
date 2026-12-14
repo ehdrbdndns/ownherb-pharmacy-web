@@ -65,7 +65,7 @@ export function createMock(store: MockStore, base: () => Date, { seedDemo = fals
   const askMock = createAskMock(ctx);
   const continueMock = createContinueMock(ctx);
   const checkInMock = createCheckInMock(ctx);
-  const reportMock = createReportMock(ctx, checkInMock.api.submitCheck);
+  const reportMock = createReportMock(ctx, checkInMock.api.submitCheckIn);
   const checkMock = createCheckMock(ctx, { bookings: bookingMock.api.booking.mine, linkStatus: bookingMock.api.link.status });
 
   const api: PharmacyApi = {

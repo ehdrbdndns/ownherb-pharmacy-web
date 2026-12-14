@@ -124,8 +124,8 @@ describe("상담 전 체크 — 고민 분야로 시작", () => {
       goal: "소화",
       mens: 2,
       preg: { now: 0, plan: 0, lact: 0, ivf: 0, maybe: 0 },
-      pri: { id: "2.3.3", value: 8 },
-      body: { none: true, regions: [], picks: { "2.3.0": { c6: true, since: 1, days: 2, sev: 4 }, "2.3.3": { c6: true, since: 0, days: 4, sev: 8 } } },
+      priority: { id: "2.3.3", value: 8 },
+      body: { none: true, regions: [], picks: { "2.3.0": { fromGoalCheck: true, since: 1, days: 2, intensity: 4 }, "2.3.3": { fromGoalCheck: true, since: 0, days: 4, intensity: 8 } } },
     });
   });
 

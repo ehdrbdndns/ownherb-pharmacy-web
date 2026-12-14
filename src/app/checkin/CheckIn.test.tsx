@@ -64,7 +64,7 @@ describe("오늘의 점검", () => {
     await user.click(next());
 
     expect(h1()).toHaveTextContent("'가장 불편한 것'은(는) 어느 정도였나요?");
-    expect(screen.getByTestId("pri-scale-key")).toHaveTextContent("0 없었어요 · 1 가벼움 ~ 10 견디기 힘듦");
+    expect(screen.getByTestId("priority-scale-key")).toHaveTextContent("0 없었어요 · 1 가벼움 ~ 10 견디기 힘듦");
     await pick(user, "0");
     await user.click(next());
     await pick(user, "비슷함");
@@ -80,11 +80,11 @@ describe("오늘의 점검", () => {
 
     expect(await screen.findByRole("heading", { level: 1, name: "점검을 보냈어요" })).toBeInTheDocument();
     expect(screen.getByTestId("safety-signal")).toHaveAttribute("data-level", "119");
-    expect(screen.getByTestId("alarm-notice")).toHaveTextContent("약국이 연락드릴게요");
-    expect((await api.course.alarms()).map((a) => a.status)).toEqual(["연락 필요"]);
+    expect(screen.getByTestId("alert-notice")).toHaveTextContent("약국이 연락드릴게요");
+    expect((await api.course.alerts()).map((a) => a.status)).toEqual(["연락 필요"]);
 
     await user.click(screen.getByRole("link", { name: "홈으로" }));
-    expect(await screen.findByTestId("alarm-notice")).toBeInTheDocument();
+    expect(await screen.findByTestId("alert-notice")).toBeInTheDocument();
     expect(screen.queryByTestId("today-check")).not.toBeInTheDocument();
     expect(screen.getByText(/오늘 점검을 보냈어요/)).toBeInTheDocument();
   });
@@ -141,7 +141,7 @@ describe("지금 컨디션", () => {
     await user.click(next());
 
     expect(await screen.findByRole("heading", { level: 1, name: "컨디션을 기록했어요" })).toBeInTheDocument();
-    expect(screen.queryByTestId("alarm-notice")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("alert-notice")).not.toBeInTheDocument();
     await user.click(screen.getByRole("link", { name: "홈으로" }));
     expect(await screen.findByText(/마지막 기록: .* 5일째/)).toBeInTheDocument();
   });

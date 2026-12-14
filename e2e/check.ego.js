@@ -400,7 +400,7 @@ try {
       await next();
       await p.waitForFunction(() => document.querySelector('[data-testid="check-card"] h2')?.textContent === "체크를 보냈어요", null, { timeout: 15000 });
       await p.screenshot({ path: `${SHOTS}/check-${S.key}-9-sent.png`, fullPage: true });
-      const sent = await ev(() => Object.values(JSON.parse(localStorage.getItem("pharmacy-web:check.sent") || "{}"))[0]?.answers?.pri);
+      const sent = await ev(() => Object.values(JSON.parse(localStorage.getItem("pharmacy-web:check.sent") || "{}"))[0]?.answers?.priority);
       if (!sent || sent.id !== "6.1.0" || sent.value !== 9) throw new Error("보낸 1순위: " + JSON.stringify(sent));
       const all = await ev(() => Object.values(JSON.parse(localStorage.getItem("pharmacy-web:check.sent") || "{}"))[0]?.answers);
       if (all.core?.sum !== 4 || all.core?.scores?.K05 !== 4) throw new Error("핵심 18문항 · 불편 합계: " + JSON.stringify(all.core));
@@ -501,7 +501,7 @@ try {
     await step(`${S.name}(분야): 소화는 추가 안전 확인 없음 → 생리 양 → 임신 5문항 → 확인 → 보내기`, async () => {
       const r = await periodAndSend(S, 5);
       const a = await sentAnswers();
-      if (a?.goal !== "소화" || a.mens !== 2 || !a.body.picks["2.3.3"]?.c6 || a.pri?.value !== 8) throw new Error("보낸 답: " + JSON.stringify(a));
+      if (a?.goal !== "소화" || a.mens !== 2 || !a.body.picks["2.3.3"]?.fromGoalCheck || a.priority?.value !== 8) throw new Error("보낸 답: " + JSON.stringify(a));
       return `${r} · 보낸 분야 ${a.goal} · 증상 ${Object.keys(a.body.picks).join(",")}`;
     });
   }
@@ -540,7 +540,7 @@ try {
       await next();
       const r = await periodAndSend(S, 5);
       const a = await sentAnswers();
-      if (a?.goal !== "다이어트" || a.extra?.purge !== 0 || !a.chk.includes("dt.soft") || !a.body.picks["6.7.0"]?.c6) throw new Error("보낸 답: " + JSON.stringify(a));
+      if (a?.goal !== "다이어트" || a.extra?.purge !== 0 || !a.chk.includes("dt.soft") || !a.body.picks["6.7.0"]?.fromGoalCheck) throw new Error("보낸 답: " + JSON.stringify(a));
       return `${d} / ${r} · 보낸 칸 ${a.chk.join(",")}`;
     });
   }

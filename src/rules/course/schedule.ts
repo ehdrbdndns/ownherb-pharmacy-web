@@ -5,12 +5,12 @@
 
 import { addDays, daysBetween } from "../date";
 
-export type CheckStage = "첫 반응" | "중간 점검" | "다 드실 즈음" | "다 드신 뒤";
+import type { CheckInStage } from "../../api/checkin";
 
 export interface CheckPoint {
   /** N일째 (수령일 = 1일째) */
   day: number;
-  stage: CheckStage;
+  stage: CheckInStage;
 }
 
 const BASE = [3, 7, 15, 30];

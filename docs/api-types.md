@@ -61,7 +61,7 @@ type BookingTarget = { kind: "본인" } | { kind: "아이"; name: string } | { k
 | `name` | `string` | 예 | 예약에 올라 있는 이름 · 휴대폰 (예약자). 본인 = 연결한 이름 · 휴대폰, 아이 = 아이 이름 + 보호자(연결한) 휴대폰, 다른 분 = 그분 이름 · 휴대폰 |
 | `phone` | `string` | 예 | — |
 | `guardianName` | `string` | 아니오 | 대상이 아이일 때 보호자 (연결한 사람) 이름 |
-| `proposed` | `{ date: string; time: string }` | 아니오 | 한약사가 제안한 시간 (상태 '시간 제안'일 때만) |
+| `proposed` | `BookingSlotInput` | 아니오 | 한약사가 제안한 시간 (상태 '시간 제안'일 때만) |
 | `declineReason` | `string` | 아니오 | 거절 사유 (상태 '거절'일 때만) |
 | `cancelReason` | `string` | 아니오 | 취소 이유 (상태 '취소'이고 고객이 골랐을 때만. 목록은 rules/booking의 CANCEL_REASONS) |
 | `visitConfirmed` | `boolean` | 아니오 | 방문 전 확인 카드에서 '그대로 갈게요'를 눌렀다 |
@@ -151,7 +151,7 @@ type LinkStatus = { linked: false } | { linked: true; name: string; phone: strin
 |---|---|---|---|
 | `day` | `number` | 예 | N일째 |
 | `date` | `string` | 예 | 그 날짜 'YYYY-MM-DD' = 수령일 + (N − 1)일 |
-| `stage` | `"첫 반응" \| "중간 점검" \| "다 드실 즈음" \| "다 드신 뒤"` | 예 | — |
+| `stage` | `CheckInStage` | 예 | — |
 
 ### `CourseBaseline`
 
@@ -199,7 +199,7 @@ type QuestionCategory = "how" | "side" | "drug" | "life" | "order" | "etc";
 | `cat` | `QuestionCategory` | 예 | — |
 | `text` | `string` | 예 | — |
 | `askedAt` | `string` | 예 | 보낸 때 ISO 문자열 |
-| `answerBy` | `{ date: string; time: string }` | 예 | 이때까지 답을 드려요 (영업시간 10:30~20:00 기준, 불편 · 부작용 30분 · 그 밖 2시간) |
+| `answerBy` | `BookingSlotInput` | 예 | 이때까지 답을 드려요 (영업시간 10:30~20:00 기준, 불편 · 부작용 30분 · 그 밖 2시간) |
 | `answer` | `{ text: string; by: string; answeredAt: string }` | 아니오 | 한약사의 답 (아직 없으면 undefined) |
 | `readAt` | `string` | 아니오 | 고객이 답을 읽음으로 표시한 때 ISO 문자열 (답이 있고 아직 안 읽었으면 undefined) |
 
@@ -233,9 +233,9 @@ type CourseHold = { kind: "hold"; checkCount: number } | { kind: "defer" };
 | `setContinueMarketing` | `agree: boolean` | `void` | 받을게요(true) · 괜찮아요(false). 앱 동의 기록이 있으면 그 선택 항목에도 함께 저장하고 고른 때를 남긴다 |
 | `hold` | 없음 | `CourseHold \| null` | 조제 보류 · 진료 뒤 재방문이면 그 안내, 아니면(풀렸으면) null |
 | `checkIns` | 없음 | `CheckInRecord[]` | 점검 · 지금 컨디션 기록, 보낸 순서 (#114). 오늘의 점검은 src/rules/course/checkin.ts todayCheck로 센다 |
-| `submitCheck` | `day: number, answers: CheckInAnswers` | `CheckInResult` | 점검 보내기 (#114). 오늘이 그 점검 날이 아니거나 이미 답했으면 ApiError("conflict"), 덜 답했으면 ApiError("invalid-input"). 안전 신호 · 경보를 판정해 기록하고, 경보가 생기면 '연락 필요' 경보를 하나 남긴다 (규칙 src/rules/course/safety.ts) |
+| `submitCheckIn` | `day: number, answers: CheckInAnswers` | `CheckInResult` | 점검 보내기 (#114). 오늘이 그 점검 날이 아니거나 이미 답했으면 ApiError("conflict"), 덜 답했으면 ApiError("invalid-input"). 안전 신호 · 경보를 판정해 기록하고, 경보가 생기면 '연락 필요' 경보를 하나 남긴다 (규칙 src/rules/course/safety.ts) |
 | `submitCondition` | `answers: CheckInAnswers` | `CheckInResult` | 지금 컨디션 남기기 (#114). 점검 날이 아니어도 된다. 덜 답했으면 ApiError("invalid-input") |
-| `alarms` | 없음 | `CourseAlarm[]` | 경보 목록, 생긴 순서 (#114). 연락 완료는 #115가 더한다 — 연락 필요 경보가 있으면 경과 리포트는 보류 (src/rules/course/checkin.ts reportGate) |
+| `alerts` | 없음 | `CourseAlert[]` | 경보 목록, 생긴 순서 (#114). 연락 완료는 #115가 더한다 — 연락 필요 경보가 있으면 경과 리포트는 보류 (src/rules/course/checkin.ts reportGate) |
 | `report` | 없음 | `CourseReport \| null` | 경과 리포트 (#115). 다 드신 뒤 점검에 답했고 연락 필요 경보가 하나도 없을 때만, 아니면 null (보류 규칙 src/rules/course/checkin.ts reportGate) |
 
 ### `NoticeCard`
@@ -327,10 +327,10 @@ type CheckSex = "여" | "남";
 |---|---|---|---|
 | `since` | `number` | 아니오 | — |
 | `days` | `number` | 아니오 | — |
-| `sev` | `number` | 아니오 | — |
-| `dir` | `number` | 아니오 | — |
+| `intensity` | `number` | 아니오 | — |
+| `direction` | `number` | 아니오 | — |
 | `shape` | `number` | 아니오 | — |
-| `c6` | `true` | 아니오 | 분야 체크에서 고른 증상 (몸 그림에는 부위를 켜지 않고 증상만 이어 둠, 원문 c6 표시) — 자세히는 분야 체크 뒤에서 물음 |
+| `fromGoalCheck` | `true` | 아니오 | 분야 체크에서 고른 증상 (몸 그림에는 부위를 켜지 않고 증상만 이어 둠, 원문 c6 표시 · 우리 이름 fromGoalCheck) — 자세히는 분야 체크 뒤에서 물음 |
 
 ### `CheckBody`
 
@@ -395,7 +395,7 @@ type LifeAnswers = Record<string, number | number[]>;
 | `weight` | `number \| null` | 예 | — |
 | `start` | `CheckStart \| null` | 예 | — |
 | `body` | `CheckBody` | 예 | — |
-| `pri` | `{ id: string; value: number } \| null` | 예 | 1순위 고민: 고른 증상 id와 그 강도 1~10 (몸 그림에서 매긴 값 그대로 — 복용 전 기준) |
+| `priority` | `{ id: string; value: number } \| null` | 예 | 1순위 고민: 고른 증상 id와 그 강도 1~10 (몸 그림에서 매긴 값 그대로 — 복용 전 기준) |
 | `clock` | `CheckClock` | 아니오 | 하루 시계 · 생활 · 건강 · 안전 (#110). 안 건드렸으면 없음 |
 | `life` | `LifeAnswers` | 아니오 | — |
 | `lifeOpen` | `string[]` | 아니오 | [고치기]로 펴 둔 생활 칸 키 (앞 답이 있어도 접지 않음) |
@@ -452,6 +452,20 @@ type AppOptKey = "noti" | "track" | "hq" | "mkt" | "wear";
 
 ## src/api/checkin.ts
 
+### `CheckInStage`
+
+```ts
+type CheckInStage = (typeof CHECK_IN_STAGES)[number];
+```
+
+### `CheckInKind`
+
+기록 종류 — 점검(정해진 날) · 지금 컨디션(언제든)
+
+```ts
+type CheckInKind = "check-in" | "condition";
+```
+
 ### `SafetyLevel`
 
 안전 신호 3단계 (GLOSSARY): 119 · 오늘 연락 · 알려 주세요
@@ -467,8 +481,8 @@ type SafetyLevel = "119" | "today" | "tell";
 | 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
 | `days` | `number` | 아니오 | — |
-| `sev` | `number` | 아니오 | — |
-| `dir` | `number` | 아니오 | — |
+| `intensity` | `number` | 아니오 | — |
+| `direction` | `number` | 아니오 | — |
 
 ### `CheckInAnswers`
 
@@ -480,7 +494,7 @@ type SafetyLevel = "119" | "today" | "tell";
 | `sideAny` | `boolean` | 아니오 | 복용 후 새로 생긴 증상이 있나요? |
 | `side` | `string[]` | 예 | 고른 새 증상 (안전 3단계 목록의 글 그대로) |
 | `core` | `Record<string, CoreAnswer>` | 예 | 핵심 문항 id → 답 |
-| `pri` | `number` | 아니오 | 1순위 고민 0~10 (0 없었어요 · 1 가벼움 ~ 10 견디기 힘듦) |
+| `priority` | `number` | 아니오 | 1순위 고민 0~10 (0 없었어요 · 1 가벼움 ~ 10 견디기 힘듦) |
 | `overall` | `number` | 아니오 | 복용 전과 비교한 전반 변화 0 많이 좋아짐 · 1 조금 좋아짐 · 2 비슷함 · 3 조금 나빠짐 · 4 많이 나빠짐 |
 | `star` | `number` | 아니오 | 만족 별 1~5 (다 드실 즈음만) |
 | `loose` | `boolean` | 아니오 | 하루 3번 이상 묽은 변을 본 날이 있었나요? |
@@ -490,7 +504,7 @@ type SafetyLevel = "119" | "today" | "tell";
 | `taste` | `number` | 아니오 | (지금 컨디션) 약 맛 0 아주 써요 ~ 4 맛있어요 |
 | `ease` | `number` | 아니오 | (지금 컨디션) 복용 편의 0 매우 불편 ~ 4 매우 편함 |
 
-### `AlarmReason`
+### `AlertReason`
 
 경보 까닭 하나 (약국이 연락해야 하는 이유). kind는 원문 경보 조건 이름
 
@@ -506,17 +520,17 @@ type SafetyLevel = "119" | "today" | "tell";
 | 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
 | `id` | `string` | 예 | — |
-| `kind` | `"check" \| "condition"` | 예 | — |
+| `kind` | `CheckInKind` | 예 | — |
 | `day` | `number` | 예 | N일째 (수령일 = 1일째). 점검이면 그 점검 날 |
-| `stage` | `"첫 반응" \| "중간 점검" \| "다 드실 즈음" \| "다 드신 뒤"` | 아니오 | 점검 단계 (점검만) |
+| `stage` | `CheckInStage` | 아니오 | 점검 단계 (점검만) |
 | `at` | `string` | 예 | 보낸 때 ISO |
 | `answers` | `CheckInAnswers` | 예 | — |
 | `core` | `Record<string, number>` | 예 | 핵심 문항 점수 0~4 (A01 · A02는 어느 쪽 값) — 답에서 계산 |
 | `sum` | `number \| null` | 예 | 불편 합계 K01~K15 (값이 없으면 null) |
 | `safety` | `SafetyLevel \| null` | 예 | 안전 신호 (없으면 null) |
-| `reasons` | `AlarmReason[]` | 예 | 경보 까닭 (없으면 빈 목록) |
+| `reasons` | `AlertReason[]` | 예 | 경보 까닭 (없으면 빈 목록) |
 
-### `CourseAlarm`
+### `CourseAlert`
 
 경보 하나 — 약국이 고객에게 연락해야 하는 상태. 연락 완료는 #115가 바꾼다
 
@@ -528,7 +542,7 @@ type SafetyLevel = "119" | "today" | "tell";
 | `day` | `number` | 예 | — |
 | `stage` | `CheckInRecord["stage"]` | 아니오 | — |
 | `safety` | `SafetyLevel \| null` | 예 | — |
-| `reasons` | `AlarmReason[]` | 예 | — |
+| `reasons` | `AlertReason[]` | 예 | — |
 | `at` | `string` | 예 | 만든 때 ISO |
 | `status` | `"연락 필요" \| "연락 완료"` | 예 | — |
 | `contactedAt` | `string` | 아니오 | 연락 완료한 때 ISO (#115) |
@@ -538,7 +552,7 @@ type SafetyLevel = "119" | "today" | "tell";
 경과 리포트 발송 상태 — 다 드신 뒤 점검 전 · 보류(연락 완료 전 경보가 있음) · 보낼 수 있음 (#115가 리포트를 만든다)
 
 ```ts
-type ReportGate = { state: "not-yet" } | { state: "hold"; alarmIds: string[] } | { state: "ready" };
+type ReportGate = { state: "not-yet" } | { state: "hold"; alertIds: string[] } | { state: "ready" };
 ```
 
 ### `CheckInResult`
@@ -548,7 +562,7 @@ type ReportGate = { state: "not-yet" } | { state: "hold"; alarmIds: string[] } |
 | 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
 | `record` | `CheckInRecord` | 예 | — |
-| `alarm` | `CourseAlarm \| null` | 예 | 이 답으로 생긴 경보 (없으면 null) |
+| `alert` | `CourseAlert \| null` | 예 | 이 답으로 생긴 경보 (없으면 null) |
 
 ## src/api/guardian.ts
 
@@ -605,7 +619,7 @@ type GuardianHow = "here" | "phone";
 | `sentAt` | `string` | 예 | 보낸 때 ISO (경보가 있었으면 연락 완료 때) |
 | `from` | `{ label: "복용 전" } \| null` | 예 | 비교 기준. 복용 전 기준(상담 전 체크)이 없으면 null — 다 드신 뒤 값만 보인다 |
 | `to` | `{ label: string }` | 예 | — |
-| `pri` | `{ label: string; from: number \| null; to: number \| null }` | 예 | 가장 불편했던 것 (1순위 고민) 0~10. 이름을 모르면 '가장 불편한 것' |
+| `priority` | `{ label: string; from: number \| null; to: number \| null }` | 예 | 가장 불편했던 것 (1순위 고민) 0~10. 이름을 모르면 '가장 불편한 것' |
 | `sum` | `{ from: number \| null; to: number \| null }` | 예 | 불편 합계 K01~K15 (0~60) |
 | `changed` | `ReportItem[]` | 예 | 바뀐 문항 — 불편해진 것(많이 늘어난 것부터) 먼저, 그다음 줄어든 것(많이 줄어든 것부터) |
 | `sameCount` | `number` | 예 | 비교한 문항 가운데 같은 것 수 |

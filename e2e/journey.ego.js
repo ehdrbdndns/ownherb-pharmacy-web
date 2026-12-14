@@ -427,15 +427,15 @@ async function runCheck() {
 }
 
 // ───────────── 6단계: 점검 ─────────────
-/** 오늘의 점검을 끝까지. alarm = 새 증상 '검은 변'(안전 신호 119) */
-async function runCheckIn({ alarm }) {
+/** 오늘의 점검을 끝까지. alert = 새 증상 '검은 변'(안전 신호 119) */
+async function runCheckIn({ alert }) {
   await tapText("오늘의 점검 시작", { kind: "link" });
   await waitSel(tid("checkin-count"));
   let signal = "", n = 0;
   for (let i = 0; i < 60; i++) {
     if ((await h1()) === "점검을 보냈어요") return { n, signal };
     await seen("점검 · " + (await ev(() => document.querySelector('[data-testid="checkin-count"]')?.textContent || "")));
-    if (alarm && !signal && (await markBy(`return [...document.querySelectorAll("main button")].find((b)=>label(b)==="있어요") || null;`))) {
+    if (alert && !signal && (await markBy(`return [...document.querySelectorAll("main button")].find((b)=>label(b)==="있어요") || null;`))) {
       await tapText("있어요");
       await next();
       await seen("점검 · 새 증상 고르기");
@@ -477,22 +477,22 @@ async function journey() {
     return r;
   });
   await phase("점검: 새 증상 '검은 변' → 안전 신호 119 → 보내기 → 경보 · 홈에 경보", async () => {
-    const { n, signal } = await runCheckIn({ alarm: true });
+    const { n, signal } = await runCheckIn({ alert: true });
     if (!signal.startsWith("119")) throw new Error("안전 신호: " + signal);
-    const alarm = await ev(() => document.querySelector('[data-testid="alarm-notice"]')?.textContent.replace(/\s+/g, " ") || "");
-    if (!/경보 · 약국이 연락드릴게요/.test(alarm)) throw new Error("경보: " + alarm);
+    const alert = await ev(() => document.querySelector('[data-testid="alert-notice"]')?.textContent.replace(/\s+/g, " ") || "");
+    if (!/경보 · 약국이 연락드릴게요/.test(alert)) throw new Error("경보: " + alert);
     await seen("점검 보낸 뒤(경보)");
-    await shot("7-alarm");
+    await shot("7-alert");
     await tapText("홈으로", { kind: "link" });
     await waitSel(tid("course-home"));
-    if (!(await ev(() => !!document.querySelector('[data-testid="course-home"] [data-testid="alarm-notice"]')))) throw new Error("홈에 경보가 없어요");
+    if (!(await ev(() => !!document.querySelector('[data-testid="course-home"] [data-testid="alert-notice"]')))) throw new Error("홈에 경보가 없어요");
     await seen("경보 홈");
     return `${n}화면 · ${signal}`;
   });
   await phase("시연 판 '연락 완료' → 홈 경보 사라짐", async () => {
     const r = await demo("demo-contact");
     if (!/경보 1건 연락 완료/.test(r)) throw new Error(r);
-    await waitFn(() => !document.querySelector('[data-testid="course-home"] [data-testid="alarm-notice"]'), null, 10000);
+    await waitFn(() => !document.querySelector('[data-testid="course-home"] [data-testid="alert-notice"]'), null, 10000);
     await seen("연락 완료 뒤 홈");
     return r;
   });
@@ -551,8 +551,8 @@ async function journey() {
     const t = await ev(() => document.querySelector('[data-testid="today-check"]').textContent);
     if (!/21일째 · 다 드신 뒤/.test(t)) throw new Error(t);
     await seen("다 드신 뒤 점검 날 홈");
-    const { n } = await runCheckIn({ alarm: false });
-    if (await ev(() => !!document.querySelector('[data-testid="alarm-notice"]'))) throw new Error("경보가 났어요");
+    const { n } = await runCheckIn({ alert: false });
+    if (await ev(() => !!document.querySelector('[data-testid="alert-notice"]'))) throw new Error("경보가 났어요");
     await seen("다 드신 뒤 점검 보냄");
     await tapText("홈으로", { kind: "link" });
     await waitSel(tid("course-home"));

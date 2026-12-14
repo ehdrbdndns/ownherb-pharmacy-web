@@ -8,20 +8,20 @@ import { SYM_BY_ID, regionOf, symVisible, URGENT } from "./symptoms";
 export const withBody = (a: CheckAnswers, body: CheckAnswers["body"]): CheckAnswers => {
   const next = { ...a, body };
   const wasAuto = pickedIds(a).length <= 1 && pickedIds(next).length >= 2;
-  const base = wasAuto ? { ...next, pri: null } : next;
-  return { ...base, pri: syncPri(base) };
+  const base = wasAuto ? { ...next, priority: null } : next;
+  return { ...base, priority: syncPri(base) };
 };
 
 /** '불편한 곳 없어요' — 고른 부위 · 증상을 모두 지우고 없음으로 따로 저장 */
-/** (분야 체크 #111로 고른 증상 c6는 남긴다 — '그 밖에 불편한 곳'이 없다는 뜻이라서) */
-const keepC6 = (picks: CheckAnswers["body"]["picks"]) => Object.fromEntries(Object.entries(picks).filter(([, v]) => v.c6));
-export const setNone = (a: CheckAnswers): CheckAnswers => withBody(a, { none: true, regions: [], picks: keepC6(a.body.picks), urgent: [], etc: {} });
+/** (분야 체크 #111로 고른 증상 fromGoalCheck는 남긴다 — '그 밖에 불편한 곳'이 없다는 뜻이라서) */
+const keepFromGoalCheck = (picks: CheckAnswers["body"]["picks"]) => Object.fromEntries(Object.entries(picks).filter(([, v]) => v.fromGoalCheck));
+export const setNone = (a: CheckAnswers): CheckAnswers => withBody(a, { none: true, regions: [], picks: keepFromGoalCheck(a.body.picks), urgent: [], etc: {} });
 
 /** 부위 켜고 끄기. 끄면 그 부위에서 고른 증상도 지운다. 켜면 '없어요'가 풀린다 */
 export function toggleRegion(a: CheckAnswers, ri: number): CheckAnswers {
   const { regions, picks } = a.body;
   if (regions.includes(ri)) {
-    const left = Object.fromEntries(Object.entries(picks).filter(([id, v]) => regionOf(id) !== ri || v.c6));
+    const left = Object.fromEntries(Object.entries(picks).filter(([id, v]) => regionOf(id) !== ri || v.fromGoalCheck));
     const urgent = (a.body.urgent ?? []).filter((id) => regionOf(id) !== ri);
     const { [String(ri)]: _etc, ...etc } = a.body.etc ?? {};
     return withBody(a, { ...a.body, none: false, regions: regions.filter((r) => r !== ri), picks: left, urgent, etc });
@@ -46,8 +46,8 @@ export const answerPick = (a: CheckAnswers, id: string, patch: SymptomAnswer): C
 
 /** 1순위 고민 고르기 — 값은 그 증상의 강도 */
 export const choosePri = (a: CheckAnswers, id: string): CheckAnswers => {
-  const next = { ...a, pri: { id, value: a.body.picks[id]?.sev ?? 0 } };
-  return { ...next, pri: syncPri(next) };
+  const next = { ...a, priority: { id, value: a.body.picks[id]?.intensity ?? 0 } };
+  return { ...next, priority: syncPri(next) };
 };
 
 /** 성별 바꾸기 — 그 성별에게 안 보이는 증상(예: 남자의 생리 관련)은 고른 것에서 뺀다 */

@@ -31,9 +31,9 @@ function Rows({ legend, options, value, onPick, hidden = true }: { legend: strin
     <fieldset className="check-q">
       <legend className={hidden ? "ui-visually-hidden" : "check-q-legend"}>{legend}</legend>
       <div className="check-rows">
-        {options.map(([v, t]) => (
-          <Chip key={v} selected={value === v} onChange={() => onPick(v)} className="check-choice">
-            {t}
+        {options.map(([option, text]) => (
+          <Chip key={option} selected={value === option} onChange={() => onPick(option)} className="check-choice">
+            {text}
           </Chip>
         ))}
       </div>
@@ -64,7 +64,7 @@ function Scale({ legend, from, value, onPick, ends }: { legend: string; from: 0 
   );
 }
 
-const indexed = (xs: string[]): [number, string][] => xs.map((t, i) => [i, t]);
+const indexed = (labels: string[]): [number, string][] => labels.map((label, i) => [i, label]);
 const YES_NO: [number, string][] = [
   [0, "아니요"],
   [1, "예"],
@@ -74,7 +74,7 @@ function CoreScreen({ screen, answers, onChange }: ScreenProps) {
   const c = CORE_BY_ID[screen.arg!];
   const v = answers.core[c.id] ?? {};
   const set = (next: CoreAnswer) => onChange({ ...answers, core: { ...answers.core, [c.id]: next } });
-  if (c.dirOptions) return <Rows legend={c.t} options={indexed(c.dirOptions)} value={v.dir} onPick={(dir) => set({ dir })} />;
+  if (c.dirOptions) return <Rows legend={c.name} options={indexed(c.dirOptions)} value={v.direction} onPick={(direction) => set({ direction })} />;
   return (
     <div className="check-body">
       <Rows
@@ -82,9 +82,9 @@ function CoreScreen({ screen, answers, onChange }: ScreenProps) {
         hidden={false}
         options={indexed(c.fem ? W01_DAYS_OPTIONS : DAYS_OPTIONS)}
         value={v.days}
-        onPick={(days) => set(days === 0 ? { days } : { days, sev: v.sev })}
+        onPick={(days) => set(days === 0 ? { days } : { days, intensity: v.intensity })}
       />
-      {v.days != null && v.days > 0 && <Scale legend="있었던 날, 얼마나 불편했나요?" from={1} value={v.sev} onPick={(sev) => set({ days: v.days, sev })} ends={["1 가벼움", "10 견디기 힘듦"]} />}
+      {v.days != null && v.days > 0 && <Scale legend="있었던 날, 얼마나 불편했나요?" from={1} value={v.intensity} onPick={(intensity) => set({ days: v.days, intensity })} ends={["1 가벼움", "10 견디기 힘듦"]} />}
     </div>
   );
 }
@@ -140,13 +140,13 @@ export function ScreenBody(props: ScreenProps) {
       return <SidePick {...props} />;
     case "core":
       return <CoreScreen key={screen.id} {...props} />;
-    case "pri":
+    case "priority":
       return (
         <div className="check-body">
-          <p className="checkin-scale-key" data-testid="pri-scale-key">
+          <p className="checkin-scale-key" data-testid="priority-scale-key">
             {PRI_SCALE.min} · {PRI_SCALE.low} ~ {PRI_SCALE.max}
           </p>
-          <Scale legend="0~10 가운데 골라 주세요" from={0} value={answers.pri} onPick={(pri) => onChange({ ...answers, pri })} ends={[PRI_SCALE.min, PRI_SCALE.max]} />
+          <Scale legend="0~10 가운데 골라 주세요" from={0} value={answers.priority} onPick={(priority) => onChange({ ...answers, priority })} ends={[PRI_SCALE.min, PRI_SCALE.max]} />
         </div>
       );
     case "overall":

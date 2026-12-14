@@ -178,7 +178,7 @@ async function journey(S) {
     await answer("5");
     for (let i = 0; i < 14; i++) await answer("없었어요");
     await answer("보통"); // 대변 모양
-    const key = await text(tid("pri-scale-key"));
+    const key = await text(tid("priority-scale-key"));
     if (key !== "0 없었어요 · 1 가벼움 ~ 10 견디기 힘듦") throw new Error(key);
     const dPri = await checkDesign("1순위 고민 0~10");
     await answer("0");
@@ -195,23 +195,23 @@ async function journey(S) {
   await step(`${S.name}: 결과 — 안전 신호 119 + '경보 · 약국이 연락드릴게요'(아이콘 · 글)`, async () => {
     const r = await ev(() => ({
       lv: document.querySelector('[data-testid="safety-signal"]')?.dataset.level,
-      alarm: document.querySelector('[data-testid="alarm-notice"]')?.textContent.replace(/\s+/g, " ") || "",
-      icon: document.querySelector('[data-testid="alarm-notice"] .ui-notice-icon')?.textContent,
+      alert: document.querySelector('[data-testid="alert-notice"]')?.textContent.replace(/\s+/g, " ") || "",
+      icon: document.querySelector('[data-testid="alert-notice"] .ui-notice-icon')?.textContent,
     }));
-    if (r.lv !== "119" || !/경보 · 약국이 연락드릴게요/.test(r.alarm) || r.icon !== "!") throw new Error(JSON.stringify(r));
+    if (r.lv !== "119" || !/경보 · 약국이 연락드릴게요/.test(r.alert) || r.icon !== "!") throw new Error(JSON.stringify(r));
     await p.screenshot({ path: `${SHOTS}/checkin-${S.key}-3-result.png`, fullPage: true });
-    return `${r.alarm.slice(0, 40)} · ${await checkDesign("보낸 뒤")}`;
+    return `${r.alert.slice(0, 40)} · ${await checkDesign("보낸 뒤")}`;
   });
   await step(`${S.name}: 홈 — 경보가 보이고 오늘의 점검은 사라짐`, async () => {
     await press("홈으로", { kind: "link" });
     await p.waitForSelector(tid("course-home"), { state: "visible", timeout: 15000 });
     const r = await ev(() => ({
-      alarm: !!document.querySelector('[data-testid="course-home"] [data-testid="alarm-notice"]'),
+      alert: !!document.querySelector('[data-testid="course-home"] [data-testid="alert-notice"]'),
       today: !!document.querySelector('[data-testid="today-check"]'),
       prog: document.querySelector('[aria-label="복용 진행"]')?.textContent.replace(/\s+/g, " ") || "",
     }));
-    if (!r.alarm || r.today || !/오늘 점검을 보냈어요/.test(r.prog)) throw new Error(JSON.stringify(r));
-    await p.screenshot({ path: `${SHOTS}/checkin-${S.key}-4-home-alarm.png`, fullPage: true });
+    if (!r.alert || r.today || !/오늘 점검을 보냈어요/.test(r.prog)) throw new Error(JSON.stringify(r));
+    await p.screenshot({ path: `${SHOTS}/checkin-${S.key}-4-home-alert.png`, fullPage: true });
     return `${r.prog.slice(0, 50)} · ${await checkDesign("경보 홈")}`;
   });
   await step(`${S.name}: 지금 컨디션 '전부 없었어요' → 한 번 더 확인 → 추위 · 더위부터 → 기록 → 홈 '마지막 기록'`, async () => {

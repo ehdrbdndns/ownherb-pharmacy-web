@@ -1,12 +1,12 @@
 // 점검 · 지금 컨디션 규칙 (티켓 #114): 무엇을 어떤 순서로 묻나 · 다 답했나 · 점검 날 · 비교 기준 · 경과 리포트 보류.
 // 원문: raw/assignment/v3/ownherb-pharmacy-v13.15R.html — 점검 문항 :6066-6075 · :14564 (모든 단계 take · side · need) · :14809 (body · pri · gic)
 //       · :14817 (묽은 변) · :56229-56236 (다 드신 뒤 take 빼기 · 앞말) · :14555 (임신 질문 · 새 기준 15~55 :56238-56241) · 지금 컨디션 :47660-47675
-import type { CheckInAnswers, CheckInRecord, CourseAlarm } from "../../api/checkin";
+import type { CheckInAnswers, CheckInRecord, CourseAlert } from "../../api/checkin";
 import type { Course, CourseBaseline } from "../../api/types";
 import { allNone, canNext, checkInScreens, cleanAnswers, firstMissing, referenceFor, reportGate, scoreCore, todayCheck, type CheckInFacts } from "./checkin";
 
 const empty = (): CheckInAnswers => ({ side: [], core: {} });
-const facts = (over: Partial<CheckInFacts> = {}): CheckInFacts => ({ kind: "check", stage: "첫 반응", sex: "여", age: 30, priLabel: "잠들기 어려움", ...over });
+const facts = (over: Partial<CheckInFacts> = {}): CheckInFacts => ({ kind: "check-in", stage: "첫 반응", sex: "여", age: 30, priorityLabel: "잠들기 어려움", ...over });
 const steps = (f: CheckInFacts, a = empty()) => checkInScreens(f, a).map((s) => (s.arg ? `${s.step}:${s.arg}` : s.step));
 
 describe("점검 문항 순서", () => {
@@ -15,7 +15,7 @@ describe("점검 문항 순서", () => {
       "take",
       "side",
       ...["K01", "K02", "K03", "K04", "K05", "K06", "K07", "K08", "K09", "K10", "K11", "K12", "K13", "K14", "K15", "W01", "A02"].map((k) => `core:${k}`),
-      "pri",
+      "priority",
       "overall",
       "loose",
       "newMed",
@@ -70,9 +70,9 @@ describe("점검 문항 순서", () => {
   });
 
   it("1순위 고민 질문은 그 고민 이름으로, 체크 답이 없으면 '가장 불편한 것'", () => {
-    const pri = (f: CheckInFacts) => checkInScreens(f, empty()).find((s) => s.step === "pri")!.title;
+    const pri = (f: CheckInFacts) => checkInScreens(f, empty()).find((s) => s.step === "priority")!.title;
     expect(pri(facts())).toBe("복용을 시작한 뒤로, '잠들기 어려움'은(는) 어느 정도였나요?");
-    expect(pri(facts({ priLabel: null }))).toBe("복용을 시작한 뒤로, '가장 불편한 것'은(는) 어느 정도였나요?");
+    expect(pri(facts({ priorityLabel: null }))).toBe("복용을 시작한 뒤로, '가장 불편한 것'은(는) 어느 정도였나요?");
   });
 });
 
@@ -84,7 +84,7 @@ describe("지금 컨디션 문항", () => {
     expect(s).toContain("core:A01");
     expect(s.slice(-2)).toEqual(["taste", "ease"]);
     expect(s).not.toContain("side");
-    expect(s).not.toContain("pri");
+    expect(s).not.toContain("priority");
   });
   it("남성은 19", () => {
     expect(steps(live({ sex: "남" }))).toHaveLength(19);
@@ -106,7 +106,7 @@ describe("다음으로 넘어가기", () => {
     expect(canNext(scr("core:K05", empty()), empty())).toBe(false);
     expect(canNext(scr("core:K05", empty()), { ...empty(), core: { K05: { days: 0 } } })).toBe(true);
     expect(canNext(scr("core:K05", empty()), { ...empty(), core: { K05: { days: 2 } } })).toBe(false);
-    expect(canNext(scr("core:K05", empty()), { ...empty(), core: { K05: { days: 2, sev: 6 } } })).toBe(true);
+    expect(canNext(scr("core:K05", empty()), { ...empty(), core: { K05: { days: 2, intensity: 6 } } })).toBe(true);
   });
   it("생리통은 해당하지 않으면 그대로 넘어간다", () => {
     expect(canNext(scr("core:W01", empty()), empty())).toBe(true);
@@ -129,24 +129,24 @@ describe("보낼 답 정리", () => {
       side: ["검은 변"],
       pregnant: true,
       taste: 3,
-      core: { K05: { days: 0, sev: 8 }, W01: { days: 2, sev: 5 }, A02: { dir: 1 } },
+      core: { K05: { days: 0, intensity: 8 }, W01: { days: 2, intensity: 5 }, A02: { direction: 1 } },
     });
     expect(a.side).toEqual([]);
     expect(a.pregnant).toBeUndefined();
     expect(a.taste).toBeUndefined();
-    expect(a.core).toEqual({ K05: { days: 0 }, A02: { dir: 1 } });
+    expect(a.core).toEqual({ K05: { days: 0 }, A02: { direction: 1 } });
   });
 });
 
 describe("핵심 문항 점수", () => {
   it("며칠 · 얼마나 → 0~4, 어느 쪽 문항은 고른 값", () => {
-    expect(scoreCore({ ...empty(), core: { K05: { days: 4, sev: 9 }, K01: { days: 0 }, K02: { days: 2 }, A02: { dir: 0 } } })).toEqual({ K05: 4, K01: 0, A02: 0 });
+    expect(scoreCore({ ...empty(), core: { K05: { days: 4, intensity: 9 }, K01: { days: 0 }, K02: { days: 2 }, A02: { direction: 0 } } })).toEqual({ K05: 4, K01: 0, A02: 0 });
   });
 });
 
 const rec = (over: Partial<CheckInRecord>): CheckInRecord => ({
   id: "r",
-  kind: "check",
+  kind: "check-in",
   day: 3,
   at: "2026-12-10T11:00:00.000Z",
   answers: empty(),
@@ -159,19 +159,19 @@ const rec = (over: Partial<CheckInRecord>): CheckInRecord => ({
 const baseline: CourseBaseline = { core: { K05: 1 }, priority: null, sex: "여", birth: "19900501" };
 
 describe("2단계 악화 비교 기준", () => {
-  const c3 = rec({ id: "c3", kind: "check", day: 3, core: { K05: 2 } });
+  const c3 = rec({ id: "c3", kind: "check-in", day: 3, core: { K05: 2 } });
   const l5 = rec({ id: "l5", kind: "condition", day: 5, core: { K05: 3 } });
   it("점검은 지난 점검과 비교한다 (원문 :6059 prev → 복용 전 기준)", () => {
-    expect(referenceFor("check", baseline, [c3, l5])).toEqual({ K05: 2 });
+    expect(referenceFor("check-in", baseline, [c3, l5])).toEqual({ K05: 2 });
   });
   it("첫 점검은 복용 전 기준과", () => {
-    expect(referenceFor("check", baseline, [l5])).toEqual({ K05: 1 });
+    expect(referenceFor("check-in", baseline, [l5])).toEqual({ K05: 1 });
   });
   it("지금 컨디션은 복용 전 기준과 (원문 :6479)", () => {
     expect(referenceFor("condition", baseline, [c3, l5])).toEqual({ K05: 1 });
   });
   it("체크 답이 없으면 가장 최근 기록과, 기록도 없으면 기준 없음", () => {
-    expect(referenceFor("check", null, [l5])).toEqual({ K05: 3 });
+    expect(referenceFor("check-in", null, [l5])).toEqual({ K05: 3 });
     expect(referenceFor("condition", null, [c3, l5])).toEqual({ K05: 3 });
     expect(referenceFor("condition", null, [])).toBeNull();
   });
@@ -210,10 +210,10 @@ describe("오늘의 점검 (점검 날에만 열린다)", () => {
   });
 });
 
-const alarm = (over: Partial<CourseAlarm>): CourseAlarm => ({
+const alert = (over: Partial<CourseAlert>): CourseAlert => ({
   id: "a1",
   recordId: "r",
-  kind: "check",
+  kind: "check-in",
   day: 3,
   safety: null,
   reasons: [{ kind: "side", text: "불편 신고: 기타" }],
@@ -228,20 +228,20 @@ describe("경과 리포트 보류 (연락 완료 전에는 보내지 않는다)"
     expect(reportGate([rec({ day: 3 })], [])).toEqual({ state: "not-yet" });
   });
   it("다 드신 뒤 점검에 답했고 연락 필요 경보가 없으면 보낼 수 있다", () => {
-    expect(reportGate([after], [alarm({ status: "연락 완료", contactedAt: "2026-12-11T01:00:00.000Z" })])).toEqual({ state: "ready" });
+    expect(reportGate([after], [alert({ status: "연락 완료", contactedAt: "2026-12-11T01:00:00.000Z" })])).toEqual({ state: "ready" });
   });
   it("연락 필요 경보가 하나라도 있으면 보류 (이전 점검의 경보여도)", () => {
-    expect(reportGate([after], [alarm({ id: "a1" }), alarm({ id: "a2", status: "연락 완료" })])).toEqual({ state: "hold", alarmIds: ["a1"] });
+    expect(reportGate([after], [alert({ id: "a1" }), alert({ id: "a2", status: "연락 완료" })])).toEqual({ state: "hold", alertIds: ["a1"] });
   });
   it("다 드신 뒤 점검 자체의 경보도 보류, 모두 연락 완료하면 보낼 수 있다 (#115)", () => {
-    const own = alarm({ id: "a9", recordId: "r21", day: 21, stage: "다 드신 뒤" });
-    expect(reportGate([after], [own])).toEqual({ state: "hold", alarmIds: ["a9"] });
+    const own = alert({ id: "a9", recordId: "r21", day: 21, stage: "다 드신 뒤" });
+    expect(reportGate([after], [own])).toEqual({ state: "hold", alertIds: ["a9"] });
     expect(reportGate([after], [{ ...own, status: "연락 완료", contactedAt: "2026-12-14T05:00:00.000Z" }])).toEqual({ state: "ready" });
   });
   it("지금 컨디션 기록은 다 드신 뒤 점검이 아니다 (#115)", () => {
     expect(reportGate([rec({ day: 21, kind: "condition" })], [])).toEqual({ state: "not-yet" });
   });
   it("지금 컨디션 경보도 연락 필요면 보류 (#115)", () => {
-    expect(reportGate([after], [alarm({ id: "c1", kind: "condition", day: 19 })])).toEqual({ state: "hold", alarmIds: ["c1"] });
+    expect(reportGate([after], [alert({ id: "c1", kind: "condition", day: 19 })])).toEqual({ state: "hold", alertIds: ["c1"] });
   });
 });

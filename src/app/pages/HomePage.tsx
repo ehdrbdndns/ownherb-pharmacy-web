@@ -13,16 +13,16 @@ import { HoldCard } from "../course/HoldCard";
 export function HomePage() {
   const now = useNow();
   const { data, reload } = useApiData(async (api) => {
-    const [bookings, notices, course, hold, marketing, checkIns, alarms] = await Promise.all([
+    const [bookings, notices, course, hold, marketing, checkIns, alerts] = await Promise.all([
       api.booking.mine(),
       api.notices.list(),
       api.course.current(),
       api.course.hold(),
       api.course.continueMarketing(),
       api.course.checkIns(),
-      api.course.alarms(),
+      api.course.alerts(),
     ]);
-    return { bookings, notices, course, hold, marketing, checkIns, alarms };
+    return { bookings, notices, course, hold, marketing, checkIns, alerts };
   });
 
   return (
@@ -41,7 +41,7 @@ export function HomePage() {
           hold={data.hold}
           marketing={data.marketing}
           checkIns={data.checkIns}
-          alarms={data.alarms}
+          alerts={data.alerts}
           onChanged={reload}
         />
       ) : (

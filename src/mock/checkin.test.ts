@@ -19,8 +19,8 @@ async function sendCheck(mock: Mock, over: Partial<CheckAnswers> = {}) {
     birth: "19900501",
     sex: "여",
     start: "body",
-    body: { none: false, regions: [6], picks: { "6.1.0": { since: 2, days: 2, sev: 4 } } },
-    pri: { id: "6.1.0", value: 4 },
+    body: { none: false, regions: [6], picks: { "6.1.0": { since: 2, days: 2, intensity: 4 } } },
+    priority: { id: "6.1.0", value: 4 },
     mens: 2,
     // 건강 · 안전은 다 답한 것 (#110)
     health: setAllNo({ answers: setDx(newAnswers(), "없음"), age: 36, sex: "여" }).health,
@@ -35,8 +35,8 @@ const fullCheck = (over: Partial<CheckInAnswers> = {}, core: CheckInAnswers["cor
   take: 0,
   sideAny: false,
   side: [],
-  core: { ...Object.fromEntries(K.map((k) => [k, { days: 0 }])), A02: { dir: 1 }, ...core },
-  pri: 2,
+  core: { ...Object.fromEntries(K.map((k) => [k, { days: 0 }])), A02: { direction: 1 }, ...core },
+  priority: 2,
   overall: 2,
   loose: false,
   newMed: false,
@@ -46,7 +46,7 @@ const fullCheck = (over: Partial<CheckInAnswers> = {}, core: CheckInAnswers["cor
 });
 const fullCondition = (core: CheckInAnswers["core"] = {}): CheckInAnswers => ({
   side: [],
-  core: { ...Object.fromEntries(K.map((k) => [k, { days: 0 }])), A01: { dir: 2 }, A02: { dir: 1 }, ...core },
+  core: { ...Object.fromEntries(K.map((k) => [k, { days: 0 }])), A01: { direction: 2 }, A02: { direction: 1 }, ...core },
   taste: 2,
   ease: 2,
 });
@@ -82,54 +82,54 @@ describe("점검 보내기", () => {
 
   it("점검 날에 다 답해 보내면 기록이 남고, 아무 조건도 없으면 안전 신호 · 경보가 없다", async () => {
     const { api } = await ready();
-    const r = await api.course.submitCheck(3, fullCheck());
-    expect(r.record).toMatchObject({ kind: "check", day: 3, stage: "첫 반응", safety: null, reasons: [] });
-    expect(r.alarm).toBeNull();
+    const r = await api.course.submitCheckIn(3, fullCheck());
+    expect(r.record).toMatchObject({ kind: "check-in", day: 3, stage: "첫 반응", safety: null, reasons: [] });
+    expect(r.alert).toBeNull();
     expect((await api.course.checkIns()).map((x) => x.day)).toEqual([3]);
-    expect(await api.course.alarms()).toEqual([]);
+    expect(await api.course.alerts()).toEqual([]);
   });
 
   it("새 증상 '검은 변'이면 안전 신호 119 · 경보 '연락 필요'", async () => {
     const { api } = await ready();
-    const r = await api.course.submitCheck(3, fullCheck({ sideAny: true, side: ["검은 변"] }));
+    const r = await api.course.submitCheckIn(3, fullCheck({ sideAny: true, side: ["검은 변"] }));
     expect(r.record.safety).toBe("119");
-    expect(r.alarm).toMatchObject({ status: "연락 필요", safety: "119", day: 3, kind: "check", recordId: r.record.id });
-    expect((await api.course.alarms()).map((a) => a.status)).toEqual(["연락 필요"]);
+    expect(r.alert).toMatchObject({ status: "연락 필요", safety: "119", day: 3, kind: "check-in", recordId: r.record.id });
+    expect((await api.course.alerts()).map((a) => a.status)).toEqual(["연락 필요"]);
   });
 
   it("복용 전 기준보다 2단계 이상 오르면 경보 (잠들기 2 → 4)", async () => {
     const { api } = await ready();
-    const r = await api.course.submitCheck(3, fullCheck({}, { K05: { days: 4, sev: 9 } }));
-    expect(r.alarm?.reasons.map((x) => x.kind)).toEqual(["worse", "severe"]);
+    const r = await api.course.submitCheckIn(3, fullCheck({}, { K05: { days: 4, intensity: 9 } }));
+    expect(r.alert?.reasons.map((x) => x.kind)).toEqual(["worse", "severe"]);
     expect(r.record.core.K05).toBe(4);
   });
 
   it("체크 답이 없으면 2단계 악화는 못 보지만 '심함' 이상은 경보로 본다", async () => {
     const { api } = await ready(false);
-    const r = await api.course.submitCheck(3, fullCheck({ pregnant: undefined }, { K05: { days: 3, sev: 6 } }));
-    expect(r.alarm?.reasons.map((x) => x.kind)).toEqual(["severe"]);
+    const r = await api.course.submitCheckIn(3, fullCheck({ pregnant: undefined }, { K05: { days: 3, intensity: 6 } }));
+    expect(r.alert?.reasons.map((x) => x.kind)).toEqual(["severe"]);
   });
 
   it("체크 답이 없으면 생리통 · 임신 질문 없이도 다 답한 것으로 본다", async () => {
     const { api } = await ready(false);
     const a = fullCheck();
     delete a.pregnant;
-    await expect(api.course.submitCheck(3, a)).resolves.toBeTruthy();
+    await expect(api.course.submitCheckIn(3, a)).resolves.toBeTruthy();
   });
 
   it("점검 날이 아니면 · 이미 답했으면 conflict, 덜 답했으면 invalid-input", async () => {
     const { api, demo } = await ready();
-    expect((await rejects(api.course.submitCheck(7, fullCheck()))).code).toBe("conflict");
-    expect((await rejects(api.course.submitCheck(3, { ...fullCheck(), overall: undefined }))).code).toBe("invalid-input");
-    await api.course.submitCheck(3, fullCheck());
-    expect((await rejects(api.course.submitCheck(3, fullCheck()))).code).toBe("conflict");
+    expect((await rejects(api.course.submitCheckIn(7, fullCheck()))).code).toBe("conflict");
+    expect((await rejects(api.course.submitCheckIn(3, { ...fullCheck(), overall: undefined }))).code).toBe("invalid-input");
+    await api.course.submitCheckIn(3, fullCheck());
+    expect((await rejects(api.course.submitCheckIn(3, fullCheck()))).code).toBe("conflict");
     demo.advanceDays(1); // 4일째 — 점검 날 아님
-    expect((await rejects(api.course.submitCheck(3, fullCheck()))).code).toBe("conflict");
+    expect((await rejects(api.course.submitCheckIn(3, fullCheck()))).code).toBe("conflict");
   });
 
   it("복약 중이 아니면 conflict", async () => {
     const { api } = createMemoryMock({ now: MON });
-    expect((await rejects(api.course.submitCheck(3, fullCheck()))).code).toBe("conflict");
+    expect((await rejects(api.course.submitCheckIn(3, fullCheck()))).code).toBe("conflict");
     expect((await rejects(api.course.submitCondition(fullCondition()))).code).toBe("conflict");
   });
 });
@@ -141,15 +141,15 @@ describe("지금 컨디션 보내기", () => {
     mock.demo.completePickup({ preset: "tang-2", days: 14, receivedOn: "2026-12-10" }); // 5일째
     const r = await mock.api.course.submitCondition(fullCondition());
     expect(r.record).toMatchObject({ kind: "condition", day: 5, safety: null, reasons: [] });
-    expect(r.alarm).toBeNull();
+    expect(r.alert).toBeNull();
   });
 
   it("복용 전 기준보다 2단계 이상 악화면 경보", async () => {
     const mock = createMemoryMock({ now: MON });
     await sendCheck(mock);
     mock.demo.completePickup({ preset: "tang-2", days: 14, receivedOn: "2026-12-10" });
-    const r = await mock.api.course.submitCondition(fullCondition({ K05: { days: 4, sev: 9 } }));
-    expect(r.alarm?.reasons.map((x) => x.kind)).toEqual(["worse"]);
+    const r = await mock.api.course.submitCondition(fullCondition({ K05: { days: 4, intensity: 9 } }));
+    expect(r.alert?.reasons.map((x) => x.kind)).toEqual(["worse"]);
   });
 
   it("덜 답했으면 invalid-input", async () => {
@@ -162,8 +162,8 @@ describe("지금 컨디션 보내기", () => {
 it("'처음으로'는 점검 기록 · 경보도 지운다", async () => {
   const mock = createMemoryMock({ now: MON });
   mock.demo.completePickup({ preset: "tang-2", days: 14, receivedOn: "2026-12-12" });
-  await mock.api.course.submitCheck(3, fullCheck({ loose: true }));
+  await mock.api.course.submitCheckIn(3, fullCheck({ loose: true }));
   mock.demo.reset();
   expect(await mock.api.course.checkIns()).toEqual([]);
-  expect(await mock.api.course.alarms()).toEqual([]);
+  expect(await mock.api.course.alerts()).toEqual([]);
 });

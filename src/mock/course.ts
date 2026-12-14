@@ -58,7 +58,7 @@ export function createCourseMock(ctx: MockContext) {
   const latestBaseline = (): CourseBaseline | null => {
     const sent = Object.values(store.get<Record<string, { answers: CheckAnswers; sentAt: string }>>("check.sent") ?? {});
     const last = sent.sort((a, b) => a.sentAt.localeCompare(b.sentAt)).pop();
-    return last ? baselineOf(last.answers) : null;
+    return last ? baselineOf(last.answers, kstDate(last.sentAt)) : null;
   };
 
   // 이어서 받기 광고 수신 · 보류 안내는 src/mock/continue.ts (index.ts가 합친다)

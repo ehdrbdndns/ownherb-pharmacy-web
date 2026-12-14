@@ -3,14 +3,21 @@
 // 근거: raw/assignment/v3/ownherb-pharmacy-v13.15R.html — 점검 문항 :6066-6075 · :14564-14570 · :14810-14817, 지금 컨디션 :47540-47720,
 //       안전 3단계 :12209-12212 · :14562-14564, 경보 :6058-6061 · :14827-14836 · :56192-56248.
 
+/** 점검 단계 (GLOSSARY 점검) — 하나뿐인 목록. 복약 문서의 점검 일정 · 기록 · 경보가 모두 이것을 쓴다 */
+export const CHECK_IN_STAGES = ["첫 반응", "중간 점검", "다 드실 즈음", "다 드신 뒤"] as const;
+export type CheckInStage = (typeof CHECK_IN_STAGES)[number];
+
+/** 기록 종류 — 점검(정해진 날) · 지금 컨디션(언제든) */
+export type CheckInKind = "check-in" | "condition";
+
 /** 안전 신호 3단계 (GLOSSARY): 119 · 오늘 연락 · 알려 주세요 */
 export type SafetyLevel = "119" | "today" | "tell";
 
 /** 핵심 문항 하나의 답. K01~K15 · W01 = 며칠(0 없었어요 ~ 4 매일) + 얼마나(1~10, 며칠이 0이면 없음) / A01 · A02 = 어느 쪽(dir) */
 export interface CoreAnswer {
   days?: number;
-  sev?: number;
-  dir?: number;
+  intensity?: number;
+  direction?: number;
 }
 
 /** 점검 · 지금 컨디션 답 (화면이 모으는 그대로). 묻지 않은 칸은 비어 있다 */
@@ -24,7 +31,7 @@ export interface CheckInAnswers {
   /** 핵심 문항 id → 답 */
   core: Record<string, CoreAnswer>;
   /** 1순위 고민 0~10 (0 없었어요 · 1 가벼움 ~ 10 견디기 힘듦) */
-  pri?: number;
+  priority?: number;
   /** 복용 전과 비교한 전반 변화 0 많이 좋아짐 · 1 조금 좋아짐 · 2 비슷함 · 3 조금 나빠짐 · 4 많이 나빠짐 */
   overall?: number;
   /** 만족 별 1~5 (다 드실 즈음만) */
@@ -44,7 +51,7 @@ export interface CheckInAnswers {
 }
 
 /** 경보 까닭 하나 (약국이 연락해야 하는 이유). kind는 원문 경보 조건 이름 */
-export interface AlarmReason {
+export interface AlertReason {
   kind: "side" | "worse" | "severe" | "overall" | "star" | "loose" | "pregnancy";
   /** 화면 · 약국 알림에 보일 글 ('2단계 이상 악화: 잠들기 1 → 3') */
   text: string;
@@ -53,11 +60,11 @@ export interface AlarmReason {
 /** 점검 · 지금 컨디션 기록 하나 (보낸 뒤 바뀌지 않는다) */
 export interface CheckInRecord {
   id: string;
-  kind: "check" | "condition";
+  kind: CheckInKind;
   /** N일째 (수령일 = 1일째). 점검이면 그 점검 날 */
   day: number;
   /** 점검 단계 (점검만) */
-  stage?: "첫 반응" | "중간 점검" | "다 드실 즈음" | "다 드신 뒤";
+  stage?: CheckInStage;
   /** 보낸 때 ISO */
   at: string;
   answers: CheckInAnswers;
@@ -68,11 +75,11 @@ export interface CheckInRecord {
   /** 안전 신호 (없으면 null) */
   safety: SafetyLevel | null;
   /** 경보 까닭 (없으면 빈 목록) */
-  reasons: AlarmReason[];
+  reasons: AlertReason[];
 }
 
 /** 경보 하나 — 약국이 고객에게 연락해야 하는 상태. 연락 완료는 #115가 바꾼다 */
-export interface CourseAlarm {
+export interface CourseAlert {
   id: string;
   /** 경보를 만든 기록 */
   recordId: string;
@@ -80,7 +87,7 @@ export interface CourseAlarm {
   day: number;
   stage?: CheckInRecord["stage"];
   safety: SafetyLevel | null;
-  reasons: AlarmReason[];
+  reasons: AlertReason[];
   /** 만든 때 ISO */
   at: string;
   status: "연락 필요" | "연락 완료";
@@ -89,11 +96,11 @@ export interface CourseAlarm {
 }
 
 /** 경과 리포트 발송 상태 — 다 드신 뒤 점검 전 · 보류(연락 완료 전 경보가 있음) · 보낼 수 있음 (#115가 리포트를 만든다) */
-export type ReportGate = { state: "not-yet" } | { state: "hold"; alarmIds: string[] } | { state: "ready" };
+export type ReportGate = { state: "not-yet" } | { state: "hold"; alertIds: string[] } | { state: "ready" };
 
 /** 점검 · 지금 컨디션을 보낸 결과 */
 export interface CheckInResult {
   record: CheckInRecord;
   /** 이 답으로 생긴 경보 (없으면 null) */
-  alarm: CourseAlarm | null;
+  alert: CourseAlert | null;
 }

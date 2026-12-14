@@ -34,7 +34,7 @@ function Closed({ title, text }: { title: string; text: string }) {
 
 /** 보낸 뒤 '다음 점검은 …' 글 (오늘 답한 점검은 뺀다) */
 function nextText(course: Course, records: CheckInRecord[], today: string, justDone?: number) {
-  const done = [...records.filter((r) => r.kind === "check").map((r) => r.day), ...(justDone ? [justDone] : [])];
+  const done = [...records.filter((r) => r.kind === "check-in").map((r) => r.day), ...(justDone ? [justDone] : [])];
   const n = nextCheck(course.checks, dayNumber(course.startDate, today), done);
   if (!n) return "예정된 점검을 모두 마쳤어요.";
   const date = course.checks.find((c) => c.day === n.day)?.date ?? "";
@@ -50,16 +50,16 @@ export function CheckInPage() {
   if (!course) return <Closed title="오늘의 점검" text="약을 받은 뒤 점검 날에 답할 수 있어요." />;
   const check = todayCheck(course, records, today);
   if (!check) {
-    const answered = records.some((r) => r.kind === "check" && r.day === dayNumber(course.startDate, today));
+    const answered = records.some((r) => r.kind === "check-in" && r.day === dayNumber(course.startDate, today));
     return <Closed title="오늘의 점검" text={`${answered ? "오늘 점검은 이미 보냈어요." : "오늘은 점검 날이 아니에요."} ${nextText(course, records, today)} 점검 날이 아니어도 지금 컨디션은 언제든 남길 수 있어요.`} />;
   }
   return (
     <CheckInFlow
       key={check.day}
-      facts={factsFor(course, "check", today, check.stage)}
+      facts={factsFor(course, "check-in", today, check.stage)}
       label={`${check.day}일째 · ${check.stage}`}
       nextText={nextText(course, records, today, check.day)}
-      submit={(a) => api.course.submitCheck(check.day, a)}
+      submit={(a) => api.course.submitCheckIn(check.day, a)}
     />
   );
 }

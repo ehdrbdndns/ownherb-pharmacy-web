@@ -79,8 +79,8 @@ src/
     booking.ts          예약 · 앱 연결 가짜 구현 + 시연 동작(확정 · 시간 제안 · 거절). DEMO_CODE 123456
     check.ts            상담 전 체크(이어서 하기 · 보내기 · 상태) + 앱 동의(link.consent · saveConsent · updateOptional)
     course.ts           복약 중 가짜 구현(course.current) + 시연 동작 completePickup · today. 예시 드릴 것 DEMO_PICKUP_PRESETS
-    checkin.ts          점검 · 지금 컨디션 보내기 · 기록 · 경보 (course.checkIns · course.alarms)
-    report.ts           경과 리포트 발송(다 드신 뒤 점검 · 연락 완료 뒤 알림 카드, course.reportSentAt) · 시연 판 '연락 완료' contactAlarms
+    checkin.ts          점검 · 지금 컨디션 보내기 · 기록 · 경보 (course.checkIns · course.alerts)
+    report.ts           경과 리포트 발송(다 드신 뒤 점검 · 연락 완료 뒤 알림 카드, course.reportSentAt) · 시연 판 '연락 완료' contactAlerts
     store.ts            MockStore: memoryStore · browserStore(localStorage, 키 앞 "pharmacy-web:")
   demo/               ★ 전달 때 지움. 시연 판
     DemoPanel.tsx       접히는 판: SECTIONS(예약 승인: 확정 · 시간 제안 · 거절) · 인증번호 · '날짜 넘기기' · '처음으로'

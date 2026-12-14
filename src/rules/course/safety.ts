@@ -4,7 +4,7 @@
 //   안전 3단계 :12209-12212 (SAFE_T, 점검 질문 = 안전 카드 = 완료 화면 = 약국 알림이 같은 목록) · :14562-14564 (o 이름 · y 증상 목록)
 //   경보 :6058-6061 (불편 신고 · 2단계 이상 악화 · 전반 나빠짐 · 별 2개 이하) · :14833-14834 ('심함' 이상 새로 생김 · 묽은 변)
 //        :14591 (임신 가능성) · :56192-56206 (경보 조건 요약) · 지금 컨디션 :6478-6482 (복용 전 기준 대비 2단계 악화)
-import type { AlarmReason, CheckInAnswers, SafetyLevel } from "../../api/checkin";
+import type { AlertReason, CheckInAnswers, CheckInKind, SafetyLevel } from "../../api/checkin";
 import { CORE, CORE_BY_ID, type CoreId } from "../check/core";
 
 export interface SafetyTier {
@@ -84,8 +84,8 @@ export const STAR_LOW = 2;
 
 const K15: CoreId[] = CORE.filter((c) => c.sum).map((c) => c.id);
 
-export interface AlarmInput {
-  kind: "check" | "condition";
+export interface AlertInput {
+  kind: CheckInKind;
   answers: CheckInAnswers;
   /** 이번 답의 핵심 문항 점수 */
   core: Record<string, number>;
@@ -95,7 +95,7 @@ export interface AlarmInput {
   base: Record<string, number> | null;
 }
 
-const names = (ids: string[]) => ids.map((id) => CORE_BY_ID[id as CoreId]?.t ?? id).join(", ");
+const names = (ids: string[]) => ids.map((id) => CORE_BY_ID[id as CoreId]?.name ?? id).join(", ");
 
 /**
  * 경보 까닭 목록 (빈 목록 = 경보 없음). 순서: 불편 신고 · 2단계 이상 악화 · '심함' 새로 생김 · 전반 나빠짐 · 별 2개 이하 · 묽은 변 · 임신 가능성.
@@ -103,14 +103,14 @@ const names = (ids: string[]) => ids.map((id) => CORE_BY_ID[id as CoreId]?.t ?? 
  * 우리 결정(원문에 없음): 비교 기준이 하나도 없으면(체크 답 · 이전 기록 없음) K 문항이 '심함' 이상인 것을 경보로 본다 —
  * 새로 생긴 것인지 알 수 없으니 연락하는 쪽으로 (점검 · 지금 컨디션 모두).
  */
-export function alarmReasons({ kind, answers: a, core, ref, base }: AlarmInput): AlarmReason[] {
-  const out: AlarmReason[] = [];
-  const isCheck = kind === "check";
+export function alertReasons({ kind, answers: a, core, ref, base }: AlertInput): AlertReason[] {
+  const out: AlertReason[] = [];
+  const isCheck = kind === "check-in";
   if (isCheck && a.side.length) out.push({ kind: "side", text: `불편 신고: ${a.side.join(", ")}` });
 
   if (ref) {
     const worse = CORE.map((c) => c.id).filter((id) => core[id] != null && ref[id] != null && severity(id, core[id]) - severity(id, ref[id]) >= WORSE_STEP);
-    if (worse.length) out.push({ kind: "worse", text: `2단계 이상 악화: ${worse.map((id) => `${CORE_BY_ID[id].t} ${ref[id]} → ${core[id]}`).join(", ")}` });
+    if (worse.length) out.push({ kind: "worse", text: `2단계 이상 악화: ${worse.map((id) => `${CORE_BY_ID[id].name} ${ref[id]} → ${core[id]}`).join(", ")}` });
   }
 
   const from = base ?? ref;

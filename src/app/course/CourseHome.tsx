@@ -8,8 +8,8 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { formatDay } from "../../api/clock";
 import { useNow } from "../../api/context";
-import type { Booking, CheckInRecord, ContinueMarketing, Course, CourseAlarm, CourseCheck, CourseHold, NoticeCard } from "../../api/types";
-import { todayCheck } from "../../rules/course/checkin";
+import type { Booking, CheckInRecord, ContinueMarketing, Course, CourseAlert, CourseCheck, CourseHold, NoticeCard } from "../../api/types";
+import { openAlerts, todayCheck } from "../../rules/course/checkin";
 import { continueWindow } from "../../rules/course/continueRules";
 import { dayNumber, nextCheck } from "../../rules/course/schedule";
 import { kstDate, kstTime } from "../../rules/date";
@@ -19,7 +19,7 @@ import { Button, Card, Notice } from "../../ui";
 import { BookingCard } from "../booking/BookingCard";
 import { bookPath } from "../booking/flow";
 import { NoticeList } from "../NoticeList";
-import { AlarmNotice } from "../checkin/signals";
+import { AlertNotice } from "../checkin/signals";
 import { ContinueCard } from "./ContinueCard";
 import { HoldCard } from "./HoldCard";
 import "./continue.css";
@@ -37,7 +37,7 @@ export interface CourseHomeProps {
   /** 점검 · 지금 컨디션 기록 (#114) */
   checkIns: CheckInRecord[];
   /** 경보 (#114) — 연락 필요가 있으면 '약국이 연락드릴게요' */
-  alarms: CourseAlarm[];
+  alerts: CourseAlert[];
   onChanged: () => void;
 }
 
@@ -198,7 +198,7 @@ function lastConditionText(records: CheckInRecord[]) {
   return last ? `마지막 기록: ${formatDay(kstDate(last.at))} · ${last.day}일째` : "아직 남긴 기록이 없어요";
 }
 
-export function CourseHome({ course, notices, booking, hold, marketing, checkIns, alarms, onChanged }: CourseHomeProps) {
+export function CourseHome({ course, notices, booking, hold, marketing, checkIns, alerts, onChanged }: CourseHomeProps) {
   const now = useNow();
   const today = kstDate(now);
   const day = dayNumber(course.startDate, today);
@@ -206,16 +206,16 @@ export function CourseHome({ course, notices, booking, hold, marketing, checkIns
   // 다음 상담: 오늘 이후의 예약이 있으면 그 카드, 없으면 [다음 상담 예약]
   const upcoming = booking && booking.date >= today ? booking : null;
   const offer = continueWindow(course.days, day);
-  const done = checkIns.filter((r) => r.kind === "check").map((r) => r.day);
+  const done = checkIns.filter((r) => r.kind === "check-in").map((r) => r.day);
   const check = todayCheck(course, checkIns, today);
-  const contact = alarms.some((a) => a.status === "연락 필요");
+  const contact = openAlerts(alerts).length > 0;
 
   return (
     <div className="course-home" data-testid="course-home">
       <Safety />
       <div className="course-grid">
         <div className="course-col">
-          {contact && <AlarmNotice compact />}
+          {contact && <AlertNotice compact />}
           <NoticeList notices={notices} onChanged={onChanged} />
           <header className="course-greeting">
             {course.forChild && (

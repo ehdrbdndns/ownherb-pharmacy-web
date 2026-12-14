@@ -135,7 +135,7 @@ describe("생활 4화면 — 묻는 문항", () => {
   });
 
   it("앞에서 답한 것은 접어서 보여 준다 — 몸 그림 '변비'를 골랐으면 대변 모양 '단단한 편'", () => {
-    const c = ctx({ body: { none: false, regions: [4], picks: { "4.2.1": { since: 1, days: 2, sev: 3 } } } });
+    const c = ctx({ body: { none: false, regions: [4], picks: { "4.2.1": { since: 1, days: 2, intensity: 3 } } } });
     expect(lifeFold(c, "stool4")).toEqual({ v: 2, src: "몸 그림 ‘변비’" });
     expect(lifeEff(c).stool4).toBe(2);
     // 고객이 직접 고르면 접지 않는다
@@ -228,7 +228,7 @@ describe("안전 7문항", () => {
   });
 
   it("몸 그림에서 '멍이 잘 듦'을 골랐으면 멍 · 출혈 문항은 앞에서 '예'로 채운다", () => {
-    const c = ctx({ body: { none: false, regions: [6], picks: { "6.5.4": { since: 1, days: 2, sev: 3 } } } });
+    const c = ctx({ body: { none: false, regions: [6], picks: { "6.5.4": { since: 1, days: 2, intensity: 3 } } } });
     expect(healthEff(c).safety.bleed).toBe(1);
     expect(lifeSource(c, "bleed")).toEqual({ text: "몸 그림 ‘멍이 잘 듦’" });
     // 고객이 직접 고르면 그 값

@@ -5,7 +5,7 @@
 
 // 날짜는 한국 날짜 'YYYY-MM-DD', 시간은 'HH:MM' 글자로 주고받는다 (시간대 혼동을 막으려고 Date를 넘기지 않는다).
 import type { AppConsent, AppConsentInput, AppOptKey, CheckAnswers, CheckSex, CheckStatus } from "./check";
-import type { CheckInAnswers, CheckInRecord, CheckInResult, CourseAlarm } from "./checkin";
+import type { CheckInAnswers, CheckInRecord, CheckInStage, CheckInResult, CourseAlert } from "./checkin";
 import type { GuardianConsent, GuardianRequestInput } from "./guardian";
 import type { CourseReport } from "./report";
 
@@ -53,7 +53,7 @@ export interface Booking {
   /** 대상이 아이일 때 보호자 (연결한 사람) 이름 */
   guardianName?: string;
   /** 한약사가 제안한 시간 (상태 '시간 제안'일 때만) */
-  proposed?: { date: string; time: string };
+  proposed?: BookingSlotInput;
   /** 거절 사유 (상태 '거절'일 때만) */
   declineReason?: string;
   /** 취소 이유 (상태 '취소'이고 고객이 골랐을 때만. 목록은 rules/booking의 CANCEL_REASONS) */
@@ -149,7 +149,7 @@ export interface CourseCheck {
   day: number;
   /** 그 날짜 'YYYY-MM-DD' = 수령일 + (N − 1)일 */
   date: string;
-  stage: "첫 반응" | "중간 점검" | "다 드실 즈음" | "다 드신 뒤";
+  stage: CheckInStage;
 }
 
 /** 복용 전 기준 — 상담 전 체크의 핵심 18문항 · 1순위 고민. 체크 답이 이어지면 채운다 (복약 중 점검 티켓 #114) */
@@ -199,7 +199,7 @@ export interface Question {
   /** 보낸 때 ISO 문자열 */
   askedAt: string;
   /** 이때까지 답을 드려요 (영업시간 10:30~20:00 기준, 불편 · 부작용 30분 · 그 밖 2시간) */
-  answerBy: { date: string; time: string };
+  answerBy: BookingSlotInput;
   /** 한약사의 답 (아직 없으면 undefined) */
   answer?: { text: string; by: string; answeredAt: string };
   /** 고객이 답을 읽음으로 표시한 때 ISO 문자열 (답이 있고 아직 안 읽었으면 undefined) */
@@ -234,11 +234,11 @@ export interface CourseApi {
    * 점검 보내기 (#114). 오늘이 그 점검 날이 아니거나 이미 답했으면 ApiError("conflict"), 덜 답했으면 ApiError("invalid-input").
    * 안전 신호 · 경보를 판정해 기록하고, 경보가 생기면 '연락 필요' 경보를 하나 남긴다 (규칙 src/rules/course/safety.ts)
    */
-  submitCheck(day: number, answers: CheckInAnswers): Promise<CheckInResult>;
+  submitCheckIn(day: number, answers: CheckInAnswers): Promise<CheckInResult>;
   /** 지금 컨디션 남기기 (#114). 점검 날이 아니어도 된다. 덜 답했으면 ApiError("invalid-input") */
   submitCondition(answers: CheckInAnswers): Promise<CheckInResult>;
   /** 경보 목록, 생긴 순서 (#114). 연락 완료는 #115가 더한다 — 연락 필요 경보가 있으면 경과 리포트는 보류 (src/rules/course/checkin.ts reportGate) */
-  alarms(): Promise<CourseAlarm[]>;
+  alerts(): Promise<CourseAlert[]>;
   /** 경과 리포트 (#115). 다 드신 뒤 점검에 답했고 연락 필요 경보가 하나도 없을 때만, 아니면 null (보류 규칙 src/rules/course/checkin.ts reportGate) */
   report(): Promise<CourseReport | null>;
 }

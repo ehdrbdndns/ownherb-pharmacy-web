@@ -134,7 +134,7 @@ export function createCheckMock(ctx: MockContext, deps: CheckMockDeps) {
       const b = await mustBooking();
       const consented = reqDone(consentOf());
       if (!consented) throw new ApiError("conflict", "앱 동의를 먼저 해 주세요");
-      const final: CheckAnswers = { ...answers, target: TARGET[b.target], pri: syncPri(answers) };
+      const final: CheckAnswers = { ...answers, target: TARGET[b.target], priority: syncPri(answers) };
       delete final.at;
       mustGuardian(b, final);
       const g = guardians()[b.id];

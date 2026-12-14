@@ -1,10 +1,10 @@
 // 가짜 구현 — 점검 · 지금 컨디션 · 경보 (티켓 #114). 전달 때 src/mock과 함께 지운다.
 // 서버 규칙 흉내: 점검 날에만 · 한 번만 · 다 답해야 보냄. 판정은 순수 규칙(src/rules/course/safety.ts · checkin.ts)을 그대로 쓴다.
-// 저장 키: course.checkIns (기록 목록) · course.alarms (경보 목록 — #115가 status · contactedAt을 바꾼다)
+// 저장 키: course.checkIns (기록 목록) · course.alerts (경보 목록 — #115가 status · contactedAt을 바꾼다)
 import { ApiError } from "../api/errors";
-import type { CheckInAnswers, CheckInRecord, CheckInResult, Course, CourseAlarm, CourseApi } from "../api/types";
+import type { CheckInAnswers, CheckInRecord, CheckInResult, Course, CourseAlert, CourseApi } from "../api/types";
 import { cleanAnswers, factsFor, firstMissing, referenceFor, scoreCore } from "../rules/course/checkin";
-import { alarmReasons, safetyOf } from "../rules/course/safety";
+import { alertReasons, safetyOf } from "../rules/course/safety";
 import { dayNumber } from "../rules/course/schedule";
 import { coreSum } from "../rules/check/core";
 import { kstDate } from "../rules/date";
@@ -13,7 +13,7 @@ import { type MockContext } from "./context";
 export function createCheckInMock(ctx: MockContext) {
   const { store } = ctx;
   const records = () => store.get<CheckInRecord[]>("course.checkIns") ?? [];
-  const alarms = () => store.get<CourseAlarm[]>("course.alarms") ?? [];
+  const alerts = () => store.get<CourseAlert[]>("course.alerts") ?? [];
   const mustCourse = () => {
     const c = store.get<Course>("course.current");
     if (!c) throw new ApiError("conflict", "복약 중일 때 남길 수 있어요");
@@ -29,29 +29,29 @@ export function createCheckInMock(ctx: MockContext) {
     const before = records();
     const core = scoreCore(answers);
     const ref = referenceFor(kind, course.baseline, before);
-    const reasons = alarmReasons({ kind, answers, core, ref, base: course.baseline?.core ?? ref });
-    const safety = kind === "check" ? safetyOf(answers) : null;
+    const reasons = alertReasons({ kind, answers, core, ref, base: course.baseline?.core ?? ref });
+    const safety = kind === "check-in" ? safetyOf(answers) : null;
     const at = ctx.now().toISOString();
     const record: CheckInRecord = { id: ctx.newId("ck"), kind, day, ...(stage ? { stage } : {}), at, answers, core, sum: coreSum(core), safety, reasons };
     store.set("course.checkIns", [...before, record]);
-    let alarm: CourseAlarm | null = null;
+    let alert: CourseAlert | null = null;
     if (reasons.length) {
-      alarm = { id: ctx.newId("al"), recordId: record.id, kind, day, ...(stage ? { stage } : {}), safety, reasons, at, status: "연락 필요" };
-      store.set("course.alarms", [...alarms(), alarm]);
+      alert = { id: ctx.newId("al"), recordId: record.id, kind, day, ...(stage ? { stage } : {}), safety, reasons, at, status: "연락 필요" };
+      store.set("course.alerts", [...alerts(), alert]);
     }
-    return { record, alarm };
+    return { record, alert };
   };
 
-  const api: Pick<CourseApi, "checkIns" | "submitCheck" | "submitCondition" | "alarms"> = {
+  const api: Pick<CourseApi, "checkIns" | "submitCheckIn" | "submitCondition" | "alerts"> = {
     checkIns: async () => records(),
-    alarms: async () => alarms(),
-    submitCheck: async (day, answers) => {
+    alerts: async () => alerts(),
+    submitCheckIn: async (day, answers) => {
       const course = mustCourse();
       const check = course.checks.find((c) => c.day === day);
       if (!check) throw new ApiError("conflict", "그날 점검은 없어요");
       if (dayNumber(course.startDate, kstDate(ctx.now())) !== day) throw new ApiError("conflict", "점검 날에만 답할 수 있어요");
-      if (records().some((r) => r.kind === "check" && r.day === day)) throw new ApiError("conflict", "이미 답한 점검이에요");
-      return save(course, "check", day, answers, check.stage);
+      if (records().some((r) => r.kind === "check-in" && r.day === day)) throw new ApiError("conflict", "이미 답한 점검이에요");
+      return save(course, "check-in", day, answers, check.stage);
     },
     submitCondition: async (answers) => {
       const course = mustCourse();

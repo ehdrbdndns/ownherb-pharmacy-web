@@ -185,7 +185,7 @@ function fromFront(a: CheckAnswers, k: string): { v: number | number[]; src: str
       return hit.length ? { v: hit.map(([i]) => i), src: "몸 그림 " + hit.map(([, id]) => `‘${SYM_BY_ID[id].t}’`).join(" · ") } : null;
     }
     case "con0": {
-      const dir = pickOf(a, "6.2.0")?.dir;
+      const dir = pickOf(a, "6.2.0")?.direction;
       if (dir != null) {
         const v = [0, 0, 1, 2, 2, null][dir];
         if (v != null) return { v, src: `몸 그림 ‘추위 · 더위’ ${A01O[dir]}` };

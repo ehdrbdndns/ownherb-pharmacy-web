@@ -1,5 +1,6 @@
 // '지금 시각'은 이 시계 하나에서만 읽는다 (설계서 #102 — 시연 판 '날짜 넘기기' 때문).
 // 화면은 new Date() · Date.now()를 직접 부르지 않고 useNow()를 쓴다.
+import type { BookingSlotInput } from "./types";
 
 export interface Clock {
   now(): Date;
@@ -32,6 +33,6 @@ export function formatDay(date: string): string {
 }
 
 /** '12월 15일 (화) 11:00' */
-export function formatSlot(s: { date: string; time: string }): string {
+export function formatSlot(s: BookingSlotInput): string {
   return `${formatDay(s.date)} ${s.time}`;
 }

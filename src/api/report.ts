@@ -23,7 +23,7 @@ export interface CourseReport {
   from: { label: "복용 전" } | null;
   to: { label: string };
   /** 가장 불편했던 것 (1순위 고민) 0~10. 이름을 모르면 '가장 불편한 것' */
-  pri: { label: string; from: number | null; to: number | null };
+  priority: { label: string; from: number | null; to: number | null };
   /** 불편 합계 K01~K15 (0~60) */
   sum: { from: number | null; to: number | null };
   /** 바뀐 문항 — 불편해진 것(많이 늘어난 것부터) 먼저, 그다음 줄어든 것(많이 줄어든 것부터) */

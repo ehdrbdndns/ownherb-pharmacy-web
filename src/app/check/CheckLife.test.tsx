@@ -96,7 +96,7 @@ describe("생활 4화면", () => {
   });
 
   it("몸 그림에서 앞서 답한 것(변비 → 대변 모양 단단한 편)은 접어서 보여 주고 [고치기]로 편다", async () => {
-    const body = { none: false, regions: [4], picks: { "4.2.1": { since: 1, days: 2, sev: 3 } } };
+    const body = { none: false, regions: [4], picks: { "4.2.1": { since: 1, days: 2, intensity: 3 } } };
     const mock = await seeded({ at: "life:a", body });
     const { user } = renderApp({ now: NOW, path: "/check", mock });
     expect(await h1("식사 · 대변 · 소변")).toBeInTheDocument();
@@ -120,7 +120,7 @@ describe("건강 · 질병 · 안전 7문항", () => {
   });
 
   it("안전 문항: 모두 답해야 다음 · 모르면 '모름' · 몸 그림 '멍이 잘 듦'은 '예'로 앞에서 채워진다", async () => {
-    const body = { none: false, regions: [6], picks: { "6.5.4": { since: 1, days: 2, sev: 4 } } };
+    const body = { none: false, regions: [6], picks: { "6.5.4": { since: 1, days: 2, intensity: 4 } } };
     const mock = await seeded({ at: "safety", body, health: { dx: ["없음"], thy: null, safety: {} } });
     const { user, api } = renderApp({ now: NOW, path: "/check", mock });
     expect(await h1("복용 및 안전 확인")).toBeInTheDocument();

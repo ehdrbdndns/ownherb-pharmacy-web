@@ -1,6 +1,6 @@
 // 예약 규칙 — 화면과 가짜 구현(그리고 실제 서버를 만들 때 맞출 기준)이 같이 쓰는 값 · 함수. 시각은 늘 인자로 받는다(시계는 한 곳).
 // 원천: consult-app/src/domain/booking.ts (CANCEL_REASONS · CHECK_MIN · DEPART_MIN · CHANGE_LATE · canChange · showCheck). 예약금 · 환불 규칙은 v3에서 없어져 가져오지 않았다.
-import type { Booking } from "../api/types";
+import type { Booking, BookingSlotInput } from "../api/types";
 
 /** 취소 이유 (고르지 않아도 된다) */
 export const CANCEL_REASONS = ["일정이 생겼어요", "몸 상태가 바뀌었어요", "다른 곳에서 상담해요", "기타"];
@@ -16,7 +16,7 @@ export const CHANGE_LATE = "변경은 예약 4시간 전까지만 가능해요";
 export const isOpenBooking = (b: Pick<Booking, "status">) => b.status === "승인 대기" || b.status === "확정" || b.status === "시간 제안";
 
 /** 예약 시각 (밀리초). 날짜 · 시간은 한국 기준 */
-export const slotMs = (s: { date: string; time: string }) => Date.parse(`${s.date}T${s.time}:00+09:00`);
+export const slotMs = (s: BookingSlotInput) => Date.parse(`${s.date}T${s.time}:00+09:00`);
 /** 예약 시각까지 남은 분 (지났으면 음수) */
 export const minutesLeft = (b: Pick<Booking, "date" | "time">, now: Date) => (slotMs(b) - now.getTime()) / 60000;
 

@@ -31,8 +31,8 @@ const SECTIONS: { title: string; testid: string; actions: { label: string; testi
   },
   {
     title: "경보 연락",
-    testid: "demo-alarm",
-    actions: [{ label: "연락 완료", testid: "demo-contact", run: (c) => c.contactAlarms() }],
+    testid: "demo-alert",
+    actions: [{ label: "연락 완료", testid: "demo-contact", run: (c) => c.contactAlerts() }],
   },
   {
     title: "조제 보류 · 진료 뒤 재방문",

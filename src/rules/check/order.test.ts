@@ -10,7 +10,7 @@ const ids = (c: CheckContext, steps?: StepDef[]) => checkScreens(c, steps).map((
 
 /** 1990-05-01생 남자, 불편한 곳으로 시작 (여자 만 15~55세에게는 생리 · 임신 화면이 더 붙는다 — branches.test.ts) */
 const ADULT: Partial<CheckAnswers> = { birth: "19900501", sex: "남", start: "body" };
-const full = { since: 2, days: 3, sev: 7 };
+const full = { since: 2, days: 3, intensity: 7 };
 /** 1순위 고민 뒤 ~ 확인 앞: 하루 시계 · 생활 4화면 · 건강 · 안전 (#110) */
 const TAIL = ["clock", "life:a", "life:b", "life:c", "life:d", "dx", "safety"];
 /** 건강 · 질병 · 안전 7문항을 다 답한 답 (만 36세) */
@@ -51,7 +51,7 @@ describe("체크 순서 — 불편한 곳으로 시작", () => {
   });
 
   it("고른 증상이 하나면 1순위 고민을 묻지 않고 그 증상 · 강도로 정한다", () => {
-    const body = { none: false, regions: [0], picks: { "0.0.0": { ...full, sev: 6 } } };
+    const body = { none: false, regions: [0], picks: { "0.0.0": { ...full, intensity: 6 } } };
     expect(ids(ctx({ ...ADULT, body }))).not.toContain("pri");
     expect(syncPri({ ...newAnswers(), ...ADULT, body })).toEqual({ id: "0.0.0", value: 6 });
   });
@@ -112,39 +112,39 @@ describe("다음으로 가기 (답해야 다음)", () => {
     expect(canNext(at({ since: 4 }), "since:0.0.0").ok).toBe(true);
     expect(canNext(at({ days: 0 }), "days:0.0.0").ok).toBe(false);
     expect(canNext(at({ days: 4 }), "days:0.0.0").ok).toBe(true);
-    expect(canNext(at({ sev: 0 }), "sev:0.0.0").ok).toBe(false);
-    expect(canNext(at({ sev: 10 }), "sev:0.0.0").ok).toBe(true);
+    expect(canNext(at({ intensity: 0 }), "sev:0.0.0").ok).toBe(false);
+    expect(canNext(at({ intensity: 10 }), "sev:0.0.0").ok).toBe(true);
   });
 });
 
 describe("1순위 고민", () => {
-  const two = { none: false, regions: [0, 6], picks: { "0.0.0": { ...full, sev: 4 }, "6.1.0": { ...full, sev: 9 } } };
+  const two = { none: false, regions: [0, 6], picks: { "0.0.0": { ...full, intensity: 4 }, "6.1.0": { ...full, intensity: 9 } } };
 
   it("고른 증상이 둘 이상이면 고르게 하고, 값은 그 증상의 강도(1~10)를 그대로 쓴다", () => {
     expect(syncPri({ ...newAnswers(), ...ADULT, body: two })).toBeNull();
-    expect(syncPri({ ...newAnswers(), ...ADULT, body: two, pri: { id: "6.1.0", value: 0 } })).toEqual({ id: "6.1.0", value: 9 });
+    expect(syncPri({ ...newAnswers(), ...ADULT, body: two, priority: { id: "6.1.0", value: 0 } })).toEqual({ id: "6.1.0", value: 9 });
   });
 
   it("고른 증상을 빼면 1순위 고민도 풀린다", () => {
     const one = { none: false, regions: [0, 6], picks: { "0.0.0": full, "6.1.0": full, "6.6.0": full } };
     const without = { ...one, picks: { "0.0.0": full, "6.1.0": full } };
-    expect(syncPri({ ...newAnswers(), ...ADULT, body: without, pri: { id: "6.6.0", value: 7 } })).toBeNull();
+    expect(syncPri({ ...newAnswers(), ...ADULT, body: without, priority: { id: "6.6.0", value: 7 } })).toBeNull();
   });
 
   it("하나일 때 저절로 정한 1순위 고민은 증상을 더 고르면 풀려서 다시 고르게 한다", () => {
     let a: CheckAnswers = { ...newAnswers(), ...ADULT };
-    a = answerPick(togglePick(a, "0.0.0"), "0.0.0", { ...full, sev: 4 });
-    expect(a.pri).toEqual({ id: "0.0.0", value: 4 });
+    a = answerPick(togglePick(a, "0.0.0"), "0.0.0", { ...full, intensity: 4 });
+    expect(a.priority).toEqual({ id: "0.0.0", value: 4 });
     a = togglePick(a, "6.1.0");
-    expect(a.pri).toBeNull();
+    expect(a.priority).toBeNull();
   });
 
   it("값이 1~10 밖이면 보낼 수 없다", () => {
     const base = { ...ADULT, body: two };
-    const ok = ctx({ ...base, pri: { id: "6.1.0", value: 9 }, health: HEALTHY });
+    const ok = ctx({ ...base, priority: { id: "6.1.0", value: 9 }, health: HEALTHY });
     expect(submitError(ok)).toBeNull();
-    expect(submitError(ctx({ ...base, pri: { id: "6.1.0", value: 0 }, health: HEALTHY }))).toBe("가장 불편한 것 하나를 골라 주세요");
-    expect(submitError(ctx({ ...base, pri: { id: "6.1.0", value: 11 }, health: HEALTHY }))).toBe("가장 불편한 것 하나를 골라 주세요");
+    expect(submitError(ctx({ ...base, priority: { id: "6.1.0", value: 0 }, health: HEALTHY }))).toBe("가장 불편한 것 하나를 골라 주세요");
+    expect(submitError(ctx({ ...base, priority: { id: "6.1.0", value: 11 }, health: HEALTHY }))).toBe("가장 불편한 것 하나를 골라 주세요");
   });
 });
 
@@ -202,7 +202,7 @@ describe("단계 더하기 — 갈래 · 나이 · 성별 · 대상 조건 (다�
 });
 
 describe("체크 순서 — 하루 시계 · 생활 4화면 · 건강 · 안전 (#110)", () => {
-  const oneSym = { none: false, regions: [0], picks: { "0.0.0": { ...full, sev: 6 } } };
+  const oneSym = { none: false, regions: [0], picks: { "0.0.0": { ...full, intensity: 6 } } };
 
   it("1순위 고민 뒤: 하루 시계 → 생활 4화면 → 건강 · 질병 → 안전 7문항 → 확인 (하루 시계는 생활 앞)", () => {
     const s = ids(ctx({ ...ADULT, body: oneSym }));

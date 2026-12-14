@@ -121,8 +121,8 @@ const checkDesign = async (label) => {
 };
 
 const SIZES = [
-  { name: "휴대폰", key: "mobile", w: 390, h: 844, mobile: true, alarm: false },
-  { name: "PC", key: "pc", w: 1440, h: 900, mobile: false, alarm: true },
+  { name: "휴대폰", key: "mobile", w: 390, h: 844, mobile: true, alert: false },
+  { name: "PC", key: "pc", w: 1440, h: 900, mobile: false, alert: true },
 ];
 const VERDICT = /좋아졌|나빠졌|좋아짐|나빠짐|개선|악화|효과|판정|호전/;
 const toTab = (label) => press(label, { kind: "link", within: '[data-testid="main-nav"]' });
@@ -138,8 +138,8 @@ async function journey(S) {
     await p.waitForSelector(tid("booking-card"), { state: "visible", timeout: 15000 });
     await ev(() => localStorage.setItem("pharmacy-web:check.sent", JSON.stringify({ seed: { sentAt: new Date().toISOString(), answers: {
       sex: "남", birth: "19900501", start: "body",
-      body: { none: false, regions: [6], picks: { "6.1.0": { since: 2, days: 2, sev: 4 }, "6.1.1": { since: 2, days: 4, sev: 8 } } },
-      pri: { id: "6.1.0", value: 4 } } } })));
+      body: { none: false, regions: [6], picks: { "6.1.0": { since: 2, days: 2, intensity: 4 }, "6.1.1": { since: 2, days: 4, intensity: 8 } } },
+      priority: { id: "6.1.0", value: 4 } } } })));
     await panel(true);
     await p.fill(tid("demo-pickup-days"), "2");
     await setValue(tid("demo-pickup-date"), daysAgo(8));
@@ -150,7 +150,7 @@ async function journey(S) {
     if (!/9일째 · 다 드신 뒤/.test(t)) throw new Error(t);
     return t;
   });
-  await step(`${S.name}: 다 드신 뒤 점검 답하기 (챙겨 드심 없음)${S.alarm ? " · 묽은 변 예" : ""} → 보내기`, async () => {
+  await step(`${S.name}: 다 드신 뒤 점검 답하기 (챙겨 드심 없음)${S.alert ? " · 묽은 변 예" : ""} → 보내기`, async () => {
     await press("오늘의 점검 시작", { kind: "link" });
     await p.waitForSelector(tid("checkin-count"), { state: "visible", timeout: 15000 });
     const c1 = await text(tid("checkin-count"));
@@ -164,16 +164,16 @@ async function journey(S) {
     await answer("보통"); // 대변 모양
     await answer("1"); // 가장 불편한 것
     await answer("비슷함");
-    await answer(S.alarm ? "예" : "아니요"); // 묽은 변
+    await answer(S.alert ? "예" : "아니요"); // 묽은 변
     await answer("아니요"); // 새 약
     await press("아니요"); // 수술
     await next();
     await waitH1("점검을 보냈어요");
-    const alarm = await ev(() => !!document.querySelector('[data-testid="alarm-notice"]'));
-    if (alarm !== S.alarm) throw new Error(`경보 ${alarm}`);
-    return `${c1} · 경보 ${alarm ? "있음" : "없음"}`;
+    const alert = await ev(() => !!document.querySelector('[data-testid="alert-notice"]'));
+    if (alert !== S.alert) throw new Error(`경보 ${alert}`);
+    return `${c1} · 경보 ${alert ? "있음" : "없음"}`;
   });
-  if (!S.alarm) {
+  if (!S.alert) {
     await step(`${S.name}: 홈 — 알림 카드 '경과 리포트가 왔어요'`, async () => {
       await press("홈으로", { kind: "link" });
       await p.waitForSelector(tid("course-home"), { state: "visible", timeout: 15000 });
@@ -206,13 +206,13 @@ async function journey(S) {
     });
   }
   await step(`${S.name}: 내 경과 — 리포트 '가장 불편했던 것 0~10' 4 → 1 · 불편해진 것 먼저 · 판정 문구 없음`, async () => {
-    if (!S.alarm) { await toTab("내 경과"); await waitH1("내 경과"); }
+    if (!S.alert) { await toTab("내 경과"); await waitH1("내 경과"); }
     await p.waitForSelector(".pg-report", { state: "visible", timeout: 10000 });
     const r = await ev(() => ({
-      pri: document.querySelector('[data-testid="report-pri"]')?.textContent.replace(/\s+/g, " ") || "",
+      pri: document.querySelector('[data-testid="report-priority"]')?.textContent.replace(/\s+/g, " ") || "",
       rows: [...document.querySelectorAll('[data-testid="report-changed"] li')].map((li) => li.textContent.replace(/\s+/g, " ").trim()),
       all: document.querySelector(".pg-report")?.textContent || "",
-      img: document.querySelector('[data-testid="report-pri"] [role="img"]')?.getAttribute("aria-label"),
+      img: document.querySelector('[data-testid="report-priority"] [role="img"]')?.getAttribute("aria-label"),
     }));
     if (!/가장 불편했던 것 · 잠들기 어려움/.test(r.pri) || !/0~10/.test(r.pri) || !/4 → 1/.test(r.pri)) throw new Error(r.pri);
     if (r.rows.join("|") !== "오후 기력 0 → 1 (+1)|잠들기 2 → 0 (−2)") throw new Error(r.rows.join("|"));
@@ -242,13 +242,13 @@ async function journey(S) {
     await p.screenshot({ path: `${SHOTS}/progress-${S.key}-3-record.png`, fullPage: false });
     return `${r.aria} · ${await checkDesign("내 기록")}`;
   });
-  if (S.alarm) {
+  if (S.alert) {
     await step(`${S.name}: 홈 — 리포트 알림 · 경보는 사라짐`, async () => {
       await toTab("홈");
       await p.waitForSelector(tid("course-home"), { state: "visible", timeout: 15000 });
       const n = await notices();
-      const alarm = await ev(() => !!document.querySelector('[data-testid="course-home"] [data-testid="alarm-notice"]'));
-      if (!n.some((t) => /경과 리포트가 왔어요/.test(t)) || alarm) throw new Error(`${n.join(" / ")} · 경보 ${alarm}`);
+      const alert = await ev(() => !!document.querySelector('[data-testid="course-home"] [data-testid="alert-notice"]'));
+      if (!n.some((t) => /경과 리포트가 왔어요/.test(t)) || alert) throw new Error(`${n.join(" / ")} · 경보 ${alert}`);
       await p.screenshot({ path: `${SHOTS}/progress-${S.key}-4-home.png`, fullPage: true });
       return `${n.join(" / ")} · ${await checkDesign("연락 완료 뒤 홈")}`;
     });
