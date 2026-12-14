@@ -2,7 +2,7 @@
 //   휴대폰: 아이 예약 → 시연 판 '예약 확정' → 체크 → '아이가 만 14세 미만인가요?' 예 → 보호자 동의(다음 막힘) → 보호자 없이 → 이름 · 번호 → 요청
 //          → 기다림(1/3) · 답 저장 안 됨 → 다시 보내기 2번(3/3, 단추 꺼짐) → 홈에 갔다 다시 와도 요청 그대로 → 시연 판 '보호자 동의함' → 완료
 //          → 그 자리에서 아이 생년월일 → 앱 동의 → '아이: 성별' · 저장된 답 대상 kid
-//   PC:   본인 예약인데 생년월일이 만 10세 → 생년월일 아래 안내 → 보호자 동의 → '보호자가 함께 있어요' → 보호자로서 동의 → 앱 동의 → 성별 · 가운데 한 칸
+//   PC:   본인 예약인데 생년월일이 만 10세 → 생년월일 아래 안내 → 보호자 동의 → '보호자가 함께 있어요' → 보호자로서 동의 → 앱 동의('만 14세 이상' 칸 없이 보호자 동의로 대신) → 성별 · 가운데 한 칸
 //   화면마다: 가장 작은 글자 ≥ 14 · 입력 글자 ≥ 16 · 누르는 곳 ≥ 44 · 누르는 곳 사이 ≥ 8 · 대비 ≥ 4.5 · 가로 넘침 없음
 //   링크 만료(10분)는 시연 판이 분 단위로 시계를 못 넘겨 단위 · 화면 시험(src/mock/guardian.test.ts · Guardian.test.tsx)이 맡는다.
 // 실행: e2e/run-e2e.sh guardian   (다른 worktree가 5180을 쓰면 APP=http://localhost:51xx)
@@ -158,9 +158,16 @@ async function bookAndStart(S, kid) {
   });
 }
 
-async function consentApp(kid) {
+// minorSelf: 본인이 만 14세 미만이면 '만 14세 이상입니다' 칸 없이 보호자 동의로 대신한다는 안내만 (src/rules/check/consent.ts AGE_BY_GUARDIAN_NOTE)
+async function consentApp(kid, minorSelf = false) {
   await waitH1(`${kid ? "아이: " : ""}동의 설정을 해 주세요`);
-  for (const t of ["만 14세 이상입니다", "앱 이용 · 개인정보 수집", "건강 관련 민감정보"]) await p.click(`loc=role:checkbox[name*="${t}"]`, { label: t });
+  if (minorSelf) {
+    await waitText("보호자 동의로 대신해요");
+    const n = await ev(() => [...document.querySelectorAll("main input[type=checkbox]")].filter((c) => (c.closest("label")?.textContent || "").includes("만 14세 이상입니다")).length);
+    if (n) throw new Error("본인 만 14세 미만인데 '만 14세 이상입니다' 칸이 보임");
+  }
+  const items = [...(minorSelf ? [] : ["만 14세 이상입니다"]), "앱 이용 · 개인정보 수집", "건강 관련 민감정보"];
+  for (const t of items) await p.click(`loc=role:checkbox[name*="${t}"]`, { label: t });
   await next();
 }
 
@@ -278,7 +285,7 @@ try {
       await waitText("보호자 동의 완료");
       await p.screenshot({ path: `${SHOTS}/guardian-${S.key}-3-done.png`, fullPage: true });
       await next();
-      await consentApp();
+      await consentApp(false, true);
       await waitH1("성별");
       const g = await ev(() => Object.values(JSON.parse(localStorage.getItem("pharmacy-web:check.guardian") || "{}"))[0]);
       if (g?.how !== "here" || !g.agreedAt) throw new Error(JSON.stringify(g));
