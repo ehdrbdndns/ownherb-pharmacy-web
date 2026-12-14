@@ -14,6 +14,11 @@ import {
   BirthScreen,
   BodyScreen,
   ConsentScreen,
+  ExtraScreen,
+  GoalCheckScreen,
+  GoalScreen,
+  MensScreen,
+  PregScreen,
   PriScreen,
   RegionScreen,
   ReviewScreen,
@@ -138,12 +143,22 @@ function CheckFlow({ initial, consented: consentedAtStart }: { initial: CheckAns
         return <SizeScreen {...props} />;
       case "start":
         return <StartScreen {...props} />;
+      case "goal":
+        return <GoalScreen {...props} />;
+      case "goal-check":
+        return <GoalCheckScreen {...props} />;
       case "body":
         return <BodyScreen {...props} />;
       case "region":
         return <RegionScreen {...props} />;
       case "pri":
         return <PriScreen {...props} />;
+      case "extra":
+        return <ExtraScreen {...props} />;
+      case "mens":
+        return <MensScreen {...props} />;
+      case "preg":
+        return <PregScreen {...props} />;
       case "review":
         return (
           <ReviewScreen
