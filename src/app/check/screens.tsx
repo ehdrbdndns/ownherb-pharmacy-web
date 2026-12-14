@@ -7,6 +7,7 @@ import { birthMessage, birthState, birthText, sizeError } from "../../rules/chec
 import { answerPick, choosePri, setNone, setSex, togglePick, toggleRegion } from "../../rules/check/body";
 import { APP_CONS, APP_CONS_RETRACT, APP_CONS_SENS_NOTE, APP_OPT, APP_REQ } from "../../rules/check/consent";
 import { bySev, picksIn, type Facts, type Screen } from "../../rules/check/order";
+import { GUARDIAN_AGE } from "../../rules/check/guardian";
 import { A01O, A02O, DAYS, REGIONS, SINCE, SYM_BY_ID, groupsOf, regionOf, topOf } from "../../rules/check/symptoms";
 import type { AppConsentInput } from "../../api/types";
 
@@ -73,6 +74,9 @@ export function BirthScreen({ facts, answers, onChange }: ScreenProps) {
         <p className="check-note" aria-live="polite">
           {birthMessage(answers.birth, facts.today)}
         </p>
+      )}
+      {facts.age != null && facts.age < GUARDIAN_AGE && (
+        <p className="check-note">만 14세 미만이에요 · 다음 화면에서 보호자 동의를 받아요. 보호자가 없으면 보호자 휴대폰으로 동의 요청을 보낼 수 있어요.</p>
       )}
     </div>
   );

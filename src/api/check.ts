@@ -3,6 +3,8 @@
 // 근거: 새 기준 raw/assignment/v3/ownherb-pharmacy-v13.15R.html — 생년월일 먼저 N:28116 · N:28170, 며칠 1~4 N:1854 · N:32822,
 //       몸 그림 건너뛰기 없음 N:1854, 1순위 고민 = 몸 그림 1~10 N:1853-1854, 앱 동의 필수 3 · 선택 5 N:18607-18609.
 
+import type { GuardianConsent } from "./guardian";
+
 /** 누가 상담받나 — 본인 · 휴대폰 없는 아이 · 다른 분. 고르는 화면은 #112 (지금은 늘 본인) */
 export type CheckTarget = "self" | "kid" | "other";
 /** '무엇부터 이야기할까요?' 두 갈래: 고민 분야로 시작 · 불편한 곳으로 시작 */
@@ -45,13 +47,15 @@ export interface CheckAnswers {
   pri: { id: string; value: number } | null;
   /** 이어서 하기: 마지막으로 연 화면 id (체크 순서 규칙 모듈의 Screen.id) */
   at?: string;
+  /** 대상이 아이일 때 '아이가 만 14세 미만인가요?' 답 (#112). 생년월일은 보호자 동의 뒤에 받는다 N:56973 */
+  under14?: boolean;
 }
 
 /** 체크 상태. no-booking = 확정된 예약이 없음 · ready = 시작 전 · in-progress = 저장된 답 있음 · sent = 보냄 */
 export type CheckStatus =
   | { state: "no-booking" }
-  | { state: "ready" | "in-progress"; bookingId: string }
-  | { state: "sent"; bookingId: string; sentAt: string; answers: CheckAnswers };
+  | { state: "ready" | "in-progress"; bookingId: string; target: CheckTarget }
+  | { state: "sent"; bookingId: string; sentAt: string; answers: CheckAnswers; guardian?: GuardianConsent };
 
 /** 앱 동의 필수 3 · 선택 5 (원문 키 그대로) */
 export type AppReqKey = "age" | "basic" | "sens";

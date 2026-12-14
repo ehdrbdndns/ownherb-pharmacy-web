@@ -14,6 +14,7 @@
 //       · 추가 안전 확인 · 생리 · 임신 · 수유 = #110 건강 뒤 / #110 하루 시계 · 생활 4화면 · 건강 · 안전 7문항 = pri 뒤 · review 앞
 import type { CheckAnswers, CheckSex, CheckStart, CheckTarget } from "../../api/check";
 import { ageOf, birthState, sizeError } from "./basic";
+import { guardianFirst, needsGuardian } from "./guardian";
 import { A01O, A02O, BOWEL, COLD_HOT, DAYS, REGIONS, SINCE, SYM_BY_ID, regionOf } from "./symptoms";
 
 export interface CheckContext {
@@ -22,6 +23,8 @@ export interface CheckContext {
   consented: boolean;
   /** 한국 날짜 'YYYY-MM-DD' (나이 계산) */
   today: string;
+  /** 보호자 동의를 받았나 (#112 — 만 14세 미만만 본다) */
+  guardianOk?: boolean;
 }
 
 /** 단계 조건이 읽는 사실 — 답에서 나이 · 성별 · 대상 · 갈래를 미리 꺼내 둔다 */
@@ -144,9 +147,28 @@ function bodyDetail(f: Facts): ScreenSpec[] {
   });
 }
 
+// #112 아이 · 보호자 동의 화면 (제목 앞 '아이: '를 붙이지 않게 expand로 만든다)
+const KID_AGE: ScreenSpec = {
+  id: "kid-age",
+  step: "kid-age",
+  title: "아이가 만 14세 미만인가요?",
+  lead: "만 14세 미만은 개인정보 보호법에 따라 보호자 동의를 먼저 받아요. 생년월일은 보호자 동의를 받은 뒤에 넣어요.",
+  check: (f) => (f.answers.under14 == null ? "아이가 만 14세 미만인지 골라 주세요" : null),
+};
+const GUARDIAN: ScreenSpec = {
+  id: "guardian",
+  step: "guardian",
+  title: "보호자 동의",
+  lead: "만 14세 미만 아동의 개인정보는 법정대리인(보호자) 동의가 필요해요 (개인정보 보호법 제22조의2). 보호자가 동의해야 체크를 이어 가요.",
+  check: (f) => (f.guardianOk ? null : "보호자 동의를 받아야 다음으로 갈 수 있어요"),
+};
+
 /** 체크 단계 정의 — 위에서 아래 순서. 다음 티켓은 맨 위 주석의 '자리'에 단계를 끼운다 */
 export const CHECK_STEPS: StepDef[] = [
   // ← #112: 대상(누가 상담받으세요?)
+  // #112 대상은 예약에서 온다(Booking.target → answers.target). 아이 길은 '만 14세 미만인가요?' → 보호자 동의 → 생년월일 (N:56973)
+  { step: "kid-age", when: { target: ["kid"] }, expand: () => [KID_AGE] },
+  { step: "guardian", show: (f) => guardianFirst(f.answers, f.target), expand: () => [GUARDIAN] },
   {
     step: "birth",
     title: "생년월일",
@@ -157,6 +179,8 @@ export const CHECK_STEPS: StepDef[] = [
     },
   },
   // ← #112: 보호자 동의 (when: { maxAge: 14 })
+  // #112 만 14세 미만이면 경로와 상관없이 (N:1855) — 아이 길에서 이미 앞에서 받았으면 여기는 없음 (같은 id라 하나만 보임)
+  { step: "guardian", show: (f) => !guardianFirst(f.answers, f.target) && needsGuardian(f.answers, f.today), expand: () => [GUARDIAN] },
   {
     step: "consent",
     title: "동의 설정을 해 주세요",

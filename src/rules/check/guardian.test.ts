@@ -1,0 +1,126 @@
+// 아이 체크 · 보호자 동의 — 순서 모듈 단위 시험 (티켓 #112).
+// 기대값은 새 기준 문서에서 손으로 적었다: 만 14세 미만이면 경로와 상관없이 보호자 동의 필수 N:1855(v12.84),
+// 아이 길 '만 14세 미만인가요?' → 보호자 동의 → 생년월일 N:56836 · N:56973, 동의 안 되면 [다음] 막힘 N:28262.
+import type { CheckAnswers, CheckTarget } from "../../api/check";
+import { ageOf } from "./basic";
+import { needsGuardian } from "./guardian";
+import { canNext, checkScreens, firstIncomplete, newAnswers, nextScreen, resumeAt, submitError, type CheckContext } from "./order";
+
+const TODAY = "2026-12-14";
+const ctx = (a: Partial<CheckAnswers> = {}, guardianOk = false, today = TODAY): CheckContext => ({
+  answers: { ...newAnswers(), ...a },
+  consented: true,
+  today,
+  guardianOk,
+});
+const ids = (c: CheckContext) => checkScreens(c).map((s) => s.id);
+
+/** 다 채운 답 (몸 그림 '불편한 곳 없어요') — 보호자 동의만 빼고 보낼 수 있는 상태 */
+const done = (birth: string, target: CheckTarget = "self", more: Partial<CheckAnswers> = {}): Partial<CheckAnswers> => ({
+  target,
+  birth,
+  sex: "남",
+  start: "body",
+  body: { none: true, regions: [], picks: {} },
+  ...more,
+});
+
+describe("만 나이 — 생일 경계 (시계의 한국 날짜 기준)", () => {
+  it("생일 전날은 아직 13세, 생일 당일부터 14세", () => {
+    expect(ageOf("20121215", "2026-12-14")).toBe(13);
+    expect(ageOf("20121214", "2026-12-14")).toBe(14);
+    expect(ageOf("20121213", "2026-12-14")).toBe(14);
+  });
+
+  it("2월 29일생은 평년에 2월 28일까지 13세, 3월 1일부터 14세 (민법 제160조 ③)", () => {
+    expect(ageOf("20120229", "2026-02-28")).toBe(13);
+    expect(ageOf("20120229", "2026-03-01")).toBe(14);
+  });
+
+  it("해가 바뀌어도 생일이 안 지났으면 한 살 적다", () => {
+    expect(ageOf("20120601", "2026-01-01")).toBe(13);
+  });
+});
+
+describe("보호자 동의가 필요한가", () => {
+  it("생년월일로 만 14세 미만이면 필요 — 본인 · 아이 · 다른 분 모두", () => {
+    for (const target of ["self", "kid", "other"] as const) {
+      expect(needsGuardian({ ...newAnswers(), target, birth: "20121215" }, TODAY)).toBe(true);
+      expect(needsGuardian({ ...newAnswers(), target, birth: "20121214" }, TODAY)).toBe(false);
+    }
+  });
+
+  it("아이가 '만 14세 미만'이라고 답했으면 생년월일 전에도 필요", () => {
+    expect(needsGuardian({ ...newAnswers(), target: "kid", under14: true }, TODAY)).toBe(true);
+    expect(needsGuardian({ ...newAnswers(), target: "kid", under14: false }, TODAY)).toBe(false);
+  });
+
+  it("생년월일이 있으면 생년월일이 이긴다 ('아니요'라고 했어도 13세면 필요)", () => {
+    expect(needsGuardian({ ...newAnswers(), target: "kid", under14: false, birth: "20150101" }, TODAY)).toBe(true);
+    expect(needsGuardian({ ...newAnswers(), target: "kid", under14: true, birth: "20100101" }, TODAY)).toBe(false);
+  });
+});
+
+describe("체크 순서 — 보호자 동의", () => {
+  it("본인 · 다른 분: 생년월일이 만 14세 미만이면 생년월일 바로 뒤에 보호자 동의", () => {
+    for (const target of ["self", "other"] as const) {
+      const s = ids(ctx(done("20121215", target)));
+      expect(s.slice(0, 3)).toEqual(["birth", "guardian", "sex"]);
+    }
+  });
+
+  it("만 14세 생일 당일부터는 보호자 동의 화면이 없다", () => {
+    expect(ids(ctx(done("20121214")))).not.toContain("guardian");
+  });
+
+  it("아이: '만 14세 미만인가요?' → 예 → 보호자 동의 → 생년월일 (생년월일은 동의 뒤에 받는다)", () => {
+    expect(ids(ctx({ target: "kid" })).slice(0, 2)).toEqual(["kid-age", "birth"]);
+    const s = ids(ctx({ target: "kid", under14: true }));
+    expect(s.slice(0, 3)).toEqual(["kid-age", "guardian", "birth"]);
+    expect(canNext(ctx({ target: "kid" }), "kid-age")).toEqual({ ok: false, reason: "아이가 만 14세 미만인지 골라 주세요" });
+  });
+
+  it("아이가 '아니요'라고 했는데 생년월일이 만 14세 미만이면 생년월일 뒤에 보호자 동의", () => {
+    const s = ids(ctx(done("20150101", "kid", { under14: false })));
+    expect(s.slice(0, 3)).toEqual(["kid-age", "birth", "guardian"]);
+  });
+
+  it("본인 · 아이 · 다른 분은 '만 14세 미만인가요?'를 묻지 않는다 (아이만)", () => {
+    expect(ids(ctx(done("19900501", "self")))).not.toContain("kid-age");
+    expect(ids(ctx(done("19900501", "other")))).not.toContain("kid-age");
+  });
+
+  it("보호자 동의 전에는 [다음]이 막히고, 동의하면 열린다", () => {
+    const a = done("20121215");
+    expect(canNext(ctx(a), "guardian")).toEqual({ ok: false, reason: "보호자 동의를 받아야 다음으로 갈 수 있어요" });
+    expect(canNext(ctx(a, true), "guardian")).toEqual({ ok: true });
+    expect(nextScreen(ctx(a, true), "guardian")).toBe("sex");
+  });
+
+  it("만 14세 미만이면 어떤 대상 · 어떤 갈래든 보호자 동의 없이 보낼 수 없다", () => {
+    for (const target of ["self", "kid", "other"] as const)
+      for (const start of ["goal", "body"] as const)
+        for (const under14 of [true, false, undefined]) {
+          const a = done("20121215", target, { start, under14: target === "kid" ? under14 ?? true : undefined });
+          expect(submitError(ctx(a))).toBe("보호자 동의를 받아야 다음으로 갈 수 있어요");
+          expect(firstIncomplete(ctx(a))).toBe("guardian");
+          // 뒤쪽 화면에 저장해 둔 자리가 있어도 보호자 동의 화면으로 돌아간다
+          expect(resumeAt(ctx({ ...a, at: "review" }))).toBe("guardian");
+        }
+  });
+
+  it("동의를 받으면 보낼 수 있다", () => {
+    expect(submitError(ctx(done("20121215"), true))).toBeNull();
+    expect(submitError(ctx(done("20121215", "kid", { under14: true }), true))).toBeNull();
+  });
+
+  it("만 14세 이상은 보호자 동의 없이 보낼 수 있다", () => {
+    expect(submitError(ctx(done("20121214")))).toBeNull();
+    expect(submitError(ctx(done("20100101", "kid", { under14: false })))).toBeNull();
+  });
+
+  it("생일 경계는 오늘(시계 날짜)로 정한다 — 같은 답도 하루 뒤면 보호자 동의가 필요 없다", () => {
+    expect(ids(ctx(done("20121215"), false, "2026-12-14"))).toContain("guardian");
+    expect(ids(ctx(done("20121215"), false, "2026-12-15"))).not.toContain("guardian");
+  });
+});
