@@ -1,0 +1,124 @@
+// 내 경과 — 경과 리포트 · 연락 완료 · 내 기록 막대 (티켓 #115). 점검 답은 API로 넣고(답하는 화면은 CheckIn.test.tsx), 받는 쪽 화면을 본다.
+import { screen, within } from "@testing-library/react";
+import type { CheckAnswers, CheckInAnswers } from "../../api/types";
+import { createMemoryMock, type Mock } from "../../mock";
+import { newAnswers } from "../../rules/check/order";
+import { renderApp } from "../../test/renderApp";
+
+// 2026-12-14 (월) 14:00 KST
+const NOW = new Date("2026-12-14T05:00:00Z");
+const ME = { name: "김민지", phone: "01012345678" };
+const K = ["K01", "K02", "K03", "K04", "K05", "K06", "K07", "K08", "K09", "K10", "K11", "K12", "K13", "K14", "K15"];
+
+/** 상담 전 체크(잠들기 2 · 자다 깸 4, 1순위 고민 '잠들기 어려움' 4) → 2일치 12-06 수령 → 오늘 9일째 = 다 드신 뒤 점검 날 */
+async function onAfterDay() {
+  const mock = createMemoryMock({ now: NOW });
+  mock.store.set("link.status", { linked: true, ...ME });
+  mock.store.set("booking.list", [{ id: "b1", code: "1234", date: "2026-12-15", time: "11:00", status: "확정", target: "본인", ...ME, requestedAt: NOW.toISOString() }]);
+  await mock.api.link.saveConsent({ req: { age: true, basic: true, sens: true }, opt: { noti: false, track: false, hq: false, mkt: false, wear: false } });
+  const check: CheckAnswers = {
+    ...newAnswers(),
+    birth: "19900501",
+    sex: "남",
+    start: "body",
+    body: { none: false, regions: [6], picks: { "6.1.0": { since: 2, days: 2, sev: 4 }, "6.1.1": { since: 2, days: 4, sev: 8 } } },
+    pri: { id: "6.1.0", value: 4 },
+  };
+  await mock.api.check.submit(check);
+  mock.demo.completePickup({ preset: "tang-2", days: 2, receivedOn: "2026-12-06" });
+  return mock;
+}
+const after = (over: Partial<CheckInAnswers> = {}, core: CheckInAnswers["core"] = {}): CheckInAnswers => ({
+  sideAny: false,
+  side: [],
+  core: { ...Object.fromEntries(K.map((k) => [k, { days: 0 }])), A02: { dir: 1 }, ...core },
+  pri: 1,
+  overall: 2,
+  loose: false,
+  newMed: false,
+  surgery: false,
+  ...over,
+});
+type User = ReturnType<typeof renderApp>["user"];
+const toProgress = (user: User) => user.click(within(screen.getByTestId("main-nav")).getByRole("link", { name: "내 경과" }));
+/** 판정 문구로 쓰지 않는 말 (GLOSSARY 경과 리포트 · 원문 :1974 '진단 · 체질 · 판정 · 효과 · 개선 · 원인') */
+const VERDICT = /좋아졌|나빠졌|좋아짐|나빠짐|개선|악화|효과|판정|호전/;
+
+async function submitAfter(mock: Mock, a: CheckInAnswers) {
+  await mock.api.course.submitCheck(9, a);
+}
+
+describe("경과 리포트", () => {
+  it("경보 없음: 다 드신 뒤 점검 답 → 홈 알림 카드 → 내 경과에 리포트 ('가장 불편했던 것 0~10' 비교, 판정 문구 없음)", async () => {
+    const mock = await onAfterDay();
+    // 잠들기 2 → 0 · 자다 깸 4 → 4 · 오후 기력 0 → 1
+    await submitAfter(mock, after({}, { K06: { days: 4, sev: 8 }, K01: { days: 1, sev: 1 } }));
+    const { user } = renderApp({ now: NOW, mock });
+    expect(await screen.findByText("경과 리포트가 왔어요")).toBeInTheDocument();
+
+    await toProgress(user);
+    const rep = await screen.findByRole("region", { name: "경과 리포트" });
+    expect(within(rep).getByText("복용 전 → 다 드신 뒤 9일째")).toBeInTheDocument();
+    const pri = within(rep).getByTestId("report-pri");
+    expect(pri).toHaveTextContent("가장 불편했던 것 · 잠들기 어려움");
+    expect(pri).toHaveTextContent("0~10");
+    expect(within(pri).getByRole("img", { name: "잠들기 어려움 복용 전 4, 다 드신 뒤 1 (0~10, 0 없었어요)" })).toBeInTheDocument();
+    expect(within(pri).getByText("4 → 1")).toBeInTheDocument();
+    // 바뀐 문항: 불편해진 것 먼저
+    const rows = within(within(rep).getByTestId("report-changed")).getAllByRole("listitem").map((li) => li.textContent);
+    expect(rows).toEqual(["오후 기력 0 → 1 (+1)", "잠들기 2 → 0 (−2)"]);
+    expect(within(rep).getByText(/같은 문항 13개/)).toBeInTheDocument();
+    expect(rep.textContent).not.toMatch(VERDICT);
+  });
+
+  it("경보 있음: 연락 완료 전에는 리포트가 오지 않고, 시연 판 '연락 완료' 뒤 온다", async () => {
+    const mock = await onAfterDay();
+    await submitAfter(mock, after({ loose: true }));
+    const { user } = renderApp({ now: NOW, mock });
+    expect(await screen.findByTestId("alarm-notice")).toBeInTheDocument();
+    expect(screen.queryByText("경과 리포트가 왔어요")).not.toBeInTheDocument();
+
+    await toProgress(user);
+    expect(await screen.findByText(/약국이 먼저 연락드린 뒤 경과 리포트를 보내 드려요/)).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "경과 리포트" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByTestId("demo-toggle"));
+    await user.click(screen.getByTestId("demo-contact"));
+    expect(screen.getByTestId("demo-result")).toHaveTextContent("경보 1건 연락 완료 · 경과 리포트를 보냈어요");
+    expect(await screen.findByRole("region", { name: "경과 리포트" })).toBeInTheDocument();
+
+    await user.click(within(screen.getByTestId("main-nav")).getByRole("link", { name: "홈" }));
+    expect(await screen.findByText("경과 리포트가 왔어요")).toBeInTheDocument();
+    expect(screen.queryByTestId("alarm-notice")).not.toBeInTheDocument();
+  });
+
+  it("다 드신 뒤 점검 전에는 언제 오는지만 알린다", async () => {
+    const mock = createMemoryMock({ now: NOW });
+    mock.demo.completePickup({ preset: "tang-2", days: 14, receivedOn: "2026-12-12" });
+    renderApp({ now: NOW, mock, path: "/progress" });
+    expect(await screen.findByText(/다 드신 뒤 점검\(21일째\)에 답하시면 경과 리포트를 보내 드려요/)).toBeInTheDocument();
+  });
+});
+
+describe("내 기록 막대", () => {
+  it("복용 전 · 최근 기록의 불편 합계(0~30)를 막대와 숫자로 보인다", async () => {
+    const mock = await onAfterDay();
+    await submitAfter(mock, after({}, { K06: { days: 3, sev: 6 } })); // 합계 3
+    renderApp({ now: NOW, mock, path: "/progress" });
+    const rec = await screen.findByRole("region", { name: "내 기록" });
+    const bars = within(rec).getByRole("img", { name: "불편 합계 복용 전 6점, 9일째 3점 (0~30점, 낮을수록 편함). 점선 칸은 복용 전 점수의 측정 오차 ±4점" });
+    expect(within(bars).getByText("복용 전")).toBeInTheDocument();
+    expect(within(bars).getByText("9일째")).toBeInTheDocument();
+    expect(within(rec).getByTestId("bar-before")).toHaveTextContent("6");
+    expect(within(rec).getByTestId("bar-latest")).toHaveTextContent("3");
+    expect(within(rec).getByTestId("bar-before").style.width).toBe("20%");
+    expect(within(rec).getByTestId("bar-latest").style.width).toBe("10%");
+    expect(rec.textContent).not.toMatch(VERDICT);
+  });
+
+  it("기록이 없으면 그렇다고 보인다", async () => {
+    const mock = createMemoryMock({ now: NOW });
+    renderApp({ now: NOW, mock, path: "/progress" });
+    expect(await screen.findByText(/복약이 시작되면 이곳에 복용 전후 기록이 쌓여요/)).toBeInTheDocument();
+  });
+});

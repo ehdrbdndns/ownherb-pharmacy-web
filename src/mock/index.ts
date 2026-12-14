@@ -8,6 +8,7 @@ import { createCheckInMock } from "./checkin";
 import type { MockContext } from "./context";
 import { createContinueMock, type ContinueDemo } from "./continue";
 import { createCourseMock, type CourseDemo } from "./course";
+import { createReportMock, type ReportDemo } from "./report";
 import { browserStore, memoryStore, type MockStore } from "./store";
 
 export { DEMO_CODE } from "./booking";
@@ -19,7 +20,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * 시연 판이 쓰는 상담실 흉내 동작. 영역 파일이 자기 동작 묶음(예: BookingDemo)을 만들고 여기에 & 로 잇는다.
  * 데이터를 바꾸는 동작은 화면에 보일 결과 글을 돌려주고, 끝에 ctx.notify()로 화면을 다시 불러오게 한다.
  */
-export interface DemoControls extends BookingDemo, CourseDemo, AskDemo, ContinueDemo, GuardianDemo {
+export interface DemoControls extends BookingDemo, CourseDemo, AskDemo, ContinueDemo, GuardianDemo, ReportDemo {
   /** 저장된 데이터를 모두 지우고 시계도 처음으로 */
   reset(): void;
   /** 시계를 days일 앞으로 */
@@ -64,13 +65,14 @@ export function createMock(store: MockStore, base: () => Date, { seedDemo = fals
   const askMock = createAskMock(ctx);
   const continueMock = createContinueMock(ctx);
   const checkInMock = createCheckInMock(ctx);
+  const reportMock = createReportMock(ctx, checkInMock.api.submitCheck);
   const checkMock = createCheckMock(ctx, { bookings: bookingMock.api.booking.mine, linkStatus: bookingMock.api.link.status });
 
   const api: PharmacyApi = {
     ...bookingMock.api,
     link: { ...bookingMock.api.link, ...checkMock.api.link },
     check: checkMock.api.check,
-    course: { ...courseMock.api.course, ...askMock.api, ...continueMock.api, ...checkInMock.api },
+    course: { ...courseMock.api.course, ...askMock.api, ...continueMock.api, ...checkInMock.api, ...reportMock.api },
     notices: {
       list: async () =>
         notices()
@@ -87,6 +89,7 @@ export function createMock(store: MockStore, base: () => Date, { seedDemo = fals
     ...askMock.demo,
     ...continueMock.demo,
     ...checkMock.demo,
+    ...reportMock.demo,
     reset: () => {
       store.clear();
       notify();

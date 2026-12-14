@@ -7,10 +7,12 @@
 import type { AppConsent, AppConsentInput, AppOptKey, CheckAnswers, CheckSex, CheckStatus } from "./check";
 import type { CheckInAnswers, CheckInRecord, CheckInResult, CourseAlarm } from "./checkin";
 import type { GuardianConsent, GuardianRequestInput } from "./guardian";
+import type { CourseReport } from "./report";
 
 export type * from "./check";
 export type * from "./checkin";
 export type * from "./guardian";
+export type * from "./report";
 
 /** 예약 상태. 승인 대기 → 확정 · 시간 제안 · 거절 (예약 승인 = 상담실 한약사). 취소 = 고객이 취소 */
 export type BookingStatus = "승인 대기" | "확정" | "시간 제안" | "거절" | "취소";
@@ -237,6 +239,8 @@ export interface CourseApi {
   submitCondition(answers: CheckInAnswers): Promise<CheckInResult>;
   /** 경보 목록, 생긴 순서 (#114). 연락 완료는 #115가 더한다 — 연락 필요 경보가 있으면 경과 리포트는 보류 (src/course/checkin.ts reportGate) */
   alarms(): Promise<CourseAlarm[]>;
+  /** 경과 리포트 (#115). 다 드신 뒤 점검에 답했고 연락 필요 경보가 하나도 없을 때만, 아니면 null (보류 규칙 src/course/checkin.ts reportGate) */
+  report(): Promise<CourseReport | null>;
 }
 
 /** 화면 안 알림 카드 하나 */

@@ -12,7 +12,7 @@ import { CheckInPage, ConditionPage } from "./checkin/CheckInPages";
 import { MePage } from "./me/MePage";
 import { applySavedTextSize } from "./me/textSizePref";
 import { HomePage } from "./pages/HomePage";
-import { PlaceholderPage } from "./pages/PlaceholderPage";
+import { ProgressPage } from "./progress/ProgressPage";
 
 /** 주 메뉴 틀 밖에 덧붙이는 경로 (부품 모음처럼 시연 · 개발용). src/boot.tsx가 정하고 전달 때는 없다. */
 export interface ExtraRoute {
@@ -33,7 +33,8 @@ export function App({ overlay, routes = [] }: { overlay?: ReactNode; routes?: Ex
           <Route path="consult" element={<ConsultPage />} />
           <Route path="consult/ask" element={<AskPage />} />
           <Route path="consult/asked/:id" element={<AskedPage />} />
-          <Route path="progress" element={<PlaceholderPage title="내 경과" />} />
+          {/* 내 경과 = 경과 리포트 · 내 기록 막대 (#115) */}
+          <Route path="progress" element={<ProgressPage />} />
           <Route path="me" element={<MePage />} />
           {/* 6단계 오늘의 점검 · 지금 컨디션 (#114) — 규칙은 course/checkin.ts · course/safety.ts */}
           <Route path="check-in" element={<CheckInPage />} />

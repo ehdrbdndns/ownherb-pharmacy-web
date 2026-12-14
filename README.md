@@ -36,9 +36,10 @@ src/
     booking/            1단계 예약 (#107): flow.ts(경로 · ?date&time&change) · BookPage(/book) · BookLinkPage(/book/link)
                         · BookConfirmPage(/book/confirm) · LinkForm(앱 연결 입력) · BookingCard(홈 예약 상태) · booking.css
     course/             6단계 복약 중 홈 (#113): CourseHome(안전 → 인사 → 진행 고리 · 점검 칩 · 날짜 띠 → 오늘 복약 → 컨디션 · 글자 크게 · 질문 · 다음 상담) · course.css
+    progress/           6단계 내 경과 (/progress, #115): ProgressPage(경과 리포트 · 보류 안내 · 내 기록 막대 0~30) · progress.css
     checkin/            6단계 오늘의 점검(/check-in) · 지금 컨디션(/condition) (#114): CheckInFlow(한 화면 한 문항 n/N) · screens · ResultView · signals(안전 신호 · 경보 표시)
   course/             점검 일정 규칙 (순수 함수): schedule.ts — checkSchedule · checkDate · dayNumber · nextCheck · kstDay · kstHHMM
-                      · checkin.ts(점검 · 컨디션 문항 순서 · 답했나 · 비교 기준 · 오늘의 점검 · 경과 리포트 보류) · safety.ts(안전 신호 3단계 · 경보 조건)
+                      · checkin.ts(점검 · 컨디션 문항 순서 · 답했나 · 비교 기준 · 오늘의 점검 · 경과 리포트 보류) · safety.ts(안전 신호 3단계 · 경보 조건) · report.ts(경과 리포트 · 내 기록 막대)
     check/              2단계 상담 전 체크 (#109): CheckPage(/check, 한 화면 한 질문 틀 · 저장 · 옮기기) · screens(화면 본문)
                         · CheckCard(홈 카드 · '상담 전 체크' 탭 조건) · ConsentSettings(내 정보 앱 동의) · check.css
   rules/              규칙 모듈 — 화면과 무관한 순수 함수 (화면 · 가짜 구현이 같이 쓴다)
@@ -52,6 +53,7 @@ src/
     check.ts            상담 전 체크(이어서 하기 · 보내기 · 상태) + 앱 동의(link.consent · saveConsent · updateOptional)
     course.ts           복약 중 가짜 구현(course.current) + 시연 동작 completePickup · today. 예시 드릴 것 DEMO_PICKUP_PRESETS
     checkin.ts          점검 · 지금 컨디션 보내기 · 기록 · 경보 (course.checkIns · course.alarms)
+    report.ts           경과 리포트 발송(다 드신 뒤 점검 · 연락 완료 뒤 알림 카드, course.reportSentAt) · 시연 판 '연락 완료' contactAlarms
     store.ts            MockStore: memoryStore · browserStore(localStorage, 키 앞 "pharmacy-web:")
   demo/               ★ 전달 때 지움. 시연 판
     DemoPanel.tsx       접히는 판: SECTIONS(예약 승인: 확정 · 시간 제안 · 거절) · 인증번호 · '날짜 넘기기' · '처음으로'
@@ -74,6 +76,7 @@ e2e/
   parts.ego.js        부품 모음 실측 (글자 · 누르는 곳 · 대비 · 글자 크게 · 동작 줄이기)
   mockups.ego.js      시안 9개 실측 + 스크린샷 <화면>-<안>-<mobile|pc>.png
   booking-manage.ego.js  예약 대상 · 바꾸기 · 취소 · 내 정보 · 방문 전 확인 · 글자 크게 보기 (#108)
+  progress.ego.js     6단계 경과 리포트 (휴대폰: 경보 없음 → 리포트 알림 · 내 경과 / PC: 경보 → 보류 → 연락 완료 → 리포트) + 실측
   checkin.ego.js      6단계 점검 · 안전 신호 119 · 경보 · 지금 컨디션 '전부 없었어요' · 점검 날 아님 (휴대폰 · PC + 실측)
   course.ego.js       6단계 복약 중 시작 여정 (수령 완료 → 복약 중 홈 → 날짜 넘기기) 휴대폰 · PC + 실측
   booking.ego.js      1단계 예약 여정 (휴대폰: 시간 제안 → 다른 시간 → 받기 · PC: 거절 → 다시 예약 → 확정) + 화면마다 실측

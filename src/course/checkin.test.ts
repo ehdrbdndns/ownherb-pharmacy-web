@@ -233,4 +233,15 @@ describe("경과 리포트 보류 (연락 완료 전에는 보내지 않는다)"
   it("연락 필요 경보가 하나라도 있으면 보류 (이전 점검의 경보여도)", () => {
     expect(reportGate([after], [alarm({ id: "a1" }), alarm({ id: "a2", status: "연락 완료" })])).toEqual({ state: "hold", alarmIds: ["a1"] });
   });
+  it("다 드신 뒤 점검 자체의 경보도 보류, 모두 연락 완료하면 보낼 수 있다 (#115)", () => {
+    const own = alarm({ id: "a9", recordId: "r21", day: 21, stage: "다 드신 뒤" });
+    expect(reportGate([after], [own])).toEqual({ state: "hold", alarmIds: ["a9"] });
+    expect(reportGate([after], [{ ...own, status: "연락 완료", contactedAt: "2026-12-14T05:00:00.000Z" }])).toEqual({ state: "ready" });
+  });
+  it("지금 컨디션 기록은 다 드신 뒤 점검이 아니다 (#115)", () => {
+    expect(reportGate([rec({ day: 21, kind: "condition" })], [])).toEqual({ state: "not-yet" });
+  });
+  it("지금 컨디션 경보도 연락 필요면 보류 (#115)", () => {
+    expect(reportGate([after], [alarm({ id: "c1", kind: "condition", day: 19 })])).toEqual({ state: "hold", alarmIds: ["c1"] });
+  });
 });
