@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
 import { Route, Routes } from "react-router";
 import { AppShell } from "./AppShell";
+import { AskedPage } from "./ask/AskedPage";
+import { AskPage } from "./ask/AskPage";
+import { ConsultPage } from "./ask/ConsultPage";
 import { BookConfirmPage } from "./booking/BookConfirmPage";
 import { BookLinkPage } from "./booking/BookLinkPage";
 import { BookPage } from "./booking/BookPage";
@@ -20,7 +23,10 @@ export function App({ overlay, routes = [] }: { overlay?: ReactNode; routes?: Ex
       <Routes>
         <Route element={<AppShell />}>
           <Route index element={<HomePage />} />
-          <Route path="consult" element={<PlaceholderPage title="상담" />} />
+          {/* 상담 탭 = 한약사에게 묻기 (#116) */}
+          <Route path="consult" element={<ConsultPage />} />
+          <Route path="consult/ask" element={<AskPage />} />
+          <Route path="consult/asked/:id" element={<AskedPage />} />
           <Route path="progress" element={<PlaceholderPage title="내 경과" />} />
           <Route path="me" element={<PlaceholderPage title="내 정보" />} />
           {/* 지금 컨디션 — #114가 이 자리를 채운다 */}

@@ -18,6 +18,11 @@ const SECTIONS: { title: string; testid: string; actions: { label: string; testi
       { label: "거절", testid: "demo-decline", run: (c) => c.declineBooking() },
     ],
   },
+  {
+    title: "질문 답",
+    testid: "demo-ask",
+    actions: [{ label: "답 넣기", testid: "demo-answer", run: (c) => c.answerQuestion() }],
+  },
 ];
 
 export function DemoPanel({ controls }: { controls: DemoControls }) {

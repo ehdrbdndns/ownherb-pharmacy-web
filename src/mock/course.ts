@@ -50,7 +50,7 @@ export interface CourseDemo {
 export function createCourseMock(ctx: MockContext) {
   const { store } = ctx;
 
-  const course: CourseApi = {
+  const course: Pick<CourseApi, "current"> = {
     current: async () => store.get<Course>("course.current") ?? null,
   };
 
