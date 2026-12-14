@@ -7,6 +7,7 @@ import { App } from "../app/App";
 import { AppProviders } from "../app/AppProviders";
 import { DemoPanel } from "../demo/DemoPanel";
 import { partsRoute } from "../demo/PartsGallery";
+import { mockupRoutes } from "../demo/mockups";
 import { createMemoryMock } from "../mock";
 
 export function renderApp({ path = "/", now = new Date("2026-12-14T00:00:00Z") }: { path?: string; now?: Date } = {}) {
@@ -15,7 +16,7 @@ export function renderApp({ path = "/", now = new Date("2026-12-14T00:00:00Z") }
   const utils = render(
     <MemoryRouter initialEntries={[path]}>
       <AppProviders api={mock.api} clock={mock.clock}>
-        <App overlay={<DemoPanel controls={mock.demo} />} routes={[partsRoute]} />
+        <App overlay={<DemoPanel controls={mock.demo} />} routes={[partsRoute, ...mockupRoutes]} />
       </AppProviders>
     </MemoryRouter>,
   );

@@ -37,6 +37,7 @@ src/
   demo/               ★ 전달 때 지움. 시연 판
     DemoPanel.tsx       접히는 판: '날짜 넘기기'(넘길 날수) · '처음으로'
     PartsGallery.tsx    부품 모음 화면 /parts (boot.tsx가 routes로 끼움) + gallery.css
+    mockups/            대표 화면 시안 /mockups (티켓 #105, 3화면 × 3안)
   design/             디자인 토큰 값(tokens.ts) · 대비 계산(contrast.ts) · 글자 크게 보기(textSize.ts)
   ui/                 기본 부품: Button · Chip · TextField · Checkbox · Card · Notice(알림 카드) · SkeletonScreen(뼈대 화면)
   styles/
@@ -51,6 +52,7 @@ e2e/
   run-e2e.sh          실행기 (선례 consult-app/e2e/run-journey.sh)
   skeleton.ego.js     휴대폰 390×844 · PC 1440×900 뼈대 여정
   parts.ego.js        부품 모음 실측 (글자 · 누르는 곳 · 대비 · 글자 크게 · 동작 줄이기)
+  mockups.ego.js      시안 9개 실측 + 스크린샷 <화면>-<안>-<mobile|pc>.png
 scripts/
   check-removable.sh  mock · demo · test를 지운 사본에 대역 boot를 넣고 타입 검사 + 빌드
 ```
@@ -160,6 +162,16 @@ import { Button, Card, Checkbox, Chip, Notice, SkeletonScreen, TextField } from 
 ### 부품 모음 화면 `/parts` (시연 · 개발용, 전달 때 지움)
 
 `src/demo/PartsGallery.tsx` + `gallery.css`. `boot.tsx`가 `routes`로 끼운다(주 메뉴 틀 밖). 모든 부품 · 글자 단계 · 색 표(대비 수치)를 보고, '글자 크게 보기'와 '휴대폰 너비로 보기(390px)'를 켤 수 있다.
+
+### 대표 화면 시안 `/mockups` (시연 · 개발용, 전달 때 지움 · 티켓 #105)
+
+`src/demo/mockups/`. 화면 3가지(① 상담 전 체크 '고른 증상 자세히' · ② 복약 중 홈 · ③ PC 홈) × 꼴이 다른 3안. 토큰 · 부품만 쓴다.
+
+- `/mockups` — 화면을 골라 안마다 이름 · 좋은 점 · 약점과 휴대폰 390×844 · PC 1440×900(절반 크기) 틀을 나란히 본다
+- `/mockups/:screen/:option` — 시안 하나만 (screen = check · home · pc, option = a · b · c). 시연 판은 숨김
+- 개발 서버: `npm run dev` (5180). 5180이 쓰이고 있으면 `npx vite --port 5185 --strictPort`
+- 실측 + 스크린샷: `APP=http://localhost:5185 SHOTS=/저장/폴더 bash e2e/run-e2e.sh mockups`
+- 사용자가 고른 안이 이후 화면 티켓의 기준. 고르고 나면 이 폴더째 지워도 된다
 
 ### 시험
 

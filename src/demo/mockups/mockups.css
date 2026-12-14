@@ -1,0 +1,679 @@
+/* 대표 화면 시안 CSS (티켓 #105) — src/demo와 함께 지운다. 값은 tokens.css 변수만 (styles.test.ts가 지킨다). */
+
+/* 시안 화면에서는 시연 판을 숨긴다 (스크린샷 · 비교용) */
+.mk-solo ~ .demo-panel,
+.mk-gallery ~ .demo-panel {
+  display: none;
+}
+
+.mk-solo {
+  min-height: 100dvh;
+}
+
+/* 주 메뉴 탭 사이 8px (설계서 #102 '누르는 곳 사이 8px'). 실제 AppShell(app.css .shell-nav ul)에는 아직 없음 — 화면 티켓에서 옮길 것 */
+.mk-solo .shell-nav ul {
+  gap: var(--space-2);
+}
+
+/* ── 공용 글 ── */
+.mk-muted {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.mk-eyebrow {
+  margin: 0 0 var(--space-1);
+  color: var(--color-accent);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-bold);
+}
+
+.mk-lead {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-lead);
+}
+
+.mk-display {
+  margin: 0;
+  font-family: var(--font-family-serif);
+  font-size: var(--font-size-display);
+  line-height: var(--line-height-heading);
+}
+
+.mk-display .mk-muted {
+  font-family: var(--font-family);
+}
+
+.mk-col {
+  max-width: var(--column-max);
+  margin: 0 auto;
+}
+
+.mk-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+.mk-pair .ui-btn {
+  padding-left: var(--space-3);
+  padding-right: var(--space-3);
+}
+
+/* ── 진행 막대 ── */
+.mk-progress {
+  margin-top: var(--space-3);
+}
+
+.mk-progress-track {
+  height: var(--space-2);
+  margin-bottom: var(--space-2);
+  overflow: hidden;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+}
+
+.mk-progress-fill {
+  height: 100%;
+  background: var(--color-accent);
+}
+
+/* ── 오늘 복약 시간표 (누르는 곳 없음) ── */
+.mk-doses {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mk-dose {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: var(--border-width) solid var(--color-border);
+}
+
+.mk-dose:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.mk-dose-time {
+  font-family: var(--font-family-serif);
+  font-size: var(--font-size-h3);
+}
+
+.mk-dose-when {
+  color: var(--color-text-muted);
+}
+
+.mk-dose-state {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.mk-dose[data-state="다음"] .mk-dose-state {
+  color: var(--color-accent);
+  font-weight: var(--font-weight-bold);
+}
+
+.mk-doses--columns {
+  gap: var(--space-3);
+}
+
+.mk-doses--columns .mk-dose {
+  grid-template-columns: 1fr;
+  gap: 0;
+  padding: 0;
+  border-top: 0;
+}
+
+/* ── 지금 컨디션 · 이어서 받기 자리 ── */
+.mk-cond {
+  display: grid;
+  gap: var(--space-2);
+  text-align: center;
+}
+
+.mk-slot {
+  padding: var(--space-4);
+  border: var(--border-width-strong) dashed var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.mk-slot-tag {
+  margin: 0 0 var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-bold);
+}
+
+/* ── ① 체크 (모든 크기에서 가운데 한 칸) ── */
+.mk-check {
+  display: grid;
+  gap: var(--space-6);
+  max-width: var(--column-max);
+  margin: 0 auto;
+  padding: var(--space-4);
+}
+
+.mk-check-head h1 {
+  margin-bottom: var(--space-2);
+}
+
+.mk-check-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3) calc(-1 * var(--space-3));
+}
+
+.mk-display-title {
+  font-size: var(--font-size-display);
+}
+
+.mk-q {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.mk-q-legend {
+  margin-bottom: var(--space-3);
+  padding: 0;
+  font-weight: var(--font-weight-medium);
+}
+
+.mk-q-legend--big {
+  font-family: var(--font-family-serif);
+  font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-regular);
+}
+
+.mk-q-rows {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.mk-choice.ui-chip {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: var(--control-height);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-lead);
+}
+
+.mk-q-scale {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: var(--space-2);
+}
+
+.mk-q-scale .ui-chip {
+  justify-content: center;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.mk-q-ends {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.mk-check-foot {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  background: var(--color-bg);
+  text-align: center;
+}
+
+.mk-sym-status {
+  margin: 0 0 var(--space-3);
+  color: var(--color-warn);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-medium);
+}
+
+.mk-sym-status--done {
+  color: var(--color-ok);
+}
+
+.mk-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.mk-tab {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-height: var(--control-height);
+  padding: var(--space-2) var(--space-1);
+  border: 0;
+  border-bottom: var(--border-width-accent) solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-heading);
+}
+
+.mk-tab[aria-selected="true"] {
+  border-bottom-color: var(--color-accent);
+  color: var(--color-text);
+  font-weight: var(--font-weight-bold);
+}
+
+.mk-tab-sub {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-regular);
+}
+
+.mk-tab[aria-selected="true"] .mk-tab-sub {
+  color: var(--color-accent);
+}
+
+/* ── ②-B 진행 고리 + 목록 ── */
+.mk-hero {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+  text-align: center;
+}
+
+.mk-hero-title {
+  margin: 0;
+  font-size: var(--font-size-h2);
+}
+
+.mk-ring {
+  position: relative;
+  width: calc(var(--space-12) * 4);
+  aspect-ratio: 1;
+}
+
+.mk-ring-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.mk-ring-track,
+.mk-ring-fill {
+  fill: none;
+  stroke-width: 8px;
+}
+
+.mk-ring-track {
+  stroke: var(--color-surface);
+}
+
+.mk-ring-fill {
+  stroke: var(--color-accent);
+  stroke-linecap: round;
+}
+
+.mk-ring-text {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  margin: 0;
+}
+
+.mk-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-6) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mk-list > li {
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.mk-list-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  width: 100%;
+  min-height: var(--control-height);
+  padding: var(--space-3) var(--space-4);
+}
+
+.mk-list-btn {
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text);
+  font-size: var(--font-size-body);
+  text-align: left;
+}
+
+.mk-list-label {
+  font-weight: var(--font-weight-medium);
+}
+
+.mk-list-value {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  text-align: right;
+}
+
+/* ── ②-C 벤토 격자 ── */
+.mk-bento-title {
+  font-size: var(--font-size-h2);
+}
+
+.mk-bento {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.mk-tile {
+  min-width: 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.mk-tile--wide {
+  grid-column: 1 / -1;
+}
+
+.mk-tile--plain {
+  padding: 0;
+  background: transparent;
+}
+
+.mk-tile-label {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-medium);
+}
+
+.mk-tile-big {
+  margin: 0 0 var(--space-1);
+  font-family: var(--font-family-serif);
+  font-size: var(--font-size-h1);
+}
+
+.mk-tile .mk-progress-track {
+  margin: var(--space-3) 0 0;
+}
+
+/* ── ③ PC 홈 ── */
+.mk-pc-head {
+  margin-bottom: var(--space-6);
+}
+
+.mk-pc-head h1 {
+  margin: 0;
+}
+
+.mk-two,
+.mk-hero-two {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.mk-board {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.mk-board-sub {
+  margin: 0;
+  font-size: var(--font-size-h3);
+}
+
+.mk-board .mk-doses--columns {
+  grid-template-columns: 1fr 1fr;
+}
+
+.mk-strip {
+  display: grid;
+  grid-template-columns: repeat(30, 1fr);
+  align-items: end;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.mk-strip-day {
+  height: var(--space-4);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-sunken);
+}
+
+.mk-strip-day[data-past] {
+  background: var(--color-border);
+}
+
+.mk-strip-day[data-check] {
+  height: var(--space-6);
+  border: var(--border-width-strong) solid var(--color-warn);
+}
+
+.mk-strip-day[data-today] {
+  height: var(--space-8);
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.mk-bars {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mk-bar {
+  display: grid;
+  grid-template-columns: calc(var(--space-12) * 2) 1fr var(--space-8);
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.mk-bar-label {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.mk-bar-track {
+  display: block;
+  height: var(--space-3);
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+}
+
+.mk-bar-fill {
+  display: block;
+  height: 100%;
+  background: var(--color-border);
+}
+
+.mk-bar-fill--now {
+  background: var(--color-accent);
+}
+
+.mk-bar-value {
+  font-family: var(--font-family-serif);
+  font-size: var(--font-size-h3);
+  text-align: right;
+}
+
+/* ③-C 달력: 휴대폰에서는 카드 여백을 빼고 칸 사이 8px · 칸 너비 ≥ 44를 맞춘다 */
+.mk-cal-card.ui-card {
+  padding-left: 0;
+  padding-right: 0;
+  background: transparent;
+}
+
+.mk-cal {
+  width: calc(100% + var(--space-4));
+  margin: 0 calc(-1 * var(--space-2)) var(--space-2);
+  border-collapse: separate;
+  border-spacing: var(--space-2);
+  table-layout: fixed;
+}
+
+.mk-cal-week {
+  padding: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-medium);
+}
+
+.mk-cal-cell {
+  padding: 0;
+  text-align: center;
+}
+
+.mk-cal-day {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  width: 100%;
+  min-width: var(--tap-min);
+  min-height: calc(var(--tap-min) + var(--space-5));
+  padding: var(--space-1) 0;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-heading);
+}
+
+.mk-cal-day[aria-current="date"] {
+  border: var(--border-width-strong) solid var(--color-accent);
+}
+
+.mk-cal-day[aria-pressed="true"] {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: var(--font-weight-bold);
+}
+
+.mk-cal-mark {
+  min-height: var(--space-5);
+  color: var(--color-warn);
+  font-size: var(--font-size-small);
+}
+
+.mk-cal-day[aria-pressed="true"] .mk-cal-mark {
+  color: var(--color-on-accent);
+}
+
+.mk-cal-off {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+@media (min-width: 1024px) {
+  .mk-two {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+
+  .mk-hero-two {
+    grid-template-columns: 2fr 1fr;
+    align-items: start;
+  }
+
+  .mk-cal-card.ui-card {
+    padding-left: var(--space-6);
+    padding-right: var(--space-6);
+    background: var(--color-surface);
+  }
+}
+
+/* ── 모아 보기 (/mockups) ── */
+.mk-gallery {
+  padding: var(--space-6);
+}
+
+.mk-gallery-head {
+  margin-bottom: var(--space-6);
+}
+
+.mk-gallery-head .mk-muted {
+  margin-bottom: var(--space-4);
+}
+
+.mk-option {
+  margin-top: var(--space-8);
+  padding-top: var(--space-6);
+  border-top: var(--border-width) solid var(--color-border);
+}
+
+.mk-option-form {
+  color: var(--color-text-muted);
+  font-family: var(--font-family);
+  font-size: var(--font-size-body);
+}
+
+.mk-option-desc {
+  color: var(--color-text-muted);
+}
+
+.mk-frames {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-6);
+}
+
+.mk-frame {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.mk-frame-box {
+  overflow: hidden;
+  outline: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+}
+
+.mk-frame-box iframe {
+  display: block;
+  border: 0;
+  transform-origin: 0 0;
+}
+
+.mk-hero-two .mk-list {
+  margin: 0;
+}
+
+.mk-two > section > h2 {
+  margin: 0;
+}
