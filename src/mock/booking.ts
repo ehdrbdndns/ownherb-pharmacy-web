@@ -2,8 +2,9 @@
 // 규칙 원천: consult-app/src/domain/booking.ts (SLOT_TIMES · BOOK_DAYS · daySlots · proposeTime · acceptProposal · DECLINE_REASONS)를 복사해 고침.
 // 저장 키: booking.list(내 예약) · booking.others(다른 고객이 잡은 시간) · link.status · link.pending
 import { formatSlot } from "../api/clock";
+import { canChangeBooking, CANCEL_REASONS, CHANGE_LATE, isOpenBooking as isOpen, showVisitCheck, slotMs } from "../api/bookingRules";
 import { ApiError } from "../api/errors";
-import type { Booking, BookingApi, BookingDay, BookingSlotInput, LinkApi, LinkStatus, Slot } from "../api/types";
+import type { Booking, BookingApi, BookingDay, BookingSlotInput, BookingTarget, LinkApi, LinkStatus, Slot } from "../api/types";
 import { addDays, kstDate, kstTime, type MockContext } from "./context";
 
 /** 상담 시간: 30분 간격 10:30–19:30 (19칸) */
@@ -25,11 +26,27 @@ type Taken = BookingSlotInput;
 const minutes = (t: string) => +t.slice(0, 2) * 60 + +t.slice(3);
 const phoneDigits = (p: string) => p.replace(/\D/g, "");
 const fmtPhone = (p: string) => phoneDigits(p).replace(/^(\d{3})(\d{3,4})(\d{4})$/, "$1-$2-$3");
-/** 진행 중인 예약 (시간을 잡고 있고 아직 끝나지 않음) */
-const isOpen = (b: Booking) => b.status === "승인 대기" || b.status === "확정" || b.status === "시간 제안";
 /** 예약이 잡고 있는 시간. 시간 제안 중이면 원래 시간과 제안 시간 둘 다 */
 const held = (b: Booking): Taken[] =>
   !isOpen(b) ? [] : b.status === "시간 제안" && b.proposed ? [{ date: b.date, time: b.time }, b.proposed] : [{ date: b.date, time: b.time }];
+
+/** 같은 사람인지 가르는 열쇠: 본인은 하나, 아이는 이름, 다른 분은 휴대폰. 진행 중 예약은 열쇠마다 하나만 */
+const targetKey = (b: Pick<Booking, "target" | "name" | "phone">) =>
+  b.target === "본인" ? "본인" : b.target === "아이" ? `아이:${b.name.trim()}` : `다른 분:${phoneDigits(b.phone)}`;
+
+/** 대상 입력을 예약에 올릴 이름 · 휴대폰으로 바꾼다 (연결한 사람 = who). 틀리면 ApiError */
+function resolveTarget(target: BookingTarget | undefined, who: { name: string; phone: string }): Pick<Booking, "target" | "name" | "phone" | "guardianName"> {
+  const t = target ?? { kind: "본인" as const };
+  if (t.kind === "본인") return { target: "본인", name: who.name, phone: who.phone };
+  if (t.kind === "아이") {
+    if (t.name.trim().length < 2) throw new ApiError("invalid-input", "아이 이름을 두 글자 이상 넣어 주세요");
+    return { target: "아이", name: t.name.trim(), phone: who.phone, guardianName: who.name };
+  }
+  if (t.name.trim().length < 2) throw new ApiError("invalid-input", "방문하실 분 이름을 두 글자 이상 넣어 주세요");
+  if (!/^01\d{8,9}$/.test(phoneDigits(t.phone))) throw new ApiError("invalid-input", "방문하실 분 휴대폰 번호를 확인해 주세요 (예: 010-1234-5678)");
+  if (phoneDigits(t.phone) === phoneDigits(who.phone)) throw new ApiError("invalid-input", "지금 예약자 번호예요 · 본인이면 ‘본인’을 골라 주세요");
+  return { target: "다른 분", name: t.name.trim(), phone: fmtPhone(t.phone) };
+}
 
 /** 시연용 다른 고객 예약: 날마다 몇 칸을 미리 채워 '마감'이 보이게 한다 */
 function demoOthers(today: string): Taken[] {
@@ -45,6 +62,8 @@ export interface BookingDemo {
   proposeBookingTime(): string;
   /** 가장 최근 '승인 대기' 예약을 거절 */
   declineBooking(): string;
+  /** 시계를 가장 나중에 확정된 예약 3시간 전으로 (방문 전 확인 카드를 보려고). 시간만 앞으로 간다 — 이미 그 뒤면 움직이지 않는다 */
+  skipToVisitSoon(): string;
 }
 
 export function createBookingMock(ctx: MockContext, { seedDemo = false }: { seedDemo?: boolean } = {}) {
@@ -97,7 +116,8 @@ export function createBookingMock(ctx: MockContext, { seedDemo = false }: { seed
     request: async (input) => {
       const who = linked();
       if (!who.linked) throw new ApiError("not-linked", "먼저 앱 연결을 해 주세요");
-      if (list().some(isOpen)) throw new ApiError("conflict", "이미 진행 중인 예약이 있어요");
+      const who2 = resolveTarget(input.target, who);
+      if (list().some((b) => isOpen(b) && targetKey(b) === targetKey(who2))) throw new ApiError("conflict", "이 분은 이미 진행 중인 예약이 있어요");
       mustBeFree(input);
       const bs = list();
       const b: Booking = {
@@ -106,8 +126,7 @@ export function createBookingMock(ctx: MockContext, { seedDemo = false }: { seed
         date: input.date,
         time: input.time,
         status: "승인 대기",
-        name: who.name,
-        phone: who.phone,
+        ...who2,
         requestedAt: ctx.now().toISOString(),
       };
       save([...bs, b]);
@@ -117,8 +136,33 @@ export function createBookingMock(ctx: MockContext, { seedDemo = false }: { seed
       const b = list().find((x) => x.id === id);
       if (!b) throw new ApiError("not-found", "예약을 찾을 수 없어요");
       if (!isOpen(b)) throw new ApiError("conflict", `${b.status} 예약은 바꿀 수 없어요`);
+      if (!canChangeBooking(b, ctx.now())) throw new ApiError("conflict", CHANGE_LATE);
       mustBeFree(input, id);
       return update(id, ({ proposed: _p, ...rest }) => ({ ...rest, date: input.date, time: input.time, status: "승인 대기" }));
+    },
+    cancel: async (id, reason) => {
+      const b = list().find((x) => x.id === id);
+      if (!b) throw new ApiError("not-found", "예약을 찾을 수 없어요");
+      if (reason && !CANCEL_REASONS.includes(reason)) throw new ApiError("invalid-input", "취소 이유는 목록에서 골라 주세요");
+      if (!isOpen(b)) throw new ApiError("conflict", `${b.status} 예약은 취소할 수 없어요`);
+      return update(id, ({ proposed: _p, ...rest }) => ({ ...rest, status: "취소", ...(reason ? { cancelReason: reason } : {}) }));
+    },
+    changeTarget: async (id, target) => {
+      const b = list().find((x) => x.id === id);
+      if (!b) throw new ApiError("not-found", "예약을 찾을 수 없어요");
+      if (!isOpen(b)) throw new ApiError("conflict", `${b.status} 예약은 대상을 바꿀 수 없어요`);
+      const who = linked();
+      if (!who.linked) throw new ApiError("not-linked", "먼저 앱 연결을 해 주세요");
+      const { guardianName: _g, ...rest } = b;
+      const next = { ...rest, ...resolveTarget(target, who) };
+      if (list().some((x) => x.id !== id && isOpen(x) && targetKey(x) === targetKey(next))) throw new ApiError("conflict", "이 분은 이미 진행 중인 예약이 있어요");
+      return update(id, () => next);
+    },
+    confirmVisit: async (id) => {
+      const b = list().find((x) => x.id === id);
+      if (!b) throw new ApiError("not-found", "예약을 찾을 수 없어요");
+      if (!showVisitCheck(b, ctx.now())) throw new ApiError("conflict", "방문 확인은 예약 4시간 전부터 1시간 전까지 할 수 있어요");
+      return update(id, (x) => ({ ...x, visitConfirmed: true }));
     },
     acceptProposal: async (id) =>
       update(id, (b) => {
@@ -178,6 +222,16 @@ export function createBookingMock(ctx: MockContext, { seedDemo = false }: { seed
           result: `${formatSlot(proposed)} 제안`,
         };
       }),
+    skipToVisitSoon: () => {
+      const target = [...list()].reverse().find((b) => b.status === "확정");
+      if (!target) return "승인된 예약이 없어요 (예약 확정을 먼저 눌러 주세요)";
+      const goal = slotMs(target) - 3 * 3600e3;
+      const now = ctx.now().getTime();
+      if (goal <= now) return `${formatSlot(target)} 예약은 이미 3시간 안이에요`;
+      store.set("clock.offsetMs", (store.get<number>("clock.offsetMs") ?? 0) + (goal - now));
+      ctx.notify();
+      return `${formatSlot(target)} 예약 3시간 전으로 넘겼어요`;
+    },
     declineBooking: () =>
       decide((b) => ({
         next: { ...b, status: "거절", declineReason: DEMO_DECLINE_REASON },

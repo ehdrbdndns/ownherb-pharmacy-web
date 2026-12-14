@@ -4,13 +4,24 @@ import { Link } from "react-router";
 import { formatSlot } from "../../api/clock";
 import { useApi } from "../../api/context";
 import { errorMessage } from "../../api/errors";
+import { targetLabel } from "../../api/bookingRules";
 import type { Booking } from "../../api/types";
 import { Button, Card } from "../../ui";
+import { BookingActions } from "./BookingActions";
 import { bookPath } from "./flow";
 
 /** 홈에 보일 예약: 가장 나중에 신청한 것 (취소한 것은 뺀다) */
 export function currentBooking(list: Booking[]): Booking | null {
   return [...list].reverse().find((b) => b.status !== "취소") ?? null;
+}
+
+/** 상담받는 분 (대상). 본인이 아니면 이름 옆에 아이 · 다른 분 */
+function Who({ booking }: { booking: Booking }) {
+  return (
+    <p className="booking-who">
+      <span className="booking-label">상담받는 분</span> {targetLabel(booking)}
+    </p>
+  );
 }
 
 const STEPS = ["신청", "한약사 확인", "확정"] as const;
@@ -42,7 +53,12 @@ export function BookingCard({ booking, onChanged }: { booking: Booking | null; o
       </Card>
     );
 
-  const slot = <p className="booking-slot">{formatSlot(booking)}</p>;
+  const slot = (
+    <>
+      <p className="booking-slot">{formatSlot(booking)}</p>
+      <Who booking={booking} />
+    </>
+  );
   const code = (
     <p className="booking-code">
       예약번호 <strong>{booking.code}</strong>
@@ -57,6 +73,7 @@ export function BookingCard({ booking, onChanged }: { booking: Booking | null; o
           {code}
           <p className="booking-desc">신청했어요. 한약사가 확인하면 보통 30분 안에 확정 알림을 드려요.</p>
           <Steps done={1} />
+          <BookingActions booking={booking} onChanged={onChanged} />
         </Card>
       );
     case "확정":
@@ -66,6 +83,7 @@ export function BookingCard({ booking, onChanged }: { booking: Booking | null; o
           {code}
           <p className="booking-desc">도착하면 매장 태블릿에서 예약번호로 방문 등록만 하면 돼요.</p>
           <Steps done={3} />
+          <BookingActions booking={booking} onChanged={onChanged} />
         </Card>
       );
     case "시간 제안": {
@@ -84,6 +102,7 @@ export function BookingCard({ booking, onChanged }: { booking: Booking | null; o
       };
       return (
         <Card title="한약사가 다른 시간을 제안했어요" className="booking-card" data-testid="booking-card">
+          <Who booking={booking} />
           <p className="booking-desc">원하신 {formatSlot(booking)}에는 상담이 어려워요.</p>
           {proposed && (
             <p className="booking-slot">
@@ -101,6 +120,7 @@ export function BookingCard({ booking, onChanged }: { booking: Booking | null; o
               다른 시간 고르기
             </Link>
           </div>
+          <BookingActions booking={booking} showChange={false} onChanged={onChanged} />
           {error && (
             <p className="booking-error" role="alert">
               {error}
