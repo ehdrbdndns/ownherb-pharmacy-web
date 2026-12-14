@@ -23,7 +23,7 @@ export const REGIONS: Region[] = [
 ];
 
 // 증상 하나. k = 핵심 18문항 칩 · fold = '더 자세히' 안에 접힘(고를 수는 있음) · fem = 여성만 ([여성] 묶음 + 다른 묶음의 생리 관련 증상)
-// urgent = '바로 진료가 먼저인 증상' — 고객 화면에서 숨기고 한약사 PC '주의 신호'에서 묻는다 (v12.72 v2:27150)
+// urgent = '바로 진료가 먼저인 증상' — 자세히 묻는 증상 목록에는 안 넣고, 부위 화면 아래 따로 보인다 (#110, N:22182. 원문은 N:27455 CSS로 숨기고 한약사 PC '주의 신호'에서 물음 → open-questions)
 // cell = 분야 체크(#111)로만 들어오는 증상 — 몸 그림 부위 화면 목록에는 안 나옴 (원문 '가 · 나' 칸, N:56832-56835)
 // auto = 생리 질문 답으로 저절로 체크되는 칩 — 고객 화면에서 숨김 (v2:25156-25168, #39)
 export interface Sym { id: string; t: string; g: string; k?: string; fold?: true; fem?: true; urgent?: true; auto?: true; cell?: true }
@@ -279,6 +279,10 @@ export const SYMS: Sym[] = [
 
 export const SYM_BY_ID: Record<string, Sym> = Object.fromEntries(SYMS.map((s) => [s.id, s]));
 export const regionOf = (id: string) => Number(id.split(".")[0]);
+
+/** '바로 진료가 먼저인 증상'(위험 신호) 21개 — 부위 화면 아래 따로 보인다 (#110, N:22182). 자세히 묻는 증상 목록(symsOf · groupsOf)에는 안 들어간다 */
+export const URGENT: Sym[] = SYMS.filter((s) => s.urgent);
+export const urgentOf = (ri: number) => URGENT.filter((s) => regionOf(s.id) === ri);
 
 /** 고객 화면에 보이는 증상인가 (바로 진료 · 생리 자동 칩은 숨김, 남자는 여성 묶음 · 생리 관련 숨김). 성별을 아직 모르면 여자 목록 */
 export const symVisible = (s: Sym, sex: CheckSex | null) => !s.urgent && !s.auto && (sex !== "남" || !s.fem);

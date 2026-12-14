@@ -1,5 +1,6 @@
 // 상담 전 체크 첫 길 — 불편한 곳으로 시작 (티켓 #109). API 묶음(메모리 가짜 구현) 위에서 화면을 눌러 확인한다.
 import { screen, within } from "@testing-library/react";
+import type { UserEvent } from "@testing-library/user-event";
 import type { AppConsentInput } from "../../api/types";
 import { createMemoryMock } from "../../mock";
 import { newAnswers } from "../../rules/check/order";
@@ -24,6 +25,36 @@ const REQ_ONLY: AppConsentInput = {
 
 const h1 = (name: string) => screen.findByRole("heading", { level: 1, name });
 const next = () => screen.getByRole("button", { name: /^다음/ });
+
+/** 1순위 고민 뒤 ~ 확인 앞 (#110): 하루 시계 → 생활 4화면 → 건강 · 질병 → 안전 7문항 */
+async function throughHealth(user: UserEvent) {
+  expect(await h1("하루 시계")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "이대로 맞아요" }));
+  await user.click(next());
+
+  expect(await h1("식사 · 대변 · 소변")).toBeInTheDocument();
+  await user.click(next()); // 비워 둬도 넘어간다
+  expect(await h1("수면 · 운동 · 스트레스")).toBeInTheDocument();
+  expect(screen.getByText(/하루 시계에서 가져왔어요 · ‘잠’ 8시간/)).toBeInTheDocument();
+  expect(screen.queryByRole("group", { name: /수면 시간/ })).toBeNull(); // 시계로 채워서 다시 묻지 않는다
+  await user.click(next());
+  expect(await h1("술 · 담배 · 최근 변화")).toBeInTheDocument();
+  expect(screen.queryByRole("group", { name: /커피/ })).toBeNull();
+  await user.click(screen.getByRole("button", { name: /해당 없으면 한 번에 고르기/ }));
+  expect(screen.getByText(/모두 답했어요/)).toBeInTheDocument();
+  await user.click(next());
+  expect(await h1("평소 몸의 경향")).toBeInTheDocument();
+  await user.click(next());
+
+  expect(await h1("진단받은 질환이 있나요?")).toBeInTheDocument();
+  expect(next()).toBeDisabled();
+  await user.click(screen.getByRole("button", { name: "없음" }));
+  await user.click(next());
+  expect(await h1("복용 및 안전 확인")).toBeInTheDocument();
+  expect(next()).toBeDisabled();
+  await user.click(screen.getByRole("button", { name: "모두 아니요" }));
+  await user.click(next());
+}
 
 describe("상담 전 체크 — 불편한 곳으로 시작", () => {
   it("생년월일 → 앱 동의 → 기본정보 → 몸 그림 → 증상 자세히 → 1순위 고민 → 확인 → 보내기 → 홈 '체크를 보냈어요'", async () => {
@@ -109,6 +140,8 @@ describe("상담 전 체크 — 불편한 곳으로 시작", () => {
     await user.click(screen.getByRole("button", { name: /잠들기 어려움/ }));
     await user.click(next());
 
+    await throughHealth(user);
+
     expect(await h1("마지막으로 확인해 주세요")).toBeInTheDocument();
     expect(screen.getByText("1990년 5월 1일 (만 36세)")).toBeInTheDocument();
     expect(screen.getByText(/잠들기 어려움 · 1년 넘게 · 매일 · 강도 9/)).toBeInTheDocument();
@@ -119,11 +152,17 @@ describe("상담 전 체크 — 불편한 곳으로 시작", () => {
     expect(st.state).toBe("sent");
     if (st.state !== "sent") return;
     expect(st.answers.pri).toEqual({ id: "6.1.0", value: 9 });
-    expect(st.answers.body).toEqual({
+    expect(st.answers.body).toMatchObject({
       none: false,
       regions: [0, 6],
       picks: { "0.0.0": { since: 1, days: 2, sev: 7 }, "6.1.0": { since: 4, days: 4, sev: 9 } },
     });
+    // 핵심 18문항 · 불편 합계: 잠들기(K05) (4 + 4) / 2 = 4, 나머지 K는 0
+    expect(st.answers.core).toMatchObject({ scores: { K05: 4, K01: 0, A01: 2, A02: 1 }, sum: 4 });
+    // 하루 시계 보통 하루(잠 8시간 · 커피 1번)가 수면 시간 · 커피를 채우고, 술 · 담배 · 바뀐 것은 '해당 없음'
+    expect(st.answers.life).toMatchObject({ sleepH5: 4, caf: 1, alc: 0, smk: 0, chg: [5] });
+    expect(st.answers.health?.dx).toEqual(["없음"]);
+    expect(st.answers.health?.safety).toEqual({ meds: 0, diet: 0, herbx: 0, allergy: 0, op2w: 0, bleed: 0 });
     expect(await api.check.draft()).toBeNull();
   });
 
@@ -139,6 +178,7 @@ describe("상담 전 체크 — 불편한 곳으로 시작", () => {
     expect(none).toHaveAttribute("aria-pressed", "true");
     await user.click(next());
 
+    await throughHealth(user);
     expect(await h1("마지막으로 확인해 주세요")).toBeInTheDocument();
     expect(screen.getByText("불편한 곳 없어요")).toBeInTheDocument();
     expect(await api.check.draft()).toMatchObject({ body: { none: true, regions: [], picks: {} }, pri: null });

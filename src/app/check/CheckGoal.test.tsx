@@ -1,8 +1,10 @@
 // 상담 전 체크 — 고민 분야로 시작 갈래 (티켓 #111). API 묶음(메모리 가짜 구현) 위에서 화면을 눌러 끝까지 간다.
 // 분야 카드 → 분야 체크 → 고른 증상 자세히 → 그 밖에 불편한 곳(몸 그림) → 추가 안전 확인 → 생리 · 임신 · 수유 → 확인 → 보내기.
 import { screen, within } from "@testing-library/react";
+import type { UserEvent } from "@testing-library/user-event";
 import type { AppConsentInput } from "../../api/types";
 import { createMemoryMock } from "../../mock";
+import { setAllNo, setDx } from "../../rules/check/life";
 import { newAnswers } from "../../rules/check/order";
 import { renderApp } from "../../test/renderApp";
 
@@ -26,6 +28,26 @@ async function started(birth: string, sex: "여" | "남", extra = {}) {
 
 const h1 = (name: string | RegExp) => screen.findByRole("heading", { level: 1, name });
 const next = () => screen.getByRole("button", { name: /^다음/ });
+
+/** 건강 · 안전은 다 답한 것 (#110): 질환 없음 · 안전 문항 모두 아니요. 문항은 나이 · 성별로 달라진다 */
+const healthy = (age: number, sex: "여" | "남") => setAllNo({ answers: setDx(newAnswers(), "없음"), age, sex }).health;
+
+/** 1순위 고민 뒤 ~ 생리 · 임신 앞 (#110): 하루 시계 → 생활 4화면(비워 둬도 넘어감) → 건강 · 질병 → 안전 7문항 */
+async function throughHealth(user: UserEvent) {
+  expect(await h1("하루 시계")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "이대로 맞아요" }));
+  await user.click(next());
+  for (const t of ["식사 · 대변 · 소변", "수면 · 운동 · 스트레스", "술 · 담배 · 최근 변화", "평소 몸의 경향"]) {
+    expect(await h1(t)).toBeInTheDocument();
+    await user.click(next());
+  }
+  expect(await h1("진단받은 질환이 있나요?")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "없음" }));
+  await user.click(next());
+  expect(await h1("복용 및 안전 확인")).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "모두 아니요" }));
+  await user.click(next());
+}
 const pressed = (name: string | RegExp) => expect(screen.getByRole("button", { name })).toHaveAttribute("aria-pressed", "true");
 
 describe("상담 전 체크 — 고민 분야로 시작", () => {
@@ -76,6 +98,8 @@ describe("상담 전 체크 — 고민 분야로 시작", () => {
     expect(await h1("가장 불편한 것 하나")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /신물이 올라옴/ }));
     await user.click(next());
+
+    await throughHealth(user);
 
     // 소화 분야는 추가 안전 확인이 없다 → 생리 · 임신 · 수유: 만 19~55세 여자 5문항
     expect(await h1("지난 생리 양은 어땠나요?")).toBeInTheDocument();
@@ -142,7 +166,7 @@ describe("상담 전 체크 — 고민 분야로 시작", () => {
   });
 
   it("추가 안전 확인: 다이어트 → 먹고 토함 한 문항, 답해야 다음", async () => {
-    const mock = await started("19900501", "남", { goal: "다이어트", body: { none: true, regions: [], picks: {} }, at: "extra:purge" });
+    const mock = await started("19900501", "남", { goal: "다이어트", body: { none: true, regions: [], picks: {} }, health: healthy(36, "남"), at: "extra:purge" });
     const { user } = renderApp({ now: NOW, path: "/check", mock });
     expect(await h1(/일부러 토하거나/)).toBeInTheDocument();
     expect(screen.getByText("추가 안전 확인")).toBeInTheDocument();
@@ -170,7 +194,7 @@ describe("상담 전 체크 — 나이 · 성별 표기", () => {
   });
 
   it("만 15~18세 여자는 임신 질문이 '임신 가능성이 있나요?' 하나뿐이다", async () => {
-    const mock = await started("20100601", "여", { body: { none: true, regions: [], picks: {} }, goal: "소화", mens: 1, at: "preg:maybe" });
+    const mock = await started("20100601", "여", { body: { none: true, regions: [], picks: {} }, goal: "소화", mens: 1, health: healthy(16, "여"), at: "preg:maybe" });
     const { user } = renderApp({ now: NOW, path: "/check", mock });
     expect(await h1("임신 가능성이 있나요?")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "모름" }));

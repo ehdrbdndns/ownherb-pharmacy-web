@@ -388,3 +388,207 @@ html:has(.check-foot) {
 .consent-settings > p {
   margin: 0;
 }
+
+/* 하루 시계 (#110) — 24시간 원(보기용) + 시간 단추 6칸 × 4줄. 색만으로 뜻을 전하지 않는다: 칸마다 글자(잠 · 식사 · 커피)가 있다 */
+.check-ring {
+  width: min(100%, calc(var(--space-12) * 5));
+  margin: 0 auto;
+}
+
+.check-ring--ghost {
+  opacity: 0.6;
+}
+
+.check-ring-seg {
+  stroke: var(--color-bg);
+  stroke-width: 1;
+}
+
+.check-ring-seg--none {
+  fill: var(--color-surface-sunken);
+}
+
+.check-ring-seg--slp {
+  fill: var(--color-info);
+}
+
+.check-ring-seg--meal {
+  fill: var(--color-accent);
+}
+
+.check-ring-seg--caf {
+  fill: var(--color-ok);
+}
+
+.check-ring-bad {
+  fill: none;
+}
+
+.check-ring-bad--on {
+  fill: var(--color-danger);
+}
+
+.check-ring-label {
+  fill: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.check-clock-part {
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.check-hours {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.check-hour {
+  display: grid;
+  place-items: center;
+  gap: var(--space-1);
+  min-width: var(--tap-min);
+  min-height: calc(var(--tap-min) + var(--space-3));
+  padding: var(--space-1);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-sunken);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.check-hour:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: var(--focus-offset);
+}
+
+.check-hour-h {
+  font-size: var(--font-size-small);
+}
+
+.check-hour-t {
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-bold);
+}
+
+.check-hour--slp {
+  background: var(--color-info);
+  color: var(--color-on-accent);
+}
+
+.check-hour--meal {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.check-hour--caf {
+  background: var(--color-ok);
+  color: var(--color-on-accent);
+}
+
+/* 보통 하루 예시(아직 내 값이 아님): 색을 빼고 점선으로 — 글자 대비는 그대로 */
+.check-hour--ghost,
+.check-hour--ghost.check-hour--slp,
+.check-hour--ghost.check-hour--meal,
+.check-hour--ghost.check-hour--caf {
+  border-style: dashed;
+  background: var(--color-surface-sunken);
+  color: var(--color-text);
+}
+
+.check-hour--bad {
+  border-color: var(--color-danger);
+  border-width: var(--border-width-strong);
+}
+
+.check-clock-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* 생활 · 건강 · 안전 */
+.check-q-multi {
+  color: var(--color-text-muted);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-small);
+}
+
+.check-q-legend--text {
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-lead);
+}
+
+.check-q-legend--small {
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+}
+
+.check-seg {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.check-seg .ui-chip {
+  justify-content: center;
+}
+
+.check-fold {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.check-fold > * {
+  margin: 0;
+}
+
+.check-fold-text {
+  color: var(--color-text-muted);
+}
+
+.check-clk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+}
+
+.check-hab-sub {
+  display: block;
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-regular);
+}
+
+/* 몸 그림 부위 — 바로 진료가 먼저인 증상 (#110) */
+.check-urgent {
+  padding-top: var(--space-4);
+  border-top: var(--border-width) dashed var(--color-border);
+}
+
+.check-review-warn {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-left: var(--border-width-strong) solid var(--color-danger);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.check-review-warn > p {
+  margin: 0;
+}

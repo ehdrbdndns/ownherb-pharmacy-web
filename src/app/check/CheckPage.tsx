@@ -30,6 +30,7 @@ import {
   isSymptomStep,
   type ScreenProps,
 } from "./screens";
+import { ClockScreen, DxScreen, LifeScreen, SafetyScreen } from "./screensLife";
 import { GuardianScreen, KidAgeScreen } from "./GuardianScreen";
 import "./check.css";
 
@@ -185,6 +186,14 @@ function CheckFlow({
         return <RegionScreen {...props} />;
       case "pri":
         return <PriScreen {...props} />;
+      case "clock":
+        return <ClockScreen {...props} />;
+      case "life":
+        return <LifeScreen {...props} onGo={go} />;
+      case "dx":
+        return <DxScreen {...props} />;
+      case "safety":
+        return <SafetyScreen {...props} />;
       case "extra":
         return <ExtraScreen {...props} />;
       case "mens":
