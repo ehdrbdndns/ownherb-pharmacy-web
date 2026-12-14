@@ -8,6 +8,7 @@ import { BookConfirmPage } from "./booking/BookConfirmPage";
 import { BookLinkPage } from "./booking/BookLinkPage";
 import { BookPage } from "./booking/BookPage";
 import { CheckPage } from "./check/CheckPage";
+import { CheckInPage, ConditionPage } from "./checkin/CheckInPages";
 import { MePage } from "./me/MePage";
 import { applySavedTextSize } from "./me/textSizePref";
 import { HomePage } from "./pages/HomePage";
@@ -34,8 +35,9 @@ export function App({ overlay, routes = [] }: { overlay?: ReactNode; routes?: Ex
           <Route path="consult/asked/:id" element={<AskedPage />} />
           <Route path="progress" element={<PlaceholderPage title="내 경과" />} />
           <Route path="me" element={<MePage />} />
-          {/* 지금 컨디션 — #114가 이 자리를 채운다 */}
-          <Route path="condition" element={<PlaceholderPage title="지금 컨디션" />} />
+          {/* 6단계 오늘의 점검 · 지금 컨디션 (#114) — 규칙은 course/checkin.ts · course/safety.ts */}
+          <Route path="check-in" element={<CheckInPage />} />
+          <Route path="condition" element={<ConditionPage />} />
           {/* 1단계 예약 흐름 — 이동 규칙은 booking/flow.ts */}
           <Route path="book" element={<BookPage />} />
           <Route path="book/link" element={<BookLinkPage />} />

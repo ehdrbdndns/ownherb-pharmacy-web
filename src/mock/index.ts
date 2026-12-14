@@ -4,6 +4,7 @@ import type { NoticeCard, PharmacyApi } from "../api/types";
 import { createAskMock, type AskDemo } from "./ask";
 import { createBookingMock, type BookingDemo } from "./booking";
 import { createCheckMock } from "./check";
+import { createCheckInMock } from "./checkin";
 import type { MockContext } from "./context";
 import { createContinueMock, type ContinueDemo } from "./continue";
 import { createCourseMock, type CourseDemo } from "./course";
@@ -62,13 +63,14 @@ export function createMock(store: MockStore, base: () => Date, { seedDemo = fals
   const courseMock = createCourseMock(ctx);
   const askMock = createAskMock(ctx);
   const continueMock = createContinueMock(ctx);
+  const checkInMock = createCheckInMock(ctx);
   const checkMock = createCheckMock(ctx, { bookings: bookingMock.api.booking.mine, linkStatus: bookingMock.api.link.status });
 
   const api: PharmacyApi = {
     ...bookingMock.api,
     link: { ...bookingMock.api.link, ...checkMock.api.link },
     check: checkMock.api.check,
-    course: { ...courseMock.api.course, ...askMock.api, ...continueMock.api },
+    course: { ...courseMock.api.course, ...askMock.api, ...continueMock.api, ...checkInMock.api },
     notices: {
       list: async () =>
         notices()

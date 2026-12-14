@@ -61,4 +61,7 @@ describe("다음 점검", () => {
   it("마지막 점검이 지나면 없다", () => {
     expect(nextCheck(plan, 22)).toBeNull();
   });
+  it("오늘 점검에 이미 답했으면 그다음 점검 (#114)", () => {
+    expect(nextCheck(plan, 7, [3, 7])).toMatchObject({ day: 21, left: 14 });
+  });
 });

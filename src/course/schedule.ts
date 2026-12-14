@@ -42,9 +42,9 @@ export function dayNumber(startDate: string, today: string): number {
   return Math.round((Date.parse(today + "T00:00:00Z") - Date.parse(startDate + "T00:00:00Z")) / DAY_MS) + 1;
 }
 
-/** 오늘(또는 그 뒤)의 가장 가까운 점검과 남은 날. 마지막 점검이 지났으면 null */
-export function nextCheck(plan: CheckPoint[], today: number): (CheckPoint & { left: number }) | null {
-  const next = plan.find((c) => c.day >= today);
+/** 오늘(또는 그 뒤)의 가장 가까운 점검과 남은 날. done = 이미 답한 점검 날(#114, 빼고 센다). 마지막 점검이 지났으면 null */
+export function nextCheck(plan: CheckPoint[], today: number, done: number[] = []): (CheckPoint & { left: number }) | null {
+  const next = plan.find((c) => c.day >= today && !done.includes(c.day));
   return next ? { ...next, left: next.day - today } : null;
 }
 

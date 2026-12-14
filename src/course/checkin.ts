@@ -1,0 +1,201 @@
+// 점검 · 지금 컨디션 규칙 (티켓 #114). 순수 함수 — 화면과 가짜 구현이 함께 쓴다. 안전 신호 · 경보 판정은 ./safety.ts.
+// 규칙 원천: consult-app/src/domain/course.ts (CheckAns · dueCheck)를 새 기준(v13.15R)으로 고침.
+// 근거: raw/assignment/v3/ownherb-pharmacy-v13.15R.html
+//   점검 문항 fuForm :6066-6075 · 모든 단계에 take · side · need(새 약 · 임신 · 수술) :14564-14570 · body · pri · gic :14809 · 묽은 변 :14817
+//   다 드실 즈음(옛 14일째) 만족 별 :5912 · :6073 · 다 드신 뒤 take 빼기 · 앞말 '약을 다 드신 뒤 1주일 동안' :56229-56236
+//   앞말 KPRE :5868 · 1순위 고민 눈금 '0 없었어요 · 1 가벼움 ~ 10 견디기 힘듦' :14814 · 임신 질문 15~55세 :56238-56241
+//   A01은 점검에서 뺌 :5861 · 생리통은 해당 없으면 넘어감(opt) :5860 · 지금 컨디션 = 18문항 + 맛 + 복용 편의 :47660-47675 · '전부 없었어요' :56298-56330
+import type { CheckSex } from "../api/check";
+import type { CheckInAnswers, CheckInRecord, CourseAlarm, ReportGate } from "../api/checkin";
+import type { Course, CourseBaseline, CourseCheck } from "../api/types";
+import { CORE, CORE_BY_ID, foldScore, type CoreId } from "../rules/check/core";
+import { dayNumber } from "./schedule";
+
+export type CheckInStage = CourseCheck["stage"];
+
+/** 무엇을 묻나를 정하는 사실들 */
+export interface CheckInFacts {
+  kind: "check" | "condition";
+  /** 점검 단계 (점검만) */
+  stage?: CheckInStage;
+  /** 체크 답의 성별 · 만 나이 (모르면 null — 생리통 · 임신 질문을 묻지 않는다) */
+  sex: CheckSex | null;
+  age: number | null;
+  /** 1순위 고민 이름 (모르면 null → '가장 불편한 것') */
+  priLabel: string | null;
+}
+
+export type CheckInStep = "take" | "side" | "side-pick" | "core" | "pri" | "overall" | "star" | "loose" | "newMed" | "pregnant" | "surgery" | "taste" | "ease";
+
+export interface CheckInScreen {
+  /** 'take' · 'core:K05' … */
+  id: string;
+  step: CheckInStep;
+  arg?: CoreId;
+  /** 질문 (화면 제목) */
+  title: string;
+  /** 작은 머리글 (예: 핵심 문항 이름) */
+  eyebrow?: string;
+  /** 제목 아래 도움말 */
+  lead?: string;
+}
+
+// ── 보기 ──
+export const TAKE_OPTIONS = ["거의 안 빠뜨림", "2~3번 빠뜨림", "절반쯤 먹음", "거의 못 먹음"];
+export const OVERALL_OPTIONS = ["많이 좋아짐", "조금 좋아짐", "비슷함", "조금 나빠짐", "많이 나빠짐"];
+/** 며칠 (0 없었어요 · 1~4) — 생리통은 지난 생리 기간 중 며칠 */
+export const DAYS_OPTIONS = ["없었어요", "1~2일", "3~4일", "5~6일", "매일"];
+export const W01_DAYS_OPTIONS = ["없었어요", "1일", "2일", "3일", "4일 이상"];
+export const TASTE_OPTIONS = ["아주 써요", "조금 써요", "괜찮아요", "먹기 좋아요", "맛있어요"];
+export const EASE_OPTIONS = ["매우 불편", "불편", "보통", "편함", "매우 편함"];
+/** 1순위 고민 눈금 끝 글 */
+export const PRI_SCALE = { min: "0 없었어요", low: "1 가벼움", max: "10 견디기 힘듦" };
+
+const PREFIX: Record<CheckInStage, string> = {
+  "첫 반응": "복용을 시작한 뒤로, ",
+  "중간 점검": "지난 점검 이후, ",
+  "다 드실 즈음": "지난 점검 이후, ",
+  "다 드신 뒤": "약을 다 드신 뒤 1주일 동안, ",
+};
+const prefixOf = (f: CheckInFacts) => (f.kind === "condition" || !f.stage ? "지난 7일 동안, " : PREFIX[f.stage]);
+
+/** 이 사람에게 묻는 핵심 문항 (점검은 A01 뺌 · 생리통은 여성 12세 이상만 — 원문 ikList :15368) */
+export function coreItems(f: CheckInFacts) {
+  return CORE.filter((c) => (c.id === "A01" ? f.kind === "condition" : true)).filter((c) => !c.fem || (f.sex === "여" && (f.age == null || f.age >= 12)));
+}
+
+const askPregnancy = (f: CheckInFacts) => f.sex === "여" && f.age != null && f.age >= 15 && f.age <= 55;
+
+/** 화면 목록 (한 화면 한 문항). 답에 따라 '증상 고르기' 화면이 끼어든다 */
+export function checkInScreens(f: CheckInFacts, a: CheckInAnswers): CheckInScreen[] {
+  const pre = prefixOf(f);
+  const core: CheckInScreen[] = coreItems(f).map((c) => ({
+    id: `core:${c.id}`,
+    step: "core",
+    arg: c.id,
+    eyebrow: c.t,
+    title: c.fem ? c.q : pre + c.q,
+    lead: c.fem ? "해당하지 않으면 그대로 다음을 눌러 주세요" : undefined,
+  }));
+  if (f.kind === "condition")
+    return [
+      ...core,
+      { id: "taste", step: "taste", title: "약 맛은 어떤가요?" },
+      { id: "ease", step: "ease", title: "드시기 편한가요?", lead: "포장 · 시간 · 양을 떠올려 주세요" },
+    ];
+  const out: CheckInScreen[] = [];
+  if (f.stage !== "다 드신 뒤") out.push({ id: "take", step: "take", title: "얼마나 챙겨 드셨나요?" });
+  out.push({ id: "side", step: "side", title: "복용 후 새로 생긴 증상이 있나요?" });
+  if (a.sideAny) out.push({ id: "side-pick", step: "side-pick", title: "어떤 증상인가요?", lead: "해당하는 것을 모두 눌러 주세요 (여러 개)" });
+  out.push(...core);
+  out.push({ id: "pri", step: "pri", title: `${pre}'${f.priLabel ?? "가장 불편한 것"}'은(는) 어느 정도였나요?`, lead: "처음 고른 고민 그대로예요" });
+  out.push({ id: "overall", step: "overall", title: "복용을 시작하기 전과 비교하면 전반적으로 어떤가요?" });
+  if (f.stage === "다 드실 즈음") out.push({ id: "star", step: "star", title: "전체적으로 만족하셨나요?" });
+  out.push({ id: "loose", step: "loose", title: "하루 3번 이상 묽은 변을 본 날이 있었나요?" });
+  out.push({ id: "newMed", step: "newMed", title: "복용을 시작한 뒤로 새로 시작한 약 · 건강기능식품 · 치료 · 시술이 있나요?", lead: "예이면 한약사가 이름을 여쭤봐요" });
+  if (askPregnancy(f)) out.push({ id: "pregnant", step: "pregnant", title: "생리 예정일이 지났거나 임신 가능성이 생겼나요?", lead: "예이면 바로 복용을 멈추고 한약사에게 연락이 가요" });
+  out.push({ id: "surgery", step: "surgery", title: "수술 · 치과 발치 예정이 생겼나요?" });
+  return out;
+}
+
+/** 이 화면에 답했나 (다음으로 넘어갈 수 있나) */
+export function canNext(s: CheckInScreen, a: CheckInAnswers): boolean {
+  switch (s.step) {
+    case "core": {
+      const c = CORE_BY_ID[s.arg!];
+      const v = a.core[c.id];
+      if (c.dirOptions) return v?.dir != null;
+      if (c.fem) return true;
+      return v?.days != null && (v.days === 0 || v.sev != null);
+    }
+    case "side":
+      return a.sideAny != null;
+    case "side-pick":
+      return a.side.length > 0;
+    default:
+      return a[s.step] != null;
+  }
+}
+
+/** 덜 된 첫 화면 id (다 됐으면 null) */
+export function firstMissing(f: CheckInFacts, a: CheckInAnswers): string | null {
+  return checkInScreens(f, a).find((s) => !canNext(s, a))?.id ?? null;
+}
+
+/** 보낼 답 정리 — 묻지 않은 칸 · '없어요' 뒤 고른 증상 · '없었어요' 뒤 강도를 버린다 (판정이 보이지 않는 답에 흔들리지 않게) */
+export function cleanAnswers(f: CheckInFacts, a: CheckInAnswers): CheckInAnswers {
+  const asked = new Set(checkInScreens(f, a).map((s) => s.id));
+  const out: CheckInAnswers = { side: asked.has("side-pick") ? [...a.side] : [], core: {} };
+  for (const step of ["take", "sideAny", "pri", "overall", "star", "loose", "newMed", "pregnant", "surgery", "taste", "ease"] as const) {
+    const screen = step === "sideAny" ? "side" : step;
+    if (asked.has(screen) && a[step] != null) (out as unknown as Record<string, unknown>)[step] = a[step];
+  }
+  for (const c of coreItems(f)) {
+    const v = a.core[c.id];
+    if (!v) continue;
+    if (c.dirOptions) {
+      if (v.dir != null) out.core[c.id] = { dir: v.dir };
+    } else if (v.days != null) out.core[c.id] = v.days === 0 || v.sev == null ? { days: v.days } : { days: v.days, sev: v.sev };
+  }
+  return out;
+}
+
+/** 지금 컨디션 '전부 없었어요' — K · 생리통을 모두 '없었어요'로 (어느 쪽 문항 A01 · A02는 따로 묻는다) */
+export function allNone(a: CheckInAnswers, f: CheckInFacts): CheckInAnswers {
+  const core = { ...a.core };
+  for (const c of coreItems(f)) if (!c.dirOptions) core[c.id] = { days: 0 };
+  return { ...a, core };
+}
+
+/** 답 → 핵심 문항 점수 (덜 된 문항은 빠진다) */
+export function scoreCore(a: CheckInAnswers): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const c of CORE) {
+    const v = a.core[c.id];
+    if (!v) continue;
+    const s = c.dirOptions ? (v.dir ?? null) : foldScore(v.days, v.sev);
+    if (s != null) out[c.id] = s;
+  }
+  return out;
+}
+
+/**
+ * 2단계 악화 비교 기준.
+ * 점검 = 지난 점검(원문 :6059 prev) → 복용 전 기준 · 지금 컨디션 = 복용 전 기준(원문 :6479).
+ * 우리 결정: 체크 답(복용 전 기준)이 없으면 가장 최근 기록(점검 · 컨디션)과 비교, 그것도 없으면 null.
+ */
+export function referenceFor(kind: "check" | "condition", baseline: CourseBaseline | null, records: CheckInRecord[]): Record<string, number> | null {
+  const last = (k?: CheckInRecord["kind"]) => [...records].reverse().find((r) => !k || r.kind === k)?.core ?? null;
+  if (kind === "check") return last("check") ?? baseline?.core ?? last();
+  return baseline?.core ?? last();
+}
+
+/** 오늘이 점검 날이고 아직 답하지 않았으면 그 점검 (점검 날에만 열린다 — 지난 점검은 열리지 않는다) */
+export function todayCheck(course: Course, records: CheckInRecord[], today: string): CourseCheck | null {
+  const day = dayNumber(course.startDate, today);
+  const c = course.checks.find((x) => x.day === day);
+  if (!c) return null;
+  return records.some((r) => r.kind === "check" && r.day === c.day) ? null : c;
+}
+
+/** 경과 리포트 발송 상태 — 다 드신 뒤 점검에 답한 뒤, 연락 필요 경보가 하나도 없을 때만 보낸다 (GLOSSARY 경보 · 원문 :56192-56248) */
+export function reportGate(records: CheckInRecord[], alarms: CourseAlarm[]): ReportGate {
+  if (!records.some((r) => r.kind === "check" && r.stage === "다 드신 뒤")) return { state: "not-yet" };
+  const open = alarms.filter((x) => x.status === "연락 필요").map((x) => x.id);
+  return open.length ? { state: "hold", alarmIds: open } : { state: "ready" };
+}
+
+/** 만 나이 (생년월일 YYYYMMDD · 오늘 YYYY-MM-DD). 모르면 null */
+export function ageOn(birth: string, today: string): number | null {
+  if (!/^\d{8}$/.test(birth)) return null;
+  const y = +birth.slice(0, 4);
+  const md = birth.slice(4);
+  const [ty, tm, td] = today.split("-");
+  return +ty - y - (`${tm}${td}` < md ? 1 : 0);
+}
+
+/** 복약 문서 + 오늘 → 묻는 사실 */
+export function factsFor(course: Course, kind: "check" | "condition", today: string, stage?: CheckInStage): CheckInFacts {
+  const b = course.baseline;
+  return { kind, stage, sex: b?.sex ?? null, age: b ? ageOn(b.birth, today) : null, priLabel: b?.priority?.label ?? null };
+}

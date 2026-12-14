@@ -4,9 +4,11 @@
 // 실제 서버로 바꿀 때는 이 인터페이스를 구현한 객체를 src/boot.tsx에서 끼우면 된다.
 
 // 날짜는 한국 날짜 'YYYY-MM-DD', 시간은 'HH:MM' 글자로 주고받는다 (시간대 혼동을 막으려고 Date를 넘기지 않는다).
-import type { AppConsent, AppConsentInput, AppOptKey, CheckAnswers, CheckStatus } from "./check";
+import type { AppConsent, AppConsentInput, AppOptKey, CheckAnswers, CheckSex, CheckStatus } from "./check";
+import type { CheckInAnswers, CheckInRecord, CheckInResult, CourseAlarm } from "./checkin";
 
 export type * from "./check";
+export type * from "./checkin";
 
 /** 예약 상태. 승인 대기 → 확정 · 시간 제안 · 거절 (예약 승인 = 상담실 한약사). 취소 = 고객이 취소 */
 export type BookingStatus = "승인 대기" | "확정" | "시간 제안" | "거절" | "취소";
@@ -143,6 +145,10 @@ export interface CourseBaseline {
   core: Record<string, number>;
   /** 1순위 고민과 그 1~10 값 */
   priority: { label: string; value: number } | null;
+  /** 체크에서 답한 성별 (생리통 · 임신 질문을 물을지) */
+  sex: CheckSex | null;
+  /** 체크에서 답한 생년월일 YYYYMMDD ("" = 모름) */
+  birth: string;
 }
 
 /**
@@ -193,7 +199,7 @@ export type ContinueMarketing = "unset" | "agree" | "decline";
 /** 홈에 뜨는 보류 안내: 조제 보류(확인할 답 N건) · 진료 뒤 재방문 */
 export type CourseHold = { kind: "hold"; checkCount: number } | { kind: "defer" };
 
-/** 6단계 복약 중: 복약 문서 조회 · 한약사에게 묻기 · 이어서 받기 광고 수신 · 보류 안내 (점검 답 · 지금 컨디션은 뒤 티켓이 더한다) */
+/** 6단계 복약 중: 복약 문서 조회 · 한약사에게 묻기 · 이어서 받기 광고 수신 · 보류 안내 · 점검 · 지금 컨디션 · 경보 */
 export interface CourseApi {
   /** 지금 복약 중인 문서. 수령 완료 전이면 null */
   current(): Promise<Course | null>;
@@ -209,6 +215,17 @@ export interface CourseApi {
   setContinueMarketing(agree: boolean): Promise<void>;
   /** 조제 보류 · 진료 뒤 재방문이면 그 안내, 아니면(풀렸으면) null */
   hold(): Promise<CourseHold | null>;
+  /** 점검 · 지금 컨디션 기록, 보낸 순서 (#114). 오늘의 점검은 src/course/checkin.ts todayCheck로 센다 */
+  checkIns(): Promise<CheckInRecord[]>;
+  /**
+   * 점검 보내기 (#114). 오늘이 그 점검 날이 아니거나 이미 답했으면 ApiError("conflict"), 덜 답했으면 ApiError("invalid-input").
+   * 안전 신호 · 경보를 판정해 기록하고, 경보가 생기면 '연락 필요' 경보를 하나 남긴다 (규칙 src/course/safety.ts)
+   */
+  submitCheck(day: number, answers: CheckInAnswers): Promise<CheckInResult>;
+  /** 지금 컨디션 남기기 (#114). 점검 날이 아니어도 된다. 덜 답했으면 ApiError("invalid-input") */
+  submitCondition(answers: CheckInAnswers): Promise<CheckInResult>;
+  /** 경보 목록, 생긴 순서 (#114). 연락 완료는 #115가 더한다 — 연락 필요 경보가 있으면 경과 리포트는 보류 (src/course/checkin.ts reportGate) */
+  alarms(): Promise<CourseAlarm[]>;
 }
 
 /** 화면 안 알림 카드 하나 */

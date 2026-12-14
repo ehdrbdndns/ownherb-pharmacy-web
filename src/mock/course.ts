@@ -1,8 +1,9 @@
 // 가짜 구현 — 복약 중 영역 + 시연 판의 '수령 완료'. 전달 때 src/mock과 함께 지운다.
 // 규칙 원천: consult-app/src/domain/course.ts (newCourse · courseRows · SLOT_W)를 새 기준으로 고침. 점검 일정은 src/course/schedule.ts.
-// 저장 키: course.current (복약 문서 하나)
+// 저장 키: course.current (복약 문서 하나). 복용 전 기준은 보낸 상담 전 체크(check.sent, #109) 가운데 가장 최근 것에서 (#114)
 import { formatDay } from "../api/clock";
-import type { Course, CourseApi, CourseDose } from "../api/types";
+import type { CheckAnswers, Course, CourseApi, CourseBaseline, CourseDose } from "../api/types";
+import { baselineOf } from "../rules/check/core";
 import { checkDate, checkSchedule } from "../course/schedule";
 import { kstDate, type MockContext } from "./context";
 
@@ -52,6 +53,13 @@ export interface CourseDemo {
 export function createCourseMock(ctx: MockContext) {
   const { store } = ctx;
 
+  /** 가장 최근에 보낸 상담 전 체크 답 → 복용 전 기준 (없으면 null) */
+  const latestBaseline = (): CourseBaseline | null => {
+    const sent = Object.values(store.get<Record<string, { answers: CheckAnswers; sentAt: string }>>("check.sent") ?? {});
+    const last = sent.sort((a, b) => a.sentAt.localeCompare(b.sentAt)).pop();
+    return last ? baselineOf(last.answers) : null;
+  };
+
   // 이어서 받기 광고 수신 · 보류 안내는 src/mock/continue.ts (index.ts가 합친다)
   const course: Pick<CourseApi, "current"> = {
     current: async () => store.get<Course>("course.current") ?? null,
@@ -77,7 +85,7 @@ export function createCourseMock(ctx: MockContext) {
         timing: "식후 30분",
         doses: p.doses.map((d) => ({ slot: d.slot, time: SLOT_TIME[d.slot], what: d.what })),
         checks: checkSchedule(days).map((c) => ({ ...c, date: checkDate(receivedOn, c.day) })),
-        baseline: null,
+        baseline: latestBaseline(),
       };
       store.set("course.current", doc);
       ctx.addNotice({ tone: "ok", title: "복약이 시작됐어요", body: `${formatDay(receivedOn)} 수령 · ${days}일치. 홈에서 오늘 복약 시간과 다음 점검을 볼 수 있어요.` });

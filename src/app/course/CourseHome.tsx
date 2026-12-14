@@ -8,7 +8,8 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { formatDay } from "../../api/clock";
 import { useNow } from "../../api/context";
-import type { Booking, ContinueMarketing, Course, CourseCheck, CourseHold, NoticeCard } from "../../api/types";
+import type { Booking, CheckInRecord, ContinueMarketing, Course, CourseAlarm, CourseCheck, CourseHold, NoticeCard } from "../../api/types";
+import { todayCheck } from "../../course/checkin";
 import { continueWindow } from "../../course/continueRules";
 import { dayNumber, kstDay, kstHHMM, nextCheck } from "../../course/schedule";
 import { getTextSize, setTextSize } from "../../design/textSize";
@@ -16,6 +17,7 @@ import { Button, Card, Notice } from "../../ui";
 import { BookingCard } from "../booking/BookingCard";
 import { bookPath } from "../booking/flow";
 import { NoticeList } from "../NoticeList";
+import { AlarmNotice } from "../checkin/signals";
 import { ContinueCard } from "./ContinueCard";
 import { HoldCard } from "./HoldCard";
 import "./continue.css";
@@ -30,6 +32,10 @@ export interface CourseHomeProps {
   hold: CourseHold | null;
   /** 이어서 받기 카드의 광고 수신(선택) 고름 */
   marketing: ContinueMarketing;
+  /** 점검 · 지금 컨디션 기록 (#114) */
+  checkIns: CheckInRecord[];
+  /** 경보 (#114) — 연락 필요가 있으면 '약국이 연락드릴게요' */
+  alarms: CourseAlarm[];
   onChanged: () => void;
 }
 
@@ -75,8 +81,8 @@ function DayStrip({ day, span, checks }: { day: number; span: number; checks: Co
   );
 }
 
-function Progress({ course, day }: { course: Course; day: number }) {
-  const next = nextCheck(course.checks, day);
+function Progress({ course, day, done }: { course: Course; day: number; done: number[] }) {
+  const next = nextCheck(course.checks, day, done);
   const taking = day <= course.days;
   const afterDays = day - course.days;
   const span = course.checks[course.checks.length - 1].day;
@@ -92,7 +98,10 @@ function Progress({ course, day }: { course: Course; day: number }) {
         <div className="course-next">
           {next ? (
             <>
-              <p className="course-next-title">{next.left === 0 ? "오늘은 점검 날이에요" : `다음 점검까지 ${next.left}일`}</p>
+              <p className="course-next-title">
+                {done.includes(day) && course.checks.some((c) => c.day === day) ? "오늘 점검을 보냈어요 · " : ""}
+                {next.left === 0 ? "오늘은 점검 날이에요" : `다음 점검까지 ${next.left}일`}
+              </p>
               <p className="course-next-sub">
                 {formatDay(course.checks.find((c) => c.day === next.day)?.date ?? "")} · {next.day}일째 {next.stage}
               </p>
@@ -102,9 +111,10 @@ function Progress({ course, day }: { course: Course; day: number }) {
           )}
           <ul className="course-chips" aria-label="점검 날">
             {course.checks.map((c) => (
-              <li key={c.day} className="course-chip" data-passed={c.day < day ? "" : undefined} data-next={next?.day === c.day ? "" : undefined}>
+              <li key={c.day} className="course-chip" data-passed={c.day < day || done.includes(c.day) ? "" : undefined} data-next={next?.day === c.day ? "" : undefined}>
+                {done.includes(c.day) ? "✓ " : ""}
                 {c.day}일
-                <span className="ui-visually-hidden">{c.day < day ? " 지남" : next?.day === c.day ? " 다음" : ""}</span>
+                <span className="ui-visually-hidden">{done.includes(c.day) ? " 답함" : c.day < day ? " 지남" : next?.day === c.day ? " 다음" : ""}</span>
               </li>
             ))}
           </ul>
@@ -166,7 +176,27 @@ function TextSizeToggle() {
   );
 }
 
-export function CourseHome({ course, notices, booking, hold, marketing, onChanged }: CourseHomeProps) {
+/** 오늘의 점검 (점검 날 · 아직 답하지 않았을 때만) — 단계 이름과 함께 */
+function TodayCheck({ check }: { check: CourseCheck }) {
+  return (
+    <Card title="오늘의 점검" className="course-today-check" data-testid="today-check">
+      <p>
+        {check.day}일째 · {check.stage}. 한 화면에 한 문항씩 답해요.
+      </p>
+      <Link to="/check-in" className="ui-btn ui-btn--primary ui-btn--block">
+        오늘의 점검 시작
+      </Link>
+    </Card>
+  );
+}
+
+/** '마지막 기록' 글 — 가장 최근 지금 컨디션 */
+function lastConditionText(records: CheckInRecord[]) {
+  const last = [...records].reverse().find((r) => r.kind === "condition");
+  return last ? `마지막 기록: ${formatDay(kstDay(new Date(last.at)))} · ${last.day}일째` : "아직 남긴 기록이 없어요";
+}
+
+export function CourseHome({ course, notices, booking, hold, marketing, checkIns, alarms, onChanged }: CourseHomeProps) {
   const now = useNow();
   const today = kstDay(now);
   const day = dayNumber(course.startDate, today);
@@ -174,12 +204,16 @@ export function CourseHome({ course, notices, booking, hold, marketing, onChange
   // 다음 상담: 오늘 이후의 예약이 있으면 그 카드, 없으면 [다음 상담 예약]
   const upcoming = booking && booking.date >= today ? booking : null;
   const offer = continueWindow(course.days, day);
+  const done = checkIns.filter((r) => r.kind === "check").map((r) => r.day);
+  const check = todayCheck(course, checkIns, today);
+  const contact = alarms.some((a) => a.status === "연락 필요");
 
   return (
     <div className="course-home" data-testid="course-home">
       <Safety />
       <div className="course-grid">
         <div className="course-col">
+          {contact && <AlarmNotice compact />}
           <NoticeList notices={notices} onChanged={onChanged} />
           <header className="course-greeting">
             {course.forChild && (
@@ -193,7 +227,8 @@ export function CourseHome({ course, notices, booking, hold, marketing, onChange
               {course.form} · {course.days}일치 {taking ? `중 ${day}일째` : `· 다 드신 뒤 ${day - course.days}일`}
             </p>
           </header>
-          <Progress course={course} day={day} />
+          <Progress course={course} day={day} done={done} />
+          {check && <TodayCheck check={check} />}
           {/* #117 자리: 보류 안내(있으면 먼저) → 이어서 받기(기간 안에서만) */}
           {hold && <HoldCard hold={hold} hasBooking={!!upcoming} />}
           {offer && <ContinueCard window={offer} marketing={marketing} hasBooking={!!upcoming} onChanged={onChanged} />}
@@ -201,11 +236,11 @@ export function CourseHome({ course, notices, booking, hold, marketing, onChange
         </div>
         <div className="course-col">
           <section className="course-cond" aria-label="지금 컨디션">
-            {/* SLOT #114: 지금 컨디션 남기기 — 지금은 자리만 (/condition 은 빈 화면) */}
-            <Link to="/condition" className="ui-btn ui-btn--primary ui-btn--block">
+            {/* #114: 지금 컨디션 남기기 — 점검 날에는 점검 단추가 주 단추라 보조 단추로 */}
+            <Link to="/condition" className={`ui-btn ${check ? "ui-btn--secondary" : "ui-btn--primary"} ui-btn--block`}>
               지금 컨디션 남기기
             </Link>
-            <p className="course-muted">1분 · 점검 날이 아니어도 언제든 남길 수 있어요. 아직 남긴 기록이 없어요.</p>
+            <p className="course-muted">점검 날이 아니어도 언제든 남길 수 있어요. {lastConditionText(checkIns)}</p>
           </section>
           <TextSizeToggle />
           {upcoming && <BookingCard booking={upcoming} onChanged={onChanged} />}

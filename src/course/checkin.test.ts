@@ -1,0 +1,236 @@
+// 점검 · 지금 컨디션 규칙 (티켓 #114): 무엇을 어떤 순서로 묻나 · 다 답했나 · 점검 날 · 비교 기준 · 경과 리포트 보류.
+// 원문: raw/assignment/v3/ownherb-pharmacy-v13.15R.html — 점검 문항 :6066-6075 · :14564 (모든 단계 take · side · need) · :14809 (body · pri · gic)
+//       · :14817 (묽은 변) · :56229-56236 (다 드신 뒤 take 빼기 · 앞말) · :14555 (임신 질문 · 새 기준 15~55 :56238-56241) · 지금 컨디션 :47660-47675
+import type { CheckInAnswers, CheckInRecord, CourseAlarm } from "../api/checkin";
+import type { Course, CourseBaseline } from "../api/types";
+import { allNone, canNext, checkInScreens, cleanAnswers, firstMissing, referenceFor, reportGate, scoreCore, todayCheck, type CheckInFacts } from "./checkin";
+
+const empty = (): CheckInAnswers => ({ side: [], core: {} });
+const facts = (over: Partial<CheckInFacts> = {}): CheckInFacts => ({ kind: "check", stage: "첫 반응", sex: "여", age: 30, priLabel: "잠들기 어려움", ...over });
+const steps = (f: CheckInFacts, a = empty()) => checkInScreens(f, a).map((s) => (s.arg ? `${s.step}:${s.arg}` : s.step));
+
+describe("점검 문항 순서", () => {
+  it("첫 반응 (여성 30세): 챙겨 드심 · 새 증상 · 핵심 17 · 1순위 고민 · 전반 변화 · 묽은 변 · 새 약 · 임신 · 수술", () => {
+    expect(steps(facts())).toEqual([
+      "take",
+      "side",
+      ...["K01", "K02", "K03", "K04", "K05", "K06", "K07", "K08", "K09", "K10", "K11", "K12", "K13", "K14", "K15", "W01", "A02"].map((k) => `core:${k}`),
+      "pri",
+      "overall",
+      "loose",
+      "newMed",
+      "pregnant",
+      "surgery",
+    ]);
+  });
+
+  it("추위 · 더위(A01)는 점검에서 묻지 않는다", () => {
+    expect(steps(facts())).not.toContain("core:A01");
+  });
+
+  it("남성은 생리통 · 임신 질문이 없다", () => {
+    const s = steps(facts({ sex: "남" }));
+    expect(s).not.toContain("core:W01");
+    expect(s).not.toContain("pregnant");
+  });
+
+  it("임신 질문은 여성 15~55세만", () => {
+    expect(steps(facts({ age: 14 }))).not.toContain("pregnant");
+    expect(steps(facts({ age: 15 }))).toContain("pregnant");
+    expect(steps(facts({ age: 55 }))).toContain("pregnant");
+    expect(steps(facts({ age: 56 }))).not.toContain("pregnant");
+  });
+
+  it("체크 답이 없어 성별 · 나이를 모르면 생리통 · 임신 질문은 묻지 않는다", () => {
+    const s = steps(facts({ sex: null, age: null }));
+    expect(s).not.toContain("core:W01");
+    expect(s).not.toContain("pregnant");
+  });
+
+  it("새 증상 '있어요'면 증상 고르기 화면이 바로 뒤에 끼어든다", () => {
+    const s = steps(facts(), { ...empty(), sideAny: true });
+    expect(s.slice(1, 3)).toEqual(["side", "side-pick"]);
+  });
+
+  it("다 드실 즈음에는 만족 별을 묻는다", () => {
+    const s = steps(facts({ stage: "다 드실 즈음" }));
+    expect(s.indexOf("star")).toBe(s.indexOf("overall") + 1);
+  });
+
+  it("다 드신 뒤에는 '얼마나 챙겨 드셨나요'를 묻지 않는다", () => {
+    expect(steps(facts({ stage: "다 드신 뒤" }))[0]).toBe("side");
+  });
+
+  it("앞말: 첫 반응 '복용을 시작한 뒤로' · 중간 '지난 점검 이후' · 다 드신 뒤 '약을 다 드신 뒤 1주일 동안'", () => {
+    const k5 = (f: CheckInFacts) => checkInScreens(f, empty()).find((s) => s.arg === "K05")!.title;
+    expect(k5(facts())).toBe("복용을 시작한 뒤로, 잠들기 어려웠나요?");
+    expect(k5(facts({ stage: "중간 점검" }))).toBe("지난 점검 이후, 잠들기 어려웠나요?");
+    expect(k5(facts({ stage: "다 드신 뒤" }))).toBe("약을 다 드신 뒤 1주일 동안, 잠들기 어려웠나요?");
+    expect(k5(facts({ kind: "condition", stage: undefined }))).toBe("지난 7일 동안, 잠들기 어려웠나요?");
+  });
+
+  it("1순위 고민 질문은 그 고민 이름으로, 체크 답이 없으면 '가장 불편한 것'", () => {
+    const pri = (f: CheckInFacts) => checkInScreens(f, empty()).find((s) => s.step === "pri")!.title;
+    expect(pri(facts())).toBe("복용을 시작한 뒤로, '잠들기 어려움'은(는) 어느 정도였나요?");
+    expect(pri(facts({ priLabel: null }))).toBe("복용을 시작한 뒤로, '가장 불편한 것'은(는) 어느 정도였나요?");
+  });
+});
+
+describe("지금 컨디션 문항", () => {
+  const live = (over: Partial<CheckInFacts> = {}) => facts({ kind: "condition", stage: undefined, ...over });
+  it("핵심 18문항(여성) · 맛 · 복용 편의 = 20", () => {
+    const s = steps(live());
+    expect(s).toHaveLength(20);
+    expect(s).toContain("core:A01");
+    expect(s.slice(-2)).toEqual(["taste", "ease"]);
+    expect(s).not.toContain("side");
+    expect(s).not.toContain("pri");
+  });
+  it("남성은 19", () => {
+    expect(steps(live({ sex: "남" }))).toHaveLength(19);
+  });
+  it("'전부 없었어요'는 K · 생리통을 모두 '없었어요'로 채우고 어느 쪽 문항은 남긴다", () => {
+    const a = allNone(empty(), live());
+    expect(a.core.K01).toEqual({ days: 0 });
+    expect(a.core.K15).toEqual({ days: 0 });
+    expect(a.core.W01).toEqual({ days: 0 });
+    expect(a.core.A01).toBeUndefined();
+    expect(firstMissing(live(), a)).toBe("core:A01");
+  });
+});
+
+describe("다음으로 넘어가기", () => {
+  const f = facts();
+  const scr = (id: string, a: CheckInAnswers) => checkInScreens(f, a).find((s) => s.id === id)!;
+  it("K 문항은 며칠을 고르고, 있었다면 얼마나까지", () => {
+    expect(canNext(scr("core:K05", empty()), empty())).toBe(false);
+    expect(canNext(scr("core:K05", empty()), { ...empty(), core: { K05: { days: 0 } } })).toBe(true);
+    expect(canNext(scr("core:K05", empty()), { ...empty(), core: { K05: { days: 2 } } })).toBe(false);
+    expect(canNext(scr("core:K05", empty()), { ...empty(), core: { K05: { days: 2, sev: 6 } } })).toBe(true);
+  });
+  it("생리통은 해당하지 않으면 그대로 넘어간다", () => {
+    expect(canNext(scr("core:W01", empty()), empty())).toBe(true);
+  });
+  it("새 증상 '있어요'면 하나 이상 골라야 한다", () => {
+    const a = { ...empty(), sideAny: true };
+    expect(canNext(scr("side-pick", a), a)).toBe(false);
+    expect(canNext(scr("side-pick", a), { ...a, side: ["기타"] })).toBe(true);
+  });
+  it("다 답하지 않으면 덜 된 첫 화면을 알려 준다", () => {
+    expect(firstMissing(f, empty())).toBe("take");
+  });
+});
+
+describe("보낼 답 정리", () => {
+  it("묻지 않은 칸 · '없어요' 뒤 고른 증상 · '없었어요' 뒤 강도는 버린다", () => {
+    const a = cleanAnswers(facts({ sex: "남" }), {
+      ...empty(),
+      sideAny: false,
+      side: ["검은 변"],
+      pregnant: true,
+      taste: 3,
+      core: { K05: { days: 0, sev: 8 }, W01: { days: 2, sev: 5 }, A02: { dir: 1 } },
+    });
+    expect(a.side).toEqual([]);
+    expect(a.pregnant).toBeUndefined();
+    expect(a.taste).toBeUndefined();
+    expect(a.core).toEqual({ K05: { days: 0 }, A02: { dir: 1 } });
+  });
+});
+
+describe("핵심 문항 점수", () => {
+  it("며칠 · 얼마나 → 0~4, 어느 쪽 문항은 고른 값", () => {
+    expect(scoreCore({ ...empty(), core: { K05: { days: 4, sev: 9 }, K01: { days: 0 }, K02: { days: 2 }, A02: { dir: 0 } } })).toEqual({ K05: 4, K01: 0, A02: 0 });
+  });
+});
+
+const rec = (over: Partial<CheckInRecord>): CheckInRecord => ({
+  id: "r",
+  kind: "check",
+  day: 3,
+  at: "2026-12-10T11:00:00.000Z",
+  answers: empty(),
+  core: {},
+  sum: null,
+  safety: null,
+  reasons: [],
+  ...over,
+});
+const baseline: CourseBaseline = { core: { K05: 1 }, priority: null, sex: "여", birth: "19900501" };
+
+describe("2단계 악화 비교 기준", () => {
+  const c3 = rec({ id: "c3", kind: "check", day: 3, core: { K05: 2 } });
+  const l5 = rec({ id: "l5", kind: "condition", day: 5, core: { K05: 3 } });
+  it("점검은 지난 점검과 비교한다 (원문 :6059 prev → 복용 전 기준)", () => {
+    expect(referenceFor("check", baseline, [c3, l5])).toEqual({ K05: 2 });
+  });
+  it("첫 점검은 복용 전 기준과", () => {
+    expect(referenceFor("check", baseline, [l5])).toEqual({ K05: 1 });
+  });
+  it("지금 컨디션은 복용 전 기준과 (원문 :6479)", () => {
+    expect(referenceFor("condition", baseline, [c3, l5])).toEqual({ K05: 1 });
+  });
+  it("체크 답이 없으면 가장 최근 기록과, 기록도 없으면 기준 없음", () => {
+    expect(referenceFor("check", null, [l5])).toEqual({ K05: 3 });
+    expect(referenceFor("condition", null, [c3, l5])).toEqual({ K05: 3 });
+    expect(referenceFor("condition", null, [])).toBeNull();
+  });
+});
+
+const course = (over: Partial<Course> = {}): Course => ({
+  id: "c",
+  name: "김지수",
+  form: "탕",
+  days: 14,
+  startDate: "2026-12-08",
+  timing: "식후 30분",
+  doses: [],
+  checks: [
+    { day: 3, date: "2026-12-10", stage: "첫 반응" },
+    { day: 7, date: "2026-12-14", stage: "중간 점검" },
+    { day: 21, date: "2026-12-28", stage: "다 드신 뒤" },
+  ],
+  baseline: null,
+  ...over,
+});
+
+describe("오늘의 점검 (점검 날에만 열린다)", () => {
+  it("점검 날이고 아직 답하지 않았으면 그 점검", () => {
+    expect(todayCheck(course(), [], "2026-12-14")).toMatchObject({ day: 7, stage: "중간 점검" });
+  });
+  it("점검 날이 아니면 없다 (지난 점검도 열리지 않는다)", () => {
+    expect(todayCheck(course(), [], "2026-12-13")).toBeNull();
+    expect(todayCheck(course(), [], "2026-12-15")).toBeNull();
+  });
+  it("이미 답했으면 없다", () => {
+    expect(todayCheck(course(), [rec({ day: 7 })], "2026-12-14")).toBeNull();
+  });
+  it("지금 컨디션 기록은 점검 답이 아니다", () => {
+    expect(todayCheck(course(), [rec({ day: 7, kind: "condition" })], "2026-12-14")).not.toBeNull();
+  });
+});
+
+const alarm = (over: Partial<CourseAlarm>): CourseAlarm => ({
+  id: "a1",
+  recordId: "r",
+  kind: "check",
+  day: 3,
+  safety: null,
+  reasons: [{ kind: "side", text: "불편 신고: 기타" }],
+  at: "2026-12-10T11:00:00.000Z",
+  status: "연락 필요",
+  ...over,
+});
+
+describe("경과 리포트 보류 (연락 완료 전에는 보내지 않는다)", () => {
+  const after = rec({ id: "r21", day: 21, stage: "다 드신 뒤" });
+  it("다 드신 뒤 점검 전에는 아직", () => {
+    expect(reportGate([rec({ day: 3 })], [])).toEqual({ state: "not-yet" });
+  });
+  it("다 드신 뒤 점검에 답했고 연락 필요 경보가 없으면 보낼 수 있다", () => {
+    expect(reportGate([after], [alarm({ status: "연락 완료", contactedAt: "2026-12-11T01:00:00.000Z" })])).toEqual({ state: "ready" });
+  });
+  it("연락 필요 경보가 하나라도 있으면 보류 (이전 점검의 경보여도)", () => {
+    expect(reportGate([after], [alarm({ id: "a1" }), alarm({ id: "a2", status: "연락 완료" })])).toEqual({ state: "hold", alarmIds: ["a1"] });
+  });
+});
