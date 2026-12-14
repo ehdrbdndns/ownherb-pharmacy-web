@@ -3,14 +3,14 @@
 import { formatKstDate } from "../../api/clock";
 import { useApiData, useNow } from "../../api/context";
 import { SkeletonScreen } from "../../ui";
-import { BookingCard, currentBooking } from "../booking/BookingCard";
+import { BookingCards } from "../booking/BookingCards";
 import { NoticeList } from "../NoticeList";
 
 export function HomePage() {
   const now = useNow();
   const { data, reload } = useApiData(async (api) => {
     const [bookings, notices] = await Promise.all([api.booking.mine(), api.notices.list()]);
-    return { booking: currentBooking(bookings), notices };
+    return { bookings, notices };
   });
 
   return (
@@ -27,7 +27,7 @@ export function HomePage() {
             <NoticeList notices={data.notices} onChanged={reload} />
           </div>
           <div className="home-main">
-            <BookingCard booking={data.booking} onChanged={reload} />
+            <BookingCards bookings={data.bookings} now={now} onChanged={reload} />
           </div>
         </div>
       )}

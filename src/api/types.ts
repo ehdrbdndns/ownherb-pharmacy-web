@@ -5,7 +5,7 @@
 
 // 날짜는 한국 날짜 'YYYY-MM-DD', 시간은 'HH:MM' 글자로 주고받는다 (시간대 혼동을 막으려고 Date를 넘기지 않는다).
 
-/** 예약 상태. 승인 대기 → 확정 · 시간 제안 · 거절 (예약 승인 = 상담실 한약사). 취소는 #108 */
+/** 예약 상태. 승인 대기 → 확정 · 시간 제안 · 거절 (예약 승인 = 상담실 한약사). 취소 = 고객이 취소 */
 export type BookingStatus = "승인 대기" | "확정" | "시간 제안" | "거절" | "취소";
 
 /** 시간 칸 하나. taken = 다른 예약이 있음(마감), past = 지났거나 곧(20분 안) */
@@ -20,6 +20,12 @@ export interface BookingDay {
   slots: Slot[];
 }
 
+/** 대상 = 상담을 받을 사람. 본인 · 휴대폰 없는 아이 · 다른 분 (GLOSSARY) */
+export type BookingTargetKind = "본인" | "아이" | "다른 분";
+
+/** 예약 신청 때 고르는 대상. 아이 = 이름만(휴대폰은 보호자 번호 그대로), 다른 분 = 그분 이름 · 휴대폰(그분이 예약자가 된다) */
+export type BookingTarget = { kind: "본인" } | { kind: "아이"; name: string } | { kind: "다른 분"; name: string; phone: string };
+
 export interface Booking {
   id: string;
   /** 매장에서 방문 등록할 때 쓰는 4자리 예약번호 */
@@ -27,13 +33,24 @@ export interface Booking {
   date: string;
   time: string;
   status: BookingStatus;
-  /** 예약자 (앱 연결한 이름 · 휴대폰) */
+  /** 대상. 한 연결(휴대폰)에 대상마다 진행 중 예약이 하나씩 있을 수 있다 */
+  target: BookingTargetKind;
+  /**
+   * 예약에 올라 있는 이름 · 휴대폰 (예약자).
+   * 본인 = 연결한 이름 · 휴대폰, 아이 = 아이 이름 + 보호자(연결한) 휴대폰, 다른 분 = 그분 이름 · 휴대폰
+   */
   name: string;
   phone: string;
+  /** 대상이 아이일 때 보호자 (연결한 사람) 이름 */
+  guardianName?: string;
   /** 한약사가 제안한 시간 (상태 '시간 제안'일 때만) */
   proposed?: { date: string; time: string };
   /** 거절 사유 (상태 '거절'일 때만) */
   declineReason?: string;
+  /** 취소 이유 (상태 '취소'이고 고객이 골랐을 때만. 목록은 bookingRules의 CANCEL_REASONS) */
+  cancelReason?: string;
+  /** 방문 전 확인 카드에서 '그대로 갈게요'를 눌렀다 */
+  visitConfirmed?: boolean;
   /** 신청한 때 ISO 문자열 */
   requestedAt: string;
 }
@@ -43,6 +60,11 @@ export interface BookingSlotInput {
   time: string;
 }
 
+/** 신청 입력: 날짜 · 시간 + 대상 (안 고르면 본인) */
+export interface BookingRequestInput extends BookingSlotInput {
+  target?: BookingTarget;
+}
+
 /** 1단계 예약: 빈 시간 조회 · 신청 · 바꾸기 · 취소 · 내 예약 */
 export interface BookingApi {
   /** 오늘부터 고를 수 있는 날과 시간 칸. changing = 바꾸려는 내 예약 id (그 예약이 잡은 시간은 비어 있는 것으로 본다) */
@@ -50,9 +72,15 @@ export interface BookingApi {
   /** 내 예약 전부, 신청한 순서 (앞이 먼저) */
   mine(): Promise<Booking[]>;
   /** 예약 신청 → '승인 대기'. 앱 연결이 먼저 돼 있어야 한다. 찬 시간이면 ApiError("slot-taken") */
-  request(input: BookingSlotInput): Promise<Booking>;
-  /** 시간 바꾸기 → 다시 '승인 대기' (한약사가 새로 승인). 시간 제안에서 '다른 시간 고르기'도 이것 */
+  request(input: BookingRequestInput): Promise<Booking>;
+  /** 시간 바꾸기 → 다시 '승인 대기' (한약사가 새로 승인). 시간 제안에서 '다른 시간 고르기'도 이것. 확정은 예약 4시간 전까지만(conflict) */
   change(id: string, input: BookingSlotInput): Promise<Booking>;
+  /** 취소 → '취소'. 진행 중 예약만(아니면 conflict). reason은 생략하거나 CANCEL_REASONS 중 하나(아니면 invalid-input) */
+  cancel(id: string, reason?: string): Promise<Booking>;
+  /** 대상 바꾸기 (예약자 이름 · 휴대폰도 따라 바뀐다). 시간 · 상태는 그대로. 진행 중 예약만, 이미 진행 중 예약이 있는 대상으로는 conflict */
+  changeTarget(id: string, target: BookingTarget): Promise<Booking>;
+  /** 방문 전 확인 '그대로 갈게요'. 카드가 뜨는 때(시작 4시간 전 ~ 1시간 전, 확정)가 아니면 conflict */
+  confirmVisit(id: string): Promise<Booking>;
   /** 한약사가 제안한 시간 받기 → '확정' */
   acceptProposal(id: string): Promise<Booking>;
 }

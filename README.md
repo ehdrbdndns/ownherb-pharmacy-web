@@ -59,6 +59,7 @@ e2e/
   skeleton.ego.js     휴대폰 390×844 · PC 1440×900 뼈대 여정
   parts.ego.js        부품 모음 실측 (글자 · 누르는 곳 · 대비 · 글자 크게 · 동작 줄이기)
   mockups.ego.js      시안 9개 실측 + 스크린샷 <화면>-<안>-<mobile|pc>.png
+  booking-manage.ego.js  예약 대상 · 바꾸기 · 취소 · 내 정보 · 방문 전 확인 · 글자 크게 보기 (#108)
   booking.ego.js      1단계 예약 여정 (휴대폰: 시간 제안 → 다른 시간 → 받기 · PC: 거절 → 다시 예약 → 확정) + 화면마다 실측
 scripts/
   check-removable.sh  mock · demo · test를 지운 사본에 대역 boot를 넣고 타입 검사 + 빌드
@@ -76,7 +77,7 @@ interface PharmacyApi {
 }
 ```
 
-채워진 영역: `booking`(days · mine · request · change · acceptProposal), `link`(status · requestCode · confirm), `notices`. 날짜는 `'YYYY-MM-DD'`, 시간은 `'HH:MM'` 글자로 주고받는다. 오류는 `ApiError(code, message)`.
+채워진 영역: `booking`(days · mine · request(대상) · change · cancel · changeTarget · confirmVisit · acceptProposal, 규칙은 `api/bookingRules.ts`), `link`(status · requestCode · confirm), `notices`. 날짜는 `'YYYY-MM-DD'`, 시간은 `'HH:MM'` 글자로 주고받는다. 오류는 `ApiError(code, message)`.
 
 **함수 더하는 법** (티켓마다):
 1. `src/api/types.ts`의 자기 영역 인터페이스에 함수와 주고받는 타입을 더한다. 모두 `Promise`를 돌려준다 (실제 서버로 바꿔도 화면이 그대로). 실패는 `ApiError`.

@@ -1,0 +1,73 @@
+/* 내 정보: 휴대폰은 한 줄, PC는 두 칸(왼쪽 예약 · 오른쪽 연결 · 보기 설정). 값은 tokens.css 변수만. */
+.me,
+.me-main,
+.me-side,
+.me-next {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.me > h1 {
+  margin: 0;
+}
+
+.me-grid {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.me .ui-card > * {
+  margin: 0;
+}
+
+.me .ui-card {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.me-empty {
+  color: var(--color-text-muted);
+}
+
+.me-past {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.me-past li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.me-past-when {
+  font-weight: var(--font-weight-bold);
+}
+
+.me-past-status {
+  grid-row: 1;
+  grid-column: 2;
+}
+
+.me-past-who {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+/* 다음 예약 안의 카드는 카드 속 카드라 바탕을 한 단계 낮춘다 */
+.me-next .ui-card {
+  background: var(--color-surface-sunken);
+}
+
+@media (min-width: 1024px) {
+  .me-grid {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+    gap: var(--space-6);
+  }
+}
