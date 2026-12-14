@@ -39,6 +39,7 @@
   font-weight: var(--font-weight-bold);
   line-height: var(--line-height-heading);
   text-align: center;
+  text-decoration: none; /* 링크(<a class="ui-btn">)로 써도 단추 모양 */
   cursor: pointer;
   transition: background-color var(--motion-duration) ease, border-color var(--motion-duration) ease;
 }

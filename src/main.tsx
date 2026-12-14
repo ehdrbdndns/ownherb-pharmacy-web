@@ -7,6 +7,7 @@ import { boot } from "./boot";
 import "./styles/tokens.css";
 import "./styles/app.css";
 import "./styles/ui.css";
+import "./app/booking/booking.css";
 
 const { api, clock, overlay, routes } = boot();
 

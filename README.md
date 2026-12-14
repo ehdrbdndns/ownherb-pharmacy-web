@@ -24,18 +24,24 @@ src/
   boot.tsx            ★ 끼우는 곳 (유일). 어떤 API 구현 · 시계 · 시연 판을 쓸지 정한다
   api/                API 묶음 — 화면이 아는 유일한 바깥
     types.ts            PharmacyApi = { booking, link, check, course, notices } 영역별 인터페이스
-    clock.ts            Clock 인터페이스 · systemClock · formatKstDate
-    context.tsx         useApi() · useClock() · useNow()
+    clock.ts            Clock 인터페이스 · systemClock · formatKstDate · formatDay · formatSlot
+    context.tsx         useApi() · useClock() · useNow() · useApiData(불러오기 + 시계 · 시연 판 동작 뒤 다시 불러오기)
+    errors.ts           ApiError(code, message) · errorMessage — 화면은 message를 그대로 보인다
   app/                화면 (가짜 구현을 모른다)
     App.tsx             경로 표. overlay 자리(시연 판)
     AppProviders.tsx    API 묶음 · 시계를 넣는 Provider
     AppShell.tsx        반응형 틀: 휴대폰 아래 탭 · 1024px 이상 왼쪽 메뉴
-    pages/              탭 화면 (홈 · 상담 · 내 경과 · 내 정보 — 지금은 빈 화면)
+    pages/              탭 화면 (홈 = 알림 카드 + 예약 카드 · 상담 · 내 경과 · 내 정보는 빈 화면)
+    NoticeList.tsx      화면 안 알림 카드 목록 ([확인했어요]로 닫기)
+    booking/            1단계 예약 (#107): flow.ts(경로 · ?date&time&change) · BookPage(/book) · BookLinkPage(/book/link)
+                        · BookConfirmPage(/book/confirm) · LinkForm(앱 연결 입력) · BookingCard(홈 예약 상태) · booking.css
   mock/               ★ 전달 때 지움. 가짜 구현
-    index.ts            createMock(store, base) · createMemoryMock(시험) · createBrowserMock(시연) · DemoControls
+    index.ts            createMock(store, base) · createMemoryMock(시험) · createBrowserMock(시연) · DemoControls · 알림
+    context.ts          MockContext: 영역 파일이 받는 도구 (store · now · notify · addNotice · newId)
+    booking.ts          예약 · 앱 연결 가짜 구현 + 시연 동작(확정 · 시간 제안 · 거절). DEMO_CODE 123456
     store.ts            MockStore: memoryStore · browserStore(localStorage, 키 앞 "pharmacy-web:")
   demo/               ★ 전달 때 지움. 시연 판
-    DemoPanel.tsx       접히는 판: '날짜 넘기기'(넘길 날수) · '처음으로'
+    DemoPanel.tsx       접히는 판: SECTIONS(예약 승인: 확정 · 시간 제안 · 거절) · 인증번호 · '날짜 넘기기' · '처음으로'
     PartsGallery.tsx    부품 모음 화면 /parts (boot.tsx가 routes로 끼움) + gallery.css
     mockups/            대표 화면 시안 /mockups (티켓 #105, 3화면 × 3안)
   design/             디자인 토큰 값(tokens.ts) · 대비 계산(contrast.ts) · 글자 크게 보기(textSize.ts)
@@ -53,6 +59,7 @@ e2e/
   skeleton.ego.js     휴대폰 390×844 · PC 1440×900 뼈대 여정
   parts.ego.js        부품 모음 실측 (글자 · 누르는 곳 · 대비 · 글자 크게 · 동작 줄이기)
   mockups.ego.js      시안 9개 실측 + 스크린샷 <화면>-<안>-<mobile|pc>.png
+  booking.ego.js      1단계 예약 여정 (휴대폰: 시간 제안 → 다른 시간 → 받기 · PC: 거절 → 다시 예약 → 확정) + 화면마다 실측
 scripts/
   check-removable.sh  mock · demo · test를 지운 사본에 대역 boot를 넣고 타입 검사 + 빌드
 ```
@@ -65,21 +72,23 @@ interface PharmacyApi {
   link: LinkApi;         // 2단계 앱 연결: 인증번호 요청 · 확인 · 앱 동의 저장 · 바꾸기
   check: CheckApi;       // 2단계 상담 전 체크: 이어서 하기 저장 · 보내기 · 보호자 동의 요청 · 상태
   course: CourseApi;     // 6단계 복약 중: 복약 문서 · 점검 답 · 지금 컨디션 · 질문 · 답 읽음 · 이어서 받기 광고 동의
-  notices: NoticesApi;   // 화면 안 알림 카드 목록 — list(): Promise<NoticeCard[]>
+  notices: NoticesApi;   // 화면 안 알림 카드 — list() 새것부터 · dismiss(id)
 }
 ```
 
-지금은 `notices.list()`만 있고 나머지 영역은 빈 인터페이스다. **함수 더하는 법** (티켓마다):
-1. `src/api/types.ts`의 자기 영역 인터페이스에 함수와 주고받는 타입을 더한다. 모두 `Promise`를 돌려준다 (실제 서버로 바꿔도 화면이 그대로).
-2. `src/mock/index.ts`의 `createMock` 안 같은 영역에 구현한다. 데이터는 `store.get/set("영역.키")`에만 둔다 (그래야 '처음으로'가 지운다). 시각은 `clock.now()`만 쓴다.
-3. 상담실 쪽 동작(예약 승인 · 수령 완료 …)은 `DemoControls`에 함수를 더하고 `src/demo/DemoPanel.tsx`에 단추를 단다.
-4. 화면은 `useApi().영역.함수()`로만 부른다.
+채워진 영역: `booking`(days · mine · request · change · acceptProposal), `link`(status · requestCode · confirm), `notices`. 날짜는 `'YYYY-MM-DD'`, 시간은 `'HH:MM'` 글자로 주고받는다. 오류는 `ApiError(code, message)`.
+
+**함수 더하는 법** (티켓마다):
+1. `src/api/types.ts`의 자기 영역 인터페이스에 함수와 주고받는 타입을 더한다. 모두 `Promise`를 돌려준다 (실제 서버로 바꿔도 화면이 그대로). 실패는 `ApiError`.
+2. `src/mock/<영역>.ts`에 `create<영역>Mock(ctx: MockContext)`를 만들어 `{ api, demo }`를 돌려주고, `src/mock/index.ts`의 `createMock`에서 펼쳐 잇는다 (예: `createBookingMock`). 데이터는 `ctx.store`의 `"영역.키"`에만 (그래야 '처음으로'가 지운다), 시각은 `ctx.now()`만.
+3. 상담실 쪽 동작(수령 완료 …)은 그 파일의 `demo`에 함수(결과 글을 돌려줌, 끝에 `ctx.notify()`)를 두고 `DemoControls`에 `extends`로 잇고, `src/demo/DemoPanel.tsx`의 `SECTIONS`에 묶음 하나를 더한다.
+4. 화면은 `useApi().영역.함수()` 또는 `useApiData((api) => …)`로만 부른다.
 
 ## 시계
 
 - 화면은 `new Date()` · `Date.now()`를 쓰지 않고 `useNow()`를 쓴다. 가짜 구현도 `clock.now()`만 쓴다.
 - 시연: 실제 시각 + 넘긴 날수(저장소 `clock.offsetMs`). 시험: `createMemoryMock({ now })`의 고정 시각 + 넘긴 날수.
-- `Clock.subscribe`는 날짜 넘기기 · 처음으로 때 불린다. 데이터를 불러 둔 화면이 이때 다시 불러야 하면 `useClock().subscribe`에 걸면 된다.
+- `Clock.subscribe`는 날짜 넘기기 · 처음으로 · 시연 판 동작(`ctx.notify()`) 때 불린다. `useApiData`가 여기에 걸려 있어 화면이 다시 불러온다.
 - 날짜 표시는 한국 시각(`formatKstDate`).
 
 ## 시연 판 · 가짜 구현 끼우는 곳

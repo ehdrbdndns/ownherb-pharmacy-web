@@ -1,16 +1,36 @@
 // 시연 판 — 상담실이 하던 일을 화면 구석에서 대신 누른다 (설계서 #102 '시연 판').
 // 가짜 구현(src/mock) 위에서만 동작하고, 전달 때 src/mock과 함께 이 폴더를 지운다.
-// 상담실 동작 단추(예약 승인 · 수령 완료 …)는 각 티켓이 DemoControls에 함수를 더하고 여기에 단추를 단다.
-import { useId, useState } from "react";
+// 상담실 동작 단추(예약 승인 · 수령 완료 …)는 각 티켓이 DemoControls에 함수를 더하고 아래 SECTIONS에 한 묶음을 더한다.
+// 동작은 결과 글을 돌려주고, 판이 그 글을 한 줄로 보인다(role=status).
+import { useEffect, useId, useState } from "react";
 import { useNavigate } from "react-router";
-import type { DemoControls } from "../mock";
+import { DEMO_CODE, type DemoControls } from "../mock";
+
+/** 상담실 흉내 단추 묶음. 다음 티켓은 여기에 { title, testid, actions } 하나를 더한다 */
+const SECTIONS: { title: string; testid: string; actions: { label: string; testid: string; run: (c: DemoControls) => string }[] }[] = [
+  {
+    title: "예약 승인",
+    testid: "demo-booking",
+    actions: [
+      { label: "예약 확정", testid: "demo-approve", run: (c) => c.approveBooking() },
+      { label: "시간 제안", testid: "demo-propose", run: (c) => c.proposeBookingTime() },
+      { label: "거절", testid: "demo-decline", run: (c) => c.declineBooking() },
+    ],
+  },
+];
 
 export function DemoPanel({ controls }: { controls: DemoControls }) {
   const [open, setOpen] = useState(false);
   const [days, setDays] = useState("1");
+  const [result, setResult] = useState("");
   const dayCount = Math.min(60, Math.max(1, Math.trunc(Number(days)) || 1));
   const navigate = useNavigate();
   const bodyId = useId();
+  // 시연 판 단추가 화면 끝 내용을 가리지 않게 틀에 여백을 더한다 (app.css html[data-demo])
+  useEffect(() => {
+    document.documentElement.setAttribute("data-demo", "");
+    return () => document.documentElement.removeAttribute("data-demo");
+  }, []);
   const daysId = useId();
 
   return (
@@ -27,6 +47,22 @@ export function DemoPanel({ controls }: { controls: DemoControls }) {
       </button>
       {open && (
         <div id={bodyId} className="demo-body">
+          {SECTIONS.map((sec) => (
+            <div key={sec.title} role="group" aria-label={sec.title} className="demo-section" data-testid={sec.testid}>
+              <p className="demo-title">{sec.title}</p>
+              <div className="demo-row">
+                {sec.actions.map((a) => (
+                  <button key={a.label} type="button" onClick={() => setResult(a.run(controls))} data-testid={a.testid}>
+                    {a.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+          <p className="demo-note">인증번호 {DEMO_CODE}</p>
+          <p className="demo-result" role="status" data-testid="demo-result">
+            {result}
+          </p>
           <div className="demo-row">
             <label htmlFor={daysId}>넘길 날수</label>
             <input
@@ -47,6 +83,7 @@ export function DemoPanel({ controls }: { controls: DemoControls }) {
             onClick={() => {
               controls.reset();
               setDays("1");
+              setResult("");
               navigate("/");
             }}
             data-testid="demo-reset"

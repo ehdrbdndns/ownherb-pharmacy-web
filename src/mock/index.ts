@@ -1,12 +1,19 @@
 // 가짜 구현 (Mock) — 전달 때 이 폴더를 통째로 지운다. src/boot.tsx와 시험 도구(src/test)만 이 폴더를 가져온다.
 import type { Clock } from "../api/clock";
-import type { PharmacyApi } from "../api/types";
+import type { NoticeCard, PharmacyApi } from "../api/types";
+import { createBookingMock, type BookingDemo } from "./booking";
+import type { MockContext } from "./context";
 import { browserStore, memoryStore, type MockStore } from "./store";
+
+export { DEMO_CODE } from "./booking";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** 시연 판이 쓰는 상담실 흉내 동작. 상담실 티켓들이 여기에 함수를 더한다(예약 승인 · 수령 완료 …). */
-export interface DemoControls {
+/**
+ * 시연 판이 쓰는 상담실 흉내 동작. 영역 파일이 자기 동작 묶음(예: BookingDemo)을 만들고 여기에 & 로 잇는다.
+ * 데이터를 바꾸는 동작은 화면에 보일 결과 글을 돌려주고, 끝에 ctx.notify()로 화면을 다시 불러오게 한다.
+ */
+export interface DemoControls extends BookingDemo {
   /** 저장된 데이터를 모두 지우고 시계도 처음으로 */
   reset(): void;
   /** 시계를 days일 앞으로 */
@@ -21,8 +28,8 @@ export interface Mock {
   store: MockStore;
 }
 
-/** 저장소 위에 가짜 API · 시계 · 시연 동작을 만든다. base는 '실제' 시각(시험은 고정값). */
-export function createMock(store: MockStore, base: () => Date): Mock {
+/** 저장소 위에 가짜 API · 시계 · 시연 동작을 만든다. base는 '실제' 시각(시험은 고정값). seedDemo = 시연용 예시 데이터(다른 고객 예약 …)를 채움 */
+export function createMock(store: MockStore, base: () => Date, { seedDemo = false }: { seedDemo?: boolean } = {}): Mock {
   const listeners = new Set<() => void>();
   const notify = () => listeners.forEach((l) => l());
   const offsetMs = () => store.get<number>("clock.offsetMs") ?? 0;
@@ -35,17 +42,35 @@ export function createMock(store: MockStore, base: () => Date): Mock {
     },
   };
 
+  type StoredNotice = NoticeCard & { dismissed?: boolean };
+  const notices = () => store.get<StoredNotice[]>("notices") ?? [];
+  let seq = 0;
+  const ctx: MockContext = {
+    store,
+    now: clock.now,
+    notify,
+    newId: (prefix) => `${prefix}-${clock.now().getTime().toString(36)}-${(++seq).toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+    addNotice: (card) => store.set("notices", [...notices(), { ...card, id: ctx.newId("n"), createdAt: clock.now().toISOString() }]),
+  };
+
+  const bookingMock = createBookingMock(ctx, { seedDemo });
+
   const api: PharmacyApi = {
-    booking: {},
-    link: {},
+    ...bookingMock.api,
     check: {},
     course: {},
     notices: {
-      list: async () => store.get("notices") ?? [],
+      list: async () =>
+        notices()
+          .filter((n) => !n.dismissed)
+          .reverse()
+          .map(({ dismissed: _d, ...n }) => n),
+      dismiss: async (id) => store.set("notices", notices().map((n) => (n.id === id ? { ...n, dismissed: true } : n))),
     },
   };
 
   const demo: DemoControls = {
+    ...bookingMock.demo,
     reset: () => {
       store.clear();
       notify();
@@ -67,5 +92,5 @@ export function createMemoryMock({ now = new Date() }: { now?: Date } = {}): Moc
 
 /** 시연용: 브라우저 저장소(localStorage)에 두고 시각은 실제 시각 + 넘긴 날짜 */
 export function createBrowserMock(storage: Storage = localStorage): Mock {
-  return createMock(browserStore(storage), () => new Date());
+  return createMock(browserStore(storage), () => new Date(), { seedDemo: true });
 }

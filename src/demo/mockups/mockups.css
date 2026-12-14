@@ -10,11 +10,6 @@
   min-height: 100dvh;
 }
 
-/* 주 메뉴 탭 사이 8px (설계서 #102 '누르는 곳 사이 8px'). 실제 AppShell(app.css .shell-nav ul)에는 아직 없음 — 화면 티켓에서 옮길 것 */
-.mk-solo .shell-nav ul {
-  gap: var(--space-2);
-}
-
 /* ── 공용 글 ── */
 .mk-muted {
   margin: 0;

@@ -94,6 +94,11 @@ button {
   min-height: 100dvh;
 }
 
+/* 아래 탭에 가려지지 않게: 키보드 이동 · 자동 스크롤이 탭 높이만큼 위에 멈춘다 */
+html {
+  scroll-padding-bottom: calc(var(--tap-min) + var(--space-8) + env(safe-area-inset-bottom));
+}
+
 .shell-main {
   padding: var(--space-4);
   padding-bottom: calc(var(--tap-min) + var(--space-8) + env(safe-area-inset-bottom));
@@ -111,11 +116,14 @@ button {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
+/* 탭 사이 8px (설계서 #102 '누르는 곳 사이 8px', 시안 선택 #105 '공통으로 고칠 것') */
 .shell-nav ul {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: var(--space-2);
   margin: 0;
-  padding: 0;
+  padding: 0 var(--space-2);
   list-style: none;
 }
 
@@ -153,8 +161,8 @@ button {
   }
 
   .shell-nav ul {
-    grid-template-columns: 1fr;
-    gap: var(--space-2);
+    grid-auto-flow: row;
+    padding: 0;
   }
 
   .shell-tab {
@@ -172,6 +180,10 @@ button {
     border-radius: var(--radius-pill);
   }
 
+  html {
+    scroll-padding-bottom: 0;
+  }
+
   .shell-main {
     grid-column: 2;
     grid-row: 1;
@@ -181,10 +193,12 @@ button {
 }
 
 /* ── 시연 판 (전달 때 src/demo와 함께 지운다) ── */
+/* 휴대폰: 오른쪽 위에 둔다 (아래쪽은 탭 · 예약 [다음] 띠 같은 주요 단추 자리). PC: 오른쪽 아래 */
+
 .demo-panel {
   position: fixed;
   right: var(--space-2);
-  bottom: calc(var(--tap-min) + var(--space-6) + env(safe-area-inset-bottom));
+  top: calc(var(--space-2) + env(safe-area-inset-top));
   z-index: 10;
   display: flex;
   flex-direction: column;
@@ -217,6 +231,22 @@ button {
   gap: var(--space-2);
 }
 
+.demo-section {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.demo-title,
+.demo-note,
+.demo-result {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.demo-result:empty {
+  display: none;
+}
+
 .demo-row input {
   width: 4.5em;
   min-height: var(--tap-min);
@@ -224,7 +254,13 @@ button {
 }
 
 @media (min-width: 1024px) {
+  /* 시연 판 단추가 화면 끝 내용을 가리지 않게 아래 여백을 더 둔다 (DemoPanel이 html에 data-demo를 단다) */
+  html[data-demo] .shell-main {
+    padding-bottom: calc(var(--tap-min) + var(--space-12));
+  }
+
   .demo-panel {
+    top: auto;
     bottom: var(--space-4);
     right: var(--space-4);
   }

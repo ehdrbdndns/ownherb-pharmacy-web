@@ -27,4 +27,12 @@ describe("브라우저 저장소 가짜 구현 (시연용)", () => {
     expect(await reloaded.api.notices.list()).toEqual([]);
     expect(localStorage.getItem("other-app")).toBe("keep");
   });
+
+  it("시연용은 날마다 마감 칸이 미리 있고, '처음으로' 뒤에도 다시 생긴다", async () => {
+    const mock = createBrowserMock(localStorage);
+    const taken = async () => (await mock.api.booking.days()).flatMap((d) => d.slots).filter((s) => s.state === "taken").length;
+    expect(await taken()).toBeGreaterThan(0);
+    mock.demo.reset();
+    expect(await taken()).toBeGreaterThan(0);
+  });
 });

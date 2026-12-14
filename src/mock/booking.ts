@@ -1,0 +1,190 @@
+// 가짜 구현 — 예약 · 앱 연결 영역 + 시연 판의 예약 승인(확정 · 시간 제안 · 거절). 전달 때 src/mock과 함께 지운다.
+// 규칙 원천: consult-app/src/domain/booking.ts (SLOT_TIMES · BOOK_DAYS · daySlots · proposeTime · acceptProposal · DECLINE_REASONS)를 복사해 고침.
+// 저장 키: booking.list(내 예약) · booking.others(다른 고객이 잡은 시간) · link.status · link.pending
+import { formatSlot } from "../api/clock";
+import { ApiError } from "../api/errors";
+import type { Booking, BookingApi, BookingDay, BookingSlotInput, LinkApi, LinkStatus, Slot } from "../api/types";
+import { addDays, kstDate, kstTime, type MockContext } from "./context";
+
+/** 상담 시간: 30분 간격 10:30–19:30 (19칸) */
+export const SLOT_TIMES: string[] = Array.from({ length: 19 }, (_, i) => {
+  const m = 630 + i * 30;
+  return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+});
+/** 고를 수 있는 날: 오늘부터 7일 */
+export const BOOK_DAYS = 7;
+/** 오늘은 지금부터 이 분 뒤 시간부터 고를 수 있다 */
+const LEAD_MIN = 20;
+/** 가짜 구현이 통과시키는 인증번호 (문자는 보내지 않는다) */
+export const DEMO_CODE = "123456";
+/** 시연 판 '거절' 사유 (옛 DECLINE_REASONS 가운데) */
+export const DEMO_DECLINE_REASON = "그 시간에는 상담이 어려워요";
+
+type Taken = BookingSlotInput;
+
+const minutes = (t: string) => +t.slice(0, 2) * 60 + +t.slice(3);
+const phoneDigits = (p: string) => p.replace(/\D/g, "");
+const fmtPhone = (p: string) => phoneDigits(p).replace(/^(\d{3})(\d{3,4})(\d{4})$/, "$1-$2-$3");
+/** 진행 중인 예약 (시간을 잡고 있고 아직 끝나지 않음) */
+const isOpen = (b: Booking) => b.status === "승인 대기" || b.status === "확정" || b.status === "시간 제안";
+/** 예약이 잡고 있는 시간. 시간 제안 중이면 원래 시간과 제안 시간 둘 다 */
+const held = (b: Booking): Taken[] =>
+  !isOpen(b) ? [] : b.status === "시간 제안" && b.proposed ? [{ date: b.date, time: b.time }, b.proposed] : [{ date: b.date, time: b.time }];
+
+/** 시연용 다른 고객 예약: 날마다 몇 칸을 미리 채워 '마감'이 보이게 한다 */
+function demoOthers(today: string): Taken[] {
+  return Array.from({ length: BOOK_DAYS }, (_, i) => addDays(today, i)).flatMap((date, i) =>
+    [2, 7, 11].map((k) => ({ date, time: SLOT_TIMES[(k + i * 3) % SLOT_TIMES.length] })),
+  );
+}
+
+export interface BookingDemo {
+  /** 가장 최근 '승인 대기' 예약을 확정. 화면에 보일 결과 글을 돌려준다 */
+  approveBooking(): string;
+  /** 가장 최근 '승인 대기' 예약에 다른 시간을 제안 (같은 날 뒤쪽 빈 시간, 없으면 다음 날 첫 빈 시간) */
+  proposeBookingTime(): string;
+  /** 가장 최근 '승인 대기' 예약을 거절 */
+  declineBooking(): string;
+}
+
+export function createBookingMock(ctx: MockContext, { seedDemo = false }: { seedDemo?: boolean } = {}) {
+  const { store } = ctx;
+  const list = () => store.get<Booking[]>("booking.list") ?? [];
+  const save = (bs: Booking[]) => store.set("booking.list", bs);
+  const others = (): Taken[] => {
+    const saved = store.get<Taken[]>("booking.others");
+    if (saved) return saved;
+    const seeded = seedDemo ? demoOthers(kstDate(ctx.now())) : [];
+    if (seedDemo) store.set("booking.others", seeded);
+    return seeded;
+  };
+  const linked = () => store.get<LinkStatus>("link.status") ?? { linked: false as const };
+
+  function computeDays(exceptId?: string): BookingDay[] {
+    const now = ctx.now();
+    const today = kstDate(now);
+    const cur = minutes(kstTime(now));
+    const taken = new Set([...others(), ...list().filter((b) => b.id !== exceptId).flatMap(held)].map((s) => `${s.date} ${s.time}`));
+    return Array.from({ length: BOOK_DAYS }, (_, i) => {
+      const date = addDays(today, i);
+      const slots: Slot[] = SLOT_TIMES.map((time) => ({
+        time,
+        state: date === today && minutes(time) < cur + LEAD_MIN ? "past" : taken.has(`${date} ${time}`) ? "taken" : "free",
+      }));
+      return { date, slots };
+    });
+  }
+
+  function mustBeFree(input: BookingSlotInput, exceptId?: string) {
+    const day = computeDays(exceptId).find((d) => d.date === input.date);
+    const slot = day?.slots.find((s) => s.time === input.time);
+    if (!day || !slot) throw new ApiError("invalid-input", "예약할 수 없는 날짜 · 시간이에요. 오늘부터 7일 안에서 골라 주세요");
+    if (slot.state !== "free") throw new ApiError("slot-taken", "그 시간은 이미 찼어요. 다른 시간을 골라 주세요");
+  }
+
+  function update(id: string, f: (b: Booking) => Booking): Booking {
+    const bs = list();
+    const i = bs.findIndex((b) => b.id === id);
+    if (i < 0) throw new ApiError("not-found", "예약을 찾을 수 없어요");
+    bs[i] = f(bs[i]);
+    save(bs);
+    return bs[i];
+  }
+
+  const booking: BookingApi = {
+    days: async (opts) => computeDays(opts?.changing),
+    mine: async () => list(),
+    request: async (input) => {
+      const who = linked();
+      if (!who.linked) throw new ApiError("not-linked", "먼저 앱 연결을 해 주세요");
+      if (list().some(isOpen)) throw new ApiError("conflict", "이미 진행 중인 예약이 있어요");
+      mustBeFree(input);
+      const bs = list();
+      const b: Booking = {
+        id: ctx.newId("b"),
+        code: String(1000 + (((bs.length + 1) * 7919) % 9000)),
+        date: input.date,
+        time: input.time,
+        status: "승인 대기",
+        name: who.name,
+        phone: who.phone,
+        requestedAt: ctx.now().toISOString(),
+      };
+      save([...bs, b]);
+      return b;
+    },
+    change: async (id, input) => {
+      const b = list().find((x) => x.id === id);
+      if (!b) throw new ApiError("not-found", "예약을 찾을 수 없어요");
+      if (!isOpen(b)) throw new ApiError("conflict", `${b.status} 예약은 바꿀 수 없어요`);
+      mustBeFree(input, id);
+      return update(id, ({ proposed: _p, ...rest }) => ({ ...rest, date: input.date, time: input.time, status: "승인 대기" }));
+    },
+    acceptProposal: async (id) =>
+      update(id, (b) => {
+        if (b.status !== "시간 제안" || !b.proposed) throw new ApiError("conflict", "제안받은 시간이 없는 예약이에요");
+        const { proposed, ...rest } = b;
+        return { ...rest, ...proposed, status: "확정" };
+      }),
+  };
+
+  const link: LinkApi = {
+    status: async () => linked(),
+    requestCode: async ({ name, phone }) => {
+      if (name.trim().length < 2) throw new ApiError("invalid-input", "이름을 두 글자 이상 넣어 주세요");
+      if (!/^01\d{8,9}$/.test(phoneDigits(phone))) throw new ApiError("invalid-input", "휴대폰 번호를 확인해 주세요 (예: 010-1234-5678)");
+      store.set("link.pending", { name: name.trim(), phone: fmtPhone(phone) });
+    },
+    confirm: async ({ name, phone, code }) => {
+      const pending = store.get<{ name: string; phone: string }>("link.pending");
+      if (!pending || pending.name !== name.trim() || pending.phone !== fmtPhone(phone)) throw new ApiError("no-code", "인증번호를 먼저 받아 주세요");
+      if (code.trim() !== DEMO_CODE) throw new ApiError("wrong-code", "인증번호가 맞지 않아요. 문자로 받은 6자리를 다시 확인해 주세요");
+      const status: LinkStatus = { linked: true, ...pending };
+      store.set("link.status", status);
+      return status;
+    },
+  };
+
+  /** 상담실 흉내: 가장 최근 '승인 대기' 예약 하나를 고쳐 알림 카드를 남긴다. f가 글자를 돌려주면 바꾸지 않고 그 글을 보인다 */
+  function decide(f: (b: Booking) => { next: Booking; notice: Parameters<MockContext["addNotice"]>[0]; result: string } | string): string {
+    const target = [...list()].reverse().find((b) => b.status === "승인 대기");
+    if (!target) return "승인 대기 예약이 없어요";
+    const decided = f(target);
+    if (typeof decided === "string") return decided;
+    const { next, notice, result } = decided;
+    update(target.id, () => next);
+    ctx.addNotice(notice);
+    ctx.notify();
+    return result;
+  }
+
+  const demo: BookingDemo = {
+    approveBooking: () =>
+      decide((b) => ({
+        next: { ...b, status: "확정" },
+        notice: { tone: "ok", title: "예약이 확정됐어요", body: `${formatSlot(b)} · 예약번호 ${b.code}` },
+        result: `${formatSlot(b)} 확정`,
+      })),
+    proposeBookingTime: () =>
+      decide((b) => {
+        const days = computeDays(b.id);
+        const sameDay = days.find((d) => d.date === b.date)?.slots.find((s) => s.state === "free" && s.time > b.time);
+        const later = days.filter((d) => d.date > b.date).flatMap((d) => d.slots.filter((s) => s.state === "free").map((s) => ({ date: d.date, time: s.time })))[0];
+        const proposed = sameDay ? { date: b.date, time: sameDay.time } : later;
+        if (!proposed) return "제안할 빈 시간이 없어요";
+        return {
+          next: { ...b, status: "시간 제안", proposed },
+          notice: { tone: "info", title: "한약사가 다른 시간을 제안했어요", body: `${formatSlot(b)} 대신 ${formatSlot(proposed)}은 어떠세요?` },
+          result: `${formatSlot(proposed)} 제안`,
+        };
+      }),
+    declineBooking: () =>
+      decide((b) => ({
+        next: { ...b, status: "거절", declineReason: DEMO_DECLINE_REASON },
+        notice: { tone: "warn", title: "예약이 어려워요", body: DEMO_DECLINE_REASON },
+        result: "거절",
+      })),
+  };
+
+  return { api: { booking, link }, demo };
+}

@@ -1,0 +1,262 @@
+/* 1단계 예약 화면 · 홈 예약 카드 · 홈 틀. 값은 tokens.css 변수만 (styles.test.ts가 지킨다). */
+
+/* ── 홈: 휴대폰 한 줄(알림 → 예약), PC 두 칸(왼쪽 예약 · 오른쪽 알림) ── */
+.home-head h1 {
+  margin-bottom: var(--space-1);
+}
+
+.home-head p {
+  color: var(--color-text-muted);
+}
+
+.home-grid {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.home-notices:empty {
+  display: none;
+}
+
+.notice-list {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.notice-list .ui-notice-text p {
+  margin: 0;
+}
+
+@media (min-width: 1024px) {
+  .home-grid {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+    gap: var(--space-6);
+  }
+
+  .home-main {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .home-notices {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .home-notices:empty {
+    display: block;
+  }
+}
+
+/* ── 홈 예약 카드 ── */
+.booking-card {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.booking-card > * {
+  margin: 0;
+}
+
+.booking-slot {
+  font-family: var(--font-family-serif);
+  font-size: var(--font-size-h2);
+  line-height: var(--line-height-heading);
+}
+
+.booking-label {
+  display: block;
+  font-family: var(--font-family);
+  font-size: var(--font-size-small);
+  color: var(--color-text-muted);
+}
+
+.booking-code,
+.booking-desc {
+  color: var(--color-text-muted);
+}
+
+.booking-code strong {
+  color: var(--color-text);
+  font-size: var(--font-size-lead);
+}
+
+.booking-steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.booking-steps li {
+  padding: var(--space-2);
+  border: var(--border-width) dashed var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  text-align: center;
+}
+
+.booking-steps li[data-done] {
+  border-style: solid;
+  border-color: var(--color-accent);
+  color: var(--color-text);
+}
+
+.booking-steps li[aria-current="step"] {
+  font-weight: var(--font-weight-bold);
+}
+
+.booking-actions,
+.book-actions {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.booking-error {
+  margin: 0;
+  color: var(--color-danger);
+  font-weight: var(--font-weight-bold);
+}
+
+.booking-error::before {
+  content: "! ";
+}
+
+/* ── 예약 흐름 (/book …) ── */
+.book {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.book > * {
+  margin: 0;
+}
+
+.book--narrow {
+  max-width: var(--phone-width);
+}
+
+.book-lead {
+  color: var(--color-text-muted);
+}
+
+.book-group {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.book-group legend {
+  margin-bottom: var(--space-3);
+  padding: 0;
+  font-family: var(--font-family-serif);
+  font-size: var(--font-size-h3);
+}
+
+/* 날짜: 휴대폰은 가로로 넘김, PC는 한 줄에 모두 */
+.book-days {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  padding-bottom: var(--space-1);
+}
+
+.book-days .ui-chip {
+  flex: none;
+}
+
+.book-slots {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.book-slot {
+  flex-direction: column;
+  justify-content: center;
+  gap: 0;
+  border-radius: var(--radius-sm);
+  padding: var(--space-2);
+}
+
+/* 마감 · 지남: 채움 없이 점선 + '마감'·'지남' 글 (흐린 색만으로 알리지 않는다) */
+.book-slot:disabled {
+  border-style: dashed;
+  color: var(--color-text-subtle);
+  cursor: not-allowed;
+}
+
+.book-slot-note {
+  font-size: var(--font-size-small);
+}
+
+.book-empty {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+/* 고른 시간 + [다음]: 휴대폰은 아래 탭 바로 위에 붙어 늘 보인다 */
+.book-bar {
+  position: sticky;
+  bottom: calc(var(--tap-min) + var(--space-3) + var(--space-2) + env(safe-area-inset-bottom));
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.book-picked {
+  margin: 0;
+  font-weight: var(--font-weight-bold);
+}
+
+.book-dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+}
+
+.book-dl dt {
+  color: var(--color-text-muted);
+}
+
+.book-dl dd {
+  margin: 0;
+}
+
+.link-sent {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+@media (min-width: 1024px) {
+  .book-days {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+
+  .book-slots {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .book-bar {
+    bottom: var(--space-4);
+  }
+
+  .book:not(.book--narrow) {
+    max-width: calc(var(--phone-width) * 2);
+  }
+}

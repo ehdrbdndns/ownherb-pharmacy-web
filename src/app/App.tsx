@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
 import { Route, Routes } from "react-router";
 import { AppShell } from "./AppShell";
+import { BookConfirmPage } from "./booking/BookConfirmPage";
+import { BookLinkPage } from "./booking/BookLinkPage";
+import { BookPage } from "./booking/BookPage";
 import { HomePage } from "./pages/HomePage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
 
@@ -20,6 +23,10 @@ export function App({ overlay, routes = [] }: { overlay?: ReactNode; routes?: Ex
           <Route path="consult" element={<PlaceholderPage title="상담" />} />
           <Route path="progress" element={<PlaceholderPage title="내 경과" />} />
           <Route path="me" element={<PlaceholderPage title="내 정보" />} />
+          {/* 1단계 예약 흐름 — 이동 규칙은 booking/flow.ts */}
+          <Route path="book" element={<BookPage />} />
+          <Route path="book/link" element={<BookLinkPage />} />
+          <Route path="book/confirm" element={<BookConfirmPage />} />
         </Route>
         {routes.map((r) => (
           <Route key={r.path} path={r.path} element={r.element} />
