@@ -5,8 +5,10 @@
 
 // 날짜는 한국 날짜 'YYYY-MM-DD', 시간은 'HH:MM' 글자로 주고받는다 (시간대 혼동을 막으려고 Date를 넘기지 않는다).
 import type { AppConsent, AppConsentInput, AppOptKey, CheckAnswers, CheckStatus } from "./check";
+import type { GuardianConsent, GuardianRequestInput } from "./guardian";
 
 export type * from "./check";
+export type * from "./guardian";
 
 /** 예약 상태. 승인 대기 → 확정 · 시간 제안 · 거절 (예약 승인 = 상담실 한약사). 취소 = 고객이 취소 */
 export type BookingStatus = "승인 대기" | "확정" | "시간 제안" | "거절" | "취소";
@@ -116,6 +118,15 @@ export interface CheckApi {
   saveDraft(answers: CheckAnswers): Promise<void>;
   /** 보내기 — 덜 된 곳이 있으면 ApiError("invalid-input", 첫 안내). 보내면 저장된 답은 지운다 */
   submit(answers: CheckAnswers): Promise<void>;
+  // ── 보호자 동의 (#112). 만 14세 미만 답은 동의 전에는 saveDraft · submit 모두 ApiError("conflict") ──
+  /** 지금 체크(확정 예약)의 보호자 동의 상태 — 링크 만료는 서버 시각으로 정한다 */
+  guardian(): Promise<GuardianConsent>;
+  /** 보호자 휴대폰으로 동의 요청 보내기 (문자는 서버가 보냄). 번호가 바뀌면 먼저 보낸 링크는 닫고 1번째부터 · 같은 번호면 다시 보내기와 같다 */
+  requestGuardian(input: GuardianRequestInput): Promise<GuardianConsent>;
+  /** 같은 번호로 다시 보내기 — 최대 3번, 넘으면 ApiError("conflict") */
+  resendGuardian(): Promise<GuardianConsent>;
+  /** 보호자가 곁에 있어 이 화면에서 직접 동의 */
+  agreeGuardianHere(): Promise<GuardianConsent>;
 }
 
 /** 하루 복용 시간표 한 줄 (고객 화면 '오늘 복약'. 누르는 단추 없음) */

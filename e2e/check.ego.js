@@ -1,8 +1,11 @@
-// ego-browser e2e: 상담 전 체크 첫 길 — 불편한 곳으로 시작 (티켓 #109). 휴대폰 390×844 · PC 1440×900.
+// ego-browser e2e: 상담 전 체크 — 두 갈래 (티켓 #109 불편한 곳으로 시작 · #111 고민 분야로 시작). 휴대폰 390×844 · PC 1440×900.
 //   휴대폰: 예약 신청 → 시연 판 '예약 확정' → 홈 체크 카드 · 탭 5개 → 생년월일 → 앱 동의 → 성별 → 키 · 몸무게 → 불편한 곳으로 시작
 //          → 몸 그림(건너뛰기 막힘) → 부위 2곳 → 증상마다 언제부터 · 며칠 · 강도(답해야 다음) → 새로 고침 뒤 이어서 → 1순위 고민 → 확인 → 보내기 → 홈 '체크를 보냈어요'
 //   PC:   같은 예약 → 체크 가운데 한 칸 → (동의는 처음 한 번) → '불편한 곳 없어요' → 확인 → 보내기 → 내 정보에서 선택 동의 바꾸기
 //   #110 확장: 부위 화면의 '바로 진료가 먼저인 증상'(안내) · '그 밖에 · 직접 쓰기' → 1순위 고민 뒤 하루 시계 → 생활 4화면(해당 없으면 한 번에) → 건강 · 질병 → 안전 7문항 → 확인 → 보냄(핵심 18문항 · 불편 합계 · 안전 답 확인)
+//   고민 분야로 시작(#111) 휴대폰: 여자 만 36세 · 소화 — 분야 카드 6칸 → 분야 체크(칸 · '어느 쪽') → 고른 증상 자세히 → 그 밖에 불편한 곳(분야 체크 증상 표시) → 1순위 → (#110 하루 시계 · 생활 · 건강 · 안전) → 생리 양 → 임신 5문항 → 확인 → 보내기
+//                         PC: 여자 만 36세 · 다이어트 — 분야 카드 → 분야 체크 → 자세히 → 그 밖에 → (#110 하루 시계 · 생활 · 건강 · 안전) → 추가 안전 확인(먹고 토함) → 생리 · 임신 → 보내기
+//   (#109 길은 남자로 간다: 여자 만 15~55세는 확인 앞에 생리 · 임신 화면이 붙어서)
 //   화면마다: 가장 작은 글자 ≥ 14 · 입력 글자 ≥ 16 · 누르는 곳 ≥ 44 · 누르는 곳 사이 ≥ 8 · 대비 ≥ 4.5 · 가로 넘침 없음
 // 실행: e2e/run-e2e.sh check   (다른 worktree가 5180을 쓰면 APP=http://localhost:51xx)
 const CFG = globalThis.E2E || {};
@@ -155,7 +158,7 @@ async function bookAndApprove(S) {
 }
 
 /** 생년월일 → (동의) → 성별 → 키 · 몸무게 → 시작 갈래 */
-async function basics(S, { consent }) {
+async function basics(S, { consent, sex = "남자", start = "불편한 곳으로 시작" }) {
   await step(`${S.name}: 생년월일${consent ? " → 앱 동의(필수 3 · 선택 5)" : " → 동의 화면 없이 성별"}`, async () => {
     await p.click(`${tid("check-card")} a`, { label: "체크 시작하기" });
     await waitH1("생년월일");
@@ -182,18 +185,18 @@ async function basics(S, { consent }) {
     if (!Object.values(after).some((a) => a.birth === "19900501")) throw new Error("동의 뒤 생년월일 저장 안 됨");
     return `체크 칸 ${boxes}개 · ${d2}`;
   });
-  await step(`${S.name}: 성별 → 키 · 몸무게(비워 둠) → '불편한 곳으로 시작'`, async () => {
-    await press("여자");
+  await step(`${S.name}: 성별(${sex}) → 키 · 몸무게(비워 둠) → '${start}'`, async () => {
+    await press(sex);
     await next();
     await waitH1("키와 몸무게");
     const d = await checkDesign("키 · 몸무게");
     await next();
     await waitH1("무엇부터 이야기할까요?");
-    await press("불편한 곳으로 시작", { exact: false });
+    await press(start, { exact: false });
     const d2 = await checkDesign("무엇부터");
     await p.screenshot({ path: `${SHOTS}/check-${S.key}-3-start.png`, fullPage: true });
     await next();
-    await waitH1("어디가 불편하세요?");
+    await waitH1(start.startsWith("고민") ? "어느 분야가 가장 신경 쓰이세요?" : "어디가 불편하세요?");
     return `${d} / ${d2}`;
   });
 }
@@ -273,6 +276,41 @@ const SIZES = [
   { name: "휴대폰", key: "mobile", w: 390, h: 844, mobile: true },
   { name: "PC", key: "pc", w: 1440, h: 900, mobile: false },
 ];
+
+// ── 고민 분야로 시작 (#111) 도우미 ──
+const waitH1Starts = (t) => p.waitForFunction((t) => (document.querySelector("main h1")?.textContent || "").startsWith(t), t, { timeout: 15000 });
+const sentAnswers = () => ev(() => Object.values(JSON.parse(localStorage.getItem("pharmacy-web:check.sent") || "{}"))[0]?.answers);
+/** 증상 자세히 세 화면: 언제부터 → 며칠 → 강도 */
+const sevPath = async (since, days, sev) => {
+  await press(since);
+  await next();
+  await waitLegend("지난 7일 가운데 며칠");
+  await press(days);
+  await next();
+  await waitLegend("있었던 날, 얼마나 불편했나요?");
+  await press(sev);
+  await next();
+};
+/** 생리 양 → 임신 질문 n개(모두 '아니요') → 확인 → 보내기 → 홈 '체크를 보냈어요' */
+async function periodAndSend(S, pregQs) {
+  await waitH1("지난 생리 양은 어땠나요?");
+  const d0 = await checkDesign("생리 양");
+  if (!(await nextBtn()).disabled) throw new Error("답 없이 다음이 열려 있어요");
+  await press("보통");
+  await next();
+  for (let i = 0; i < pregQs; i++) {
+    await waitH1Starts(["임신 중인가요?", "임신 준비 중인가요?", "현재 수유 중인가요?", "난임 시술 중인가요?", "임신 가능성을 배제할 수 없나요?"][i]);
+    if (!(await nextBtn()).disabled) throw new Error("답 없이 다음이 열려 있어요");
+    await press("아니요");
+    await next();
+  }
+  await waitH1("마지막으로 확인해 주세요");
+  const d1 = await checkDesign("확인(분야)");
+  await p.screenshot({ path: `${SHOTS}/check-${S.key}-goal-8-review.png`, fullPage: true });
+  await next();
+  await p.waitForFunction(() => document.querySelector('[data-testid="check-card"] h2')?.textContent === "체크를 보냈어요", null, { timeout: 15000 });
+  return `${d0} / ${d1}`;
+}
 
 try {
   // ── 휴대폰: 불편한 곳으로 시작 끝까지 ──
@@ -414,6 +452,96 @@ try {
       if (mkt !== true) throw new Error("저장 안 됨");
       await p.screenshot({ path: `${SHOTS}/check-${S.key}-10-me.png`, fullPage: true });
       return await checkDesign("내 정보");
+    });
+  }
+  // ── 고민 분야로 시작 (#111) 휴대폰: 여자 · 소화 — 끝까지 ──
+  {
+    const S = SIZES[0];
+    await device(S.w, S.h, S.mobile);
+    await bookAndApprove(S);
+    await basics(S, { consent: true, sex: "여자", start: "고민 분야로 시작" });
+    await step(`${S.name}(분야): 분야 카드 6칸 · 대표 증상 3개 → 소화·숙취`, async () => {
+      const b = await nextBtn();
+      if (!b.disabled) throw new Error("분야를 안 골랐는데 다음이 열려 있어요");
+      const r = await ev(() => [...document.querySelectorAll("main .check-rows .check-choice")].map((e) => ({ t: e.querySelector(".check-choice-title")?.textContent, ex: e.querySelectorAll(".check-goal-ex span").length })));
+      if (r.length !== 6 || r.some((x) => x.ex !== 3)) throw new Error("카드: " + JSON.stringify(r));
+      const d = await checkDesign("분야 카드");
+      await p.screenshot({ path: `${SHOTS}/check-${S.key}-goal-1-cards.png`, fullPage: true });
+      await press("소화·숙취", { exact: false });
+      await next();
+      await waitH1("소화·숙취에서 해당하는 것");
+      return `${r.map((x) => x.t).join(" · ")} / ${d}`;
+    });
+    await step(`${S.name}(분야): 분야 체크 — 칸 · '어느 쪽이에요?' → 고른 증상 자세히 둘`, async () => {
+      await press("식후 더부룩함");
+      await press("신물");
+      const d = await checkDesign("분야 체크");
+      await p.screenshot({ path: `${SHOTS}/check-${S.key}-goal-2-chk.png`, fullPage: true });
+      await next();
+      await waitH1("식후 더부룩");
+      await sevPath("1달 안", "3~4일", "4");
+      await waitH1("신물이 올라옴");
+      await sevPath("1주 안", "매일", "8");
+      await waitH1("그 밖에 불편한 곳");
+      return d;
+    });
+    await step(`${S.name}(분야): 그 밖에 불편한 곳에 분야 체크 증상이 표시 → '더 이상 없어요' → 1순위`, async () => {
+      const row = await ev(() => [...document.querySelectorAll("main .check-choice")].map((e) => e.textContent).find((t) => t.startsWith("가슴 · 배")) || "");
+      if (!row.includes("분야 체크에서 고른 증상 2개")) throw new Error("표시 없음: " + row);
+      await press("더 이상 불편한 곳이 없어요", { exact: false });
+      const d = await checkDesign("그 밖에 불편한 곳");
+      await p.screenshot({ path: `${SHOTS}/check-${S.key}-goal-3-body.png`, fullPage: true });
+      await next();
+      await waitH1("가장 불편한 것 하나");
+      await press("신물이 올라옴", { exact: false });
+      await next();
+      return `${row} / ${d}`;
+    });
+    await healthTail(S, "usual");
+    await step(`${S.name}(분야): 소화는 추가 안전 확인 없음 → 생리 양 → 임신 5문항 → 확인 → 보내기`, async () => {
+      const r = await periodAndSend(S, 5);
+      const a = await sentAnswers();
+      if (a?.goal !== "소화" || a.mens !== 2 || !a.body.picks["2.3.3"]?.c6 || a.pri?.value !== 8) throw new Error("보낸 답: " + JSON.stringify(a));
+      return `${r} · 보낸 분야 ${a.goal} · 증상 ${Object.keys(a.body.picks).join(",")}`;
+    });
+  }
+
+  // ── 고민 분야로 시작 (#111) PC: 여자 · 다이어트 — 추가 안전 확인(먹고 토함) ──
+  {
+    const S = SIZES[1];
+    await device(S.w, S.h, S.mobile);
+    await bookAndApprove(S);
+    await basics(S, { consent: true, sex: "여자", start: "고민 분야로 시작" });
+    await step(`${S.name}(분야): 다이어트 → 분야 체크(체크만 하는 칸 포함) → 자세히 → 그 밖에`, async () => {
+      await press("다이어트", { exact: false });
+      await next();
+      await waitH1("다이어트에서 해당하는 것");
+      await press("체중이 잘 늘어남");
+      await press("살이 단단하지 않고 처지는 편");
+      const d = await checkDesign("분야 체크 PC");
+      await p.screenshot({ path: `${SHOTS}/check-${S.key}-goal-2-chk.png`, fullPage: true });
+      await next();
+      await waitH1("몸무게가 자꾸 늚");
+      await sevPath("1년 넘게", "매일", "5");
+      await waitH1("그 밖에 불편한 곳");
+      await press("더 이상 불편한 곳이 없어요", { exact: false });
+      await next();
+      return d;
+    });
+    await healthTail(S, "touch");
+    await step(`${S.name}(분야): 추가 안전 확인(먹고 토함) → 생리 · 임신 → 보내기`, async () => {
+      await waitH1Starts("먹고 나서 일부러 토하거나");
+      if (!(await nextBtn()).disabled) throw new Error("답 없이 다음이 열려 있어요");
+      const eyebrow = await ev(() => document.querySelector(".check-eyebrow")?.textContent || "");
+      if (eyebrow !== "추가 안전 확인") throw new Error("eyebrow: " + eyebrow);
+      await press("아니요");
+      const d = await checkDesign("추가 안전 확인");
+      await p.screenshot({ path: `${SHOTS}/check-${S.key}-goal-5-extra.png`, fullPage: true });
+      await next();
+      const r = await periodAndSend(S, 5);
+      const a = await sentAnswers();
+      if (a?.goal !== "다이어트" || a.extra?.purge !== 0 || !a.chk.includes("dt.soft") || !a.body.picks["6.7.0"]?.c6) throw new Error("보낸 답: " + JSON.stringify(a));
+      return `${d} / ${r} · 보낸 칸 ${a.chk.join(",")}`;
     });
   }
 } finally {

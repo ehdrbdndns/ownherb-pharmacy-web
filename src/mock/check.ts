@@ -1,9 +1,12 @@
 // 가짜 구현 — 상담 전 체크(이어서 하기 · 보내기 · 상태) + 앱 동의(link에 더함). 전달 때 src/mock과 함께 지운다.
 // 서버 규칙 흉내: 확정된 예약이 있어야 체크 · 앱 동의 전에는 답을 저장하지 않음(생년월일 N:28116) · 보내기 전 체크 순서 규칙으로 검사.
 // 저장 키: link.consent(앱 동의) · check.drafts(예약 id → 이어서 하기 답) · check.sent(예약 id → 보낸 답 · 때)
+//          · check.guardian(예약 id → 보호자 동의 #112). 만 14세 미만 답은 보호자 동의 전에는 저장하지 않음(N:1855)
 import { nextBookings } from "../api/bookingRules";
 import { ApiError } from "../api/errors";
-import type { AppConsent, Booking, CheckAnswers, CheckApi, CheckStatus, LinkApi, LinkStatus } from "../api/types";
+import type { AppConsent, Booking, CheckAnswers, CheckApi, CheckStatus, CheckTarget, GuardianConsent, LinkApi, LinkStatus } from "../api/types";
+import { GUARDIAN_LINK_MIN, GUARDIAN_MAX_SEND, guardianInputError, needsGuardian, phoneText } from "../rules/check/guardian";
+import { birthState } from "../rules/check/basic";
 import { APP_CONS_VERSION, APP_OPT, APP_REQ, reqDone } from "../rules/check/consent";
 import { ageOf } from "../rules/check/basic";
 import { coreOf } from "../rules/check/core";
@@ -14,6 +17,18 @@ import { kstDate, type MockContext } from "./context";
 interface Sent {
   answers: CheckAnswers;
   sentAt: string;
+  guardian?: GuardianConsent;
+}
+
+/** 보호자 동의 저장 모양 (상태 waiting · expired는 읽을 때 시각으로 정한다) */
+type StoredGuardian = Omit<GuardianConsent, "state">;
+
+/** 예약 대상 → 체크 대상 */
+const TARGET: Record<Booking["target"], CheckTarget> = { 본인: "self", 아이: "kid", "다른 분": "other" };
+
+/** 시연 판 — 보호자 대신 휴대폰 링크에서 [동의]를 누른다 (#112) */
+export interface GuardianDemo {
+  agreeGuardian(): string;
 }
 
 export interface CheckMockDeps {
@@ -34,13 +49,72 @@ export function createCheckMock(ctx: MockContext, deps: CheckMockDeps) {
     return b;
   };
 
+  // ── 보호자 동의 (#112) ──
+  const guardians = () => store.get<Record<string, StoredGuardian>>("check.guardian") ?? {};
+  const putGuardian = (id: string, g: StoredGuardian) => store.set("check.guardian", { ...guardians(), [id]: g });
+  const viewGuardian = (g: StoredGuardian | undefined): GuardianConsent => {
+    if (!g) return { state: "none", sentCount: 0 };
+    if (g.agreedAt) return { ...g, state: "agreed" };
+    const open = g.expiresAt != null && ctx.now().getTime() < Date.parse(g.expiresAt);
+    return { ...g, state: open ? "waiting" : "expired" };
+  };
+  const send = (g: Omit<StoredGuardian, "sentAt" | "expiresAt">): StoredGuardian => {
+    const now = ctx.now();
+    return { ...g, sentAt: now.toISOString(), expiresAt: new Date(now.getTime() + GUARDIAN_LINK_MIN * 60e3).toISOString() };
+  };
+  const notAgreed = (g: StoredGuardian | undefined) => {
+    if (g?.agreedAt) throw new ApiError("conflict", "이미 보호자 동의를 받았어요");
+  };
+  const resend = (id: string, g: StoredGuardian) => {
+    if (g.sentCount >= GUARDIAN_MAX_SEND) throw new ApiError("conflict", `${GUARDIAN_MAX_SEND}번 보냈어요 · 보호자와 함께 다시 해 주세요`);
+    const next = send({ ...g, sentCount: g.sentCount + 1 });
+    putGuardian(id, next);
+    return viewGuardian(next);
+  };
+  /** 만 14세 미만 답인데 보호자 동의가 없으면 저장 · 보내기 거절 */
+  const mustGuardian = (b: Booking, answers: CheckAnswers) => {
+    if (needsGuardian(answers, kstDate(ctx.now())) && !guardians()[b.id]?.agreedAt)
+      throw new ApiError("conflict", "보호자 동의 전에는 답을 저장하지 않아요");
+  };
+
   const check: CheckApi = {
     status: async (): Promise<CheckStatus> => {
       const b = await confirmed();
       if (!b) return { state: "no-booking" };
       const sent = sentAll()[b.id];
       if (sent) return { state: "sent", bookingId: b.id, ...sent };
-      return { state: drafts()[b.id] ? "in-progress" : "ready", bookingId: b.id };
+      return { state: drafts()[b.id] ? "in-progress" : "ready", bookingId: b.id, target: TARGET[b.target] };
+    },
+    guardian: async () => {
+      const b = await mustBooking();
+      return viewGuardian(guardians()[b.id]);
+    },
+    requestGuardian: async (input) => {
+      const b = await mustBooking();
+      const err = guardianInputError(input.name, input.phone);
+      if (err) throw new ApiError("invalid-input", err);
+      const old = guardians()[b.id];
+      notAgreed(old);
+      const phone = phoneText(input.phone);
+      // 같은 번호면 다시 보내기 (횟수 이어짐) · 번호가 바뀌면 먼저 보낸 링크는 닫히고 1번째부터 (원문 '번호 바꾸기' N:28224)
+      if (old?.how === "phone" && old.phone === phone) return resend(b.id, { ...old, name: input.name.trim() });
+      const g = send({ how: "phone", name: input.name.trim(), phone, sentCount: 1 });
+      putGuardian(b.id, g);
+      return viewGuardian(g);
+    },
+    resendGuardian: async () => {
+      const b = await mustBooking();
+      const old = guardians()[b.id];
+      notAgreed(old);
+      if (!old || old.how !== "phone") throw new ApiError("not-found", "먼저 보호자 휴대폰으로 동의 요청을 보내 주세요");
+      return resend(b.id, old);
+    },
+    agreeGuardianHere: async () => {
+      const b = await mustBooking();
+      notAgreed(guardians()[b.id]);
+      const g: StoredGuardian = { how: "here", sentCount: 0, agreedAt: ctx.now().toISOString() };
+      putGuardian(b.id, g);
+      return viewGuardian(g);
     },
     draft: async () => {
       const b = await confirmed();
@@ -50,15 +124,21 @@ export function createCheckMock(ctx: MockContext, deps: CheckMockDeps) {
       const b = await mustBooking();
       if (!reqDone(consentOf())) throw new ApiError("conflict", "앱 동의 전에는 답을 저장하지 않아요");
       if (sentAll()[b.id]) throw new ApiError("conflict", "이미 보낸 체크예요");
-      store.set("check.drafts", { ...drafts(), [b.id]: answers });
+      mustGuardian(b, answers);
+      // 넣다 만 생년월일은 저장하지 않는다 — 나이를 모르는 채로 아이 생년월일 일부가 남지 않게 (#112)
+      const birth = birthState(answers.birth, kstDate(ctx.now())) === "ok" ? answers.birth : "";
+      store.set("check.drafts", { ...drafts(), [b.id]: { ...answers, birth, target: TARGET[b.target] } });
     },
     submit: async (answers) => {
       const b = await mustBooking();
       const consented = reqDone(consentOf());
       if (!consented) throw new ApiError("conflict", "앱 동의를 먼저 해 주세요");
-      const final: CheckAnswers = { ...answers, pri: syncPri(answers) };
+      const final: CheckAnswers = { ...answers, target: TARGET[b.target], pri: syncPri(answers) };
       delete final.at;
-      const err = submitError({ answers: final, consented, today: kstDate(ctx.now()) });
+      mustGuardian(b, final);
+      const g = guardians()[b.id];
+      const today = kstDate(ctx.now());
+      const err = submitError({ answers: final, consented, today, guardianOk: !!g?.agreedAt });
       if (err) throw new ApiError("invalid-input", err);
       // 서버가 하는 일: 핵심 18문항 · 불편 합계를 계산하고, 하루 시계 · 앞 답으로 채운 생활 · 안전 답까지 합쳐 담는다 (한약사 PC가 읽는 모양)
       const f = { answers: final, age: ageOf(final.birth, kstDate(ctx.now())), sex: final.sex, target: final.target };
@@ -66,9 +146,10 @@ export function createCheckMock(ctx: MockContext, deps: CheckMockDeps) {
       final.life = lifeEff(f);
       final.health = healthEff(f);
       delete final.lifeOpen;
+      const guardian = needsGuardian(final, today) && g ? viewGuardian(g) : undefined;
       const { [b.id]: _done, ...rest } = drafts();
       store.set("check.drafts", rest);
-      store.set("check.sent", { ...sentAll(), [b.id]: { answers: final, sentAt: ctx.now().toISOString() } });
+      store.set("check.sent", { ...sentAll(), [b.id]: { answers: final, sentAt: ctx.now().toISOString(), ...(guardian ? { guardian } : {}) } });
     },
   };
 
@@ -98,5 +179,23 @@ export function createCheckMock(ctx: MockContext, deps: CheckMockDeps) {
     },
   };
 
-  return { api: { check, link } };
+  const demo: GuardianDemo = {
+    agreeGuardian: () => {
+      // 가장 나중에 보낸 휴대폰 요청 (시연 판은 화면과 따로 동작해 예약 목록을 기다리지 않는다)
+      const [b] = Object.entries(guardians())
+        .filter(([, x]) => x.how === "phone" && x.sentAt)
+        .sort(([, x], [, y]) => y.sentAt!.localeCompare(x.sentAt!))
+        .map(([id]) => id);
+      const g = b ? viewGuardian(guardians()[b]) : null;
+      if (!b || !g) return "기다리는 보호자 동의 요청이 없어요";
+      if (g.state === "agreed") return "이미 보호자 동의를 받았어요";
+      if (g.state === "expired") return `링크 시간(${GUARDIAN_LINK_MIN}분)이 지났어요 · 다시 보내 주세요`;
+      const { state: _s, ...stored } = g;
+      putGuardian(b, { ...stored, agreedAt: ctx.now().toISOString() });
+      ctx.notify();
+      return "보호자가 휴대폰에서 동의했어요";
+    },
+  };
+
+  return { api: { check, link }, demo };
 }

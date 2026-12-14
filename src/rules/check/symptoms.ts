@@ -24,8 +24,9 @@ export const REGIONS: Region[] = [
 
 // 증상 하나. k = 핵심 18문항 칩 · fold = '더 자세히' 안에 접힘(고를 수는 있음) · fem = 여성만 ([여성] 묶음 + 다른 묶음의 생리 관련 증상)
 // urgent = '바로 진료가 먼저인 증상' — 자세히 묻는 증상 목록에는 안 넣고, 부위 화면 아래 따로 보인다 (#110, N:22182. 원문은 N:27455 CSS로 숨기고 한약사 PC '주의 신호'에서 물음 → open-questions)
+// cell = 분야 체크(#111)로만 들어오는 증상 — 몸 그림 부위 화면 목록에는 안 나옴 (원문 '가 · 나' 칸, N:56832-56835)
 // auto = 생리 질문 답으로 저절로 체크되는 칩 — 고객 화면에서 숨김 (v2:25156-25168, #39)
-export interface Sym { id: string; t: string; g: string; k?: string; fold?: true; fem?: true; urgent?: true; auto?: true }
+export interface Sym { id: string; t: string; g: string; k?: string; fold?: true; fem?: true; urgent?: true; auto?: true; cell?: true }
 export const SYMS: Sym[] = [
   { id: "0.0.0", t: "두통", g: "머리" },
   { id: "0.0.7", t: "머리가 무겁고 멍함", g: "머리" },
@@ -253,6 +254,27 @@ export const SYMS: Sym[] = [
   { id: "6.w.1", t: "38도 넘는 열이 3일 넘게 이어짐", g: "바로 진료", urgent: true },
   { id: "6.w.2", t: "정신을 잃은 적이 있음", g: "바로 진료", urgent: true },
   { id: "6.w.3", t: "스스로를 해치고 싶은 생각이 듦", g: "바로 진료", urgent: true },
+  // 분야 체크로만 들어오는 증상 (몸 그림 부위 화면에는 안 나옴 · 번호는 원문 그대로, 90번대는 원문 '나' 칸의 새 번호)
+  { id: "2.4.0", t: "식욕이 너무 많음", g: "분야 체크", cell: true },
+  { id: "2.4.6", t: "야식이 당김", g: "분야 체크", cell: true },
+  { id: "2.4.90", t: "폭식", g: "분야 체크", cell: true },
+  { id: "2.4.91", t: "편식이 심함", g: "분야 체크", cell: true },
+  { id: "2.4.1", t: "단 것이 당김", g: "분야 체크", cell: true },
+  { id: "4.3.92", t: "밤에 소변을 가리지 못함", g: "분야 체크", cell: true },
+  { id: "6.0.1", t: "아침에 개운하지 않음", g: "분야 체크", cell: true },
+  { id: "6.9.11", t: "손발 끝이 자주 저림", g: "분야 체크", cell: true },
+  { id: "6.0.12", t: "몸이 처지는 느낌", g: "분야 체크", cell: true },
+  { id: "4.3.4", t: "소변이 시원찮음", g: "분야 체크", cell: true },
+  { id: "6.5.93", t: "화장이 잘 안 먹음", g: "분야 체크", cell: true },
+  { id: "0.3.11", t: "눈밑이 어두움", g: "분야 체크", cell: true },
+  { id: "6.5.94", t: "생리 전후 트러블", g: "분야 체크", cell: true },
+  { id: "0.3.95", t: "눈이 마름", g: "분야 체크", cell: true },
+  { id: "2.3.96", t: "음주 다음 날이 유난히 힘듦", g: "분야 체크", cell: true },
+  { id: "6.1.2", t: "꿈을 많이 꿈", g: "분야 체크", cell: true },
+  { id: "6.1.14", t: "악몽", g: "분야 체크", cell: true },
+  { id: "6.1.9", t: "코골이가 심함", g: "분야 체크", cell: true },
+  { id: "6.1.7", t: "새벽 2~3시에 깸", g: "분야 체크", cell: true },
+  { id: "6.1.4", t: "너무 일찍 깸", g: "분야 체크", cell: true },
 ];
 
 export const SYM_BY_ID: Record<string, Sym> = Object.fromEntries(SYMS.map((s) => [s.id, s]));
@@ -264,7 +286,7 @@ export const urgentOf = (ri: number) => URGENT.filter((s) => regionOf(s.id) === 
 
 /** 고객 화면에 보이는 증상인가 (바로 진료 · 생리 자동 칩은 숨김, 남자는 여성 묶음 · 생리 관련 숨김). 성별을 아직 모르면 여자 목록 */
 export const symVisible = (s: Sym, sex: CheckSex | null) => !s.urgent && !s.auto && (sex !== "남" || !s.fem);
-export const symsOf = (ri: number, sex: CheckSex | null) => SYMS.filter((s) => regionOf(s.id) === ri && symVisible(s, sex));
+export const symsOf = (ri: number, sex: CheckSex | null) => SYMS.filter((s) => regionOf(s.id) === ri && !s.cell && symVisible(s, sex));
 /** 부위의 묶음 (고객 화면 순서) */
 export function groupsOf(ri: number, sex: CheckSex | null): { g: string; items: Sym[] }[] {
   const out: { g: string; items: Sym[] }[] = [];

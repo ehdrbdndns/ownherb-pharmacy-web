@@ -32,6 +32,8 @@ function filled(): CheckAnswers {
       picks: { "0.0.0": { since: 1, days: 2, sev: 6 }, "6.1.0": { since: 4, days: 4, sev: 9 } },
     },
     pri: { id: "6.1.0", value: 9 },
+    mens: 2,
+    preg: { now: 0, plan: 0, lact: 0, ivf: 0, maybe: 0 },
   };
 }
 

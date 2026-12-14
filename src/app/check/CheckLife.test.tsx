@@ -18,6 +18,7 @@ async function seeded(answers: Partial<CheckAnswers>) {
   mock.store.set("link.status", { linked: true, ...ME });
   mock.store.set("booking.list", [{ id: "b1", code: "1234", date: "2026-12-15", time: "11:00", status: "확정", target: "본인", ...ME, requestedAt: NOW.toISOString() }]);
   await mock.api.link.saveConsent(REQ_ONLY);
+  if (+(answers.birth ?? "1990").slice(0, 4) >= 2012) await mock.api.check.agreeGuardianHere(); // #112 만 14세 미만은 보호자 동의 뒤에만 저장된다
   await mock.api.check.saveDraft({ ...newAnswers(), birth: "19900501", sex: "여", start: "body", body: { none: true, regions: [], picks: {}, urgent: [], etc: {} }, ...answers });
   return mock;
 }

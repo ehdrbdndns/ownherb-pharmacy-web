@@ -6,7 +6,11 @@ import { Checkbox, Chip, TextField } from "../../ui";
 import { birthMessage, birthState, birthText, sizeError } from "../../rules/check/basic";
 import { answerPick, choosePri, setNone, setSex, togglePick, toggleRegion } from "../../rules/check/body";
 import { APP_CONS, APP_CONS_RETRACT, APP_CONS_SENS_NOTE, APP_OPT, APP_REQ } from "../../rules/check/consent";
+import { setExtra, setGoal, toggleCell, toggleSub } from "../../rules/check/chkMirror";
+import { GOAL_BY_KEY, MENS_OPTIONS, cardExamples, cellOn, cellsOf, extraList, extraVal, goalsFor, pregAsk, pregList } from "../../rules/check/goals";
 import { bySev, picksIn, type Facts, type Screen } from "../../rules/check/order";
+import { GUARDIAN_AGE } from "../../rules/check/guardian";
+import { CELLS } from "../../rules/check/cells";
 import { A01O, A02O, DAYS, REGIONS, SINCE, SYM_BY_ID, groupsOf, regionOf, topOf } from "../../rules/check/symptoms";
 import type { AppConsentInput } from "../../api/types";
 import { UrgentAndEtc } from "./screensLife";
@@ -76,6 +80,9 @@ export function BirthScreen({ facts, answers, onChange }: ScreenProps) {
         <p className="check-note" aria-live="polite">
           {birthMessage(answers.birth, facts.today)}
         </p>
+      )}
+      {facts.age != null && facts.age < GUARDIAN_AGE && (
+        <p className="check-note">만 14세 미만이에요 · 다음 화면에서 보호자 동의를 받아요. 보호자가 없으면 보호자 휴대폰으로 동의 요청을 보낼 수 있어요.</p>
       )}
     </div>
   );
@@ -187,6 +194,103 @@ export function StartScreen({ answers, onChange }: ScreenProps) {
   );
 }
 
+/** 고민 분야 카드 — 분야 이름 + 대표 증상 3개 (분야 하나만, N:59021) */
+export function GoalScreen({ facts, answers, onChange }: ScreenProps) {
+  return (
+    <fieldset className="check-q">
+      <legend className="ui-visually-hidden">고민 분야</legend>
+      <div className="check-rows">
+        {goalsFor(facts.age, facts.sex).map((k) => {
+          const g = GOAL_BY_KEY[k];
+          return (
+            <Choice
+              key={k}
+              title={g.t}
+              desc={
+                <span className="check-goal-ex">
+                  {cardExamples(g, facts.sex).map((t) => (
+                    <span key={t}>· {t}</span>
+                  ))}
+                </span>
+              }
+              selected={answers.goal === k}
+              onPick={() => onChange(setGoal(answers, k))}
+            />
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
+
+/** 분야 체크 — 고른 분야의 칸. 고른 칸은 몸 그림에도 이어 저장된다 (그 밖에 불편한 곳 화면에 '분야 체크에서 고른 증상'으로 보임) */
+export function GoalCheckScreen({ facts, answers, onChange }: ScreenProps) {
+  const cells = cellsOf(answers.goal!, facts.sex);
+  return (
+    <div className="check-body">
+      <fieldset className="check-q">
+        <legend className="ui-visually-hidden">{GOAL_BY_KEY[answers.goal!].t} 체크</legend>
+        <div className="check-rows">
+          {cells.map((c) =>
+            c.sub ? (
+              <div key={c.key} className="check-subcell" role="group" aria-label={`${c.label} · 어느 쪽이에요?`}>
+                <p className="check-q-legend">{c.label}</p>
+                <p className="check-q-sub">어느 쪽이에요? 여러 개 골라도 돼요</p>
+                <div className="check-chips">
+                  {c.sub.map(([label, id]) => (
+                    <Chip key={id} selected={!!answers.body.picks[id]} onChange={() => onChange(toggleSub(answers, c, id))}>
+                      {label}
+                    </Chip>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <Choice key={c.key} title={c.label} selected={cellOn(answers, c)} onPick={() => onChange(toggleCell(answers, c))} />
+            ),
+          )}
+        </div>
+      </fieldset>
+    </div>
+  );
+}
+
+/** 보기 가운데 하나 — 질문은 제목에 있으니 묶음 이름만 숨김 글로 */
+function Answer({ legend, options, value, onPick }: { legend: string; options: [string, number][]; value: number | null | undefined; onPick: (v: number) => void }) {
+  return (
+    <fieldset className="check-q">
+      <legend className="ui-visually-hidden">{legend}</legend>
+      <div className="check-rows">
+        {options.map(([t, v]) => (
+          <Choice key={v} title={t} selected={value === v} onPick={() => onPick(v)} />
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+/** 추가 안전 확인 — 질문 하나 (먹고 토함 · 피임약 · 주의력결핍 약) */
+export function ExtraScreen({ screen, answers, onChange }: ScreenProps) {
+  const x = extraList(answers).find((q) => q.id === screen.arg)!;
+  return <Answer legend={x.q} options={x.options} value={extraVal(answers, x)} onPick={(v) => onChange(setExtra(answers, x.id, v as 0 | 1 | 2))} />;
+}
+
+export function MensScreen({ answers, onChange }: ScreenProps) {
+  return <Answer legend="지난 생리 양" options={MENS_OPTIONS.map((t, i) => [t, i])} value={answers.mens} onPick={(v) => onChange({ ...answers, mens: v })} />;
+}
+
+/** 임신 · 수유 질문 하나 (아니요 · 예 · 모름) */
+export function PregScreen({ screen, facts, answers, onChange }: ScreenProps) {
+  const q = pregList(facts.age, facts.sex).find((p) => p.id === screen.arg)!;
+  return (
+    <Answer
+      legend={q.q}
+      options={[["아니요", 0], ["예", 1], ["모름", 2]]}
+      value={answers.preg[q.id]}
+      onPick={(v) => onChange({ ...answers, preg: { ...answers.preg, [q.id]: v as 0 | 1 | 2 } })}
+    />
+  );
+}
+
 export function BodyScreen({ facts, answers, onChange }: ScreenProps) {
   const noneLabel = facts.branch === "goal" ? "더 이상 불편한 곳이 없어요" : "불편한 곳 없어요";
   const noneHint = facts.branch === "goal" ? "앞에서 답한 것 말고 없다면 이것만 누르고 다음으로" : "아픈 곳이 없다면 이것만 누르고 다음으로";
@@ -197,12 +301,14 @@ export function BodyScreen({ facts, answers, onChange }: ScreenProps) {
         <legend className="check-q-legend">불편한 부위 · 여러 개</legend>
         <div className="check-rows">
           {REGIONS.map((r) => {
-            const n = picksIn(answers, r.ri).length;
+            const inRegion = picksIn(answers, r.ri);
+            const viaChk = inRegion.filter((id) => answers.body.picks[id].c6).length; // 분야 체크로 고른 증상도 여기에 표시한다
+            const own = inRegion.length - viaChk;
             return (
               <Choice
                 key={r.ri}
                 title={r.t}
-                desc={n ? `${r.sub} · 고른 증상 ${n}개` : r.sub}
+                desc={[r.sub, viaChk ? `분야 체크에서 고른 증상 ${viaChk}개` : null, own ? `고른 증상 ${own}개` : null].filter(Boolean).join(" · ")}
                 selected={answers.body.regions.includes(r.ri)}
                 onPick={() => onChange(toggleRegion(answers, r.ri))}
               />
@@ -360,9 +466,11 @@ export function ReviewScreen({ facts, answers, onEdit }: Omit<ScreenProps, "onCh
       {row("성별", answers.sex === "여" ? "여자" : answers.sex === "남" ? "남자" : "—", "sex")}
       {row("키 · 몸무게", answers.height || answers.weight ? `${answers.height ?? "—"}cm · ${answers.weight ?? "—"}kg` : "모름", "size")}
       {row("무엇부터", answers.start === "goal" ? "고민 분야로 시작" : "불편한 곳으로 시작", "start")}
+      {answers.start === "goal" && answers.goal && row("고민 분야", GOAL_BY_KEY[answers.goal].t, "goal")}
+      {answers.start === "goal" && answers.goal && answers.chk.length > 0 && row("분야 체크(체크만 한 칸)", answers.chk.map((k) => CELLS.find((c) => c.key === k)?.label ?? k).join(" · "), "goal-check")}
       {row(
         "불편한 곳",
-        answers.body.none ? (
+        answers.body.none && picks.length === 0 ? (
           "불편한 곳 없어요"
         ) : (
           <ul className="check-review-list">
@@ -388,6 +496,14 @@ export function ReviewScreen({ facts, answers, onEdit }: Omit<ScreenProps, "onCh
           {urgent.some(isSelfHarm) && <p>{SUICIDE_HOTLINE}</p>}
         </div>
       )}
+      {extraList(answers).length > 0 &&
+        row("추가 안전 확인", extraList(answers).map((x) => `${x.q} ${x.options.find(([, v]) => v === extraVal(answers, x))?.[0] ?? "—"}`).join(" / "), `extra:${extraList(answers)[0].id}`)}
+      {pregAsk(facts.age, facts.sex) &&
+        row(
+          "생리 · 임신 · 수유",
+          [`지난 생리 양 ${answers.mens != null ? MENS_OPTIONS[answers.mens] : "—"}`, ...pregList(facts.age, facts.sex).map((p) => `${p.q} ${["아니요", "예", "모름"][answers.preg[p.id] ?? -1] ?? "—"}`)].join(" / "),
+          "mens",
+        )}
       {answers.pri && row("가장 불편한 것", `${SYM_BY_ID[answers.pri.id].t} · ${answers.pri.value} / 10`, picks.length >= 2 ? "pri" : "body")}
       {row("하루 시계", clk ? `잠 ${clk.slp}시간 · 식사 ${clk.meal}번 · 커피 · 차 ${clk.caf}번 · 불편이 심한 때 ${clk.bad}칸` : "건너뜀", "clock")}
       {row("생활", `${Object.keys(lifeEff(lc)).length}개 문항 답함`, "life:a")}

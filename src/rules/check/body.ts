@@ -5,7 +5,7 @@ import { pickedIds, syncPri } from "./order";
 import { SYM_BY_ID, regionOf, symVisible, URGENT } from "./symptoms";
 
 /** 몸 그림 답을 바꾸고 1순위 고민을 맞춘다. 후보가 하나라 저절로 정한 것은 후보가 둘 이상이 되면 풀어 고객이 고르게 한다 */
-const withBody = (a: CheckAnswers, body: CheckAnswers["body"]): CheckAnswers => {
+export const withBody = (a: CheckAnswers, body: CheckAnswers["body"]): CheckAnswers => {
   const next = { ...a, body };
   const wasAuto = pickedIds(a).length <= 1 && pickedIds(next).length >= 2;
   const base = wasAuto ? { ...next, pri: null } : next;
@@ -13,13 +13,15 @@ const withBody = (a: CheckAnswers, body: CheckAnswers["body"]): CheckAnswers => 
 };
 
 /** '불편한 곳 없어요' — 고른 부위 · 증상을 모두 지우고 없음으로 따로 저장 */
-export const setNone = (a: CheckAnswers): CheckAnswers => withBody(a, { none: true, regions: [], picks: {}, urgent: [], etc: {} });
+/** (분야 체크 #111로 고른 증상 c6는 남긴다 — '그 밖에 불편한 곳'이 없다는 뜻이라서) */
+const keepC6 = (picks: CheckAnswers["body"]["picks"]) => Object.fromEntries(Object.entries(picks).filter(([, v]) => v.c6));
+export const setNone = (a: CheckAnswers): CheckAnswers => withBody(a, { none: true, regions: [], picks: keepC6(a.body.picks), urgent: [], etc: {} });
 
 /** 부위 켜고 끄기. 끄면 그 부위에서 고른 증상도 지운다. 켜면 '없어요'가 풀린다 */
 export function toggleRegion(a: CheckAnswers, ri: number): CheckAnswers {
   const { regions, picks } = a.body;
   if (regions.includes(ri)) {
-    const left = Object.fromEntries(Object.entries(picks).filter(([id]) => regionOf(id) !== ri));
+    const left = Object.fromEntries(Object.entries(picks).filter(([id, v]) => regionOf(id) !== ri || v.c6));
     const urgent = (a.body.urgent ?? []).filter((id) => regionOf(id) !== ri);
     const { [String(ri)]: _etc, ...etc } = a.body.etc ?? {};
     return withBody(a, { ...a.body, none: false, regions: regions.filter((r) => r !== ri), picks: left, urgent, etc });
