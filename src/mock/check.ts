@@ -1,6 +1,7 @@
 // 가짜 구현 — 상담 전 체크(이어서 하기 · 보내기 · 상태) + 앱 동의(link에 더함). 전달 때 src/mock과 함께 지운다.
 // 서버 규칙 흉내: 확정된 예약이 있어야 체크 · 앱 동의 전에는 답을 저장하지 않음(생년월일 N:28116) · 보내기 전 체크 순서 규칙으로 검사.
 // 저장 키: link.consent(앱 동의) · check.drafts(예약 id → 이어서 하기 답) · check.sent(예약 id → 보낸 답 · 때)
+import { nextBookings } from "../api/bookingRules";
 import { ApiError } from "../api/errors";
 import type { AppConsent, Booking, CheckAnswers, CheckApi, CheckStatus, LinkApi, LinkStatus } from "../api/types";
 import { APP_CONS_VERSION, APP_OPT, APP_REQ, reqDone } from "../rules/check/consent";
@@ -22,8 +23,8 @@ export function createCheckMock(ctx: MockContext, deps: CheckMockDeps) {
   const consentOf = () => store.get<AppConsent>("link.consent") ?? null;
   const drafts = () => store.get<Record<string, CheckAnswers>>("check.drafts") ?? {};
   const sentAll = () => store.get<Record<string, Sent>>("check.sent") ?? {};
-  /** 체크할 예약: 가장 나중에 확정된 것 */
-  const confirmed = async () => [...(await deps.bookings())].reverse().find((b) => b.status === "확정") ?? null;
+  /** 체크할 예약: 아직 오지 않은 확정 예약 가운데 가장 가까운 것 (방문 전에만 체크) */
+  const confirmed = async () => nextBookings(await deps.bookings(), ctx.now()).find((b) => b.status === "확정") ?? null;
   const mustBooking = async () => {
     const b = await confirmed();
     if (!b) throw new ApiError("not-found", "확정된 예약이 있어야 상담 전 체크를 할 수 있어요");

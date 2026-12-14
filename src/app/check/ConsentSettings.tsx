@@ -18,7 +18,7 @@ export function ConsentSettings() {
   const { consent } = data;
   if (!consent)
     return (
-      <Card title="앱 동의" data-testid="consent-settings">
+      <Card title="앱 동의" className="consent-settings" data-testid="consent-settings">
         <p className="check-card-desc">아직 앱 동의를 하지 않았어요. 상담 전 체크를 시작할 때 한 번 받아요.</p>
       </Card>
     );
@@ -36,7 +36,7 @@ export function ConsentSettings() {
   };
 
   return (
-    <Card title="앱 동의" data-testid="consent-settings">
+    <Card title="앱 동의" className="consent-settings" data-testid="consent-settings">
       <p className="check-card-desc">필수 항목은 앱을 쓰는 동안 유지돼요. 선택 항목은 여기서 언제든 바꿀 수 있어요.</p>
       <ul className="check-consent">
         {APP_CONS.map((c) => (

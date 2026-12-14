@@ -253,6 +253,12 @@ html {
   padding: 0 var(--space-2);
 }
 
+.demo-row select {
+  min-height: var(--tap-min);
+  padding: 0 var(--space-2);
+  font-size: var(--font-size-input);
+}
+
 @media (min-width: 1024px) {
   /* 시연 판 단추가 화면 끝 내용을 가리지 않게 아래 여백을 더 둔다 (DemoPanel이 html에 data-demo를 단다) */
   html[data-demo] .shell-main {

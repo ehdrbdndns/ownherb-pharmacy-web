@@ -1,10 +1,11 @@
-// /book/confirm — 고른 시간 · 예약자 확인 → [예약 신청] (바꾸기면 [이 시간으로 바꾸기]) → 홈.
+// /book/confirm — 고른 시간 · 대상(본인 · 휴대폰 없는 아이 · 다른 분) · 예약자 확인 → [예약 신청] (바꾸기면 [이 시간으로 바꾸기]) → 홈.
 import { useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 import { formatSlot } from "../../api/clock";
 import { useApi, useApiData } from "../../api/context";
 import { ApiError, errorMessage } from "../../api/errors";
-import { Button, Card, SkeletonScreen } from "../../ui";
+import type { BookingTarget, BookingTargetKind } from "../../api/types";
+import { Button, Card, Chip, SkeletonScreen, TextField } from "../../ui";
 import { bookLinkPath, bookPath, chosenSlot, readBookParams } from "./flow";
 
 export function BookConfirmPage() {
@@ -14,19 +15,36 @@ export function BookConfirmPage() {
   const params = readBookParams(search);
   const slot = chosenSlot(params);
   const { data: link } = useApiData((a) => a.link.status());
+  const { data: mine } = useApiData((a) => (params.change ? a.booking.mine() : Promise.resolve([])), [params.change]);
+  const [kind, setKind] = useState<BookingTargetKind>("본인");
+  const [kidName, setKidName] = useState("");
+  const [otherName, setOtherName] = useState("");
+  const [otherPhone, setOtherPhone] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ message: string; retime: boolean }>();
 
   if (!slot) return <Navigate to={bookPath()} replace />;
-  if (!link) return <SkeletonScreen label="예약 내용을 불러오는 중" />;
+  if (!link || !mine) return <SkeletonScreen label="예약 내용을 불러오는 중" />;
   if (!link.linked) return <Navigate to={bookLinkPath(params)} replace />;
+
+  const changing = params.change ? mine.find((b) => b.id === params.change) : undefined;
+  const target: BookingTarget =
+    kind === "아이" ? { kind, name: kidName } : kind === "다른 분" ? { kind, name: otherName, phone: otherPhone } : { kind: "본인" };
+  /** 예약자로 올라갈 이름 · 휴대폰 (고르는 대로 미리 보여 준다) */
+  const booker = changing
+    ? `${changing.name} · ${changing.phone}`
+    : kind === "아이"
+      ? `${kidName.trim() || "아이 이름"} · ${link.phone} (보호자 휴대폰)`
+      : kind === "다른 분"
+        ? `${otherName.trim() || "이름"} · ${otherPhone.trim() || "휴대폰"}`
+        : `${link.name} · ${link.phone}`;
 
   const submit = async () => {
     setBusy(true);
     setError(undefined);
     try {
       if (params.change) await api.booking.change(params.change, slot);
-      else await api.booking.request(slot);
+      else await api.booking.request({ ...slot, target });
       navigate("/", { replace: true });
     } catch (e) {
       setError({ message: errorMessage(e), retime: e instanceof ApiError && e.code === "slot-taken" });
@@ -37,14 +55,45 @@ export function BookConfirmPage() {
   return (
     <section className="book book--narrow">
       <h1>{params.change ? "바꿀 시간 확인" : "예약 확인"}</h1>
+      {!changing && (
+        <fieldset className="book-group book-who">
+          <legend>누가 상담받으세요?</legend>
+          <div className="book-who-chips">
+            <Chip selected={kind === "본인"} onChange={() => setKind("본인")}>
+              본인
+            </Chip>
+            <Chip selected={kind === "아이"} onChange={() => setKind("아이")}>
+              휴대폰 없는 아이
+            </Chip>
+            <Chip selected={kind === "다른 분"} onChange={() => setKind("다른 분")}>
+              다른 분이 방문
+            </Chip>
+          </div>
+          {kind === "아이" && (
+            <TextField label="아이 이름" value={kidName} onChange={(e) => setKidName(e.target.value)} placeholder="예: 김하준" autoComplete="off" hint="휴대폰은 보호자 번호(지금 연결한 번호) 그대로 써요." />
+          )}
+          {kind === "다른 분" && (
+            <>
+              <TextField label="방문하실 분 이름" value={otherName} onChange={(e) => setOtherName(e.target.value)} placeholder="예: 이민수" autoComplete="off" />
+              <TextField
+                label="방문하실 분 휴대폰 번호"
+                value={otherPhone}
+                onChange={(e) => setOtherPhone(e.target.value)}
+                placeholder="010-0000-0000"
+                inputMode="numeric"
+                autoComplete="off"
+                hint="그분이 예약자가 돼요. 예약 시간은 그대로예요."
+              />
+            </>
+          )}
+        </fieldset>
+      )}
       <Card className="book-summary">
         <dl className="book-dl">
           <dt>날짜 · 시간</dt>
           <dd>{formatSlot(slot)}</dd>
           <dt>예약자</dt>
-          <dd>
-            {link.name} · {link.phone}
-          </dd>
+          <dd>{booker}</dd>
           <dt>예약금</dt>
           <dd>없어요</dd>
         </dl>

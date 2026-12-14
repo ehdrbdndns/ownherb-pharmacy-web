@@ -1,12 +1,16 @@
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { Route, Routes } from "react-router";
 import { AppShell } from "./AppShell";
+import { AskedPage } from "./ask/AskedPage";
+import { AskPage } from "./ask/AskPage";
+import { ConsultPage } from "./ask/ConsultPage";
 import { BookConfirmPage } from "./booking/BookConfirmPage";
 import { BookLinkPage } from "./booking/BookLinkPage";
 import { BookPage } from "./booking/BookPage";
 import { CheckPage } from "./check/CheckPage";
+import { MePage } from "./me/MePage";
+import { applySavedTextSize } from "./me/textSizePref";
 import { HomePage } from "./pages/HomePage";
-import { MePage } from "./pages/MePage";
 import { PlaceholderPage } from "./pages/PlaceholderPage";
 
 /** 주 메뉴 틀 밖에 덧붙이는 경로 (부품 모음처럼 시연 · 개발용). src/boot.tsx가 정하고 전달 때는 없다. */
@@ -17,14 +21,21 @@ export interface ExtraRoute {
 
 /** 고객 웹 화면 전체. overlay는 시연 판처럼 화면 위에 얹는 것, routes는 덧붙이는 경로(전달 때는 둘 다 비운다). */
 export function App({ overlay, routes = [] }: { overlay?: ReactNode; routes?: ExtraRoute[] }) {
+  // 저장해 둔 글자 크게 보기를 처음 한 번 적용한다 (me/textSizePref.ts)
+  useEffect(applySavedTextSize, []);
   return (
     <>
       <Routes>
         <Route element={<AppShell />}>
           <Route index element={<HomePage />} />
-          <Route path="consult" element={<PlaceholderPage title="상담" />} />
+          {/* 상담 탭 = 한약사에게 묻기 (#116) */}
+          <Route path="consult" element={<ConsultPage />} />
+          <Route path="consult/ask" element={<AskPage />} />
+          <Route path="consult/asked/:id" element={<AskedPage />} />
           <Route path="progress" element={<PlaceholderPage title="내 경과" />} />
           <Route path="me" element={<MePage />} />
+          {/* 지금 컨디션 — #114가 이 자리를 채운다 */}
+          <Route path="condition" element={<PlaceholderPage title="지금 컨디션" />} />
           {/* 1단계 예약 흐름 — 이동 규칙은 booking/flow.ts */}
           <Route path="book" element={<BookPage />} />
           <Route path="book/link" element={<BookLinkPage />} />

@@ -35,6 +35,8 @@ src/
     NoticeList.tsx      화면 안 알림 카드 목록 ([확인했어요]로 닫기)
     booking/            1단계 예약 (#107): flow.ts(경로 · ?date&time&change) · BookPage(/book) · BookLinkPage(/book/link)
                         · BookConfirmPage(/book/confirm) · LinkForm(앱 연결 입력) · BookingCard(홈 예약 상태) · booking.css
+    course/             6단계 복약 중 홈 (#113): CourseHome(안전 → 인사 → 진행 고리 · 점검 칩 · 날짜 띠 → 오늘 복약 → 컨디션 · 글자 크게 · 질문 · 다음 상담) · course.css
+  course/             점검 일정 규칙 (순수 함수): schedule.ts — checkSchedule · checkDate · dayNumber · nextCheck · kstDay · kstHHMM
     check/              2단계 상담 전 체크 (#109): CheckPage(/check, 한 화면 한 질문 틀 · 저장 · 옮기기) · screens(화면 본문)
                         · CheckCard(홈 카드 · '상담 전 체크' 탭 조건) · ConsentSettings(내 정보 앱 동의) · check.css
   rules/              규칙 모듈 — 화면과 무관한 순수 함수 (화면 · 가짜 구현이 같이 쓴다)
@@ -46,9 +48,11 @@ src/
     context.ts          MockContext: 영역 파일이 받는 도구 (store · now · notify · addNotice · newId)
     booking.ts          예약 · 앱 연결 가짜 구현 + 시연 동작(확정 · 시간 제안 · 거절). DEMO_CODE 123456
     check.ts            상담 전 체크(이어서 하기 · 보내기 · 상태) + 앱 동의(link.consent · saveConsent · updateOptional)
+    course.ts           복약 중 가짜 구현(course.current) + 시연 동작 completePickup · today. 예시 드릴 것 DEMO_PICKUP_PRESETS
     store.ts            MockStore: memoryStore · browserStore(localStorage, 키 앞 "pharmacy-web:")
   demo/               ★ 전달 때 지움. 시연 판
     DemoPanel.tsx       접히는 판: SECTIONS(예약 승인: 확정 · 시간 제안 · 거절) · 인증번호 · '날짜 넘기기' · '처음으로'
+    PickupDemo.tsx      시연 판 '수령 완료'(예시 드릴 것 · 복용 일수 · 수령일)
     PartsGallery.tsx    부품 모음 화면 /parts (boot.tsx가 routes로 끼움) + gallery.css
     mockups/            대표 화면 시안 /mockups (티켓 #105, 3화면 × 3안)
   design/             디자인 토큰 값(tokens.ts) · 대비 계산(contrast.ts) · 글자 크게 보기(textSize.ts)
@@ -66,6 +70,8 @@ e2e/
   skeleton.ego.js     휴대폰 390×844 · PC 1440×900 뼈대 여정
   parts.ego.js        부품 모음 실측 (글자 · 누르는 곳 · 대비 · 글자 크게 · 동작 줄이기)
   mockups.ego.js      시안 9개 실측 + 스크린샷 <화면>-<안>-<mobile|pc>.png
+  booking-manage.ego.js  예약 대상 · 바꾸기 · 취소 · 내 정보 · 방문 전 확인 · 글자 크게 보기 (#108)
+  course.ego.js       6단계 복약 중 시작 여정 (수령 완료 → 복약 중 홈 → 날짜 넘기기) 휴대폰 · PC + 실측
   booking.ego.js      1단계 예약 여정 (휴대폰: 시간 제안 → 다른 시간 → 받기 · PC: 거절 → 다시 예약 → 확정) + 화면마다 실측
   check.ego.js        상담 전 체크 첫 길 (휴대폰: 불편한 곳으로 시작 끝까지 · 새로 고침 이어서 · PC: 가운데 한 칸 · 불편한 곳 없어요 · 내 정보 동의)
 scripts/
@@ -84,7 +90,7 @@ interface PharmacyApi {
 }
 ```
 
-채워진 영역: `booking`(days · mine · request · change · acceptProposal), `link`(status · requestCode · confirm · consent · saveConsent · updateOptional), `check`(status · draft · saveDraft · submit — 답 모양은 `src/api/check.ts`의 `CheckAnswers`), `notices`. 날짜는 `'YYYY-MM-DD'`, 시간은 `'HH:MM'` 글자로 주고받는다. 오류는 `ApiError(code, message)`.
+채워진 영역: `booking`(days · mine · request(대상) · change · cancel · changeTarget · confirmVisit · acceptProposal, 규칙은 `api/bookingRules.ts`), `link`(status · requestCode · confirm · consent · saveConsent · updateOptional), `check`(status · draft · saveDraft · submit — 답 모양은 `src/api/check.ts`의 `CheckAnswers`), `course`(current — 복약 문서), `notices`. 날짜는 `'YYYY-MM-DD'`, 시간은 `'HH:MM'` 글자로 주고받는다. 오류는 `ApiError(code, message)`.
 
 **함수 더하는 법** (티켓마다):
 1. `src/api/types.ts`의 자기 영역 인터페이스에 함수와 주고받는 타입을 더한다. 모두 `Promise`를 돌려준다 (실제 서버로 바꿔도 화면이 그대로). 실패는 `ApiError`.

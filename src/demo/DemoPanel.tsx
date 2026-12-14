@@ -2,9 +2,10 @@
 // 가짜 구현(src/mock) 위에서만 동작하고, 전달 때 src/mock과 함께 이 폴더를 지운다.
 // 상담실 동작 단추(예약 승인 · 수령 완료 …)는 각 티켓이 DemoControls에 함수를 더하고 아래 SECTIONS에 한 묶음을 더한다.
 // 동작은 결과 글을 돌려주고, 판이 그 글을 한 줄로 보인다(role=status).
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useReducer, useState } from "react";
 import { useNavigate } from "react-router";
 import { DEMO_CODE, type DemoControls } from "../mock";
+import { PickupDemo } from "./PickupDemo";
 
 /** 상담실 흉내 단추 묶음. 다음 티켓은 여기에 { title, testid, actions } 하나를 더한다 */
 const SECTIONS: { title: string; testid: string; actions: { label: string; testid: string; run: (c: DemoControls) => string }[] }[] = [
@@ -15,6 +16,21 @@ const SECTIONS: { title: string; testid: string; actions: { label: string; testi
       { label: "예약 확정", testid: "demo-approve", run: (c) => c.approveBooking() },
       { label: "시간 제안", testid: "demo-propose", run: (c) => c.proposeBookingTime() },
       { label: "거절", testid: "demo-decline", run: (c) => c.declineBooking() },
+      { label: "방문 3시간 전으로", testid: "demo-visit-soon", run: (c) => c.skipToVisitSoon() },
+    ],
+  },
+  {
+    title: "질문 답",
+    testid: "demo-ask",
+    actions: [{ label: "답 넣기", testid: "demo-answer", run: (c) => c.answerQuestion() }],
+  },
+  {
+    title: "조제 보류 · 진료 뒤 재방문",
+    testid: "demo-hold",
+    actions: [
+      { label: "조제 보류", testid: "demo-hold-on", run: (c) => c.setHold("hold", 3) },
+      { label: "진료 뒤 재방문", testid: "demo-hold-defer", run: (c) => c.setHold("defer") },
+      { label: "보류 풀기", testid: "demo-hold-clear", run: (c) => c.clearHold() },
     ],
   },
 ];
@@ -23,6 +39,7 @@ export function DemoPanel({ controls }: { controls: DemoControls }) {
   const [open, setOpen] = useState(false);
   const [days, setDays] = useState("1");
   const [result, setResult] = useState("");
+  const [, refresh] = useReducer((n: number) => n + 1, 0); // 날짜를 넘기면 수령일 기본값(오늘)을 다시 읽는다
   const dayCount = Math.min(60, Math.max(1, Math.trunc(Number(days)) || 1));
   const navigate = useNavigate();
   const bodyId = useId();
@@ -59,6 +76,7 @@ export function DemoPanel({ controls }: { controls: DemoControls }) {
               </div>
             </div>
           ))}
+          <PickupDemo controls={controls} onResult={setResult} />
           <p className="demo-note">인증번호 {DEMO_CODE}</p>
           <p className="demo-result" role="status" data-testid="demo-result">
             {result}
@@ -74,7 +92,10 @@ export function DemoPanel({ controls }: { controls: DemoControls }) {
               onChange={(e) => setDays(e.target.value)}
               data-testid="demo-days"
             />
-            <button type="button" onClick={() => controls.advanceDays(dayCount)} data-testid="demo-advance">
+            <button type="button" onClick={() => {
+                controls.advanceDays(dayCount);
+                refresh();
+              }} data-testid="demo-advance">
               날짜 넘기기
             </button>
           </div>

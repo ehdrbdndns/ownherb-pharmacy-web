@@ -360,17 +360,12 @@ html:has(.check-foot) {
   color: var(--color-text-muted);
 }
 
-.me {
-  display: grid;
-  gap: var(--space-4);
-  max-width: var(--column-max);
-}
-
-.me > h1 {
-  margin: 0;
-}
-
-.me .ui-card {
+/* 내 정보 앱 동의 카드 */
+.consent-settings {
   display: grid;
   gap: var(--space-3);
+}
+
+.consent-settings > p {
+  margin: 0;
 }

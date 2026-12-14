@@ -13,7 +13,7 @@ const ME = { name: "김지수", phone: "010-1234-5678" };
 function withBooking() {
   const mock = createMemoryMock({ now: NOW });
   mock.store.set("link.status", { linked: true, ...ME });
-  mock.store.set("booking.list", [{ id: "b1", code: "1234", date: "2026-12-15", time: "11:00", status: "확정", ...ME, requestedAt: NOW.toISOString() }]);
+  mock.store.set("booking.list", [{ id: "b1", code: "1234", date: "2026-12-15", time: "11:00", status: "확정", target: "본인", ...ME, requestedAt: NOW.toISOString() }]);
   return mock;
 }
 

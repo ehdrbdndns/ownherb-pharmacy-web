@@ -1,12 +1,16 @@
 // 가짜 구현 (Mock) — 전달 때 이 폴더를 통째로 지운다. src/boot.tsx와 시험 도구(src/test)만 이 폴더를 가져온다.
 import type { Clock } from "../api/clock";
 import type { NoticeCard, PharmacyApi } from "../api/types";
+import { createAskMock, type AskDemo } from "./ask";
 import { createBookingMock, type BookingDemo } from "./booking";
 import { createCheckMock } from "./check";
 import type { MockContext } from "./context";
+import { createContinueMock, type ContinueDemo } from "./continue";
+import { createCourseMock, type CourseDemo } from "./course";
 import { browserStore, memoryStore, type MockStore } from "./store";
 
 export { DEMO_CODE } from "./booking";
+export { DEMO_PICKUP_PRESETS, type PickupInput } from "./course";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -14,7 +18,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * 시연 판이 쓰는 상담실 흉내 동작. 영역 파일이 자기 동작 묶음(예: BookingDemo)을 만들고 여기에 & 로 잇는다.
  * 데이터를 바꾸는 동작은 화면에 보일 결과 글을 돌려주고, 끝에 ctx.notify()로 화면을 다시 불러오게 한다.
  */
-export interface DemoControls extends BookingDemo {
+export interface DemoControls extends BookingDemo, CourseDemo, AskDemo, ContinueDemo {
   /** 저장된 데이터를 모두 지우고 시계도 처음으로 */
   reset(): void;
   /** 시계를 days일 앞으로 */
@@ -55,13 +59,16 @@ export function createMock(store: MockStore, base: () => Date, { seedDemo = fals
   };
 
   const bookingMock = createBookingMock(ctx, { seedDemo });
+  const courseMock = createCourseMock(ctx);
+  const askMock = createAskMock(ctx);
+  const continueMock = createContinueMock(ctx);
   const checkMock = createCheckMock(ctx, { bookings: bookingMock.api.booking.mine, linkStatus: bookingMock.api.link.status });
 
   const api: PharmacyApi = {
     ...bookingMock.api,
     link: { ...bookingMock.api.link, ...checkMock.api.link },
     check: checkMock.api.check,
-    course: {},
+    course: { ...courseMock.api.course, ...askMock.api, ...continueMock.api },
     notices: {
       list: async () =>
         notices()
@@ -74,6 +81,9 @@ export function createMock(store: MockStore, base: () => Date, { seedDemo = fals
 
   const demo: DemoControls = {
     ...bookingMock.demo,
+    ...courseMock.demo,
+    ...askMock.demo,
+    ...continueMock.demo,
     reset: () => {
       store.clear();
       notify();

@@ -1,0 +1,28 @@
+// 조제 보류 · 진료 뒤 재방문 안내 카드 (티켓 #117) — 보류가 풀리면 카드가 사라진다.
+// 근거: raw/assignment/v3/ownherb-pharmacy-v13.15R.html:1643 (카드 요구) · :59861-59887 (holdInject 글). 원문 단추 '(네이버)'는 웹 예약으로 바꿈.
+import { Link } from "react-router";
+import type { CourseHold } from "../../api/types";
+import { Card } from "../../ui";
+import { bookPath } from "../booking/flow";
+import "./continue.css";
+
+export function HoldCard({ hold, hasBooking }: { hold: CourseHold; hasBooking: boolean }) {
+  const defer = hold.kind === "defer";
+  return (
+    <Card title={defer ? "진료 뒤에 다시 오세요" : "약을 만들기 전에 확인이 필요해요"} className="course-hold" data-testid="hold-card">
+      <p>
+        {defer
+          ? "오늘은 약을 만들지 않고 기록만 남겼어요. 진료를 받으신 뒤 다시 오시면, 쓰신 답은 그대로 남아 있어서 처음부터 다시 쓰지 않아도 돼요."
+          : `상담 전 체크에서 몸 상태를 먼저 확인해야 하는 답이 ${hold.checkCount}건 있었어요. 진료를 먼저 받아 보시고 한약사에게 알려 주세요. 쓰신 답은 그대로 남아 있어서 다시 쓰지 않아도 돼요.`}
+      </p>
+      <p>다시 오실 때: 진료를 받은 곳과 날짜를 알려 주시면 돼요. 한약사가 확인한 뒤 같은 상담으로 이어 가요.</p>
+      {hasBooking ? (
+        <p className="course-muted">예약을 이미 잡아 두셨어요. 예약 카드에서 시간을 확인해 주세요.</p>
+      ) : (
+        <Link to={bookPath()} className="ui-btn ui-btn--primary ui-btn--block">
+          다음 방문 예약하기
+        </Link>
+      )}
+    </Card>
+  );
+}
