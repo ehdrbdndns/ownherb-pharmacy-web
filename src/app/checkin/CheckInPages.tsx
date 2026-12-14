@@ -1,10 +1,10 @@
 // /check-in 오늘의 점검 · /condition 지금 컨디션 (티켓 #114).
-// 점검은 점검 날에만 열린다(지난 점검도 열리지 않음). 지금 컨디션은 복약 중이면 언제든.
+// 점검은 그날부터 다음 점검 날 전까지 열린다 · 다 드신 뒤 점검은 다 드신 뒤 14일까지 (2026-12-14 결정 R1, openCheckIn). 지금 컨디션은 복약 중이면 언제든.
 import { Link } from "react-router";
 import { formatDay } from "../../api/clock";
 import { useApi, useApiData, useNow } from "../../api/context";
 import type { CheckInRecord, Course } from "../../api/types";
-import { factsFor, todayCheck } from "../../rules/course/checkin";
+import { factsFor, openCheckIn } from "../../rules/course/checkin";
 import { dayNumber, nextCheck } from "../../rules/course/schedule";
 import { kstDate } from "../../rules/date";
 import { Card, SkeletonScreen } from "../../ui";
@@ -48,10 +48,10 @@ export function CheckInPage() {
   if (!data) return <SkeletonScreen label="오늘의 점검을 불러오는 중" />;
   const { course, records } = data;
   if (!course) return <Closed title="오늘의 점검" text="약을 받은 뒤 점검 날에 답할 수 있어요." />;
-  const check = todayCheck(course, records, today);
+  const check = openCheckIn(course, records, today);
   if (!check) {
     const answered = records.some((r) => r.kind === "check-in" && r.day === dayNumber(course.startDate, today));
-    return <Closed title="오늘의 점검" text={`${answered ? "오늘 점검은 이미 보냈어요." : "오늘은 점검 날이 아니에요."} ${nextText(course, records, today)} 점검 날이 아니어도 지금 컨디션은 언제든 남길 수 있어요.`} />;
+    return <Closed title="오늘의 점검" text={`${answered ? "오늘 점검은 이미 보냈어요." : "지금 답할 점검이 없어요."} ${nextText(course, records, today)} 점검 날이 아니어도 지금 컨디션은 언제든 남길 수 있어요.`} />;
   }
   return (
     <CheckInFlow

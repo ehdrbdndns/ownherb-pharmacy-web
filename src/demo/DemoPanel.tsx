@@ -108,6 +108,12 @@ export function DemoPanel({ controls }: { controls: DemoControls }) {
               }} data-testid="demo-advance">
               날짜 넘기기
             </button>
+            <button type="button" onClick={() => {
+                setResult(controls.toNextCheckIn());
+                refresh();
+              }} data-testid="demo-next-check-in">
+              다음 점검 날로
+            </button>
           </div>
           <button
             type="button"

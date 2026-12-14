@@ -117,14 +117,31 @@ describe("점검 보내기", () => {
     await expect(api.course.submitCheckIn(3, a)).resolves.toBeTruthy();
   });
 
-  it("점검 날이 아니면 · 이미 답했으면 conflict, 덜 답했으면 invalid-input", async () => {
-    const { api, demo } = await ready();
-    expect((await rejects(api.course.submitCheckIn(7, fullCheck()))).code).toBe("conflict");
+  it("열리기 전 · 이미 답했으면 conflict, 덜 답했으면 invalid-input", async () => {
+    const { api } = await ready();
+    expect((await rejects(api.course.submitCheckIn(7, fullCheck()))).code).toBe("conflict"); // 7일째 점검은 아직
     expect((await rejects(api.course.submitCheckIn(3, { ...fullCheck(), overall: undefined }))).code).toBe("invalid-input");
     await api.course.submitCheckIn(3, fullCheck());
     expect((await rejects(api.course.submitCheckIn(3, fullCheck()))).code).toBe("conflict");
-    demo.advanceDays(1); // 4일째 — 점검 날 아님
-    expect((await rejects(api.course.submitCheckIn(3, fullCheck()))).code).toBe("conflict");
+  });
+
+  it("점검 날이 지나도 다음 점검 날 전까지는 보낼 수 있고, 다음 점검 날이 되면 닫힌다 (R1)", async () => {
+    const { api, demo } = await ready();
+    demo.advanceDays(2); // 5일째
+    const r = await api.course.submitCheckIn(3, fullCheck());
+    expect(r.record).toMatchObject({ kind: "check-in", day: 3, stage: "첫 반응" });
+
+    const late = await ready();
+    late.demo.advanceDays(4); // 7일째 — 3일째 점검은 닫히고 7일째 점검이 열림
+    expect((await rejects(late.api.course.submitCheckIn(3, fullCheck()))).code).toBe("conflict");
+    await late.api.course.submitCheckIn(7, fullCheck());
+  });
+
+  it("시연 판 '다음 점검 날로'는 시계를 다음 점검 날로 옮긴다", async () => {
+    const { api, demo } = await ready();
+    expect(demo.toNextCheckIn()).toBe("점검 날(7일째 · 중간 점검)로 넘겼어요");
+    await api.course.submitCheckIn(7, fullCheck());
+    expect(demo.toNextCheckIn()).toBe("점검 날(21일째 · 다 드신 뒤)로 넘겼어요");
   });
 
   it("복약 중이 아니면 conflict", async () => {

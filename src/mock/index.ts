@@ -1,6 +1,8 @@
 // 가짜 구현 (Mock) — 전달 때 이 폴더를 통째로 지운다. src/boot.tsx와 시험 도구(src/test)만 이 폴더를 가져온다.
 import type { Clock } from "../api/clock";
-import type { NoticeCard, PharmacyApi } from "../api/types";
+import type { Course, NoticeCard, PharmacyApi } from "../api/types";
+import { nextCheckInDate } from "../rules/course/checkin";
+import { daysBetween, kstDate } from "../rules/date";
 import { createAskMock, type AskDemo } from "./ask";
 import { createBookingMock, type BookingDemo } from "./booking";
 import { createCheckMock, type GuardianDemo } from "./check";
@@ -25,6 +27,8 @@ export interface DemoControls extends BookingDemo, CourseDemo, AskDemo, Continue
   reset(): void;
   /** 시계를 days일 앞으로 */
   advanceDays(days: number): void;
+  /** 시계를 다음 점검 날로 (2026-12-14 결정 R1). 결과 글을 돌려준다 */
+  toNextCheckIn(): string;
 }
 
 export interface Mock {
@@ -97,6 +101,15 @@ export function createMock(store: MockStore, base: () => Date, { seedDemo = fals
     advanceDays: (days) => {
       store.set("clock.offsetMs", offsetMs() + days * DAY_MS);
       notify();
+    },
+    toNextCheckIn: () => {
+      const course = store.get<Course>("course.current");
+      if (!course) return "복약 중일 때 쓸 수 있어요";
+      const today = kstDate(clock.now());
+      const next = nextCheckInDate(course, today);
+      if (!next) return "남은 점검 날이 없어요";
+      demo.advanceDays(daysBetween(today, next.date));
+      return `점검 날(${next.day}일째 · ${next.stage})로 넘겼어요`;
     },
   };
 

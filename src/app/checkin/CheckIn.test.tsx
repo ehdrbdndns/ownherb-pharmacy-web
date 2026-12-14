@@ -19,10 +19,16 @@ type User = ReturnType<typeof renderApp>["user"];
 const pick = (user: User, name: string | RegExp) => user.click(screen.getByRole("button", { name }));
 
 describe("오늘의 점검", () => {
-  it("점검 날이 아니면 홈에 점검이 없고, /check-in도 열리지 않는다", async () => {
-    renderApp({ now: NOW, mock: onCourse("2026-12-11"), path: "/check-in" }); // 4일째
-    expect(await screen.findByText(/오늘은 점검 날이 아니에요/)).toBeInTheDocument();
-    expect(screen.getByText(/다음 점검: .* 7일째 중간 점검/)).toBeInTheDocument();
+  it("첫 점검 날 전에는 홈에 점검이 없고, /check-in도 열리지 않는다", async () => {
+    renderApp({ now: NOW, mock: onCourse("2026-12-13"), path: "/check-in" }); // 2일째
+    expect(await screen.findByText(/지금 답할 점검이 없어요/)).toBeInTheDocument();
+    expect(screen.getByText(/다음 점검: .* 3일째 첫 반응/)).toBeInTheDocument();
+  });
+
+  it("점검 날이 지나도 다음 점검 날 전까지는 홈에 점검이 남아 있다 (R1)", async () => {
+    renderApp({ now: NOW, mock: onCourse("2026-12-10") }); // 5일째 — 3일째 점검에 아직 안 답함
+    const card = await screen.findByTestId("today-check");
+    expect(card).toHaveTextContent("3일째 · 첫 반응. 아직 답하지 않았어요 · 다음 점검 날 전까지 답할 수 있어요.");
   });
 
   it("점검 날: 홈 '오늘의 점검'(단계 이름) → 한 화면 한 문항 → 새 증상 '검은 변'이면 119 안내가 바로 → 보내면 경보 '약국이 연락드릴게요'", async () => {

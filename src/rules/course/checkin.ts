@@ -11,6 +11,7 @@ import type { Course, CourseBaseline, CourseCheck } from "../../api/types";
 import { ageOf } from "../check/basic";
 import { CORE, CORE_BY_ID, asksW01, foldScore, type CoreId } from "../check/core";
 import { pregAsk } from "../check/goals";
+import { CONTINUE_AFTER } from "./continueRules";
 import { dayNumber } from "./schedule";
 
 
@@ -170,12 +171,26 @@ export function referenceFor(kind: CheckInKind, baseline: CourseBaseline | null,
   return baseline?.core ?? last();
 }
 
-/** 오늘이 점검 날이고 아직 답하지 않았으면 그 점검 (점검 날에만 열린다 — 지난 점검은 열리지 않는다) */
-export function todayCheck(course: Course, records: CheckInRecord[], today: string): CourseCheck | null {
+/**
+ * 지금 열린 점검 (아직 답하지 않았을 때만). 2026-12-14 결정 R1:
+ * 점검은 그날부터 다음 점검 날 전까지 열린다 · 다 드신 뒤 점검은 다 드신 뒤 14일까지(이어서 받기 기간 CONTINUE_AFTER와 같음).
+ * 다음 점검 날이 되면 앞 점검은 닫힌다 (답하지 않은 채로 남는다).
+ */
+export function openCheckIn(course: Course, records: CheckInRecord[], today: string): CourseCheck | null {
   const day = dayNumber(course.startDate, today);
-  const c = course.checks.find((x) => x.day === day);
-  if (!c) return null;
+  const plan = [...course.checks].sort((a, b) => a.day - b.day);
+  const i = plan.findLastIndex((c) => c.day <= day);
+  if (i < 0) return null;
+  const c = plan[i];
+  const until = i + 1 < plan.length ? plan[i + 1].day - 1 : course.days + CONTINUE_AFTER;
+  if (day > until) return null;
   return records.some((r) => r.kind === "check-in" && r.day === c.day) ? null : c;
+}
+
+/** 오늘 뒤 가장 가까운 점검 날 (없으면 null) — 시연 판 '다음 점검 날로' */
+export function nextCheckInDate(course: Course, today: string): CourseCheck | null {
+  const day = dayNumber(course.startDate, today);
+  return [...course.checks].sort((a, b) => a.day - b.day).find((c) => c.day > day) ?? null;
 }
 
 /** 아직 연락하지 않은 경보 ('연락 필요') — 경보를 거르는 하나뿐인 곳 (홈 경보 · 리포트 보류 · 연락 완료가 함께 쓴다) */

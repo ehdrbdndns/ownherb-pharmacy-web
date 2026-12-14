@@ -9,7 +9,7 @@ import { Link } from "react-router";
 import { formatDay } from "../../api/clock";
 import { useNow } from "../../api/context";
 import type { Booking, CheckInRecord, ContinueMarketing, Course, CourseAlert, CourseCheck, CourseHold, NoticeCard } from "../../api/types";
-import { openAlerts, todayCheck } from "../../rules/course/checkin";
+import { openAlerts, openCheckIn } from "../../rules/course/checkin";
 import { continueWindow } from "../../rules/course/continueRules";
 import { dayNumber, nextCheck } from "../../rules/course/schedule";
 import { kstDate, kstTime } from "../../rules/date";
@@ -179,11 +179,11 @@ function TextSizeToggle() {
 }
 
 /** 오늘의 점검 (점검 날 · 아직 답하지 않았을 때만) — 단계 이름과 함께 */
-function TodayCheck({ check }: { check: CourseCheck }) {
+function TodayCheck({ check, day }: { check: CourseCheck; day: number }) {
   return (
     <Card title="오늘의 점검" className="course-today-check" data-testid="today-check">
       <p>
-        {check.day}일째 · {check.stage}. 한 화면에 한 문항씩 답해요.
+        {check.day}일째 · {check.stage}. {check.day < day ? "아직 답하지 않았어요 · 다음 점검 날 전까지 답할 수 있어요. " : ""}한 화면에 한 문항씩 답해요.
       </p>
       <Link to="/check-in" className="ui-btn ui-btn--primary ui-btn--block">
         오늘의 점검 시작
@@ -207,7 +207,7 @@ export function CourseHome({ course, notices, booking, hold, marketing, checkIns
   const upcoming = booking && booking.date >= today ? booking : null;
   const offer = continueWindow(course.days, day);
   const done = checkIns.filter((r) => r.kind === "check-in").map((r) => r.day);
-  const check = todayCheck(course, checkIns, today);
+  const check = openCheckIn(course, checkIns, today);
   const contact = openAlerts(alerts).length > 0;
 
   return (
@@ -230,7 +230,7 @@ export function CourseHome({ course, notices, booking, hold, marketing, checkIns
             </p>
           </header>
           <Progress course={course} day={day} done={done} />
-          {check && <TodayCheck check={check} />}
+          {check && <TodayCheck check={check} day={day} />}
           {/* #117 자리: 보류 안내(있으면 먼저) → 이어서 받기(기간 안에서만) */}
           {hold && <HoldCard hold={hold} hasBooking={!!upcoming} />}
           {offer && <ContinueCard window={offer} marketing={marketing} hasBooking={!!upcoming} onChanged={onChanged} />}

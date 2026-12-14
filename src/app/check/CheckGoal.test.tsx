@@ -27,7 +27,7 @@ async function started(birth: string, sex: "여" | "남", extra = {}) {
 }
 
 const h1 = (name: string | RegExp) => screen.findByRole("heading", { level: 1, name });
-const next = () => screen.getByRole("button", { name: /^다음/ });
+const next = () => screen.getByRole("button", { name: /^다음( · 확인으로)?$/ });
 
 /** 건강 · 안전은 다 답한 것 (#110): 질환 없음 · 안전 문항 모두 아니요. 문항은 나이 · 성별로 달라진다 */
 const healthy = (age: number, sex: "여" | "남") => setAllNo({ answers: setDx(newAnswers(), "없음"), age, sex }).health;

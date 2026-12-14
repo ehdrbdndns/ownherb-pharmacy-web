@@ -24,7 +24,7 @@ const REQ_ONLY: AppConsentInput = {
 };
 
 const h1 = (name: string) => screen.findByRole("heading", { level: 1, name });
-const next = () => screen.getByRole("button", { name: /^다음/ });
+const next = () => screen.getByRole("button", { name: /^다음( · 확인으로)?$/ });
 
 /** 1순위 고민 뒤 ~ 확인 앞 (#110): 하루 시계 → 생활 4화면 → 건강 · 질병 → 안전 7문항 */
 async function throughHealth(user: UserEvent) {

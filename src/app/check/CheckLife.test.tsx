@@ -24,7 +24,7 @@ async function seeded(answers: Partial<CheckAnswers>) {
 }
 
 const h1 = (name: string) => screen.findByRole("heading", { level: 1, name });
-const next = () => screen.getByRole("button", { name: /^다음/ });
+const next = () => screen.getByRole("button", { name: /^다음( · 확인으로)?$/ });
 const pressed = (name: string | RegExp) => screen.getByRole("button", { name }).getAttribute("aria-pressed") === "true";
 
 describe("하루 시계", () => {

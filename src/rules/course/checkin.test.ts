@@ -3,7 +3,7 @@
 //       · :14817 (묽은 변) · :56229-56236 (다 드신 뒤 take 빼기 · 앞말) · :14555 (임신 질문 · 새 기준 15~55 :56238-56241) · 지금 컨디션 :47660-47675
 import type { CheckInAnswers, CheckInRecord, CourseAlert } from "../../api/checkin";
 import type { Course, CourseBaseline } from "../../api/types";
-import { allNone, canNext, checkInScreens, cleanAnswers, firstMissing, referenceFor, reportGate, scoreCore, todayCheck, type CheckInFacts } from "./checkin";
+import { allNone, canNext, checkInScreens, cleanAnswers, firstMissing, referenceFor, nextCheckInDate, openCheckIn, reportGate, scoreCore, type CheckInFacts } from "./checkin";
 
 const empty = (): CheckInAnswers => ({ side: [], core: {} });
 const facts = (over: Partial<CheckInFacts> = {}): CheckInFacts => ({ kind: "check-in", stage: "첫 반응", sex: "여", age: 30, priorityLabel: "잠들기 어려움", ...over });
@@ -194,19 +194,39 @@ const course = (over: Partial<Course> = {}): Course => ({
   ...over,
 });
 
-describe("오늘의 점검 (점검 날에만 열린다)", () => {
+describe("열린 점검 (그날부터 다음 점검 날 전까지 · 다 드신 뒤는 다 드신 뒤 14일까지, 2026-12-14 결정 R1)", () => {
   it("점검 날이고 아직 답하지 않았으면 그 점검", () => {
-    expect(todayCheck(course(), [], "2026-12-14")).toMatchObject({ day: 7, stage: "중간 점검" });
+    expect(openCheckIn(course(), [], "2026-12-14")).toMatchObject({ day: 7, stage: "중간 점검" });
   });
-  it("점검 날이 아니면 없다 (지난 점검도 열리지 않는다)", () => {
-    expect(todayCheck(course(), [], "2026-12-13")).toBeNull();
-    expect(todayCheck(course(), [], "2026-12-15")).toBeNull();
+  it("점검 날이 지나도 다음 점검 날 전까지는 열려 있다", () => {
+    expect(openCheckIn(course(), [], "2026-12-13")).toMatchObject({ day: 3 }); // 6일째
+    expect(openCheckIn(course(), [], "2026-12-15")).toMatchObject({ day: 7 }); // 8일째
+    expect(openCheckIn(course(), [], "2026-12-27")).toMatchObject({ day: 7 }); // 20일째 (다음 점검 21일째 전날)
   });
-  it("이미 답했으면 없다", () => {
-    expect(todayCheck(course(), [rec({ day: 7 })], "2026-12-14")).toBeNull();
+  it("다음 점검 날이 되면 앞 점검은 닫힌다", () => {
+    expect(openCheckIn(course(), [], "2026-12-28")).toMatchObject({ day: 21, stage: "다 드신 뒤" });
+  });
+  it("첫 점검 날 전에는 없다", () => {
+    expect(openCheckIn(course(), [], "2026-12-09")).toBeNull();
+  });
+  it("다 드신 뒤 점검은 다 드신 뒤 14일(복용 14일 + 14 = 28일째)까지만", () => {
+    expect(openCheckIn(course(), [], "2027-01-04")).toMatchObject({ day: 21 }); // 28일째
+    expect(openCheckIn(course(), [], "2027-01-05")).toBeNull(); // 29일째
+  });
+  it("이미 답했으면 없다 (앞 점검이 다시 열리지 않는다)", () => {
+    expect(openCheckIn(course(), [rec({ day: 7 })], "2026-12-14")).toBeNull();
+    expect(openCheckIn(course(), [rec({ day: 7 })], "2026-12-16")).toBeNull();
   });
   it("지금 컨디션 기록은 점검 답이 아니다", () => {
-    expect(todayCheck(course(), [rec({ day: 7, kind: "condition" })], "2026-12-14")).not.toBeNull();
+    expect(openCheckIn(course(), [rec({ day: 7, kind: "condition" })], "2026-12-14")).not.toBeNull();
+  });
+});
+
+describe("다음 점검 날 (시연 판 '다음 점검 날로')", () => {
+  it("오늘 뒤 가장 가까운 점검 날", () => {
+    expect(nextCheckInDate(course(), "2026-12-08")).toEqual({ day: 3, date: "2026-12-10", stage: "첫 반응" });
+    expect(nextCheckInDate(course(), "2026-12-14")).toEqual({ day: 21, date: "2026-12-28", stage: "다 드신 뒤" });
+    expect(nextCheckInDate(course(), "2026-12-28")).toBeNull();
   });
 });
 
