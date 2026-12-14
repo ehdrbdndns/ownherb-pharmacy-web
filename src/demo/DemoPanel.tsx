@@ -20,6 +20,11 @@ const SECTIONS: { title: string; testid: string; actions: { label: string; testi
     ],
   },
   {
+    title: "질문 답",
+    testid: "demo-ask",
+    actions: [{ label: "답 넣기", testid: "demo-answer", run: (c) => c.answerQuestion() }],
+  },
+  {
     title: "조제 보류 · 진료 뒤 재방문",
     testid: "demo-hold",
     actions: [

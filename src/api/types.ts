@@ -151,16 +151,40 @@ export interface Course {
   baseline: CourseBaseline | null;
 }
 
+/** 질문 분야 (한약사에게 묻기). 이름 · 자주 묻는 문장은 src/course/ask.ts */
+export type QuestionCategory = "how" | "side" | "drug" | "life" | "order" | "etc";
+
+/** 한약사에게 보낸 질문 하나와 (있다면) 그 답 */
+export interface Question {
+  id: string;
+  cat: QuestionCategory;
+  text: string;
+  /** 보낸 때 ISO 문자열 */
+  askedAt: string;
+  /** 이때까지 답을 드려요 (영업시간 10:30~20:00 기준, 불편 · 부작용 30분 · 그 밖 2시간) */
+  answerBy: { date: string; time: string };
+  /** 한약사의 답 (아직 없으면 undefined) */
+  answer?: { text: string; by: string; answeredAt: string };
+  /** 고객이 답을 읽음으로 표시한 때 ISO 문자열 (답이 있고 아직 안 읽었으면 undefined) */
+  readAt?: string;
+}
+
 /** 이어서 받기 카드의 광고 수신(선택) 고름. unset = 아직 안 고름 (카드가 묻는다) */
 export type ContinueMarketing = "unset" | "agree" | "decline";
 
 /** 홈에 뜨는 보류 안내: 조제 보류(확인할 답 N건) · 진료 뒤 재방문 */
 export type CourseHold = { kind: "hold"; checkCount: number } | { kind: "defer" };
 
-/** 6단계 복약 중: 복약 문서 조회 · 이어서 받기 광고 수신 · 보류 안내 (점검 답 · 지금 컨디션 · 질문 · 답 읽음은 뒤 티켓이 더한다) */
+/** 6단계 복약 중: 복약 문서 조회 · 한약사에게 묻기 · 이어서 받기 광고 수신 · 보류 안내 (점검 답 · 지금 컨디션은 뒤 티켓이 더한다) */
 export interface CourseApi {
   /** 지금 복약 중인 문서. 수령 완료 전이면 null */
   current(): Promise<Course | null>;
+  /** 한약사에게 질문 보내기. 분야를 안 골랐거나 내용이 비면 ApiError("invalid-input"), 복약 중이 아니면 ApiError("conflict") */
+  ask(input: { cat: QuestionCategory; text: string }): Promise<Question>;
+  /** 보낸 질문과 답, 새것부터 */
+  questions(): Promise<Question[]>;
+  /** 한약사의 답을 읽음으로 표시한다 (답이 왔다는 알림 카드도 함께 닫힌다). 답이 없는 질문이면 ApiError("not-found") */
+  markAnswerRead(id: string): Promise<void>;
   /** 이어서 받기 카드의 광고 수신(선택). 앱 동의 기록(link.consent)의 '광고성 정보 받기'와 같은 값 — 그 기록에서 받겠다고 했으면 'agree' */
   continueMarketing(): Promise<ContinueMarketing>;
   /** 받을게요(true) · 괜찮아요(false). 앱 동의 기록이 있으면 그 선택 항목에도 함께 저장하고 고른 때를 남긴다 */
