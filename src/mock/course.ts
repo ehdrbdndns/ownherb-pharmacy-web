@@ -38,6 +38,8 @@ export interface PickupInput {
   days: number;
   /** 수령일 'YYYY-MM-DD' = 1일째 (오늘 또는 지난 날) */
   receivedOn: string;
+  /** 아이 계정의 약이면 아이 이름 (복약 문서 이름이 되고 홈에 자녀 띠가 뜬다) */
+  forChild?: string;
 }
 
 export interface CourseDemo {
@@ -50,22 +52,25 @@ export interface CourseDemo {
 export function createCourseMock(ctx: MockContext) {
   const { store } = ctx;
 
-  const course: CourseApi = {
+  // 이어서 받기 광고 수신 · 보류 안내는 src/mock/continue.ts (index.ts가 합친다)
+  const course: Pick<CourseApi, "current"> = {
     current: async () => store.get<Course>("course.current") ?? null,
   };
 
   const demo: CourseDemo = {
     today: () => kstDate(ctx.now()),
-    completePickup: ({ preset, days, receivedOn }) => {
+    completePickup: ({ preset, days, receivedOn, forChild }) => {
       const p = DEMO_PICKUP_PRESETS.find((x) => x.id === preset);
       if (!p) return "예시 드릴 것을 골라 주세요";
       if (!Number.isInteger(days) || days < 1) return "복용 일수는 1일 이상으로 넣어 주세요";
       if (!/^\d{4}-\d{2}-\d{2}$/.test(receivedOn)) return "수령일을 골라 주세요";
       if (receivedOn > kstDate(ctx.now())) return "수령일이 오늘보다 뒤예요";
       const who = store.get<{ linked: boolean; name?: string }>("link.status");
+      const child = forChild?.trim();
       const doc: Course = {
         id: ctx.newId("c"),
-        name: who?.linked && who.name ? who.name : DEMO_NAME,
+        name: child || (who?.linked && who.name ? who.name : DEMO_NAME),
+        ...(child ? { forChild: true } : {}),
         form: p.form,
         days,
         startDate: receivedOn,

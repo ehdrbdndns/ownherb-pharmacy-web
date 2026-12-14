@@ -19,6 +19,15 @@ const SECTIONS: { title: string; testid: string; actions: { label: string; testi
       { label: "방문 3시간 전으로", testid: "demo-visit-soon", run: (c) => c.skipToVisitSoon() },
     ],
   },
+  {
+    title: "조제 보류 · 진료 뒤 재방문",
+    testid: "demo-hold",
+    actions: [
+      { label: "조제 보류", testid: "demo-hold-on", run: (c) => c.setHold("hold", 3) },
+      { label: "진료 뒤 재방문", testid: "demo-hold-defer", run: (c) => c.setHold("defer") },
+      { label: "보류 풀기", testid: "demo-hold-clear", run: (c) => c.clearHold() },
+    ],
+  },
 ];
 
 export function DemoPanel({ controls }: { controls: DemoControls }) {

@@ -2,18 +2,23 @@
 //  안전 안내 → 인사 · 맞춤 한약 → 진행 고리 + 다음 점검 + 점검 날 칩 → 날짜 띠 → 오늘 복약(시간 크게) → 지금 컨디션 → 글자 크게 → 작은 칸(질문 · 다음 상담)
 // 휴대폰은 한 줄, PC(1024px~)는 두 칸: 왼쪽(알림 · 인사 · 진행 · 오늘 복약) / 오른쪽(컨디션 · 글자 크게 · 질문 · 다음 상담).
 // 근거: 새 기준 raw/assignment/v3/ownherb-pharmacy-v13.15R.html:46855-46906 (홈) · :52266 (오늘 복약은 시간표만).
-// 뒤 티켓 자리: 지금 컨디션 #114 · 한약사 질문 #116 · 이어서 받기 · 보류 카드 · 복약 끝난 홈 #117 (아래 'SLOT' 표시).
+// 뒤 티켓 자리: 지금 컨디션 #114 · 한약사 질문 #116 (아래 'SLOT' 표시).
+// #117: 이어서 받기 · 보류 카드는 진행(3 · 4) 바로 아래, 오늘 복약(5) 위 — 정보 순서 안. 복약이 끝나면 오늘 복약 대신 '복약이 끝났어요'. 아이 계정은 인사 위에 자녀 띠.
 import { useState } from "react";
 import { Link } from "react-router";
 import { formatDay } from "../../api/clock";
 import { useNow } from "../../api/context";
-import type { Booking, Course, CourseCheck, NoticeCard } from "../../api/types";
+import type { Booking, ContinueMarketing, Course, CourseCheck, CourseHold, NoticeCard } from "../../api/types";
+import { continueWindow } from "../../course/continueRules";
 import { dayNumber, kstDay, kstHHMM, nextCheck } from "../../course/schedule";
 import { getTextSize, setTextSize } from "../../design/textSize";
 import { Button, Card, Notice } from "../../ui";
 import { BookingCard } from "../booking/BookingCard";
 import { bookPath } from "../booking/flow";
 import { NoticeList } from "../NoticeList";
+import { ContinueCard } from "./ContinueCard";
+import { HoldCard } from "./HoldCard";
+import "./continue.css";
 import "./course.css";
 
 export interface CourseHomeProps {
@@ -21,6 +26,10 @@ export interface CourseHomeProps {
   notices: NoticeCard[];
   /** 다음 상담으로 볼 예약 (없으면 [다음 상담 예약] 단추) */
   booking: Booking | null;
+  /** 조제 보류 · 진료 뒤 재방문 안내 (없으면 null) */
+  hold: CourseHold | null;
+  /** 이어서 받기 카드의 광고 수신(선택) 고름 */
+  marketing: ContinueMarketing;
   onChanged: () => void;
 }
 
@@ -129,6 +138,16 @@ function Doses({ course, nowHHMM }: { course: Course; nowHHMM: string }) {
   );
 }
 
+/** 복약이 끝난 뒤 — 오늘 먹을 약이 없다 (원문 homeEnd: 54448-54460) */
+function Ended({ afterDays }: { afterDays: number }) {
+  return (
+    <Card title="복약이 끝났어요" className="course-ended">
+      <p className="course-ended-days">다 드신 뒤 {afterDays}일</p>
+      <p>오늘 먹을 약은 없어요. 아래에서 컨디션을 남기거나 다음 상담을 예약해 주세요.</p>
+    </Card>
+  );
+}
+
 function TextSizeToggle() {
   const [large, setLarge] = useState(() => getTextSize() === "large");
   return (
@@ -147,13 +166,14 @@ function TextSizeToggle() {
   );
 }
 
-export function CourseHome({ course, notices, booking, onChanged }: CourseHomeProps) {
+export function CourseHome({ course, notices, booking, hold, marketing, onChanged }: CourseHomeProps) {
   const now = useNow();
   const today = kstDay(now);
   const day = dayNumber(course.startDate, today);
   const taking = day <= course.days;
   // 다음 상담: 오늘 이후의 예약이 있으면 그 카드, 없으면 [다음 상담 예약]
   const upcoming = booking && booking.date >= today ? booking : null;
+  const offer = continueWindow(course.days, day);
 
   return (
     <div className="course-home" data-testid="course-home">
@@ -162,6 +182,11 @@ export function CourseHome({ course, notices, booking, onChanged }: CourseHomePr
         <div className="course-col">
           <NoticeList notices={notices} onChanged={onChanged} />
           <header className="course-greeting">
+            {course.forChild && (
+              <p className="course-kid" role="note">
+                자녀 {course.name} 님의 기록이에요
+              </p>
+            )}
             <h2>{course.name}님, 오늘 몸은 어떠세요?</h2>
             <p className="course-med">{course.name}님을 위한 맞춤 한약</p>
             <p className="course-med-sub">
@@ -169,10 +194,12 @@ export function CourseHome({ course, notices, booking, onChanged }: CourseHomePr
             </p>
           </header>
           <Progress course={course} day={day} />
-          <Doses course={course} nowHHMM={kstHHMM(now)} />
+          {/* #117 자리: 보류 안내(있으면 먼저) → 이어서 받기(기간 안에서만) */}
+          {hold && <HoldCard hold={hold} hasBooking={!!upcoming} />}
+          {offer && <ContinueCard window={offer} marketing={marketing} hasBooking={!!upcoming} onChanged={onChanged} />}
+          {taking ? <Doses course={course} nowHHMM={kstHHMM(now)} /> : <Ended afterDays={day - course.days} />}
         </div>
         <div className="course-col">
-          {/* SLOT #117: 이어서 받기 · 보류 카드 (약 끝나기 3일 전 ~ 다 드신 뒤 14일 / 조제 보류 · 진료 뒤 재방문) — 이 칸 맨 위에 끼운다 */}
           <section className="course-cond" aria-label="지금 컨디션">
             {/* SLOT #114: 지금 컨디션 남기기 — 지금은 자리만 (/condition 은 빈 화면) */}
             <Link to="/condition" className="ui-btn ui-btn--primary ui-btn--block">

@@ -8,6 +8,9 @@ export function PickupDemo({ controls, onResult }: { controls: DemoControls; onR
   const [days, setDays] = useState("14");
   // 비어 있으면 '오늘'(시계가 가리키는 날)을 쓴다
   const [receivedOn, setReceivedOn] = useState("");
+  // 아이 계정의 약이면 아이 이름 (복약 문서가 아이 것이 되고 홈에 자녀 띠가 뜬다)
+  const [child, setChild] = useState("");
+  const childId = useId();
   const presetId = useId();
   const daysId = useId();
   const dateId = useId();
@@ -32,9 +35,13 @@ export function PickupDemo({ controls, onResult }: { controls: DemoControls; onR
         <label htmlFor={dateId}>수령일</label>
         <input id={dateId} type="date" max={today} value={receivedOn || today} onChange={(e) => setReceivedOn(e.target.value)} data-testid="demo-pickup-date" />
       </div>
+      <div className="demo-row">
+        <label htmlFor={childId}>아이 이름 (아이 약이면)</label>
+        <input id={childId} type="text" value={child} onChange={(e) => setChild(e.target.value)} data-testid="demo-pickup-child" />
+      </div>
       <button
         type="button"
-        onClick={() => onResult(controls.completePickup({ preset, days: Math.trunc(Number(days)), receivedOn: receivedOn || today }))}
+        onClick={() => onResult(controls.completePickup({ preset, days: Math.trunc(Number(days)), receivedOn: receivedOn || today, forChild: child.trim() || undefined }))}
         data-testid="demo-pickup-done"
       >
         수령 완료

@@ -133,8 +133,10 @@ export interface CourseBaseline {
  */
 export interface Course {
   id: string;
-  /** 고객 이름 ('○○님을 위한 맞춤 한약') */
+  /** 고객 이름 ('○○님을 위한 맞춤 한약'). 아이 계정이면 아이 이름 */
   name: string;
+  /** 아이(자녀) 계정의 복약 문서 — 홈에 '자녀 ○○ 님의 기록이에요' 띠가 뜬다 (#117) */
+  forChild?: boolean;
   /** 주 제형 ('탕' · '정' · '과립제') */
   form: string;
   /** 복용 일수 ('14일치') */
@@ -149,10 +151,22 @@ export interface Course {
   baseline: CourseBaseline | null;
 }
 
-/** 6단계 복약 중: 복약 문서 조회 (점검 답 · 지금 컨디션 · 질문 · 답 읽음 · 이어서 받기 광고 동의는 뒤 티켓이 더한다) */
+/** 이어서 받기 카드의 광고 수신(선택) 고름. unset = 아직 안 고름 (카드가 묻는다) */
+export type ContinueMarketing = "unset" | "agree" | "decline";
+
+/** 홈에 뜨는 보류 안내: 조제 보류(확인할 답 N건) · 진료 뒤 재방문 */
+export type CourseHold = { kind: "hold"; checkCount: number } | { kind: "defer" };
+
+/** 6단계 복약 중: 복약 문서 조회 · 이어서 받기 광고 수신 · 보류 안내 (점검 답 · 지금 컨디션 · 질문 · 답 읽음은 뒤 티켓이 더한다) */
 export interface CourseApi {
   /** 지금 복약 중인 문서. 수령 완료 전이면 null */
   current(): Promise<Course | null>;
+  /** 이어서 받기 카드의 광고 수신(선택). 앱 동의 기록(link.consent)의 '광고성 정보 받기'와 같은 값 — 그 기록에서 받겠다고 했으면 'agree' */
+  continueMarketing(): Promise<ContinueMarketing>;
+  /** 받을게요(true) · 괜찮아요(false). 앱 동의 기록이 있으면 그 선택 항목에도 함께 저장하고 고른 때를 남긴다 */
+  setContinueMarketing(agree: boolean): Promise<void>;
+  /** 조제 보류 · 진료 뒤 재방문이면 그 안내, 아니면(풀렸으면) null */
+  hold(): Promise<CourseHold | null>;
 }
 
 /** 화면 안 알림 카드 하나 */

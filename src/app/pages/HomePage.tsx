@@ -7,12 +7,19 @@ import { SkeletonScreen } from "../../ui";
 import { BookingCards } from "../booking/BookingCards";
 import { NoticeList } from "../NoticeList";
 import { CourseHome } from "../course/CourseHome";
+import { HoldCard } from "../course/HoldCard";
 
 export function HomePage() {
   const now = useNow();
   const { data, reload } = useApiData(async (api) => {
-    const [bookings, notices, course] = await Promise.all([api.booking.mine(), api.notices.list(), api.course.current()]);
-    return { bookings, notices, course };
+    const [bookings, notices, course, hold, marketing] = await Promise.all([
+      api.booking.mine(),
+      api.notices.list(),
+      api.course.current(),
+      api.course.hold(),
+      api.course.continueMarketing(),
+    ]);
+    return { bookings, notices, course, hold, marketing };
   });
 
   return (
@@ -24,13 +31,21 @@ export function HomePage() {
       {!data ? (
         <SkeletonScreen label="홈을 불러오는 중" />
       ) : data.course ? (
-        <CourseHome course={data.course} notices={data.notices} booking={nextBookings(data.bookings, now)[0] ?? null} onChanged={reload} />
+        <CourseHome
+          course={data.course}
+          notices={data.notices}
+          booking={nextBookings(data.bookings, now)[0] ?? null}
+          hold={data.hold}
+          marketing={data.marketing}
+          onChanged={reload}
+        />
       ) : (
         <div className="home-grid">
           <div className="home-notices">
             <NoticeList notices={data.notices} onChanged={reload} />
           </div>
           <div className="home-main">
+            {data.hold && <HoldCard hold={data.hold} hasBooking={nextBookings(data.bookings, now).length > 0} />}
             <BookingCards bookings={data.bookings} now={now} onChanged={reload} />
           </div>
         </div>
