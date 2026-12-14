@@ -9,10 +9,13 @@ import "./check.css";
 
 export const CHECK_PATH = "/check";
 
-/** 방문 전 '상담 전 체크' 탭을 보일지 — 확정된 예약이 있으면 (보낸 뒤에도 방문 전까지는 그대로, N:1613) */
+/** '다른 분' 예약 안내 — 예약자(그분)의 휴대폰에서 체크한다 (GLOSSARY 예약자) */
+export const elsewhereText = (name: string) => `${name}님 휴대폰으로 연결해 체크해요. 예약 확정 문자를 받은 그분 휴대폰에서 앱을 연결하면 상담 전 체크를 할 수 있어요.`;
+
+/** 방문 전 '상담 전 체크' 탭을 보일지 — 이 기기에서 체크할 확정 예약이 있으면('다른 분' 예약만이면 안 보임) (보낸 뒤에도 방문 전까지는 그대로, N:1613) */
 export function useCheckOpen(): boolean {
   const { data } = useApiData((api) => api.check.status());
-  return !!data && data.state !== "no-booking";
+  return !!data && data.state !== "no-booking" && data.state !== "elsewhere";
 }
 
 const sentText = (iso: string) => {
@@ -27,6 +30,12 @@ export function CheckCard() {
 
 function CheckCardView({ status }: { status: CheckStatus }) {
   if (status.state === "no-booking") return null;
+  if (status.state === "elsewhere")
+    return (
+      <Card title="상담 전 체크" className="check-card" data-testid="check-card">
+        <p className="check-card-desc">{elsewhereText(status.name)}</p>
+      </Card>
+    );
   if (status.state === "sent")
     return (
       <Card title="체크를 보냈어요" className="check-card" data-testid="check-card">

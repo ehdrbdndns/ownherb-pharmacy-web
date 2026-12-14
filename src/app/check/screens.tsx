@@ -5,7 +5,7 @@ import type { CheckAnswers } from "../../api/types";
 import { Checkbox, Chip, TextField } from "../../ui";
 import { birthMessage, birthState, birthText, sizeError } from "../../rules/check/basic";
 import { answerPick, choosePri, setNone, setSex, togglePick, toggleRegion } from "../../rules/check/body";
-import { APP_CONS, APP_CONS_RETRACT, APP_CONS_SENS_NOTE, APP_OPT, APP_REQ } from "../../rules/check/consent";
+import { AGE_BY_GUARDIAN_NOTE, APP_CONS, APP_CONS_RETRACT, APP_CONS_SENS_NOTE, APP_OPT, APP_REQ, reqItems } from "../../rules/check/consent";
 import { setExtra, setGoal, toggleCell, toggleSub } from "../../rules/check/goalCheckLink";
 import { GOAL_BY_KEY, MENS_OPTIONS, cardExamples, cellOn, cellsOf, extraList, extraVal, goalsFor, pregAsk, pregList } from "../../rules/check/goals";
 import { bySev, picksIn, type Facts, type Screen } from "../../rules/check/order";
@@ -88,8 +88,10 @@ export function BirthScreen({ facts, answers, onChange }: ScreenProps) {
   );
 }
 
-export function ConsentScreen({ value, onChange }: { value: AppConsentInput; onChange: (v: AppConsentInput) => void }) {
-  const allOn = [...APP_REQ.map((k) => value.req[k]), ...APP_OPT.map((k) => value.opt[k])].every(Boolean);
+/** 앱 동의. minor = 본인 대상 만 14세 미만 — '만 14세 이상입니다' 대신 앞에서 받은 보호자 동의로 대신한다 */
+export function ConsentScreen({ value, onChange, minor = false }: { value: AppConsentInput; onChange: (v: AppConsentInput) => void; minor?: boolean }) {
+  const reqKeys = reqItems(minor).map((c) => c.k as keyof AppConsentInput["req"]);
+  const allOn = [...reqKeys.map((k) => value.req[k]), ...APP_OPT.map((k) => value.opt[k])].every(Boolean);
   const setAll = (on: boolean) =>
     onChange({
       req: Object.fromEntries(APP_REQ.map((k) => [k, on])) as AppConsentInput["req"],
@@ -110,7 +112,8 @@ export function ConsentScreen({ value, onChange }: { value: AppConsentInput; onC
     <div className="check-body">
       <Checkbox label="전체 동의 (선택 포함)" checked={allOn} onChange={() => setAll(!allOn)} />
       <h2 className="check-sub-h">필수</h2>
-      <ul className="check-consent">{APP_CONS.filter((c) => c.req).map(item)}</ul>
+      {minor && <p className="check-note">{AGE_BY_GUARDIAN_NOTE}</p>}
+      <ul className="check-consent">{reqItems(minor).map(item)}</ul>
       <h2 className="check-sub-h">선택</h2>
       <ul className="check-consent">{APP_CONS.filter((c) => !c.req).map(item)}</ul>
       <p className="check-note">{APP_CONS_RETRACT}</p>

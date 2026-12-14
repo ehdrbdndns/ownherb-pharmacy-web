@@ -153,5 +153,18 @@ export function emptyConsent(): AppConsentInput {
   };
 }
 
-/** 필수 셋을 다 했나 */
-export const reqDone = (c: Pick<AppConsentInput, "req"> | AppConsent | null | undefined) => !!c && APP_REQ.every((k) => c.req[k] === true);
+/**
+ * 필수를 다 했나 — 셋 모두, 또는 본인이 만 14세 미만이면 '만 14세 이상'(age) 대신 보호자 동의(ageByGuardian) + 나머지 둘.
+ * 보호자 동의가 실제로 끝났는지는 서버(가짜 구현 saveConsent)가 확인한다
+ */
+export const reqDone = (c: Pick<AppConsentInput, "req" | "ageByGuardian"> | AppConsent | null | undefined) =>
+  !!c && APP_REQ.every((k) => c.req[k] === true || (k === "age" && c.ageByGuardian === true));
+
+/** 동의 화면에서 받는 필수 항목 — 본인 대상 만 14세 미만(minor)이면 '만 14세 이상입니다'를 빼고 보호자 동의로 대신한다 */
+export const reqItems = (minor: boolean) => APP_CONS.filter((c) => c.req && !(minor && c.k === "age"));
+
+/** 필수를 다 하지 않았을 때 안내 */
+export const reqMissText = (minor: boolean) => `필수 동의 ${minor ? "두" : "세"} 가지를 해 주세요`;
+
+/** 본인 대상 만 14세 미만일 때 '만 14세 이상' 자리에 보이는 글 */
+export const AGE_BY_GUARDIAN_NOTE = "만 14세 미만이라 '만 14세 이상입니다' 확인은 앞에서 받은 보호자 동의로 대신해요";

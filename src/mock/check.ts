@@ -7,7 +7,7 @@ import { ApiError } from "../api/errors";
 import type { AppConsent, Booking, CheckAnswers, CheckApi, CheckStatus, CheckTarget, GuardianConsent, LinkApi, LinkStatus } from "../api/types";
 import { GUARDIAN_LINK_MIN, GUARDIAN_MAX_SEND, guardianInputError, needsGuardian, phoneText } from "../rules/check/guardian";
 import { birthState } from "../rules/check/basic";
-import { APP_CONS_VERSION, APP_OPT, APP_REQ, reqDone } from "../rules/check/consent";
+import { APP_CONS_VERSION, APP_OPT, APP_REQ, reqDone, reqMissText } from "../rules/check/consent";
 import { ageOf } from "../rules/check/basic";
 import { coreOf } from "../rules/check/core";
 import { healthEff, lifeEff } from "../rules/check/life";
@@ -42,12 +42,21 @@ export function createCheckMock(ctx: MockContext, deps: CheckMockDeps) {
   const consentOf = () => store.get<AppConsent>("link.consent") ?? null;
   const drafts = () => store.get<Record<string, CheckAnswers>>("check.drafts") ?? {};
   const sentAll = () => store.get<Record<string, Sent>>("check.sent") ?? {};
-  /** 체크할 예약: 아직 오지 않은 확정 예약 가운데 가장 가까운 것 (방문 전에만 체크) */
-  const confirmed = async () => nextBookings(await deps.bookings(), ctx.now()).find((b) => b.status === "확정") ?? null;
+  const upcomingConfirmed = async () => nextBookings(await deps.bookings(), ctx.now()).filter((b) => b.status === "확정");
+  /**
+   * 체크할 예약: 아직 오지 않은 확정 예약 가운데 가장 가까운 것 (방문 전에만 체크).
+   * '다른 분' 예약은 예약자(그분)의 휴대폰에서 체크하므로 이 연결에서는 고르지 않는다 (GLOSSARY 예약자)
+   */
+  const confirmed = async () => (await upcomingConfirmed()).find((b) => b.target !== "다른 분") ?? null;
+  /** 남은 확정 예약이 '다른 분' 예약뿐이면 그 예약 */
+  const elsewhere = async () => (await upcomingConfirmed()).find((b) => b.target === "다른 분") ?? null;
+  const elsewhereText = (b: Booking) => `${b.name}님 휴대폰으로 연결해 체크해요`;
   const mustBooking = async () => {
     const b = await confirmed();
-    if (!b) throw new ApiError("not-found", "확정된 예약이 있어야 상담 전 체크를 할 수 있어요");
-    return b;
+    if (b) return b;
+    const other = await elsewhere();
+    if (other) throw new ApiError("conflict", elsewhereText(other));
+    throw new ApiError("not-found", "확정된 예약이 있어야 상담 전 체크를 할 수 있어요");
   };
 
   // ── 보호자 동의 (#112) ──
@@ -81,7 +90,10 @@ export function createCheckMock(ctx: MockContext, deps: CheckMockDeps) {
   const check: CheckApi = {
     status: async (): Promise<CheckStatus> => {
       const b = await confirmed();
-      if (!b) return { state: "no-booking" };
+      if (!b) {
+        const other = await elsewhere();
+        return other ? { state: "elsewhere", bookingId: other.id, name: other.name } : { state: "no-booking" };
+      }
       const sent = sentAll()[b.id];
       if (sent) return { state: "sent", bookingId: b.id, ...sent };
       return { state: drafts()[b.id] ? "in-progress" : "ready", bookingId: b.id, target: TARGET[b.target] };
@@ -158,13 +170,19 @@ export function createCheckMock(ctx: MockContext, deps: CheckMockDeps) {
     consent: async () => consentOf(),
     saveConsent: async (input) => {
       if (!(await deps.linkStatus()).linked) throw new ApiError("not-linked", "먼저 앱 연결을 해 주세요");
-      if (!reqDone(input)) throw new ApiError("invalid-input", "필수 동의 세 가지를 해 주세요");
+      const byGuardian = input.req.age !== true && input.ageByGuardian === true;
+      if (!reqDone(input)) throw new ApiError("invalid-input", reqMissText(false));
+      if (byGuardian) {
+        const b = await confirmed();
+        if (!b || !guardians()[b.id]?.agreedAt) throw new ApiError("invalid-input", "보호자 동의를 먼저 받아 주세요");
+      }
       const now = ctx.now().toISOString();
       const old = consentOf();
       const c: AppConsent = {
         ver: APP_CONS_VERSION,
         req: Object.fromEntries(APP_REQ.map((k) => [k, input.req[k] === true])) as AppConsent["req"],
         opt: Object.fromEntries(APP_OPT.map((k) => [k, input.opt[k] === true])) as AppConsent["opt"],
+        ...(byGuardian ? { ageByGuardian: true as const } : {}),
         at: old?.at ?? now,
         updatedAt: now,
       };

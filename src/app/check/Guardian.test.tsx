@@ -168,6 +168,38 @@ describe("경로와 상관없이 만 14세 미만이면", () => {
     expect(await mock.api.check.draft()).toMatchObject({ target: "self", birth: "20121215" });
   });
 
+  it("본인 대상 만 14세 미만이면 앱 동의의 '만 14세 이상입니다' 대신 보호자 동의를 근거로 넘어간다", async () => {
+    const mock = withBooking("self");
+    mock.store.set("link.consent", null); // 앱 동의 전
+    const { user, api } = renderApp({ path: "/check", now: NOW, mock });
+    await h1("생년월일");
+    await user.type(screen.getByRole("textbox", { name: /생년월일 8자리/ }), "20130301"); // 만 13세
+    await user.click(next());
+    expect(await h1("보호자 동의")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /보호자가 함께 있어요/ }));
+    await user.click(screen.getByRole("button", { name: "보호자로서 동의해요" }));
+    await screen.findByText("보호자 동의 완료");
+    await user.click(next());
+
+    expect(await h1("동의 설정을 해 주세요")).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: /만 14세 이상입니다/ })).not.toBeInTheDocument();
+    expect(screen.getByText(/앞에서 받은 보호자 동의로 대신해요/)).toBeInTheDocument();
+    const agree = screen.getByRole("button", { name: "동의하고 다음" });
+    await user.click(screen.getByRole("checkbox", { name: /앱 이용 · 개인정보 수집/ }));
+    await user.click(screen.getByRole("checkbox", { name: /건강 관련 민감정보/ }));
+    expect(agree).toBeEnabled();
+    await user.click(agree);
+    expect(await h1("성별")).toBeInTheDocument();
+    expect(await api.link.consent()).toMatchObject({ req: { age: false, basic: true, sens: true }, ageByGuardian: true });
+  });
+
+  it("보호자 동의 없이 '만 14세 이상' 대신 보호자 근거로 앱 동의를 저장하려 하면 거절", async () => {
+    const mock = withBooking("self");
+    mock.store.set("link.consent", null);
+    const input = { req: { age: false, basic: true, sens: true }, opt: { noti: false, track: false, hq: false, mkt: false, wear: false }, ageByGuardian: true };
+    await expect(mock.api.link.saveConsent(input)).rejects.toMatchObject({ code: "invalid-input" });
+  });
+
   it("만 14세 생일 당일이면 보호자 동의 없이 바로 다음", async () => {
     const { user } = renderApp({ path: "/check", now: NOW, mock: withBooking("self") });
     await h1("생년월일");

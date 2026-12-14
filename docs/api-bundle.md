@@ -62,16 +62,16 @@ PharmacyApi = { booking, link, check, course, notices }   // src/api/types.ts
 | `link.requestCode` | `input: { name: string; phone: string }` | `void` | `invalid-input` | **문자로 인증번호를 보낸다.** 이름 2자 이상, 휴대폰 `01`로 시작 10~11자리가 아니면 `invalid-input`. 인증번호 자릿수 · 유효 시간 · 횟수 제한은 서버가 정한다(화면 안내는 '6자리') |
 | `link.confirm` | `input: { name: string; phone: string; code: string }` | `LinkStatus` | `no-code` `wrong-code` | 번호가 맞으면 연결(이름 · 휴대폰이 예약자가 된다). 같은 이름 · 휴대폰으로 요청한 적이 없으면 `no-code`, 번호가 틀리면 `wrong-code` |
 | `link.consent` | 없음 | `AppConsent \| null` | — | 앱 동의 기록. 처음 한 번만 받는다(없으면 `null`) |
-| `link.saveConsent` | `input: AppConsentInput` | `AppConsent` | `not-linked` `invalid-input` | 필수 3개(`age` · `basic` · `sens`)가 모두 `true`여야 저장(아니면 `invalid-input`). `at`은 처음 동의한 때, `updatedAt`은 서버 시각 |
+| `link.saveConsent` | `input: AppConsentInput` | `AppConsent` | `not-linked` `invalid-input` | 필수 3개(`age` · `basic` · `sens`)가 모두 `true`여야 저장(아니면 `invalid-input`). 본인 대상이 만 14세 미만이면 `age` 대신 `ageByGuardian: true` — 지금 체크(확정 예약)의 보호자 동의가 끝나 있어야 한다(아니면 `invalid-input`), 기록에 `ageByGuardian: true`. `at`은 처음 동의한 때, `updatedAt`은 서버 시각 |
 | `link.updateOptional` | `opt: Partial<Record<AppOptKey, boolean>>` | `AppConsent` | `not-found` | 선택 동의(`noti` · `track` · `hq` · `mkt` · `wear`)만 바꾼다. 기록이 없으면 `not-found`. `mkt`는 `course.setContinueMarketing`과 같은 값 |
 
 ### 2단계 상담 전 체크 · 보호자 동의 — `check`
 
 | 함수 | 입력 | 출력 | 오류 | 서버가 하는 일 |
 |---|---|---|---|---|
-| `check.status` | 없음 | `CheckStatus` | — | 체크할 예약 = 아직 오지 않은 확정 예약 중 가장 가까운 것. 없으면 `no-booking`. 보낸 뒤에는 `sent`(보낸 답 · 보호자 동의 포함) |
+| `check.status` | 없음 | `CheckStatus` | — | 체크할 예약 = 아직 오지 않은 확정 예약 중 가장 가까운 것(대상이 `다른 분`인 예약은 빼고 — 예약자인 그분 휴대폰에서 체크). 그런 예약이 없고 `다른 분` 확정 예약만 있으면 `elsewhere`(그분 이름, 화면은 안내만 · 체크를 열지 않음), 아무것도 없으면 `no-booking`. 보낸 뒤에는 `sent`(보낸 답 · 보호자 동의 포함) |
 | `check.draft` | 없음 | `CheckAnswers \| null` | — | 이어서 하기로 저장된 답(없으면 `null`) |
-| `check.saveDraft` | `answers: CheckAnswers` | `void` | `not-found` `conflict` `invalid-input` | 확정 예약 없으면 `not-found`. 앱 동의 전 · 이미 보낸 체크 · 만 14세 미만인데 보호자 동의 전이면 `conflict`(저장하지 않는다). 넣다 만 생년월일은 저장하지 않고 `""`로 둔다. `target`은 예약의 대상에서 서버가 정한다 |
+| `check.saveDraft` | `answers: CheckAnswers` | `void` | `not-found` `conflict` `invalid-input` | 확정 예약 없으면 `not-found`(`다른 분` 예약만 있으면 `conflict`). 앱 동의 전 · 이미 보낸 체크 · 만 14세 미만인데 보호자 동의 전이면 `conflict`(저장하지 않는다). 넣다 만 생년월일은 저장하지 않고 `""`로 둔다. `target`은 예약의 대상에서 서버가 정한다 |
 | `check.submit` | `answers: CheckAnswers` | `void` | `not-found` `conflict` `invalid-input` | 덜 된 곳이 있으면 `invalid-input`(첫 안내 글). 앱 동의 전 · 보호자 동의 전은 `conflict`. **서버가 `core`(핵심 18문항 점수 · 불편 합계)를 계산해 붙이고**, 하루 시계 · 앞 답으로 채운 `life` · `health`를 합쳐 저장한다. 이어서 하기 저장분은 지운다. 한약사 PC가 읽는 모양 |
 | `check.guardian` | 없음 | `GuardianConsent` | `not-found` | 지금 체크의 보호자 동의 상태. 링크 만료는 **서버 시각**으로 정해 `waiting` · `expired`를 돌려준다 |
 | `check.requestGuardian` | `input: GuardianRequestInput` | `GuardianConsent` | `not-found` `invalid-input` `conflict` | **보호자 휴대폰으로 동의 링크 문자를 보낸다.** 이름 2자 이상 · 휴대폰 형식 검사(`invalid-input`). 링크는 10분, 번호당 최대 3번. 번호가 바뀌면 먼저 보낸 링크를 닫고 1번째부터, 같은 번호면 다시 보내기와 같다. 이미 동의를 받았으면 `conflict` |

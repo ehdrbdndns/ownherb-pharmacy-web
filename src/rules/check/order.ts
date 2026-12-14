@@ -16,6 +16,7 @@ import type { CheckAnswers, CheckSex, CheckStart, CheckTarget } from "../../api/
 import { ageOf, birthState, sizeError } from "./basic";
 import { LIFE_SCREENS, dxCheck, safetyCheck } from "./life";
 import { urgentIn } from "./body";
+import { reqMissText } from "./consent";
 import { guardianFirst, needsGuardian } from "./guardian";
 import { GOAL_BY_KEY, MENS_OPTIONS, extraList, extraVal, goalsFor, pregList } from "./goals";
 import { A01O, A02O, BOWEL, COLD_HOT, DAYS, REGIONS, SINCE, SYM_BY_ID, regionOf } from "./symptoms";
@@ -220,6 +221,9 @@ function periodPreg(f: Facts): ScreenSpec[] {
   ];
 }
 
+/** 본인 대상인데 만 14세 미만 — 앱 동의의 '만 14세 이상' 대신 보호자 동의를 근거로 한다 */
+export const minorSelf = (f: Pick<Facts, "answers" | "today" | "target">) => f.target === "self" && needsGuardian(f.answers, f.today);
+
 /** 체크 단계 정의 — 위에서 아래 순서. 다음 티켓은 맨 위 주석의 '자리'에 단계를 끼운다 */
 export const CHECK_STEPS: StepDef[] = [
   // ← #112: 대상(누가 상담받으세요?)
@@ -241,9 +245,10 @@ export const CHECK_STEPS: StepDef[] = [
   {
     step: "consent",
     title: "동의 설정을 해 주세요",
-    lead: "여기서 한 번만 받아요. 필수 세 가지에 동의하면 시작할 수 있고, 선택은 나중에 '내 정보'에서 바꿀 수 있어요.",
+    lead: (f) =>
+      `여기서 한 번만 받아요. 필수 ${minorSelf(f) ? "두" : "세"} 가지에 동의하면 시작할 수 있고, 선택은 나중에 '내 정보'에서 바꿀 수 있어요.`,
     show: (f) => !f.consented,
-    check: (f) => (f.consented ? null : "필수 동의 세 가지를 해 주세요"),
+    check: (f) => (f.consented ? null : reqMissText(minorSelf(f))),
   },
   { step: "sex", title: "성별", lead: "약 고르기와 용량에 쓰여요.", check: (f) => (f.sex ? null : "성별을 골라 주세요") },
   {

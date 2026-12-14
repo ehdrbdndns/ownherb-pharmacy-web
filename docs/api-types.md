@@ -414,7 +414,7 @@ type LifeAnswers = Record<string, number | number[]>;
 체크 상태. no-booking = 확정된 예약이 없음 · ready = 시작 전 · in-progress = 저장된 답 있음 · sent = 보냄
 
 ```ts
-type CheckStatus = | { state: "no-booking" } | { state: "ready" | "in-progress"; bookingId: string; target: CheckTarget } | { state: "sent"; bookingId: string; sentAt: string; answers: CheckAnswers; guardian?: GuardianConsent };
+type CheckStatus = | { state: "no-booking" } /** 체크할 확정 예약이 '다른 분' 예약뿐 — 예약자(그분)의 휴대폰에서 연결해 체크한다. 이 기기에서는 체크를 열지 않는다 (GLOSSARY 예약자) */ | { state: "elsewhere"; bookingId: string; name: string } | { state: "ready" | "in-progress"; bookingId: string; target: CheckTarget } | { state: "sent"; bookingId: string; sentAt: string; answers: CheckAnswers; guardian?: GuardianConsent };
 ```
 
 ### `AppReqKey`
@@ -440,6 +440,7 @@ type AppOptKey = "noti" | "track" | "hq" | "mkt" | "wear";
 | `ver` | `string` | 예 | — |
 | `req` | `Record<AppReqKey, boolean>` | 예 | — |
 | `opt` | `Record<AppOptKey, boolean>` | 예 | — |
+| `ageByGuardian` | `true` | 아니오 | 본인이 만 14세 미만이라 '만 14세 이상입니다'(req.age) 대신 보호자 동의를 근거로 받았다 |
 | `at` | `string` | 예 | — |
 | `updatedAt` | `string` | 예 | — |
 
@@ -449,6 +450,7 @@ type AppOptKey = "noti" | "track" | "hq" | "mkt" | "wear";
 |---|---|---|---|
 | `req` | `Record<AppReqKey, boolean>` | 예 | — |
 | `opt` | `Record<AppOptKey, boolean>` | 예 | — |
+| `ageByGuardian` | `boolean` | 아니오 | 본인 대상이 만 14세 미만: '만 14세 이상입니다'(req.age) 대신 체크에서 받은 보호자 동의를 근거로 한다. 지금 체크(확정 예약)의 보호자 동의가 끝나 있어야 한다 — 아니면 ApiError("invalid-input") |
 
 ## src/api/checkin.ts
 

@@ -232,3 +232,32 @@ describe("상담 전 체크 — 불편한 곳으로 시작", () => {
     expect(within(screen.getByRole("navigation", { name: "주 메뉴" })).queryByRole("link", { name: "상담 전 체크" })).toBeNull();
   });
 });
+
+describe("'다른 분' 예약 — 예약자는 그분이라 이 기기에서는 체크를 열지 않는다 (GLOSSARY 예약자)", () => {
+  function otherBooking() {
+    const mock = createMemoryMock({ now: NOW });
+    mock.store.set("link.status", { linked: true, ...ME });
+    mock.store.set("booking.list", [
+      { id: "b2", code: "5678", date: "2026-12-15", time: "11:00", status: "확정", target: "다른 분", name: "이민수", phone: "010-9999-8888", requestedAt: NOW.toISOString() },
+    ]);
+    return mock;
+  }
+
+  it("홈 카드는 '이민수님 휴대폰으로 연결해 체크해요' 안내만, 체크 시작 단추 · 탭은 없다", async () => {
+    renderApp({ now: NOW, mock: otherBooking() });
+    const card = await screen.findByTestId("check-card");
+    expect(card).toHaveTextContent("이민수님 휴대폰으로 연결해 체크해요");
+    expect(within(card).queryByRole("link")).not.toBeInTheDocument();
+    expect(within(screen.getByRole("navigation", { name: "주 메뉴" })).queryByRole("link", { name: "상담 전 체크" })).not.toBeInTheDocument();
+  });
+
+  it("/check로 와도 질문을 열지 않고 같은 안내, 답 저장도 거절", async () => {
+    const mock = otherBooking();
+    renderApp({ now: NOW, mock, path: "/check" });
+    expect(await screen.findByText(/이민수님 휴대폰으로 연결해 체크해요/)).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 1, name: "생년월일" })).not.toBeInTheDocument();
+    expect(await mock.api.check.status()).toMatchObject({ state: "elsewhere", name: "이민수" });
+    await mock.api.link.saveConsent(REQ_ONLY);
+    await expect(mock.api.check.saveDraft(newAnswers())).rejects.toMatchObject({ code: "conflict" });
+  });
+});

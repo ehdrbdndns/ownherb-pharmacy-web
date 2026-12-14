@@ -8,9 +8,9 @@ import { errorMessage } from "../../api/errors";
 import type { AppConsentInput, CheckAnswers, CheckTarget, GuardianConsent } from "../../api/types";
 import { Card, SkeletonScreen } from "../../ui";
 import { kstDate } from "../../rules/date";
-import { emptyConsent, reqDone } from "../../rules/check/consent";
+import { emptyConsent, reqDone, reqMissText } from "../../rules/check/consent";
 import { needsGuardian } from "../../rules/check/guardian";
-import { canNext, checkScreens, factsOf, firstIncomplete, newAnswers, nextScreen, prevScreen, resumeAt, type CheckContext } from "../../rules/check/order";
+import { canNext, checkScreens, factsOf, firstIncomplete, minorSelf, newAnswers, nextScreen, prevScreen, resumeAt, type CheckContext } from "../../rules/check/order";
 import {
   BirthScreen,
   BodyScreen,
@@ -31,6 +31,7 @@ import {
   type ScreenProps,
 } from "./screens";
 import { ClockScreen, DxScreen, LifeScreen, SafetyScreen } from "./screensLife";
+import { elsewhereText } from "./CheckCard";
 import { GuardianScreen, KidAgeScreen } from "./GuardianScreen";
 import { QuestionFrame } from "./QuestionFrame";
 import "./check.css";
@@ -43,7 +44,7 @@ export function CheckPage() {
     return { status, consent, draft, guardian };
   });
   if (!data) return <SkeletonScreen label="상담 전 체크를 불러오는 중" />;
-  if (data.status.state === "no-booking" || data.status.state === "sent")
+  if (data.status.state === "no-booking" || data.status.state === "sent" || data.status.state === "elsewhere")
     return (
       <section className="check">
         <h1>상담 전 체크</h1>
@@ -51,7 +52,9 @@ export function CheckPage() {
           <p>
             {data.status.state === "sent"
               ? "체크를 보냈어요. 한약사가 상담 전에 미리 살펴봐요."
-              : "예약이 확정되면 상담 전 체크를 할 수 있어요."}
+              : data.status.state === "elsewhere"
+                ? elsewhereText(data.status.name)
+                : "예약이 확정되면 상담 전 체크를 할 수 있어요."}
           </p>
           <Link to="/" className="ui-btn ui-btn--secondary ui-btn--block">
             홈으로
@@ -105,7 +108,11 @@ function CheckFlow({
   let index = screens.findIndex((s) => s.id === at);
   if (index < 0) index = Math.max(0, screens.findIndex((s) => s.id === firstIncomplete(ctx)));
   const screen = screens[index];
-  const verdict = screen.step === "consent" ? (reqDone(consentInput) ? { ok: true as const } : { ok: false as const, reason: "필수 동의 세 가지를 해 주세요" }) : canNext(ctx, screen.id);
+  // 본인 대상 만 14세 미만이면 '만 14세 이상' 대신 보호자 동의를 근거로 (앞 화면에서 받음)
+  const minor = minorSelf(factsOf(ctx));
+  const consentToSave: AppConsentInput = minor ? { ...consentInput, req: { ...consentInput.req, age: false }, ageByGuardian: true } : consentInput;
+  const verdict =
+    screen.step === "consent" ? (reqDone(consentToSave) ? { ok: true as const } : { ok: false as const, reason: reqMissText(minor) }) : canNext(ctx, screen.id);
   const prev = fromReview ? "review" : prevScreen(ctx, screen.id);
 
   // 지금 화면이 목록에서 빠졌으면 고른 대신 화면에 자리를 고정한다 (답이 바뀌어도 화면이 저절로 옮겨 가지 않게)
@@ -140,7 +147,7 @@ function CheckFlow({
     try {
       let c = ctx;
       if (screen.step === "consent") {
-        await api.link.saveConsent(consentInput);
+        await api.link.saveConsent(consentToSave);
         setConsented(true);
         c = { ...ctx, consented: true };
       }
@@ -170,7 +177,7 @@ function CheckFlow({
       case "birth":
         return <BirthScreen {...props} />;
       case "consent":
-        return <ConsentScreen value={consentInput} onChange={setConsentInput} />;
+        return <ConsentScreen value={consentInput} onChange={setConsentInput} minor={minor} />;
       case "sex":
         return <SexScreen {...props} />;
       case "size":
