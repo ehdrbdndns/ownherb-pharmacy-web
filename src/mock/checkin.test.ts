@@ -20,6 +20,8 @@ async function sendCheck(mock: Mock, over: Partial<CheckAnswers> = {}) {
     start: "body",
     body: { none: false, regions: [6], picks: { "6.1.0": { since: 2, days: 2, sev: 4 } } },
     pri: { id: "6.1.0", value: 4 },
+    mens: 2,
+    preg: { now: 0, plan: 0, lact: 0, ivf: 0, maybe: 0 },
     ...over,
   });
 }

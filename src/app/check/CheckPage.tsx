@@ -5,15 +5,21 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useApi, useApiData, useNow } from "../../api/context";
 import { errorMessage } from "../../api/errors";
-import type { AppConsentInput, CheckAnswers } from "../../api/types";
+import type { AppConsentInput, CheckAnswers, CheckTarget, GuardianConsent } from "../../api/types";
 import { Button, Card, SkeletonScreen } from "../../ui";
 import { kstToday } from "../../rules/check/basic";
 import { emptyConsent, reqDone } from "../../rules/check/consent";
+import { needsGuardian } from "../../rules/check/guardian";
 import { canNext, checkScreens, factsOf, firstIncomplete, newAnswers, nextScreen, prevScreen, resumeAt, type CheckContext } from "../../rules/check/order";
 import {
   BirthScreen,
   BodyScreen,
   ConsentScreen,
+  ExtraScreen,
+  GoalCheckScreen,
+  GoalScreen,
+  MensScreen,
+  PregScreen,
   PriScreen,
   RegionScreen,
   ReviewScreen,
@@ -24,12 +30,15 @@ import {
   isSymptomStep,
   type ScreenProps,
 } from "./screens";
+import { GuardianScreen, KidAgeScreen } from "./GuardianScreen";
 import "./check.css";
 
 export function CheckPage() {
-  const { data } = useApiData(async (api) => {
+  const { data, reload } = useApiData(async (api) => {
     const [status, consent, draft] = await Promise.all([api.check.status(), api.link.consent(), api.check.draft()]);
-    return { status, consent, draft };
+    // #112 보호자 동의 상태 (체크할 예약이 있을 때만)
+    const guardian = status.state === "ready" || status.state === "in-progress" ? await api.check.guardian() : null;
+    return { status, consent, draft, guardian };
   });
   if (!data) return <SkeletonScreen label="상담 전 체크를 불러오는 중" />;
   if (data.status.state === "no-booking" || data.status.state === "sent")
@@ -48,17 +57,40 @@ export function CheckPage() {
         </Card>
       </section>
     );
-  return <CheckFlow key={data.status.bookingId} initial={data.draft} consented={reqDone(data.consent)} />;
+  return (
+    <CheckFlow
+      key={data.status.bookingId}
+      initial={data.draft}
+      consented={reqDone(data.consent)}
+      target={data.status.target}
+      guardian={data.guardian ?? { state: "none", sentCount: 0 }}
+      reload={reload}
+    />
+  );
 }
 
-function CheckFlow({ initial, consented: consentedAtStart }: { initial: CheckAnswers | null; consented: boolean }) {
+function CheckFlow({
+  initial,
+  consented: consentedAtStart,
+  target,
+  guardian,
+  reload,
+}: {
+  initial: CheckAnswers | null;
+  consented: boolean;
+  /** 예약 대상 → 체크 대상 (#112) */
+  target: CheckTarget;
+  guardian: GuardianConsent;
+  reload: () => Promise<void>;
+}) {
   const api = useApi();
   const navigate = useNavigate();
   const today = kstToday(useNow());
-  const [answers, setAnswers] = useState<CheckAnswers>(() => initial ?? newAnswers());
+  const [answers, setAnswers] = useState<CheckAnswers>(() => ({ ...(initial ?? newAnswers()), target }));
   const [consented, setConsented] = useState(consentedAtStart);
   const [consentInput, setConsentInput] = useState<AppConsentInput>(emptyConsent);
-  const ctx: CheckContext = { answers, consented, today };
+  const guardianOk = guardian.state === "agreed";
+  const ctx: CheckContext = { answers, consented, today, guardianOk };
   const [at, setAt] = useState(() => (initial ? resumeAt(ctx) : checkScreens(ctx)[0].id));
   const [fromReview, setFromReview] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -79,11 +111,12 @@ function CheckFlow({ initial, consented: consentedAtStart }: { initial: CheckAns
     if (at !== screen.id) setAt(screen.id);
   }, [at, screen.id]);
 
-  // 이어서 하기 저장 — 앱 동의 뒤부터
+  // 이어서 하기 저장 — 앱 동의 뒤부터. 만 14세 미만이면 보호자 동의 뒤부터 (#112, 서버도 거절)
+  const holdForGuardian = needsGuardian(answers, today) && !guardianOk;
   useEffect(() => {
-    if (!consented) return;
+    if (!consented || holdForGuardian) return;
     api.check.saveDraft({ ...answers, at: screen.id }).catch((e) => setError(errorMessage(e)));
-  }, [api, answers, consented, screen.id]);
+  }, [api, answers, consented, holdForGuardian, screen.id]);
 
   // 화면이 바뀌면 제목으로 초점 · 맨 위로 (화면 읽기 프로그램이 새 질문을 읽는다)
   useEffect(() => {
@@ -128,6 +161,10 @@ function CheckFlow({ initial, consented: consentedAtStart }: { initial: CheckAns
   const props: ScreenProps = { screen, facts: factsOf(ctx), answers, onChange: setAnswers };
   const body = (() => {
     switch (screen.step) {
+      case "kid-age":
+        return <KidAgeScreen {...props} />;
+      case "guardian":
+        return <GuardianScreen facts={props.facts} guardian={guardian} reload={reload} />;
       case "birth":
         return <BirthScreen {...props} />;
       case "consent":
@@ -138,12 +175,22 @@ function CheckFlow({ initial, consented: consentedAtStart }: { initial: CheckAns
         return <SizeScreen {...props} />;
       case "start":
         return <StartScreen {...props} />;
+      case "goal":
+        return <GoalScreen {...props} />;
+      case "goal-check":
+        return <GoalCheckScreen {...props} />;
       case "body":
         return <BodyScreen {...props} />;
       case "region":
         return <RegionScreen {...props} />;
       case "pri":
         return <PriScreen {...props} />;
+      case "extra":
+        return <ExtraScreen {...props} />;
+      case "mens":
+        return <MensScreen {...props} />;
+      case "preg":
+        return <PregScreen {...props} />;
       case "review":
         return (
           <ReviewScreen

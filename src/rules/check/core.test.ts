@@ -66,6 +66,12 @@ describe("복용 전 기준 (상담 전 체크 답에서)", () => {
     expect(b.priority).toBeNull();
   });
 
+  it("고민 분야로 시작해 분야 체크로 고른 증상(c6)도 기준에 들어간다 ('불편한 곳 없어요'여도)", () => {
+    const b = baselineOf(sent({ start: "goal", body: { none: true, regions: [], picks: { "2.3.0": { c6: true, since: 1, days: 4, sev: 8 } } }, pri: { id: "2.3.0", value: 8 } }));
+    expect(b.core.K02).toBe(4);
+    expect(b.priority).toEqual({ label: "식후 더부룩", value: 8 });
+  });
+
   it("대변 불편을 고르면 대변 모양은 고른 값", () => {
     const b = baselineOf(sent({ body: { none: false, regions: [4], picks: { "4.2.0": { since: 0, days: 1, sev: 3, shape: 2 } } } }));
     expect(b.core.K15).toBe(2);

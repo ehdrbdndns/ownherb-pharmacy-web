@@ -1,0 +1,30 @@
+/* 아이 체크 · 보호자 동의 (#112) — 토큰 변수만 */
+.guardian-here,
+.guardian-form,
+.guardian-wait {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.guardian-terms {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-4) var(--space-4) var(--space-4) var(--space-8);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+}
+
+.guardian-wait .ui-notice-text p {
+  margin: 0 0 var(--space-1);
+}
+
+.guardian-actions {
+  flex-wrap: wrap;
+}
+
+.guardian-actions .ui-btn {
+  flex: 1 1 40%;
+  min-height: var(--tap-min);
+}

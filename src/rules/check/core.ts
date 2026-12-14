@@ -80,7 +80,8 @@ export function coreSum(core: Record<string, number>): number | null {
 
 /** 보낸 상담 전 체크 답 → 복용 전 기준 (핵심 18문항 · 1순위 고민 · 성별 · 생년월일) */
 export function baselineOf(a: CheckAnswers): CourseBaseline {
-  const picks = a.body.none ? {} : a.body.picks;
+  // '불편한 곳 없어요'여도 분야 체크(#111)로 고른 증상(c6)은 picks에 남아 있다 → 그대로 센다
+  const picks = a.body.picks;
   const core: Record<string, number> = {};
   for (const c of CORE) {
     if (c.dirOptions) continue;
