@@ -2,7 +2,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { Button, Card, Checkbox, Chip, Notice, SkeletonScreen, TextField } from ".";
+import { Button, Card, Checkbox, Chip, Notice, SkeletonScreen, Switch, TextField } from ".";
 
 describe("Button 단추", () => {
   it("이름으로 찾고 누르면 onClick", async () => {
@@ -165,5 +165,44 @@ describe("SkeletonScreen 뼈대 화면", () => {
   it("이름을 바꿀 수 있다", () => {
     render(<SkeletonScreen label="복약 문서를 불러오는 중" />);
     expect(screen.getByRole("status", { name: "복약 문서를 불러오는 중" })).toBeInTheDocument();
+  });
+});
+
+describe("Switch 스위치 (켜고 끄기)", () => {
+  function Toggle() {
+    const [on, setOn] = useState(false);
+    return <Switch checked={on} onChange={setOn} aria-label="알림 받기" />;
+  }
+
+  it("role=switch · aria-checked로 켬 · 끔을 알리고, 누르면 바뀐다", async () => {
+    render(<Toggle />);
+    const sw = screen.getByRole("switch", { name: "알림 받기" });
+    expect(sw).toHaveAttribute("aria-checked", "false");
+    await userEvent.click(sw);
+    expect(sw).toHaveAttribute("aria-checked", "true");
+    await userEvent.click(sw);
+    expect(sw).toHaveAttribute("aria-checked", "false");
+  });
+
+  it("키보드(스페이스)로도 켠다", async () => {
+    render(<Toggle />);
+    await userEvent.tab();
+    await userEvent.keyboard(" ");
+    expect(screen.getByRole("switch", { name: "알림 받기" })).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("켜지면 색 말고 표시(✓)도 보인다", async () => {
+    render(<Toggle />);
+    const sw = screen.getByRole("switch", { name: "알림 받기" });
+    expect(sw).not.toHaveTextContent("✓");
+    await userEvent.click(sw);
+    expect(sw).toHaveTextContent("✓");
+  });
+
+  it("꺼지면(disabled) 눌리지 않는다", async () => {
+    const onChange = vi.fn();
+    render(<Switch checked={false} onChange={onChange} disabled aria-label="알림 받기" />);
+    await userEvent.click(screen.getByRole("switch", { name: "알림 받기" }));
+    expect(onChange).not.toHaveBeenCalled();
   });
 });

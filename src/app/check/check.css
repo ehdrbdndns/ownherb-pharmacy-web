@@ -487,16 +487,6 @@ a.home-check:hover .home-check-title {
   margin-top: calc(var(--space-1) / 2);
 }
 
-/* 내 정보 앱 동의 카드 */
-.consent-settings {
-  display: grid;
-  gap: var(--space-3);
-}
-
-.consent-settings > p {
-  margin: 0;
-}
-
 /* 하루 시계 (#110) — 24시간 원(보기용) + 시간 단추 6칸 × 4줄. 색만으로 뜻을 전하지 않는다: 칸마다 글자(잠 · 식사 · 커피)가 있다 */
 .check-ring {
   width: min(100%, calc(var(--space-12) * 5));

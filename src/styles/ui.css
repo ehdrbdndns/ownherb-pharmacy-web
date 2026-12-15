@@ -291,6 +291,66 @@
   font-size: var(--font-size-small);
 }
 
+/* ── 스위치: 켜고 끄는 단추. 누르는 곳 48 × 44, 눈에 보이는 길 48 × 32 · 동그라미 24 ── */
+.ui-switch {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: var(--space-12);
+  min-height: var(--tap-min);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.ui-switch-track {
+  display: flex;
+  align-items: center;
+  width: var(--space-12);
+  height: var(--space-8);
+  padding: var(--space-1);
+  border: var(--border-width-strong) solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  transition: background-color var(--motion-duration) ease, border-color var(--motion-duration) ease;
+}
+
+.ui-switch-thumb {
+  display: grid;
+  place-items: center;
+  width: var(--check-size);
+  height: var(--check-size);
+  border-radius: var(--radius-pill);
+  background: var(--color-text-control);
+  color: var(--color-on-accent);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+  transition: transform var(--motion-duration) ease, background-color var(--motion-duration) ease;
+}
+
+/* 켬: 금색 채움 + 동그라미가 오른쪽으로 + ✓ (색만으로 전하지 않는다) */
+.ui-switch[aria-checked="true"] .ui-switch-track {
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent);
+}
+
+.ui-switch[aria-checked="true"] .ui-switch-thumb {
+  background: var(--color-accent);
+  transform: translateX(var(--space-4));
+}
+
+.ui-switch:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: var(--focus-offset);
+}
+
+.ui-switch:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
 /* ── 카드 ── */
 /* 카드 대신 칸: 바탕 없이 아래 헤어라인으로 나눈다 (원문 A N:58261 — 카드 없음) */
 .ui-card {

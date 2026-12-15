@@ -218,13 +218,22 @@ describe("상담 전 체크 — 불편한 곳으로 시작", () => {
     first.unmount();
     const { user, api } = renderApp({ now: NOW, path: "/me", mock });
     expect(await h1("내 정보")).toBeInTheDocument();
-    const required = await screen.findByRole("checkbox", { name: /만 14세 이상입니다/ });
-    expect(required).toBeChecked();
-    expect(required).toBeDisabled();
-    const mkt = screen.getByRole("checkbox", { name: /광고성 정보 받기/ });
-    expect(mkt).not.toBeChecked();
+    // 내 정보에는 '앱 동의' 한 줄만 (선택 n / 5) — 눌러야 동의 화면(/me/consent)이 열린다
+    expect(screen.queryByRole("switch")).toBeNull();
+    const row = await screen.findByRole("link", { name: /앱 동의/ });
+    expect(row).toHaveTextContent("선택 0 / 5");
+    await user.click(row);
+    expect(await h1("앱 동의")).toBeInTheDocument();
+    // 필수는 스위치 없이 '필수 · 동의함' 글로 묶여 있고, 선택은 스위치
+    expect(screen.getByRole("heading", { level: 2, name: "필수 · 동의함" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /만 14세 이상입니다/ })).toBeInTheDocument();
+    expect(screen.queryByRole("switch", { name: /만 14세 이상입니다/ })).toBeNull();
+    expect(screen.getAllByRole("switch")).toHaveLength(5);
+    const mkt = screen.getByRole("switch", { name: "광고성 정보 받기" });
+    expect(mkt).toHaveAttribute("aria-checked", "false");
     await user.click(mkt);
     expect(await screen.findByText("광고성 정보 받기: 동의로 바꿨어요")).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: "광고성 정보 받기" })).toHaveAttribute("aria-checked", "true");
     expect((await api.link.consent())?.opt.mkt).toBe(true);
   });
 

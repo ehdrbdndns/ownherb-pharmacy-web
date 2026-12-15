@@ -10,6 +10,16 @@ html {
   text-size-adjust: 100%;
 }
 
+/* 스크롤바는 보이지 않게 (문서 전체 · 안쪽 스크롤 영역 모두). 스크롤은 그대로 된다 — 마우스 휠 · 터치 · 키보드(방향 · Page · Space · Tab) · 화면 읽기.
+   overflow: hidden으로 스크롤을 막지 않는다. */
+* {
+  scrollbar-width: none;
+}
+
+*::-webkit-scrollbar {
+  display: none;
+}
+
 html,
 body {
   margin: 0;

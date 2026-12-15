@@ -36,10 +36,18 @@ const demo = async (testid) => {
   const r = await d.evaluate(() => document.querySelector('[data-testid="demo-result"]')?.textContent || "");
   return r;
 };
-/** 날짜 칩 n번째(0 = 오늘)를 누르고, 그날 빈 시간 가운데 skip번째를 누른 뒤 [다음] */
+/** 달력에서 '오늘 + offset일' 칸을 누른다 (오늘 칸의 data-date 기준, 그 날이 다음 달이면 먼저 '다음 달') — 예약 날짜 범위는 오늘부터 7일 */
+const pickDay = async (offset, label = "날짜 고르기") => {
+  const date = await ev((o) => { const t = document.querySelector(".book-days [data-today]")?.dataset.date; return t ? new Date(Date.parse(t + "T00:00:00Z") + o * 86400e3).toISOString().slice(0, 10) : null; }, offset);
+  if (!date) throw new Error("달력에 오늘 칸이 없어요");
+  const sel = `.book-days [data-date="${date}"]`;
+  if (!(await ev((s) => !!document.querySelector(s), sel))) await p.click("loc=role:button[name='다음 달']", { label: "다음 달" });
+  await p.click(sel, { label });
+};
+/** 달력에서 오늘 + n일(0 = 오늘)을 누르고, 그날 빈 시간 가운데 skip번째를 누른 뒤 [다음] */
 const pickSlot = async (dayIndex, skip = 0) => {
   await p.waitForSelector(".book-days button", { state: "visible", timeout: 15000 });
-  await p.click(`.book-days button >> nth=${dayIndex}`, { label: "날짜 고르기" });
+  await pickDay(dayIndex);
   const t = await ev((skip) => [...document.querySelectorAll(".book-slots button:not(:disabled)")][skip]?.getAttribute("aria-label"), skip);
   if (!t) throw new Error("빈 시간이 없어요");
   await p.click(`loc=role:button[name='${t}']`, { label: "시간 고르기" });

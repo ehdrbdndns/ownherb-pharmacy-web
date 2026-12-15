@@ -135,6 +135,15 @@ const tapText = async (text, { exact = true, kind = "button", scope = "main" } =
     return els.find((e)=>{const t=label(e);return arg.exact?t===arg.text:t.startsWith(arg.text);});`, { text, exact, kind, scope }), text);
 /** CSS로 고른 n번째 요소 */
 const tapSel = async (css, n = 0, label) => activate(await markBy(`return [...document.querySelectorAll(arg.css)][arg.n] || null;`, { css, n }), label || css);
+/** 달력에서 오늘 + offset일 칸 (오늘 칸의 data-date 기준). 다음 달에 있으면 먼저 '다음 달'을 누른다 */
+const tapDay = async (offset, label) => {
+  const pickDay = `const t=document.querySelector(".book-days [data-today]"); if(!t) return null;
+    const d=new Date(Date.parse(t.dataset.date+"T00:00:00Z")+arg*86400e3).toISOString().slice(0,10);
+    return document.querySelector('.book-days [data-date="'+d+'"]');`;
+  let m = await markBy(pickDay, offset);
+  if (!m) { await tapText("다음 달"); m = await markBy(pickDay, offset); }
+  return activate(m, label);
+};
 /** 이름(label 글)에 글이 든 체크 칸 */
 const tapCheckbox = async (name) => activate(await markBy(`return [...document.querySelectorAll("main input[type=checkbox], header input[type=checkbox]")].find((i)=>[...(i.labels||[])].some((l)=>l.textContent.includes(arg))) || null;`, name), name);
 const tapTab = (t) => tapText(t, { scope: '[data-testid="main-nav"]', kind: "link" });
@@ -337,6 +346,28 @@ async function resetAndBook() {
       await waitH1("아직 예약이 없어요");
       await seen("예약 없는 홈 · 글자 크게");
     }
+    // 내 정보 '앱 동의' 한 줄 → 앱 동의 화면(필수 글 · 선택 스위치 · 자세히 펼침)을 잰다. 스위치는 켰다 끄고 원래대로 둔다
+    await tapTab("내 정보");
+    await waitH1("내 정보");
+    await seen("내 정보");
+    await tapSel(tid("consent-row"), 0, "앱 동의");
+    await waitH1("앱 동의");
+    await seen("앱 동의 (필수 · 선택 스위치)");
+    await shot("0-consent");
+    await tapSel(tid("consent-mkt") + " .consent-expander", 0, "광고성 정보 자세히");
+    await waitSel(tid("consent-mkt") + " .consent-detail");
+    await checkDesign("앱 동의 · 자세히 펼침");
+    await shot("0-consent-detail");
+    const swState = () => ev(() => document.querySelector('[data-testid="consent-mkt"] [role="switch"]').getAttribute("aria-checked"));
+    const before = await swState();
+    await tapSel(tid("consent-mkt") + " [role=\"switch\"]", 0, "광고성 정보 스위치");
+    await waitFn((b) => document.querySelector('[data-testid="consent-mkt"] [role="switch"]').getAttribute("aria-checked") !== b, before, 10000);
+    await tapSel(tid("consent-mkt") + " [role=\"switch\"]", 0, "광고성 정보 스위치(되돌리기)");
+    await waitFn((b) => document.querySelector('[data-testid="consent-mkt"] [role="switch"]').getAttribute("aria-checked") === b, before, 10000);
+    await tapText("‹ 내 정보", { kind: "link" });
+    await waitH1("내 정보");
+    await tapTab("홈");
+    await waitH1("아직 예약이 없어요");
     await tapSel(tid("book-slot"), 0, "상담 예약하기");
     await waitH1("상담 예약");
     await seen("상담 예약 (날짜 · 시간)");
@@ -344,7 +375,7 @@ async function resetAndBook() {
     return R.large ? "html data-text-size=large · 저장됨" : "";
   });
   await phase(`1단계 예약 신청(${R.who === "kid" ? "휴대폰 없는 아이" : "본인"}) → '예약 확인 중' · 체크 칸 잠김 → 시연 페이지 '예약 확정' → '상담까지 n일' · 체크 칸 열림`, async () => {
-    await tapSel(".book-days button", 1, "내일");
+    await tapDay(1, "내일");
     await tapSel(".book-slots button:not(:disabled)", 0, "빈 시간");
     await seen("상담 예약 · 시간 고름");
     await tapText("다음");

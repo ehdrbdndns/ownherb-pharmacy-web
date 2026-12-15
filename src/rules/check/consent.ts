@@ -22,6 +22,8 @@ export interface AppConsItem {
   t: string;
   /** 제목 아래 한 줄 (동의 설정 화면 N:18608-18609) */
   sub?: string;
+  /** 내 정보 '앱 동의' 화면(/me/consent)의 짧은 설명 한 줄 — 선택 항목만. 자세한 것은 '자세히'(rows)에 있다 */
+  brief?: string;
   /** 민감정보 → '다른 동의와 따로' */
   sens?: boolean;
   /** 자세히 보기 고지 표: 항목 · 내용 */
@@ -76,6 +78,7 @@ export const APP_CONS: AppConsItem[] = [
     k: "noti",
     req: false,
     t: "알림 · 앱 점검 받기",
+    brief: "예약 · 복약 알림과 점검 질문",
     sub: "예약 확정 · 상담 전날 · 복약 시간 · 복용 중 점검 질문 · 경과 리포트",
     law: "개인정보 보호법 제15조 제2항",
     rows: [
@@ -90,6 +93,7 @@ export const APP_CONS: AppConsItem[] = [
     req: false,
     sens: true,
     t: "점검 답을 경과 기록으로 저장",
+    brief: "다음 상담 비교에 써요",
     sub: "다음 상담 비교 · 경과 리포트에 써요",
     law: "개인정보 보호법 제15조 제2항 · 제23조 제1항 제1호",
     rows: [
@@ -104,6 +108,7 @@ export const APP_CONS: AppConsItem[] = [
     req: false,
     sens: true,
     t: "본사 제공 · 공동 이용",
+    brief: "다른 지점과 기록을 이어 봐요",
     sub: "다른 지점에서도 기록을 이어 보고 본사가 안전을 함께 살펴요",
     law: "개인정보 보호법 제17조 제1항 제1호 · 제2항 · 제23조",
     rows: [
@@ -118,6 +123,7 @@ export const APP_CONS: AppConsItem[] = [
     k: "mkt",
     req: false,
     t: "광고성 정보 받기",
+    brief: "계절 팁 · 신제품 안내",
     sub: `계절 관리 팁 · 신제품 · ${KEEP.mktRecheckYears}년마다 다시 확인`,
     law: "정보통신망법 제50조 · 개인정보 보호법 제22조 제4항 · 시행령 제17조 제3항 제1호",
     rows: [
@@ -135,6 +141,7 @@ export const APP_CONS: AppConsItem[] = [
     sens: true,
     t: "워치 · 건강 앱 기록 보내기",
     // 2026-12-14 결정 R4: 동의는 남기되 지금 웹에는 연결 기능이 없음을 밝힌다 (건강 앱 연결은 네이티브 앱 때)
+    brief: "지금은 연결할 수 없어요",
     sub: `걸음 · 수면 · 심박 하루 합계 · ${WEAR_NOT_YET}`,
     law: "개인정보 보호법 제15조 제2항 · 제23조 제1항 제1호",
     rows: [

@@ -3,6 +3,7 @@ export { Button, type ButtonProps } from "./Button";
 export { Chip, type ChipProps } from "./Chip";
 export { TextField, type TextFieldProps } from "./TextField";
 export { Checkbox, type CheckboxProps } from "./Checkbox";
+export { Switch, type SwitchProps } from "./Switch";
 export { Card, type CardProps } from "./Card";
 export { Notice, type NoticeProps, type NoticeTone } from "./Notice";
 export { SkeletonScreen, type SkeletonScreenProps } from "./Skeleton";

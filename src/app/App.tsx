@@ -9,6 +9,7 @@ import { BookConsentPage, BookLinkPage } from "./booking/BookLinkPage";
 import { BookPage } from "./booking/BookPage";
 import { CheckPage } from "./check/CheckPage";
 import { CheckInPage, ConditionPage } from "./checkin/CheckInPages";
+import { ConsentPage } from "./me/ConsentPage";
 import { MePage } from "./me/MePage";
 import { applySavedTextSize } from "./me/textSizePref";
 import { StartConsentPage, StartLinkPage, StartPage } from "./onboarding/StartPages";
@@ -42,6 +43,7 @@ export function App({ routes = [] }: { routes?: ExtraRoute[] }) {
         {/* 내 경과 = 경과 리포트 · 내 기록 막대 (#115) */}
         <Route path="progress" element={<ProgressPage />} />
         <Route path="me" element={<MePage />} />
+        <Route path="me/consent" element={<ConsentPage />} />
         {/* 6단계 오늘의 점검 · 지금 컨디션 (#114) — 규칙은 rules/course/checkin.ts · rules/course/safety.ts */}
         <Route path="check-in" element={<CheckInPage />} />
         <Route path="condition" element={<ConditionPage />} />

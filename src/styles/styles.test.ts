@@ -130,12 +130,31 @@ describe("움직임 · 깜빡임", () => {
   });
 });
 
+describe("스크롤바 숨기기 (전역, 스크롤은 그대로)", () => {
+  const APP = stripComments(readFileSync(join(__dirname, "app.css"), "utf8"));
+
+  it("문서 전체 · 안쪽 스크롤 영역 모두 scrollbar-width: none + ::-webkit-scrollbar { display: none }", () => {
+    expect(decl(block(APP, "* {"), "scrollbar-width")).toBe("none");
+    expect(decl(block(APP, "*::-webkit-scrollbar {"), "display")).toBe("none");
+  });
+
+  it("overflow: hidden으로 스크롤 자체를 막는 규칙을 html · body · 전체에 걸지 않는다", () => {
+    for (const sel of ["html,\nbody {", "html {", "body {", "* {"]) expect(decl(block(APP, sel), "overflow") ?? "").not.toMatch(/hidden/);
+  });
+});
+
 describe("부품 누르는 영역 · 입력 글자 (ui.css)", () => {
   const UI = stripComments(readFileSync(join(__dirname, "ui.css"), "utf8"));
   const TAP = /^var\(--(tap-min|control-height)\)$/;
 
   it.each([".ui-btn {", ".ui-chip {", ".ui-field-input {", ".ui-check {"])("%s 최소 높이 ≥ 44 (--tap-min · --control-height)", (sel) => {
     expect(decl(block(UI, sel), "min-height"), sel).toMatch(TAP);
+  });
+
+  it("스위치: 누르는 곳 ≥ 44 × 44", () => {
+    const b = block(UI, ".ui-switch {");
+    expect(decl(b, "min-height")).toMatch(TAP);
+    expect(decl(b, "min-width")).toBeTruthy();
   });
 
   it.each([".ui-btn {", ".ui-chip {"])("%s 최소 너비 ≥ 44", (sel) => {

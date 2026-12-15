@@ -127,11 +127,10 @@ export function ConsentScreen({ value, onChange, minor = false }: { value: AppCo
   );
 }
 
-/** 동의 항목 '자세히 보기' — 법정 고지 표 */
-export function ConsentDetail({ item }: { item: (typeof APP_CONS)[number] }) {
+/** 동의 항목 법정 고지 표 (항목 · 기간 · 동의하지 않으면 · 근거) — 동의 화면의 '자세히 보기'와 내 정보 앱 동의가 같이 쓴다 */
+export function ConsentDetailTable({ item }: { item: (typeof APP_CONS)[number] }) {
   return (
-    <details className="check-detail">
-      <summary>자세히 보기 · {item.t}</summary>
+    <>
       <dl>
         {item.rows.map(([k, v]) => (
           <div key={k}>
@@ -149,6 +148,16 @@ export function ConsentDetail({ item }: { item: (typeof APP_CONS)[number] }) {
         </div>
       </dl>
       {item.sens && <p className="check-note">{APP_CONS_SENS_NOTE}</p>}
+    </>
+  );
+}
+
+/** 동의 항목 '자세히 보기' — 법정 고지 표 */
+export function ConsentDetail({ item }: { item: (typeof APP_CONS)[number] }) {
+  return (
+    <details className="check-detail">
+      <summary>자세히 보기 · {item.t}</summary>
+      <ConsentDetailTable item={item} />
     </details>
   );
 }

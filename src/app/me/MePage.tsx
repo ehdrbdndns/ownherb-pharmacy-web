@@ -1,4 +1,4 @@
-// 내 정보: 연결 정보 · 다음 예약(바꾸기 · 취소) · 지난 예약 · 글자 크게 보기 · 앱 동의(선택 동의 바꾸기, #109).
+// 내 정보: 연결 정보 · 다음 예약(바꾸기 · 취소) · 지난 예약 · 글자 크게 보기 · 앱 동의 한 줄(누르면 /me/consent에서 선택 동의 바꾸기, #109).
 import { Link } from "react-router";
 import { formatSlot } from "../../api/clock";
 import { nextBookings, pastBookings, targetLabel } from "../../rules/booking";
@@ -6,7 +6,7 @@ import { useApiData, useNow } from "../../api/context";
 import { Card, SkeletonScreen } from "../../ui";
 import { BookingCard } from "../booking/BookingCard";
 import { bookPath } from "../booking/flow";
-import { ConsentSettings } from "../check/ConsentSettings";
+import { ConsentRow } from "./ConsentRow";
 import "./me.css";
 import { TextSizeToggle } from "./TextSizeToggle";
 import { useRefreshFrame } from "../Frame";
@@ -80,7 +80,7 @@ export function MePage() {
             <Card title="보기 설정">
               <TextSizeToggle />
             </Card>
-            <ConsentSettings />
+            <ConsentRow />
           </div>
         </div>
       )}

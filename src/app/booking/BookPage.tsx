@@ -1,11 +1,13 @@
-// /book — 날짜 · 시간 고르기 (1단계 예약 첫 화면). 찬 시간(마감) · 지난 시간은 누를 수 없다.
+// /book — 날짜 · 시간 고르기 (1단계 예약 첫 화면). 날짜는 월 달력(DayCalendar), 고른 날의 시간은 3열 칸. 예약할 수 없는 날 · 찬 시간(마감) · 지난 시간은 누를 수 없다.
 // 들어오는 곳: 예약 없는 홈 · 상담 탭의 '상담 예약하기' 칸(#124), 앱 시작의 예약 단추(연결 전), 6단계 다음 상담 예약 · 보류 카드 · 바꾸기(?change).
 // [그만두기]는 늘 홈(/)으로 — 연결 뒤면 예약 없는 홈, 연결 전이면 앱 시작. 거절 · 만료 까닭 · 보류 카드는 홈에 있다 (onboarding/StageHome NoBookingHome).
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { formatDay } from "../../api/clock";
-import { useApi, useApiData } from "../../api/context";
+import { useApi, useApiData, useNow } from "../../api/context";
+import { kstDate } from "../../rules/date";
 import { Button, Chip, SkeletonScreen } from "../../ui";
+import { DayCalendar } from "./DayCalendar";
 import { bookConfirmPath, bookLinkPath, readBookParams } from "./flow";
 
 const NOTE = { taken: "마감", past: "지남" } as const;
@@ -14,6 +16,7 @@ export function BookPage() {
   const api = useApi();
   const navigate = useNavigate();
   const [search] = useSearchParams();
+  const now = useNow();
   const params = readBookParams(search);
   const { data } = useApiData(async (a) => ({ days: await a.booking.days({ changing: params.change }) }), [params.change]);
   const [date, setDate] = useState(params.date);
@@ -37,48 +40,45 @@ export function BookPage() {
     <section className="book">
       <h1>{params.change ? "예약 시간 바꾸기" : "상담 예약"}</h1>
 
-      <fieldset className="book-group">
-        <legend>날짜</legend>
-        <div className="book-days">
-          {days.map((d, i) => (
-            <Chip
-              key={d.date}
-              selected={d.date === shownDate}
-              onChange={() => {
-                setDate(d.date);
-                setTime(undefined);
-              }}
-            >
-              {i === 0 ? `오늘 ${formatDay(d.date)}` : formatDay(d.date)}
-            </Chip>
-          ))}
-        </div>
-      </fieldset>
-
-      {day && (
+      <div className="book-pick">
         <fieldset className="book-group">
-          <legend>시간</legend>
-          <div className="book-slots">
-            {day.slots.map((s) => {
-              const note = s.state === "free" ? "" : NOTE[s.state];
-              return (
-                <Chip
-                  key={s.time}
-                  className="book-slot"
-                  selected={s.time === picked}
-                  disabled={s.state !== "free"}
-                  aria-label={note ? `${s.time} ${note}` : s.time}
-                  onChange={() => setTime(s.time)}
-                >
-                  <span>{s.time}</span>
-                  {note && <span className="book-slot-note">{note}</span>}
-                </Chip>
-              );
-            })}
-          </div>
-          {day.slots.every((s) => s.state !== "free") && <p className="book-empty">이날은 빈 시간이 없어요. 다른 날을 골라 주세요.</p>}
+          <legend>날짜</legend>
+          <DayCalendar
+            days={days}
+            today={kstDate(now)}
+            selected={shownDate}
+            onPick={(d) => {
+              setDate(d);
+              setTime(undefined);
+            }}
+          />
         </fieldset>
-      )}
+
+        {day && (
+          <fieldset className="book-group">
+            <legend>시간</legend>
+            <div className="book-slots">
+              {day.slots.map((s) => {
+                const note = s.state === "free" ? "" : NOTE[s.state];
+                return (
+                  <Chip
+                    key={s.time}
+                    className="book-slot"
+                    selected={s.time === picked}
+                    disabled={s.state !== "free"}
+                    aria-label={note ? `${s.time} ${note}` : s.time}
+                    onChange={() => setTime(s.time)}
+                  >
+                    <span>{s.time}</span>
+                    {note && <span className="book-slot-note">{note}</span>}
+                  </Chip>
+                );
+              })}
+            </div>
+            {day.slots.every((s) => s.state !== "free") && <p className="book-empty">이날은 빈 시간이 없어요. 다른 날을 골라 주세요.</p>}
+          </fieldset>
+        )}
+      </div>
 
       <div className="book-bar">
         <p className="book-picked" aria-live="polite">

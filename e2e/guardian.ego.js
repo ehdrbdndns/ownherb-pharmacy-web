@@ -124,6 +124,14 @@ const drafts = () => ev(() => Object.values(JSON.parse(localStorage.getItem("pha
 const waitText = (t) => p.waitForFunction((t) => document.querySelector("main")?.textContent.includes(t), t, { timeout: 15000 });
 const mainText = () => ev(() => document.querySelector("main")?.textContent.replace(/\s+/g, " ") || "");
 
+/** 달력에서 '오늘 + offset일' 칸을 누른다 (오늘 칸의 data-date 기준, 그 날이 다음 달이면 먼저 '다음 달') — 예약 날짜 범위는 오늘부터 7일 */
+const pickDay = async (offset, label = "날짜 고르기") => {
+  const date = await ev((o) => { const t = document.querySelector(".book-days [data-today]")?.dataset.date; return t ? new Date(Date.parse(t + "T00:00:00Z") + o * 86400e3).toISOString().slice(0, 10) : null; }, offset);
+  if (!date) throw new Error("달력에 오늘 칸이 없어요");
+  const sel = `.book-days [data-date="${date}"]`;
+  if (!(await ev((s) => !!document.querySelector(s), sel))) await p.click("loc=role:button[name='다음 달']", { label: "다음 달" });
+  await p.click(sel, { label });
+};
 /** 2단계 앱 시작 → 앱 연결 → 앱 동의 → 바로 날짜 · 시간 고르기 (#123). consent: all = 전체 동의 · required = 필수만 */
 const onboard = async (consent = "all", name = "김지수") => {
   const h1Has = (t) => p.waitForFunction((t) => (document.querySelector("main h1")?.textContent || "").includes(t), t, { timeout: 15000 });
@@ -153,7 +161,7 @@ async function bookAndStart(S, kid, onb) {
     await p.waitForSelector("main", { state: "visible", timeout: 15000 });
     await d.click(tid("demo-reset"), { label: "처음으로" });
     await onboard(onb, "김민지");
-    await p.click(".book-days button >> nth=1", { label: "내일" });
+    await pickDay(1, "내일");
     await p.click(".book-slots button:not(:disabled) >> nth=0", { label: "빈 시간" });
     await p.click("loc=role:button[name='다음']", { label: "다음" });
     await waitH1("예약 확인");

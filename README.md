@@ -66,12 +66,12 @@ src/
     Logo.tsx            로고 OWNHERB · PHARMACY (원문 A 머리 · 넓은 자간). 온보딩 머리 · 휴대폰 위 · PC 왼쪽 메뉴.
                         short: 화면 안 작은 OWNHERB 한 단어(앱 시작 · 2단계 홈의 로고 링크, 원문 화면처럼 옅은 청회색)
     pages/              HomePage(홈: 연결 전 = 앱 시작, 연결 뒤 예약 없음 · 취소 · 거절 · 만료 = NoBookingHome, 확인 중 · 확정 = StageHome, 복약 중 = CourseHome)
-    booking/            1단계 예약 (#107 · #108 · #123 · #124): flow.ts(경로 · ?date&time&change, 순서 book → link → consent → confirm) · BookPage(/book 날짜 · 시간, [그만두기]는 늘 홈으로)
+    booking/            1단계 예약 (#107 · #108 · #123 · #124): flow.ts(경로 · ?date&time&change, 순서 book → link → consent → confirm) · BookPage(/book 날짜 · 시간, [그만두기]는 늘 홈으로) · DayCalendar(월 달력 일~토 7열 · 이전 · 다음 달 · 누를 수 있는 날 = 예약 날짜 범위 안 빈 시간 있는 날 · 방향키)
                         · BookSlot(예약 없는 홈 · 상담 탭의 '상담 예약하기' 칸 — 체크 칸과 같은 모양) · BookLinkPage(/book/link · /book/consent — 고른 시각을 들고 연결 · 동의)
                         · BookConfirmPage(/book/confirm) · LinkForm(앱 연결 입력) · BookingCard(내 정보 · 6단계 다음 상담) · BookingActions · VisitCheckCard · booking.css
     check/              2단계 상담 전 체크 (#109~#112): CheckPage(/check, 저장 · 옮기기) · QuestionFrame(한 화면 한 질문 틀 — 점검도 씀)
                         · screens · screensLife(화면 본문) · GuardianScreen(보호자 동의) · CheckSlot(홈의 '상담 전 체크하기' 칸: 열림 · 이어서 · 보냄 · 잠김(까닭 글, 누르지 못함) · '다른 분' 예약 안내 · CHECK_PATH)
-                        · ConsentSettings(내 정보 앱 동의) · check.css · guardian.css
+                        · check.css · guardian.css
     onboarding/         6단계 전 (#120 · #123 · #124): StartPages(/start 앱 시작 — 원문 모양, 단추 둘: [아직 예약 전이에요 · 상담 예약하기] → /book · [이름 · 전화번호로 시작] → /start/link
                         · /start/consent 앱 동의 · ConsentStep(동의 화면, 예약 흐름도 씀)) · StageHome(2단계 홈 원문 A 모양 가운데 한 줄: OWNHERB → 이름 → '예약 확인 중' ·
                         '오늘 상담이 있어요' · '상담까지 n일' → 큰 시각 → 장소 → 바꾸기 · 취소(/me) → 체크 칸 → 119 안내
@@ -81,9 +81,11 @@ src/
     checkin/            6단계 오늘의 점검(/check-in) · 지금 컨디션(/condition) (#114): CheckInPages · CheckInFlow(QuestionFrame 위 한 화면 한 문항 n/N) · screens · ResultView · signals(안전 신호 · 경보 표시)
     progress/           6단계 내 경과 (/progress, #115): ProgressPage(경과 리포트 · 보류 안내 · 내 기록 막대 불편 합계 0~60) · progress.css
     ask/                6단계 한약사에게 묻기 (/consult, #116): ConsultPage · AskPage · AskedPage · flow.ts · ask.css
-    me/                 내 정보 (/me): MePage · TextSizeToggle · textSizePref
+    me/                 내 정보 (/me): MePage · ConsentRow('앱 동의' 한 줄: 선택 n / 5 · ›) · TextSizeToggle · textSizePref
+                        · ConsentPage(/me/consent: 필수 '필수 · 동의함' 글 · 선택 스위치 · 줄을 누르면 법정 고지 펼침)
   rules/              규칙 모듈 — 화면과 무관한 순수 함수 (화면 · 가짜 구현이 같이 쓴다. 실제 서버도 같은 결과를 내야 한다)
     date.ts             한국 날짜 · 시각 하나뿐인 곳: kstDate · kstTime · addDays · daysBetween
+    calendar.ts         월 달력 계산: monthCells(7열 칸) · monthsOf · formatMonth (예약 날짜 고르기)
     booking.ts          예약 규칙: 취소 이유 · 바꾸기 4시간 전 · 방문 전 확인 때 · 대상 이름 · 다가오는 예약
     check/              order.ts(체크 순서: 단계 정의 CHECK_STEPS · 보이는 화면 · 답해야 다음 · 이어서 하기 · 보내기 검사 · minorSelf)
                         · body.ts(몸 그림 답 고치기 · 1순위 고민 맞춤) · symptoms.ts(부위 7개 · 증상) · basic.ts(생년월일 · 만 나이 ageOf · 키 · 몸무게)
@@ -110,10 +112,10 @@ src/
     PartsGallery.tsx    부품 모음 화면 /parts (boot.tsx가 routes로 끼움) + gallery.css
     mockups/            대표 화면 시안 /mockups (티켓 #105, 3화면 × 3안)
   design/             디자인 토큰 값(tokens.ts) · 대비 계산(contrast.ts) · 글자 크게 보기(textSize.ts)
-  ui/                 기본 부품: Button · Chip · TextField · Checkbox · Card · Notice(화면 안 안내 칸 — 거절 · 만료 까닭 등) · SkeletonScreen(뼈대 화면)
+  ui/                 기본 부품: Button · Chip · TextField · Checkbox · Switch(켜고 끄기, role=switch) · Card · Notice(화면 안 안내 칸 — 거절 · 만료 까닭 등) · SkeletonScreen(뼈대 화면)
   styles/
     tokens.css          디자인 토큰 (CSS 변수). 값은 design/tokens.ts와 같다
-    app.css             기본 틀. 값은 변수만 쓴다 (시연 CSS는 src/demo 안에만)
+    app.css             기본 틀. 값은 변수만 쓴다 (시연 CSS는 src/demo 안에만). 스크롤바는 전역으로 숨김(scrollbar-width: none + ::-webkit-scrollbar) — 스크롤은 그대로 된다
     ui.css              기본 부품 CSS
   test/
     setup.ts            jest-dom · 시험마다 정리 + localStorage 비움
@@ -224,7 +226,7 @@ AA(글자 4.5 · 선 3)를 세 평평한 바탕 · 네 띠 바탕 · 금빛 번�
 ### 기본 부품 (`src/ui`, CSS `src/styles/ui.css`)
 
 ```tsx
-import { Button, Card, Checkbox, Chip, Notice, SkeletonScreen, TextField } from "../ui";
+import { Button, Card, Checkbox, Chip, Notice, SkeletonScreen, Switch, TextField } from "../ui";
 
 <Button>다음</Button>                          // primary 금색 1px 윤곽 · 각진 모서리 · 넓은 자간 (화면에 하나)
 <Button variant="secondary">나중에 할게요</Button>  // 옅은 헤어라인 윤곽
@@ -233,6 +235,7 @@ import { Button, Card, Checkbox, Chip, Notice, SkeletonScreen, TextField } from 
 <Chip selected={on} onChange={setOn}>소화</Chip>   // aria-pressed, 켜지면 금 윤곽 2px + 옅은 금 판 + ✓
 <TextField label="휴대폰 번호" hint="- 없이 숫자만" error={err} inputMode="numeric" />  // 16px, 틀림은 ! + 글 + aria-invalid
 <Checkbox label="[필수] 개인정보 수집 · 이용" description="…" checked={v} onChange={…} />  // 줄 전체가 누르는 곳
+<Switch checked={on} onChange={setOn} aria-label="알림 받기" />  // role=switch · aria-checked, 켜면 금색 + 동그라미 오른쪽 + ✓, 누르는 곳 48 × 44
 <Card title="오늘 복약">…</Card>                    // 바탕 없이 아래 헤어라인. 제목 있으면 이름 붙은 section
 <Notice tone="warn" title="오늘은 점검할 날이에요" action={<Button variant="secondary">점검하기</Button>}>1분이면 끝나요.</Notice>
                                                   // tone: info 알림 · ok 완료 · warn 주의 · danger 중요 (아이콘 + 글)
