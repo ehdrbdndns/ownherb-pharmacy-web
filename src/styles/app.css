@@ -76,24 +76,56 @@ button {
   cursor: pointer;
 }
 
-/* 금빛 번짐: 제목 뒤에 까는 둥근 빛 (원문 A N:58053). 멈춘 그림이라 동작 줄이기와 상관없이 움직이지 않는다.
-   이 안의 글은 번짐 가장 밝은 곳 기준 대비를 넘는 색만 쓴다 (tokens.ts contrastRules.textOnGlow) */
-.glow {
+/* 금빛 번짐 (원문 A N:58045~58053 · 값은 tokens.css --glow-*, 멈춘 그림이라 동작 줄이기와 상관없이 움직이지 않는다).
+   · .glow-host = 번짐이 앉는 칸(isolation). 번짐은 이 칸 안 글 · 칸 아래로 깔리고, 칸 밖으로는 번진다.
+   · .glow = 번짐의 가운데가 될 제목 (원문 b8title: 화면 위쪽 첫 큰 제목). 지름 --glow-size, 제목 가운데에서 좌우 · 위아래로 번진다.
+   · .glow-box = 체크 칸, 가로 가득한 주 단추(.ui-btn--primary.ui-btn--block)는 늘 이 모양 (원문 b8glow): 단추 가운데에서 번지고 칸 안에서 잘린다.
+   이 위의 글은 번짐 가장 밝은 곳 기준 대비를 넘는 색만 쓴다 (tokens.ts contrastRules.textOnGlow) */
+.glow-host {
   position: relative;
   isolation: isolate;
+}
+
+.glow {
+  position: relative;
 }
 
 .glow::before {
   content: "";
   position: absolute;
-  top: 0;
-  bottom: 0;
+  top: 50%;
   left: 50%;
   z-index: -1;
-  width: min(var(--glow-size), 100%);
-  transform: translateX(-50%);
+  width: min(var(--glow-size), 100vw);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
   background: var(--glow-title);
   pointer-events: none;
+}
+
+.glow-box,
+.ui-btn--primary.ui-btn--block {
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size; /* 번짐 반지름이 칸 너비를 따라가게 (tokens.css --glow-button) */
+}
+
+/* 번짐 상자 = 칸과 같은 크기: 번짐은 칸 안에서 끝나고 칸 밖으로 넘치지 않는다 */
+.glow-box::before,
+.ui-btn--primary.ui-btn--block::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--glow-button);
+  opacity: var(--glow-button-opacity);
+  pointer-events: none;
+}
+
+/* 꺼진 주 단추는 번짐 없음 (원문도 준비된 단추에만) */
+.ui-btn--primary.ui-btn--block:disabled::before {
+  display: none;
 }
 
 /* 로고: OWNHERB · PHARMACY 넓은 자간 (원문 A N:58071, PHARMACY는 투명도 62 → 80%) */

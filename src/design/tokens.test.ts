@@ -1,14 +1,16 @@
 // 디자인 토큰 규칙 (설계서 #102 '디자인 기준'): 대비 AA · 글자 16/14 · 12 이하 금지 · 입력 16 · 간격 4의 배수 · 누르는 영역 44.
-import { AA, contrastRatio, overlay } from "./contrast";
-import { brandColors, color, contrastRules, fontSize, glow, size, space } from "./tokens";
+import { AA, contrastRatio, luminance, overlay } from "./contrast";
+import { brandColors, color, contrastRules, fontSize, glowColor, glowPeakAlpha, size, space } from "./tokens";
 
 const fmt = (n: number) => n.toFixed(2);
 
+/** 금빛 번짐의 가장 밝은 곳 = 화면 바탕 위에 번짐 색(원문 screen 섞기) 제목 22% · 단추 30%×77.5% 중 밝은 쪽 (원문 radial-gradient의 가운데) */
+const glowPeak = [glowPeakAlpha.title, glowPeakAlpha.button]
+  .map((a) => overlay(glowColor, color.bg, a))
+  .sort((x, y) => luminance(y) - luminance(x))[0];
+
 describe("색 표 — 모든 조합이 AA를 넘는다", () => {
   const { surfaces, textOn, bands, textOnBand, textOnGlow, linesOn, fills, decor } = contrastRules;
-  /** 금빛 번짐의 가장 밝은 곳 = 화면 바탕 위에 금색 glow.peak% (원문 radial-gradient의 가운데) */
-  const glowPeak = overlay(color.accent, color.bg, glow.peak / 100);
-
   it.each(surfaces.flatMap((bg) => textOn.map((fg) => [fg, bg] as const)))("글자 · 아이콘 %s / 바탕 %s ≥ 4.5", (fg, bg) => {
     const r = contrastRatio(color[fg], color[bg]);
     expect(r, `${color[fg]} / ${color[bg]} = ${fmt(r)}`).toBeGreaterThanOrEqual(AA.text);
@@ -53,7 +55,8 @@ describe("브랜드 색 — 유지하고 모자란 곳만 진하기를 조정", 
     const adjusted = brandColors.filter((b) => !b.kept);
     expect(adjusted.length).toBeGreaterThan(0);
     for (const b of adjusted) {
-      const worst = (hex: string) => Math.min(...contrastRules.surfaces.map((s) => contrastRatio(hex, color[s])));
+      // glow: 평평한 바탕은 원본도 통과하지만 번짐 가장 밝은 곳 위에서 모자란 색
+      const worst = (hex: string) => Math.min(...contrastRules.surfaces.map((s) => contrastRatio(hex, color[s])), ...(b.glow ? [contrastRatio(hex, glowPeak)] : []));
       expect(worst(b.original), `${b.name} 원본 ${b.original}`).toBeLessThan(AA.text);
       expect(color[b.token], `${b.name}`).not.toBe(b.original);
       expect(worst(color[b.token]), `${b.name} 조정 ${color[b.token]}`).toBeGreaterThanOrEqual(AA.text);

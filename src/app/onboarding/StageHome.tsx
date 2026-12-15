@@ -53,10 +53,10 @@ export function StageHome({ bookings, hold, now, onChanged }: { bookings: Bookin
 
   return (
     <div className="stage" data-testid="stage-home">
-      <header className="stage-hero glow" data-testid={approved ? "stage-approved" : "stage-pending"}>
+      <header className="stage-hero glow-host" data-testid={approved ? "stage-approved" : "stage-pending"}>
         <Logo short className="stage-wm" />
         <p className="stage-name">{booking.name} 님</p>
-        <h1>{title(booking, now)}</h1>
+        <h1 className="glow">{title(booking, now)}</h1>
         <p className="stage-when">{booking.time}</p>
         {/* 확정이면 '상담까지 n일'이 날짜를 말한다. 확인 중에는 날짜를 같은 줄 앞에 둔다 */}
         <p className="stage-place">{approved ? STAGE_PLACE : `${formatDay(booking.date)} · ${STAGE_PLACE}`}</p>

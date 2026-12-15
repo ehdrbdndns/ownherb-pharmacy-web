@@ -2,7 +2,7 @@
 // ① tokens.css 값 = src/design/tokens.ts 값  ② 다른 CSS는 토큰 변수만 쓴다  ③ 동작 줄이기 · 깜빡임.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
-import { LARGE_TEXT_SCALE, color, fontSize, glow, radius, size, space } from "../design/tokens";
+import { LARGE_TEXT_SCALE, color, fontSize, glow, glowColor, radius, size, space } from "../design/tokens";
 
 const SRC = join(__dirname, "..");
 const TOKENS_CSS = readFileSync(join(__dirname, "tokens.css"), "utf8");
@@ -62,10 +62,17 @@ describe("tokens.css = 토큰 표", () => {
     expect(decl(pc, "--control-height")).toBe(`${size.controlHeightPc}px`);
   });
 
-  it("금빛 번짐은 tokens.ts glow 값(가운데 · 42% 지점)대로 — 대비 시험이 같은 값으로 잰다", () => {
-    const g = decl(root, "--glow-title") ?? "";
-    expect(g).toContain(`var(--color-accent) ${glow.peak}%, transparent) 0%`);
-    expect(g).toContain(`var(--color-accent) ${glow.mid}%, transparent) 42%`);
+  it("금빛 번짐은 tokens.ts glow 값(가운데 · 가운데 근처 지점 · 70% 0)대로 — 대비 시험이 같은 값으로 잰다", () => {
+    expect(decl(root, "--glow-color")?.toUpperCase()).toBe(glowColor);
+    const t = decl(root, "--glow-title") ?? "";
+    expect(t).toContain(`var(--glow-color) ${glow.title.peak}%, transparent) 0%`);
+    expect(t).toContain(`var(--glow-color) ${glow.title.mid}%, transparent) 42%`);
+    expect(t).toContain("transparent 70%");
+    const b = decl(root, "--glow-button") ?? "";
+    expect(b).toContain(`var(--glow-color) ${glow.button.peak}%, transparent) 0%`);
+    expect(b).toContain(`var(--glow-color) ${glow.button.mid}%, transparent) 38%`);
+    expect(b).toContain("transparent 70%");
+    expect(Number(decl(root, "--glow-button-opacity"))).toBeCloseTo(glow.button.opacity / 100, 5);
   });
 
   it("모서리 = 표 (원문 A: 0 위주)", () => {

@@ -53,9 +53,9 @@ export function QuestionFrame(p: QuestionFrameProps) {
           <div className="check-fill" style={{ width: `${p.progress}%` }} />
         </div>
         {/* 질문 뒤 금빛 번짐 (원문 A 체크 질문 머리) */}
-        <div className="check-q-head glow">
+        <div className="check-q-head glow-host">
           {p.eyebrow && <p className="check-eyebrow">{p.eyebrow}</p>}
-          <h1 id={p.titleId} ref={p.headingRef} tabIndex={-1} className={p.titleClassName ?? "check-title"}>
+          <h1 id={p.titleId} ref={p.headingRef} tabIndex={-1} className={`${p.titleClassName ?? "check-title"} glow`}>
             {p.title}
           </h1>
           {p.lead && <p className="check-lead">{p.lead}</p>}

@@ -3,6 +3,8 @@
 // 바탕: 원문 A 얼굴 B-8 '밤의 청록'(raw/assignment/v3/ownherb-pharmacy-v13.15R.html N:58028~58460 x99-fix10-b8) 색 · 글꼴 · 자간 · 모서리 (이슈 #121).
 // 크기 단계는 원문 실제 사용 값(11 · 10.5px)이 아니라 원문 변수(본문 · 보조)와 #102 기준(16 · 14)을 따른다.
 
+import { screen } from "./contrast";
+
 /** 색 표. 키 = CSS 변수 --color-<kebab-case>. 원문 A 얼굴(B-8 '밤의 청록', N:58034 상수) 값 — 대비가 모자란 것만 같은 색상에서 명도를 옮겼다(brandColors). */
 export const color = {
   // 바탕 — 원문 휴대폰 화면 바탕은 CARD #0C3A37, 쪽 전체 · 한 단계 깊은 면은 NIGHT #072B29
@@ -32,8 +34,8 @@ export const color = {
   focus: "#F3EBDA",
   // 상태 — 색만으로 전하지 않는다(늘 아이콘 · 글자와 함께)
   info: "#66A7B3",
-  ok: "#8FD1B0",
-  warn: "#E2C489",
+  ok: "#9CD6B9", // 원문 #8FD1B0 — 번짐 가장 밝은 곳 위 4.26이라 명도만 올림 (brandColors)
+  warn: "#E3C68C", // 원문 #E2C489 — 번짐 위 4.47이라 명도만 올림
   danger: "#E8A98E",
   // 장식 — 뼈대 화면 덩어리(글자 · 테두리 · 아이콘이 아니어서 대비 검사 밖)
   skeleton: "#1A524C",
@@ -42,10 +44,22 @@ export const color = {
 export type ColorToken = keyof typeof color;
 
 /**
- * 금빛 번짐 (원문 N:58053 radial-gradient .22 → .08 → 0). 원문은 숨쉬듯 깜빡이지만(b8breath) 우리는 멈춘 그림으로 쓴다.
- * 멈춘 값은 원문 '동작 줄이기' 규칙의 투명도 .85를 곱한 값. tokens.css의 --glow-title이 이 숫자를 쓴다(styles.test.ts가 지킨다).
+ * 금빛 번짐 — 원문 A(B-8) 값 그대로 (#121). 원문은 금색을 `mix-blend-mode: screen`으로 섞는다. 바탕이 한 색이라 우리는
+ * 같은 결과가 나오는 색 `glowColor`(금색을 바탕에 screen으로 섞은 값)를 보통 투명도로 얹는다(tokens.css --glow-color, styles.test.ts가 지킨다).
+ * - title: 제목 뒤 지름 350(PC 600) 원, 가운데 22% · 42% 지점 8% · 70% 지점 0 (원문 N:58053 + 크기 N:58403). 움직임 없음.
+ * - button: 주 단추 · 체크 칸 안 원, 가운데 30% · 38% 지점 12% · 70% 지점 0 (원문 N:58046). 원문은 투명도 .55 ↔ 1로 숨쉬지만(b8breath)
+ *   우리는 멈춘 그림이라 그 평균 77.5%로 고정한다. 쓸어가는 금선(b8sweep)도 없다.
  */
-export const glow = { peak: 18, mid: 7 } as const;
+export const glow = {
+  title: { peak: 22, mid: 8 },
+  button: { peak: 30, mid: 12, opacity: 77.5 },
+} as const;
+
+/** 번짐 색: 금색을 화면 바탕에 screen으로 섞은 값 */
+export const glowColor = screen(color.accent, color.bg);
+
+/** 번짐이 바탕을 가장 밝게 하는 정도(0~1) — 대비 시험은 둘 중 밝은 쪽으로 잰다 */
+export const glowPeakAlpha = { title: glow.title.peak / 100, button: (glow.button.peak / 100) * (glow.button.opacity / 100) } as const;
 
 /** 대비 검사 규칙: 어떤 색이 어떤 바탕 위에 올 수 있는가. tokens.test.ts가 모든 조합을 잰다. */
 export const contrastRules = {
@@ -57,8 +71,8 @@ export const contrastRules = {
   bands: ["accentSoft", "dangerSoft", "warnSoft", "okSoft"],
   /** 띠 바탕 위 글자 (≥ 4.5) */
   textOnBand: ["text", "textBody", "textControl", "textMuted", "accent", "accentHover", "ok", "warn", "danger"],
-  /** 금빛 번짐 가장 밝은 곳(바탕 위 금색 glow.peak%) 위 글자 (≥ 4.5) — 머리 영역 글은 이 색만 쓴다 */
-  textOnGlow: ["text", "textBody", "textControl", "accent", "accentHover", "ok", "warn"],
+  /** 금빛 번짐 가장 밝은 곳(바탕 위 glowColor, glowPeakAlpha 중 큰 쪽) 위 글자 (≥ 4.5) — 번짐 위 글은 이 색만 쓴다 (금색 글자는 선택됨 금색 accentHover. 원문 금색 accent는 번짐 위 3.95라 번짐 위 글자로 쓰지 않는다) */
+  textOnGlow: ["text", "textBody", "textControl", "accentHover", "ok", "warn"],
   /** 위 모든 바탕에서 테두리 · 포커스 선으로 쓰는 색 (≥ 3) */
   linesOn: ["border", "focus", "accent"],
   /** 채운 바탕 위 글자 [글자, 바탕] (≥ 4.5) */
@@ -83,7 +97,7 @@ export const contrastRules = {
  * 원문 A 얼굴 색 → 토큰. kept = 원본 그대로, 아니면 AA에 모자라 명도만 옮김(색상 · 채도 유지).
  * 표는 docs/style-colors.md와 같다.
  */
-export const brandColors: readonly { name: string; original: string; token: ColorToken; kept: boolean; note?: string }[] = [
+export const brandColors: readonly { name: string; original: string; token: ColorToken; kept: boolean; glow?: boolean; note?: string }[] = [
   { name: "화면 바탕 (CARD)", original: "#0C3A37", token: "bg", kept: true },
   { name: "깊은 면 (NIGHT)", original: "#072B29", token: "surface", kept: true },
   { name: "막대 바탕 (CARD2)", original: "#09322F", token: "surfaceSunken", kept: true },
@@ -94,9 +108,9 @@ export const brandColors: readonly { name: string; original: string; token: Colo
   { name: "금색", original: "#D8B878", token: "accent", kept: true },
   { name: "선택됨", original: "#E9CF98", token: "accentHover", kept: true },
   { name: "금색 위 글자", original: "#0A2E2B", token: "onAccent", kept: true },
-  { name: "주의 · 알약 글자", original: "#E2C489", token: "warn", kept: true },
+  { name: "주의 · 알약 글자", original: "#E2C489", token: "warn", kept: false, glow: true, note: "평평한 바탕은 통과, 금빛 번짐 가장 밝은 곳 위 4.47 → 명도만 올림 (#121 번짐 원문 값)" },
   { name: "빨강계", original: "#E8A98E", token: "danger", kept: true },
-  { name: "초록계", original: "#8FD1B0", token: "ok", kept: true },
+  { name: "초록계", original: "#8FD1B0", token: "ok", kept: false, glow: true, note: "평평한 바탕은 통과, 번짐 가장 밝은 곳 위 4.26 → 명도만 올림" },
   { name: "경고 띠", original: "#3A2422", token: "dangerSoft", kept: true },
   { name: "주의 띠", original: "#3A3320", token: "warnSoft", kept: true },
   { name: "완료 띠", original: "#173A2E", token: "okSoft", kept: true },

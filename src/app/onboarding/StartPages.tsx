@@ -40,10 +40,10 @@ export function StartPage() {
 export function StartScreen() {
   return (
     <section className="start start--home" data-testid="start">
-      <header className="start-hero glow">
+      <header className="start-hero glow-host">
         <Logo short className="stage-wm" />
         <p className="start-eyebrow">한약국 · 현대백화점 판교점</p>
-        <h1 className="start-title">상담 예약부터 복용 경과까지 한곳에서</h1>
+        <h1 className="start-title glow">상담 예약부터 복용 경과까지 한곳에서</h1>
         <p className="start-lead">예약하신 이름과 전화번호로 시작해요.</p>
       </header>
       <p className="stage-note start-note">진단이 아닌 상담 참고용이에요. 불편하면 의료기관을 찾아 주세요.</p>

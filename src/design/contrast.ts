@@ -22,6 +22,12 @@ export function contrastRatio(a: string, b: string): number {
 /** AA 기준: 글자 4.5 (큰 글자는 3이지만 여기서는 모든 글자에 4.5를 요구) · 테두리 · 아이콘 3 */
 export const AA = { text: 4.5, nonText: 3 } as const;
 
+/** CSS mix-blend-mode: screen 결과 — 어두운 바탕 위에 금색을 '화면' 방식으로 섞은 색 (1 - (1 - a)(1 - b)) */
+export function screen(fg: string, bg: string): string {
+  const f = channels(fg), b = channels(bg);
+  return "#" + f.map((c, i) => Math.round((1 - (1 - c) * (1 - b[i])) * 255).toString(16).padStart(2, "0")).join("").toUpperCase();
+}
+
 /** 바탕 위에 투명도 alpha(0~1)로 겹친 색 — 금빛 번짐처럼 반투명 장식 위 글자의 대비를 잰다 */
 export function overlay(fg: string, bg: string, alpha: number): string {
   const f = channels(fg), b = channels(bg);

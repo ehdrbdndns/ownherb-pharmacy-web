@@ -47,7 +47,7 @@
 
 /* 주 단추: 금색 1px 윤곽 · 각진 모서리 · 넓은 자간 · 뒤에 은은한 금빛 (원문 A N:58248~58251, 번짐은 멈춘 그림) */
 .ui-btn--primary {
-  background: var(--glow-button);
+  background: transparent;
   border-color: var(--color-accent);
   color: var(--color-text);
   letter-spacing: var(--tracking-button);

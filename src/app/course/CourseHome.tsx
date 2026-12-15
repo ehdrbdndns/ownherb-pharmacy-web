@@ -234,13 +234,13 @@ export function CourseHome({ course, booking, hold, marketing, checkIns, alerts,
       <div className="course-grid">
         <div className="course-col">
           {contact && <AlertNotice compact />}
-          <header className="course-greeting glow">
+          <header className="course-greeting glow-host">
             {course.forChild && (
               <p className="course-kid" role="note">
                 자녀 {course.name} 님의 기록이에요
               </p>
             )}
-            <h2>{course.name}님, 오늘 몸은 어떠세요?</h2>
+            <h2 className="glow">{course.name}님, 오늘 몸은 어떠세요?</h2>
             <p className="course-med">{course.name}님을 위한 맞춤 한약</p>
             <p className="course-med-sub">
               {course.form} · {course.days}일치 {taking ? `중 ${day}일째` : `· 다 드신 뒤 ${day - course.days}일`}

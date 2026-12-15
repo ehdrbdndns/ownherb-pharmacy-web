@@ -84,7 +84,7 @@ export function CheckSlotView({ state }: { state: CheckSlotState }) {
   if (state.kind === "open")
     return (
       // 이름은 제목만, 안내 한 줄은 설명으로 (칸 전체가 단추)
-      <Link to={CHECK_PATH} className="home-check" data-testid="check-card" data-state="open" aria-labelledby={titleId} aria-describedby={descId}>
+      <Link to={CHECK_PATH} className="home-check glow-box" data-testid="check-card" data-state="open" aria-labelledby={titleId} aria-describedby={descId}>
         <span id={titleId} className="home-check-title">
           {state.going ? "상담 전 체크 이어서 하기" : "상담 전 체크하기"}
         </span>
