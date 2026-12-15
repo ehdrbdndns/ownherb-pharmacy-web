@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from "react";
 import { Route, Routes } from "react-router";
-import { AppShell } from "./AppShell";
+import { Frame } from "./Frame";
 import { AskedPage } from "./ask/AskedPage";
 import { AskPage } from "./ask/AskPage";
 import { ConsultPage } from "./ask/ConsultPage";
@@ -11,6 +11,7 @@ import { CheckPage } from "./check/CheckPage";
 import { CheckInPage, ConditionPage } from "./checkin/CheckInPages";
 import { MePage } from "./me/MePage";
 import { applySavedTextSize } from "./me/textSizePref";
+import { StartConsentPage, StartLinkPage, StartPage } from "./onboarding/StartPages";
 import { HomePage } from "./pages/HomePage";
 import { ProgressPage } from "./progress/ProgressPage";
 
@@ -27,8 +28,14 @@ export function App({ overlay, routes = [] }: { overlay?: ReactNode; routes?: Ex
   return (
     <>
       <Routes>
-        <Route element={<AppShell />}>
+        {/* 틀: 6단계(수령 완료) 전에는 탭 없는 온보딩 틀, 뒤에는 탭 틀 (Frame.tsx · 이슈 #120) */}
+        <Route element={<Frame />}>
+          {/* 홈 = 단계마다 다른 화면: 앱 연결 전 → /start, 소개 · 예약 확인 중 · 상담까지 n일, 수령 뒤 복약 중 홈 */}
           <Route index element={<HomePage />} />
+          {/* 2단계 앱 시작 → 연결 → 동의 */}
+          <Route path="start" element={<StartPage />} />
+          <Route path="start/link" element={<StartLinkPage />} />
+          <Route path="start/consent" element={<StartConsentPage />} />
           {/* 상담 탭 = 한약사에게 묻기 (#116) */}
           <Route path="consult" element={<ConsultPage />} />
           <Route path="consult/ask" element={<AskPage />} />

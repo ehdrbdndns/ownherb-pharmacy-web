@@ -1,0 +1,418 @@
+/* 6단계 전 온보딩 틀 · 앱 시작 · 연결 · 동의 · 1단계 소개 · 단계 홈 (이슈 #120). 값은 tokens.css 변수만 (styles.test.ts가 지킨다). */
+
+/* ── 탭 없는 틀: 위 띠(오너브 · 내 정보) + 가운데 한 칸 ── */
+.onb {
+  min-height: 100dvh;
+}
+
+.onb-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: var(--space-2) var(--space-4);
+}
+
+.onb-brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  color: var(--color-accent);
+  font-family: var(--font-family-serif);
+  font-size: var(--font-size-lead);
+  letter-spacing: 0.08em;
+  text-decoration: none;
+}
+
+.onb-main {
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: var(--space-4);
+  padding-bottom: var(--space-12);
+}
+
+@media (min-width: 1024px) {
+  .onb-head {
+    padding: var(--space-4) var(--space-8);
+  }
+
+  .onb-main {
+    padding: var(--space-6) var(--space-8) var(--space-12);
+  }
+}
+
+/* ── 앱 시작 · 연결 · 동의: 가운데 한 칸 ── */
+.start {
+  display: grid;
+  gap: var(--space-4);
+  max-width: var(--column-max);
+  margin: 0 auto;
+}
+
+.start > * {
+  margin: 0;
+}
+
+.start-hero {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.start-hero > * {
+  margin: 0;
+}
+
+.start-title {
+  font-size: var(--font-size-display);
+}
+
+.start-actions {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* ── 단계 홈 머리 (예약 확인 중 · 상담까지 n일) ── */
+.stage {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.stage-hero {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  border-left: var(--border-width-accent) solid var(--color-accent);
+}
+
+.stage-hero > * {
+  margin: 0;
+}
+
+.stage-hero h1 {
+  font-size: var(--font-size-display);
+}
+
+.stage-eyebrow {
+  color: var(--color-accent);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-bold);
+}
+
+.stage-name {
+  font-size: var(--font-size-lead);
+}
+
+.stage-lead {
+  font-size: var(--font-size-lead);
+  color: var(--color-text);
+}
+
+.stage-note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.stage-ended {
+  margin: 0;
+}
+
+.stage-ended .ui-notice-text p {
+  margin: 0;
+}
+
+/* ── 1단계 소개: 휴대폰 한 줄, PC 두 칸 ── */
+.intro {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.intro-col {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+  min-width: 0;
+}
+
+.intro-hero {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.intro-hero > * {
+  margin: 0;
+}
+
+.intro-eyebrow {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.intro-title {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  font-size: var(--font-size-display);
+}
+
+.intro-wm {
+  margin: 0;
+  color: var(--color-accent);
+  font-family: var(--font-family-serif);
+  font-size: var(--font-size-small);
+  letter-spacing: 0.16em;
+}
+
+.intro-fig {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border-radius: var(--radius-lg);
+  border: var(--border-width) solid var(--color-border);
+}
+
+.intro-fig-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.intro-fig-big {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  margin: 0;
+}
+
+.intro-fig-big strong {
+  color: var(--color-accent);
+  font-family: var(--font-family-serif);
+  font-size: var(--font-size-display);
+  font-weight: var(--font-weight-regular);
+}
+
+.intro-info {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.intro-info div {
+  display: grid;
+  grid-template-columns: calc(var(--space-12) + var(--space-8)) minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.intro-info dt {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-body);
+  padding-top: var(--space-1);
+}
+
+.intro-info dd {
+  margin: 0;
+}
+
+.intro-muted {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+p.intro-muted {
+  margin: 0;
+}
+
+.intro-rows {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 서랍 여는 줄: 줄 전체가 누르는 곳 (≥ 44px) */
+.intro-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--control-height);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  border: var(--border-width) solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--font-size-body);
+  text-align: left;
+}
+
+.intro-row:hover {
+  border-color: var(--color-accent);
+}
+
+.intro-note {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.intro-revisit {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.intro-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+}
+
+.intro-actions .intro-call:only-child {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 1024px) {
+  .intro {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-6);
+    align-items: start;
+  }
+}
+
+/* 서랍 안 */
+.intro-list,
+.intro-dex {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.intro-list li,
+.intro-dex li {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+}
+
+.intro-list span,
+.intro-dex span {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.intro-dex strong span {
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-regular);
+}
+
+.intro-sub-h {
+  margin: var(--space-2) 0 0;
+  font-size: var(--font-size-h3);
+}
+
+.intro-trust {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.intro-trust div {
+  display: grid;
+  grid-template-columns: var(--space-12) minmax(0, 1fr);
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+}
+
+.intro-trust dt {
+  color: var(--color-accent);
+  font-weight: var(--font-weight-bold);
+}
+
+.intro-trust dd {
+  margin: 0;
+}
+
+.intro-flow {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding-left: var(--space-6);
+}
+
+/* ── 서랍: 휴대폰 아래 판 · PC 오른쪽 판 ── */
+.drawer-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+}
+
+.drawer-scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--color-bg);
+  opacity: 0.8;
+}
+
+.drawer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: var(--space-4);
+  max-height: 88dvh;
+  padding: var(--space-5) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  border-top: var(--border-width) solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.drawer-title {
+  margin: 0;
+}
+
+.drawer-body {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+@media (min-width: 1024px) {
+  .drawer {
+    left: auto;
+    top: 0;
+    width: calc(var(--column-max) - var(--space-12));
+    max-height: none;
+    padding: var(--space-8) var(--space-6);
+    border-radius: 0;
+    border-top: 0;
+    border-left: var(--border-width) solid var(--color-border);
+  }
+}

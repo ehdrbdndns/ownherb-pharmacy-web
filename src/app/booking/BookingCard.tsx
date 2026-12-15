@@ -1,4 +1,4 @@
-// 홈의 예약 상태 카드: 예약 없음 · 한약사 승인 대기 · 확정 · 시간 제안(받기 / 다른 시간 고르기) · 거절.
+// 홈의 예약 상태 카드: 예약 없음 · 한약사 승인 대기 · 확정 · 시간 제안(받기 / 다른 시간 고르기) · 거절 · 만료(4시간 안에 확정 안 됨).
 import { useState } from "react";
 import { Link } from "react-router";
 import { formatSlot } from "../../api/clock";
@@ -131,8 +131,9 @@ export function BookingCard({ booking, onChanged }: { booking: Booking | null; o
     }
     case "거절":
     case "취소":
+    case "만료":
       return (
-        <Card title="예약이 어려워요" className="booking-card" data-testid="booking-card">
+        <Card title={booking.status === "만료" ? "예약이 확정되지 않았어요" : "예약이 어려워요"} className="booking-card" data-testid="booking-card">
           {slot}
           {booking.declineReason && <p className="booking-desc">{booking.declineReason}</p>}
           <Link to={bookPath()} className="ui-btn ui-btn--primary ui-btn--block">

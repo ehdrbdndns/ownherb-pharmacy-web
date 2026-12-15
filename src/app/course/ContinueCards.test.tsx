@@ -1,6 +1,7 @@
 // 이어서 받기 · 보류 카드 · 복약 끝난 홈 · 자녀 띠 여정 (티켓 #117) — 시연 판으로 상황을 만들고 홈에서 보이는 글로 확인한다.
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import { setTextSize } from "../../design/textSize";
+import { linkedMock } from "../../test/onboard";
 import { renderApp } from "../../test/renderApp";
 
 // 2026-12-14 (월) 14:00 KST
@@ -105,8 +106,8 @@ describe("조제 보류 · 진료 뒤 재방문 카드", () => {
   }
 
   it("조제 보류면 '약을 만들기 전에 확인이 필요해요' 카드가 뜨고 웹 예약으로 간다", async () => {
-    const { user } = renderApp({ now: MON_1400_KST });
-    await screen.findByTestId("booking-card");
+    const { user } = renderApp({ mock: linkedMock({ now: MON_1400_KST }) });
+    await screen.findByTestId("intro");
     await demoButton(user, "조제 보류");
     const card = await screen.findByTestId("hold-card");
     expect(within(card).getByRole("heading", { name: "약을 만들기 전에 확인이 필요해요" })).toBeInTheDocument();
@@ -119,8 +120,8 @@ describe("조제 보류 · 진료 뒤 재방문 카드", () => {
   });
 
   it("진료 뒤 재방문이면 '진료 뒤에 다시 오세요' 카드가 뜬다 (보류 카드와 따로)", async () => {
-    const { user } = renderApp({ now: MON_1400_KST });
-    await screen.findByTestId("booking-card");
+    const { user } = renderApp({ mock: linkedMock({ now: MON_1400_KST }) });
+    await screen.findByTestId("intro");
     await demoButton(user, "진료 뒤 재방문");
     const card = await screen.findByTestId("hold-card");
     expect(within(card).getByRole("heading", { name: "진료 뒤에 다시 오세요" })).toBeInTheDocument();
@@ -129,8 +130,8 @@ describe("조제 보류 · 진료 뒤 재방문 카드", () => {
   });
 
   it("보류가 풀리면 카드가 사라진다", async () => {
-    const { user } = renderApp({ now: MON_1400_KST });
-    await screen.findByTestId("booking-card");
+    const { user } = renderApp({ mock: linkedMock({ now: MON_1400_KST }) });
+    await screen.findByTestId("intro");
     await demoButton(user, "조제 보류");
     await screen.findByTestId("hold-card");
     await demoButton(user, "보류 풀기");

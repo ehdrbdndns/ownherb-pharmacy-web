@@ -35,11 +35,11 @@ async function sendQuestion(user: User, cat: string, text: string) {
 }
 
 describe("한약사에게 묻기", () => {
-  it("복약 중이 아니면 상담 탭에서 안내만 보인다", async () => {
-    const { user } = renderApp({ now: MON_1400_KST });
-    await user.click(within(screen.getByTestId("main-nav")).getByRole("link", { name: "상담" }));
+  it("복약 중이 아니면 탭이 없고, 상담 화면(/consult)으로 와도 안내만 보인다", async () => {
+    renderApp({ now: MON_1400_KST, path: "/consult" });
     expect(await screen.findByRole("heading", { name: "상담" })).toBeInTheDocument();
-    expect(screen.getByText(/복약이 시작되면/)).toBeInTheDocument();
+    expect(await screen.findByText(/복약이 시작되면/)).toBeInTheDocument();
+    expect(screen.queryByTestId("main-nav")).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "질문 남기기" })).not.toBeInTheDocument();
   });
 

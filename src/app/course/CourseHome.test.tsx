@@ -24,19 +24,22 @@ async function completePickup(user: ReturnType<typeof renderApp>["user"], opts: 
 }
 
 describe("복약 중 홈", () => {
-  it("수령 완료 전에는 방문 전 홈(상담 예약)이다", async () => {
+  it("수령 완료 전에는 탭 없는 온보딩 틀(앱 시작)이다", async () => {
     renderApp({ now: MON_1400_KST });
-    expect(await screen.findByTestId("booking-card")).toBeInTheDocument();
+    expect(await screen.findByTestId("start")).toBeInTheDocument();
     expect(screen.queryByTestId("course-home")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("main-nav")).not.toBeInTheDocument();
   });
 
   it("수령 완료 뒤 홈이 복약 중으로 바뀌고, 처방 이름 없이 맞춤 한약 · n일째 · 다음 점검을 보인다", async () => {
     const { user } = renderApp({ now: MON_1400_KST });
-    await screen.findByTestId("booking-card");
+    await screen.findByTestId("start");
     await completePickup(user, { days: "14", receivedOn: "2026-12-07" });
 
     const home = await screen.findByTestId("course-home");
     expect(screen.queryByTestId("booking-card")).not.toBeInTheDocument();
+    // 수령 완료 뒤(6단계)부터 탭
+    expect(await screen.findByTestId("main-nav")).toBeInTheDocument();
     expect(within(home).getByText("김지수님을 위한 맞춤 한약")).toBeInTheDocument();
     expect(within(home).getByText(/탕 · 14일치 중 8일째/)).toBeInTheDocument();
     const progress = within(home).getByRole("region", { name: "복용 진행" });
@@ -105,20 +108,21 @@ describe("복약 중 홈", () => {
 
   it("수령일이 오늘보다 뒤면 만들지 않고 이유를 보인다", async () => {
     const { user } = renderApp({ now: MON_1400_KST });
-    await screen.findByTestId("booking-card");
+    await screen.findByTestId("start");
     await completePickup(user, { receivedOn: "2026-12-20" });
     expect(await screen.findByTestId("demo-result")).toHaveTextContent("오늘보다 뒤");
     expect(screen.queryByTestId("course-home")).not.toBeInTheDocument();
   });
 
-  it("'처음으로'를 누르면 방문 전 홈으로 돌아온다", async () => {
+  it("'처음으로'를 누르면 앱 시작(탭 없음)으로 돌아온다", async () => {
     const { user } = renderApp({ now: MON_1400_KST });
     await completePickup(user, { days: "14", receivedOn: "2026-12-07" });
     await screen.findByTestId("course-home");
     await act(async () => {
       await user.click(screen.getByTestId("demo-reset"));
     });
-    expect(await screen.findByTestId("booking-card")).toBeInTheDocument();
+    expect(await screen.findByTestId("start")).toBeInTheDocument();
+    expect(screen.queryByTestId("main-nav")).not.toBeInTheDocument();
   });
 
   // #118 전체 여정: 홈에서 켠 글자 크게 보기가 내 정보 · 새로 고침에도 이어져야 한다 (내 정보 단추와 같은 설정)

@@ -121,7 +121,7 @@ describe("예약 바꾸기 · 취소", () => {
     expect(within(card).getByRole("button", { name: "예약 취소" })).toBeEnabled();
   });
 
-  it("[예약 취소] → 이유 고르기 → 취소하면 홈은 예약 없음, 내 정보 지난 예약에 남는다", async () => {
+  it("[예약 취소] → 이유 고르기 → 취소하면 홈은 소개 화면(예약 없음), 내 정보 지난 예약에 남는다", async () => {
     const app = await linkedApp();
     const { user, api } = app;
     await act(async () => void (await api.booking.request({ date: "2026-12-15", time: "11:00" })));
@@ -132,10 +132,12 @@ describe("예약 바꾸기 · 취소", () => {
     await user.click(within(box).getByRole("button", { name: "일정이 생겼어요" }));
     await user.click(within(card).getByRole("button", { name: "예약 취소하기" }));
 
-    expect(await screen.findByRole("link", { name: "상담 예약하기" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "맞춤 한약 상담 예약" })).toBeInTheDocument();
     expect(await api.booking.mine()).toMatchObject([{ status: "취소", cancelReason: "일정이 생겼어요" }]);
 
-    await user.click(within(screen.getByRole("navigation", { name: "주 메뉴" })).getByRole("link", { name: "내 정보" }));
+    // 6단계 전 틀에는 탭이 없다 — 위 띠의 '내 정보'로 간다
+    expect(screen.queryByRole("navigation", { name: "주 메뉴" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("link", { name: "내 정보" }));
     const past = await screen.findByRole("region", { name: "지난 예약" });
     expect(within(past).getByText(/12월 15일 \(화\) 11:00/)).toBeInTheDocument();
     expect(within(past).getByText(/취소/)).toBeInTheDocument();

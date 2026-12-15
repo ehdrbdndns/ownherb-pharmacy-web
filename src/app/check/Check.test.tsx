@@ -60,9 +60,9 @@ describe("상담 전 체크 — 불편한 곳으로 시작", () => {
   it("생년월일 → 앱 동의 → 기본정보 → 몸 그림 → 증상 자세히 → 1순위 고민 → 확인 → 보내기 → 홈 '체크를 보냈어요'", async () => {
     const { user, api } = renderApp({ now: NOW, mock: withBooking() });
 
-    // 방문 전: 탭이 5개가 되고 홈에 체크 카드가 보인다
-    const nav = screen.getByRole("navigation", { name: "주 메뉴" });
-    expect(await within(nav).findByRole("link", { name: "상담 전 체크" })).toBeInTheDocument();
+    // 승인 뒤(6단계 전): 탭 없이 '김지수님 · 상담까지 1일' 화면에 체크 카드가 보인다 (앱 동의를 아직 안 한 사람 — 체크 안에서 받는다)
+    expect(await screen.findByRole("heading", { level: 1, name: "상담까지 1일" })).toBeInTheDocument();
+    expect(screen.queryByTestId("main-nav")).not.toBeInTheDocument();
     const card = await screen.findByTestId("check-card");
     await user.click(within(card).getByRole("link", { name: "체크 시작하기" }));
 
@@ -215,7 +215,7 @@ describe("상담 전 체크 — 불편한 곳으로 시작", () => {
     await user.click(next());
     expect(await h1("성별")).toBeInTheDocument(); // 동의 화면 없이
 
-    await user.click(within(screen.getByRole("navigation", { name: "주 메뉴" })).getByRole("link", { name: "내 정보" }));
+    await user.click(await screen.findByRole("link", { name: "내 정보" })); // 6단계 전 틀: 위 띠의 내 정보
     expect(await h1("내 정보")).toBeInTheDocument();
     const required = screen.getByRole("checkbox", { name: /만 14세 이상입니다/ });
     expect(required).toBeChecked();
@@ -231,7 +231,7 @@ describe("상담 전 체크 — 불편한 곳으로 시작", () => {
     renderApp({ now: NOW, path: "/check" });
     expect(await h1("상담 전 체크")).toBeInTheDocument();
     expect(screen.getByText(/예약이 확정되면 상담 전 체크를 할 수 있어요/)).toBeInTheDocument();
-    expect(within(screen.getByRole("navigation", { name: "주 메뉴" })).queryByRole("link", { name: "상담 전 체크" })).toBeNull();
+    expect(screen.queryByTestId("main-nav")).toBeNull();
   });
 });
 
@@ -245,12 +245,13 @@ describe("'다른 분' 예약 — 예약자는 그분이라 이 기기에서는 
     return mock;
   }
 
-  it("홈 카드는 '이민수님 휴대폰으로 연결해 체크해요' 안내만, 체크 시작 단추 · 탭은 없다", async () => {
+  it("홈은 '이민수님 · 상담까지 1일', 체크 카드는 '이민수님 휴대폰으로 연결해 체크해요' 안내만, 체크 시작 단추 · 탭은 없다", async () => {
     renderApp({ now: NOW, mock: otherBooking() });
     const card = await screen.findByTestId("check-card");
     expect(card).toHaveTextContent("이민수님 휴대폰으로 연결해 체크해요");
     expect(within(card).queryByRole("link")).not.toBeInTheDocument();
-    expect(within(screen.getByRole("navigation", { name: "주 메뉴" })).queryByRole("link", { name: "상담 전 체크" })).not.toBeInTheDocument();
+    expect(screen.getByTestId("stage-approved")).toHaveTextContent("이민수님");
+    expect(screen.queryByTestId("main-nav")).not.toBeInTheDocument();
   });
 
   it("/check로 와도 질문을 열지 않고 같은 안내, 답 저장도 거절", async () => {

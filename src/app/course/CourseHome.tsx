@@ -6,12 +6,13 @@
 // #117: 이어서 받기 · 보류 카드는 진행(3 · 4) 바로 아래, 오늘 복약(5) 위 — 정보 순서 안. 복약이 끝나면 오늘 복약 대신 '복약이 끝났어요'. 아이 계정은 인사 위에 자녀 띠.
 import { useState } from "react";
 import { Link } from "react-router";
-import { formatDay } from "../../api/clock";
+import { formatDay, formatSlot } from "../../api/clock";
 import { useNow } from "../../api/context";
 import type { Booking, CheckInRecord, ContinueMarketing, Course, CourseAlert, CourseCheck, CourseHold, NoticeCard } from "../../api/types";
 import { openAlerts, openCheckIn } from "../../rules/course/checkin";
 import { continueWindow } from "../../rules/course/continueRules";
 import { dayNumber, nextCheck } from "../../rules/course/schedule";
+import { daysUntil, targetLabel } from "../../rules/booking";
 import { kstDate, kstTime } from "../../rules/date";
 import { getTextSize } from "../../design/textSize";
 import { saveTextSize } from "../me/textSizePref";
@@ -192,6 +193,21 @@ function TodayCheck({ check, day }: { check: CourseCheck; day: number }) {
   );
 }
 
+/** 다음 상담 예약 띠 (이슈 #120): 6단계에서 다음 상담을 예약하면 탭은 그대로, 홈 위에 '확인 중 → 상담까지 n일' */
+function NextBooking({ booking, now }: { booking: Booking; now: Date }) {
+  const n = daysUntil(booking, now);
+  const title = booking.status === "확정" ? (n <= 0 ? "오늘 다음 상담이 있어요" : `다음 상담까지 ${n}일`) : "다음 상담 · 예약 확인 중";
+  return (
+    <Card title={title} className="course-next" data-testid="next-booking">
+      <p>
+        {formatSlot(booking)}
+        {booking.target !== "본인" && ` · ${targetLabel(booking)}`}
+      </p>
+      {booking.status !== "확정" && <p className="course-muted">한약사가 확인하고 있어요. 확정되면 알림으로 알려 드려요.</p>}
+    </Card>
+  );
+}
+
 /** '마지막 기록' 글 — 가장 최근 지금 컨디션 */
 function lastConditionText(records: CheckInRecord[]) {
   const last = [...records].reverse().find((r) => r.kind === "condition");
@@ -213,6 +229,7 @@ export function CourseHome({ course, notices, booking, hold, marketing, checkIns
   return (
     <div className="course-home" data-testid="course-home">
       <Safety />
+      {upcoming && <NextBooking booking={upcoming} now={now} />}
       <div className="course-grid">
         <div className="course-col">
           {contact && <AlertNotice compact />}
