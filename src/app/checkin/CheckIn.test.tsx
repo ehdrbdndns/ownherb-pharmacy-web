@@ -51,7 +51,7 @@ describe("오늘의 점검", () => {
     await pick(user, "검은 변");
     const signal = screen.getByTestId("safety-signal");
     expect(signal).toHaveAttribute("data-level", "119");
-    expect(within(signal).getByText(/안전 신호 119 — 바로 119 · 응급실/)).toBeInTheDocument();
+    expect(within(signal).getByText(/안전 신호 · 바로 119 · 응급실/)).toBeInTheDocument();
     await user.click(next());
 
     // 핵심 문항 16개 (K01~K15 · 대변 모양) — 며칠 + 있었다면 얼마나
@@ -69,7 +69,7 @@ describe("오늘의 점검", () => {
     await pick(user, "보통");
     await user.click(next());
 
-    expect(h1()).toHaveTextContent("'가장 불편한 것'은(는) 어느 정도였나요?");
+    expect(h1()).toHaveTextContent("'가장 불편한 것'은 어느 정도였나요?");
     expect(screen.getByTestId("priority-scale-key")).toHaveTextContent("0 없었어요 · 1 가벼움 ~ 10 견디기 힘듦");
     await pick(user, "0");
     await user.click(next());
@@ -127,13 +127,13 @@ describe("지금 컨디션", () => {
     expect(await screen.findByTestId("checkin-count")).toHaveTextContent("지금 컨디션 · 질문 1 / 19");
     expect(h1()).toHaveTextContent("지난 7일 동안, 오후가 되면 기운이 떨어졌나요?");
 
-    await user.click(screen.getByRole("button", { name: "지난 7일, 불편한 곳이 전부 없었어요" }));
-    const dialog = screen.getByRole("dialog", { name: "지난 7일 동안 몸 상태 불편이 전부 없었나요?" });
+    await user.click(screen.getByRole("button", { name: "지난 7일, 불편한 곳이 하나도 없었어요" }));
+    const dialog = screen.getByRole("dialog", { name: "지난 7일 동안 불편한 곳이 하나도 없었나요?" });
     await user.click(within(dialog).getByRole("button", { name: "아니요, 하나씩 답할게요" }));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(h1()).toHaveTextContent("오후가 되면");
 
-    await user.click(screen.getByRole("button", { name: "지난 7일, 불편한 곳이 전부 없었어요" }));
+    await user.click(screen.getByRole("button", { name: "지난 7일, 불편한 곳이 하나도 없었어요" }));
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "네, 전부 없었어요" }));
     expect(h1()).toHaveTextContent("추위와 더위 중 무엇을 더 탔나요?");
     await pick(user, "비슷");

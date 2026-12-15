@@ -29,10 +29,11 @@ async function sendQuestion(user: User, cat: string, text: string) {
 }
 
 describe("한약사에게 묻기", () => {
-  it("복약 중이 아니면 탭이 없고, 상담 화면(/consult)으로 와도 안내만 보인다", async () => {
+  it("앱 연결 전이면 탭이 없고, 상담 화면(/consult)으로 와도 예약 없음 · '상담 예약하기' 칸만 보인다", async () => {
     renderApp({ now: MON_1400_KST, path: "/consult" });
     expect(await screen.findByRole("heading", { name: "상담" })).toBeInTheDocument();
-    expect(await screen.findByText(/복약이 시작되면/)).toBeInTheDocument();
+    expect(await screen.findByTestId("first-booking-none")).toHaveTextContent("아직 예약이 없어요");
+    expect(screen.getByRole("link", { name: "상담 예약하기" })).toHaveAttribute("href", "/book");
     expect(screen.queryByTestId("main-nav")).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "질문 남기기" })).not.toBeInTheDocument();
   });

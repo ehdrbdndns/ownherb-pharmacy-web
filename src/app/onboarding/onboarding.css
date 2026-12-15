@@ -87,13 +87,8 @@
   word-break: keep-all;
 }
 
-.start-lead {
-  font-size: var(--font-size-body);
-}
-
 /* 머리 안 보조 글: 번짐 가장 밝은 곳에서도 4.5 넘는 단추 글자색 (tokens.ts textOnGlow) */
-.start-hero .start-eyebrow,
-.start-hero .start-lead {
+.start-hero .start-eyebrow {
   color: var(--color-text-control);
 }
 
@@ -235,14 +230,6 @@
   text-align: center;
 }
 
-.book-ended {
-  margin: 0;
-}
-
-.book-ended .ui-notice-text p {
-  margin: 0;
-}
-
 /* 작은 OWNHERB (로고 링크): 금색 · 넓은 자간 · 높이 44 (원문 N:58071 13px → 14) */
 .stage-wm {
   justify-self: center;
@@ -255,7 +242,7 @@
   }
 }
 
-/* ── 탭 없는 틀 안의 날짜 · 시간 고르기 (#123 — 예약 전 홈): 아래 탭이 없으니 [다음] 띠를 화면 맨 아래에 붙인다 (booking.css는 탭 위 자리) ── */
+/* ── 탭 없는 틀 안의 날짜 · 시간 고르기 (연결 전 앱 시작의 예약 단추로 들어옴): 아래 탭이 없으니 [다음] 띠를 화면 맨 아래에 붙인다 (booking.css는 탭 위 자리) ── */
 .onb .book-bar {
   bottom: env(safe-area-inset-bottom);
 }

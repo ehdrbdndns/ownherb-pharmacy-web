@@ -90,7 +90,7 @@ describe("다음으로 가기 (답해야 다음)", () => {
   });
 
   it("앱 동의는 필수 셋을 해야 다음 (동의 기록이 있어야)", () => {
-    expect(canNext(ctx(ADULT, false), "consent")).toEqual({ ok: false, reason: "필수 동의 세 가지를 해 주세요" });
+    expect(canNext(ctx(ADULT, false), "consent")).toEqual({ ok: false, reason: "필수 항목 세 가지에 동의해 주세요" });
     expect(nextScreen(ctx(ADULT, true), "birth")).toBe("sex");
   });
 

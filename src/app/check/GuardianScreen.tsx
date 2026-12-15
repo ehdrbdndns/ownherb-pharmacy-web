@@ -116,14 +116,14 @@ export function GuardianScreen({ facts, guardian, reload }: Pick<ScreenProps, "f
                 {guardian.name} 님 · {guardian.phone}
               </p>
               <p>
-                {kstTime(guardian.sentAt!)} 보냄 · {kstTime(guardian.expiresAt!)}까지 · {guardian.sentCount} / {GUARDIAN_MAX_SEND}번째
+                {kstTime(guardian.sentAt!)} 보냄 · {kstTime(guardian.expiresAt!)}까지 · {GUARDIAN_MAX_SEND}번 중 {guardian.sentCount}번
               </p>
-              <p>다른 화면에 다녀와도 요청은 그대로예요. 보호자가 동의하면 여기서 이어서 해요.</p>
+              <p>보호자가 동의하면 여기서 이어서 해요.</p>
             </Notice>
           ) : (
-            <Notice tone="warn" title={`링크 시간(${GUARDIAN_LINK_MIN}분)이 지났어요`}>
+            <Notice tone="warn" title={`링크가 닫혔어요 (${GUARDIAN_LINK_MIN}분이 지났어요)`}>
               <p>
-                {guardian.name} 님 · {guardian.phone} · {guardian.sentCount} / {GUARDIAN_MAX_SEND}번째
+                {guardian.name} 님 · {guardian.phone} · {GUARDIAN_MAX_SEND}번 중 {guardian.sentCount}번
               </p>
               <p>다시 보내면 새 링크가 {GUARDIAN_LINK_MIN}분 동안 열려요.</p>
             </Notice>
@@ -160,7 +160,7 @@ function GuardianTerms() {
       <li>개인정보: 이름 · 휴대폰 번호 · 생년월일 · 성별</li>
       <li>건강정보(민감정보): 증상 · 생활습관 · 복용 약 · 질환 · 알레르기</li>
       <li>목적: 한약 상담 · 조제 안전 확인 · 복약 안내</li>
-      <li>보관: 마지막 방문 후 5년 (안)</li>
+      <li>보관: 마지막 방문 후 5년</li>
       <li>동의하지 않으면 상담 · 조제를 할 수 없어요.</li>
     </ul>
   );

@@ -1,5 +1,6 @@
 // /consult — 아래 탭 '상담': 한약사에게 질문 남기기 + 보낸 질문과 답 목록 (답은 읽음으로 표시).
 // 수령 전(예약 신청 뒤 · 탭 넷, #123)에는 '첫 상담 예약' 카드: 예약 시각 · 확정 전 '확인 중' (원문 2단계 상담 탭 N:18611~18614).
+// 수령 전 예약이 없으면(#124) 같은 카드에 '아직 예약이 없어요' + 홈과 같은 '상담 예약하기' 칸.
 // 근거: 새 기준 raw/assignment/v3/ownherb-pharmacy-v13.15R.html:6463 (한약사에게 묻기 칸 · 질문 · 답 목록), :46940-47537 (질문 화면).
 import { Link } from "react-router";
 import { formatSlot } from "../../api/clock";
@@ -7,7 +8,7 @@ import { useApi, useApiData, useNow } from "../../api/context";
 import type { Booking, Question } from "../../api/types";
 import { daysUntil, homeStage } from "../../rules/booking";
 import { categoryLabel } from "../../rules/course/ask";
-import { bookPath } from "../booking/flow";
+import { BookSlot } from "../booking/BookSlot";
 import { Button, Card, SkeletonScreen } from "../../ui";
 import { CONSULT_ASK_PATH } from "./flow";
 import "./ask.css";
@@ -81,12 +82,12 @@ export function ConsultPage() {
       ) : stage && (stage.kind === "pending" || stage.kind === "approved") ? (
         <FirstBooking booking={stage.booking} now={now} />
       ) : !data.course ? (
-        <Card title="한약사에게 묻기">
-          <p>복약이 시작되면 궁금한 점을 한약사에게 바로 물을 수 있어요.</p>
-          <Link to={bookPath()} className="ui-btn ui-btn--secondary">
-            상담 예약
-          </Link>
-        </Card>
+        <>
+          <Card title="첫 상담 예약" className="ask-first" data-testid="first-booking-none">
+            <p className="ask-first-when">아직 예약이 없어요</p>
+          </Card>
+          <BookSlot />
+        </>
       ) : (
         <>
           <Card title="한약사에게 묻기">

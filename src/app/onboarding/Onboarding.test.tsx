@@ -1,5 +1,6 @@
-// 단계별 온보딩 흐름 (이슈 #120 → #123) — 첫 방문 → 앱 시작(두 단추) · 연결 · 동의 → 날짜 · 시간 → 신청(확인 중) → 거절 · 만료 / 승인(상담까지 n일 + 체크 칸) → 수령(탭).
-// 예약 단추로 온 사람: 날짜 · 시간 → 연결 → 동의 → 신청 → 홈 (고른 시간 유지).
+// 단계별 온보딩 흐름 (이슈 #120 → #123 → #124) — 첫 방문 → 앱 시작(두 단추) · 연결 · 동의 → 예약 없는 홈('상담 예약하기' 칸) → 날짜 · 시간 → 신청(확인 중)
+// → 거절 · 만료(예약 없는 홈 + 까닭) / 승인(상담까지 n일 + 체크 칸) → 수령(탭).
+// 예약 단추로 온 사람: 날짜 · 시간(바로) → 연결 → 동의 → 신청 → 홈 (고른 시간 유지).
 // API 묶음(메모리 가짜 구현) 위에서 화면을 눌러 확인한다.
 import { act, screen, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
@@ -19,7 +20,7 @@ async function demoApprove(user: UserEvent, label: "예약 확정" | "시간 제
   await user.click(within(screen.getByRole("group", { name: "예약 승인" })).getByRole("button", { name: label }));
 }
 
-/** 예약 화면(예약 전 홈) → 내일 11:00 신청 → 홈 */
+/** 예약 없는 홈 → '상담 예약하기' → 내일 11:00 신청 → 홈 */
 async function requestTomorrow(user: UserEvent) {
   await toBook(user);
   await user.click(within(screen.getByRole("group", { name: "날짜" })).getByRole("button", { name: /12월 15일/ }));
@@ -30,14 +31,14 @@ async function requestTomorrow(user: UserEvent) {
 }
 
 describe("1 · 앱 처음 연 사람 → 앱 시작 → 연결 → 동의 (탭 없음)", () => {
-  it("앱 시작: 원문 글 · 단추 둘([아직 예약 전이에요 · 상담 예약] → 날짜 · 시간, [이름 · 전화번호로 시작] → 연결) · 로고는 화면 안 OWNHERB 하나", async () => {
+  it("앱 시작: 원문 글 · 단추 둘([아직 예약 전이에요 · 상담 예약하기] → 날짜 · 시간, [이름 · 전화번호로 시작] → 연결) · 로고는 화면 안 OWNHERB 하나", async () => {
     renderApp({ now: NOW });
     const start = await screen.findByTestId("start");
     expect(within(start).getByRole("heading", { level: 1, name: "상담 예약부터 복용 경과까지 한곳에서" })).toBeInTheDocument();
     expect(start).toHaveTextContent("한약국 · 현대백화점 판교점");
-    expect(start).toHaveTextContent("예약하신 이름과 전화번호로 시작해요.");
+    expect(start).not.toHaveTextContent("예약하신 이름과 전화번호로 시작해요."); // 단추와 같은 말이라 뺐다 (#124 C13)
     expect(screen.getByText("진단이 아닌 상담 참고용이에요. 불편하면 의료기관을 찾아 주세요.")).toBeInTheDocument();
-    expect(within(start).getByRole("link", { name: "아직 예약 전이에요 · 상담 예약" })).toHaveAttribute("href", "/book");
+    expect(within(start).getByRole("link", { name: "아직 예약 전이에요 · 상담 예약하기" })).toHaveAttribute("href", "/book");
     expect(within(start).getByRole("link", { name: "이름 · 전화번호로 시작" })).toHaveAttribute("href", "/start/link");
     expect(start.textContent).not.toMatch(/네이버/);
     // 로고는 한 번: 틀 머리 없이 화면 안 작은 OWNHERB(로고 링크)만
@@ -51,9 +52,9 @@ describe("1 · 앱 처음 연 사람 → 앱 시작 → 연결 → 동의 (탭 �
     expect(screen.queryByRole("checkbox", { name: "글자 크게 보기" })).toBeNull();
   });
 
-  it("[아직 예약 전이에요 · 상담 예약] → 날짜 · 시간 → 신청할 때 연결 → 동의 → 예약 확인(고른 시간 그대로) → 신청 → 홈 '예약 확인 중'", async () => {
+  it("[아직 예약 전이에요 · 상담 예약하기] → 바로 날짜 · 시간 → 신청할 때 연결 → 동의 → 예약 확인(고른 시간 그대로) → 신청 → 홈 '예약 확인 중'", async () => {
     const { user, api } = renderApp({ now: NOW });
-    await user.click(await screen.findByRole("link", { name: "아직 예약 전이에요 · 상담 예약" }));
+    await user.click(await screen.findByRole("link", { name: "아직 예약 전이에요 · 상담 예약하기" }));
     expect(await screen.findByRole("heading", { level: 1, name: "상담 예약" })).toBeInTheDocument();
     expect(nav()).toBeNull();
     // 연결 전에는 [그만두기]로 앱 시작에 돌아갈 수 있다
@@ -64,7 +65,7 @@ describe("1 · 앱 처음 연 사람 → 앱 시작 → 연결 → 동의 (탭 �
 
     // 연결 — 고른 시각을 보여 준다
     expect(await screen.findByRole("heading", { level: 1, name: "앱 연결" })).toBeInTheDocument();
-    expect(screen.getByText(/12월 15일 \(화\) 11:00 예약을 이어 갈게요/)).toBeInTheDocument();
+    expect(screen.getByText(/12월 15일 \(화\) 11:00 예약이에요/)).toBeInTheDocument();
     await user.type(screen.getByRole("textbox", { name: "이름" }), "김지수");
     await user.type(screen.getByRole("textbox", { name: "휴대폰 번호" }), "01012345678");
     await user.click(screen.getByRole("button", { name: "인증번호 받기" }));
@@ -93,7 +94,7 @@ describe("1 · 앱 처음 연 사람 → 앱 시작 → 연결 → 동의 (탭 �
     const mock = linkedMock({ now: NOW });
     mock.store.set("link.status", { linked: false });
     const { user } = renderApp({ mock });
-    await user.click(await screen.findByRole("link", { name: "아직 예약 전이에요 · 상담 예약" }));
+    await user.click(await screen.findByRole("link", { name: "아직 예약 전이에요 · 상담 예약하기" }));
     await user.click(within(await screen.findByRole("group", { name: "날짜" })).getByRole("button", { name: /12월 15일/ }));
     await user.click(within(screen.getByRole("group", { name: "시간" })).getByRole("button", { name: "11:00" }));
     await user.click(screen.getByRole("button", { name: "다음" }));
@@ -116,7 +117,7 @@ describe("1 · 앱 처음 연 사람 → 앱 시작 → 연결 → 동의 (탭 �
     expect(screen.getByText("12월 15일 (화) 11:00")).toBeInTheDocument();
   });
 
-  it("[이름 · 전화번호로 시작] → 연결 → 동의(필수 셋이 있어야) → 예약이 없으면 바로 날짜 · 시간 고르기", async () => {
+  it("[이름 · 전화번호로 시작] → 연결 → 동의(필수 셋이 있어야) → 예약이 없으면 예약 없는 홈(날짜 · 시간 화면 아님) · 탭 넷", async () => {
     const { user, api } = renderApp({ now: NOW });
     await screen.findByTestId("start");
 
@@ -132,26 +133,24 @@ describe("1 · 앱 처음 연 사람 → 앱 시작 → 연결 → 동의 (탭 �
     expect(screen.getByText(/여기서 한 번만 받아요/)).toBeInTheDocument();
     const start = screen.getByRole("button", { name: "동의하고 시작" });
     expect(start).toBeDisabled();
-    expect(screen.getByText("필수 동의 세 가지를 해 주세요")).toBeInTheDocument();
+    expect(screen.getByText("필수 항목 세 가지에 동의해 주세요")).toBeInTheDocument();
     await user.click(screen.getByRole("checkbox", { name: /만 14세 이상입니다/ }));
     await user.click(screen.getByRole("checkbox", { name: /앱 이용 · 개인정보 수집/ }));
     await user.click(screen.getByRole("checkbox", { name: /건강 관련 민감정보/ }));
     await user.click(start);
 
-    expect(await screen.findByRole("heading", { level: 1, name: "상담 예약" })).toBeInTheDocument();
-    expect(screen.getByRole("group", { name: "날짜" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "아직 예약이 없어요" })).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "날짜" })).toBeNull();
+    expect(screen.getByRole("link", { name: "상담 예약하기" })).toHaveAttribute("href", "/book");
     expect(await api.link.consent()).toMatchObject({ req: { age: true, basic: true, sens: true }, opt: { mkt: false } });
-    expect(nav()).toBeNull();
-    // 이 화면이 홈이라 [그만두기]가 없다. 위 띠에 '내 정보'도 없다 — 내 정보는 예약 신청 뒤 탭에서 들어간다
-    expect(screen.queryByRole("link", { name: "그만두기" })).toBeNull();
-    expect(screen.queryByRole("link", { name: "내 정보" })).toBeNull();
+    expect(await screen.findByRole("navigation", { name: "주 메뉴" })).toBeInTheDocument();
     // 1단계 소개 화면 · 서랍은 없다
     expect(screen.queryByRole("link", { name: "맞춤 한약 상담 예약" })).toBeNull();
     expect(screen.queryByText(/약 17/)).toBeNull();
     expect(screen.queryByRole("button", { name: /이런 분들이 찾아요|투명하게 공개해요|방문 흐름/ })).toBeNull();
   });
 
-  it("다시 연결하는 사람(동의 기록 있음)은 동의 화면 없이 바로 날짜 · 시간 고르기", async () => {
+  it("다시 연결하는 사람(동의 기록 있음)은 동의 화면 없이 바로 예약 없는 홈", async () => {
     const mock = createMemoryMock({ now: NOW });
     const { user } = renderApp({ mock });
     await onboard(user); // 처음 연결 · 동의
@@ -160,15 +159,14 @@ describe("1 · 앱 처음 연 사람 → 앱 시작 → 연결 → 동의 (탭 �
       mock.store.set("link.status", { linked: false });
       mock.demo.advanceDays(0);
     });
-    // 연결이 풀리면 날짜 · 시간 화면에 [그만두기]가 생겨 앱 시작으로 돌아간다
-    await user.click(await screen.findByRole("link", { name: "그만두기" }));
+    // 연결이 풀리면 홈은 앱 시작
     await user.click(await screen.findByRole("link", { name: "이름 · 전화번호로 시작" }));
     await user.type(await screen.findByRole("textbox", { name: "이름" }), "김지수");
     await user.type(screen.getByRole("textbox", { name: "휴대폰 번호" }), "01012345678");
     await user.click(screen.getByRole("button", { name: "인증번호 받기" }));
     await user.type(await screen.findByRole("textbox", { name: "인증번호 6자리" }), "123456");
     await user.click(screen.getByRole("button", { name: "확인" }));
-    expect(await screen.findByRole("heading", { level: 1, name: "상담 예약" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "아직 예약이 없어요" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /동의 설정/ })).toBeNull();
   });
 
@@ -226,12 +224,12 @@ describe("1 · 앱 처음 연 사람 → 앱 시작 → 연결 → 동의 (탭 �
     for (const c of req) await user.click(c);
     expect(reqOnly).toBeChecked();
     await user.click(start);
-    expect(await screen.findByRole("heading", { level: 1, name: "상담 예약" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "아직 예약이 없어요" })).toBeInTheDocument();
     expect(await api.link.consent()).toMatchObject({ req: { age: true, basic: true, sens: true }, opt: { mkt: true, noti: false } });
   });
 
-  it("탭 없는 틀(날짜 · 시간 고르기)의 머리는 로고(OWNHERB / PHARMACY) 한 줄 — 글자 크게 보기 · 내 정보가 없다 (2026-12-15)", async () => {
-    renderApp({ mock: linkedMock({ now: NOW }) });
+  it("탭 없는 틀(연결 전 날짜 · 시간 고르기)의 머리는 로고(OWNHERB / PHARMACY) 한 줄 — 글자 크게 보기 · 내 정보가 없다 (2026-12-15)", async () => {
+    renderApp({ now: NOW, path: "/book" });
     await screen.findByRole("heading", { level: 1, name: "상담 예약" });
     const head = within(screen.getByTestId("onboarding-frame")).getAllByRole("banner")[0]; // 틀 머리 (본문 화면에도 header가 있다)
     expect(within(head).getByRole("link", { name: "오너브 처음 화면" })).toHaveTextContent("OWNHERBPHARMACY");
@@ -258,7 +256,7 @@ describe("3 · 신청 뒤 승인 전 → 원문 A 모양 '예약 확인 중' + �
     const slot = screen.getByTestId("check-card");
     expect(slot).toHaveAttribute("data-state", "locked");
     expect(slot).toHaveTextContent("예약이 확정되면 열려요");
-    expect(screen.getByText("진단이 아닌 상담 참고예요. 숨쉬기 어렵거나 가슴이 아프면 바로 119에 연락하세요.")).toBeInTheDocument();
+    expect(screen.getByText("진단이 아닌 상담 참고용이에요. 숨쉬기 어렵거나 가슴이 아프면 바로 119에 연락하세요.")).toBeInTheDocument();
     expect(screen.queryByTestId("booking-card")).toBeNull();
     expect(screen.queryByRole("region", { name: "알림" })).toBeNull();
     expect(screen.queryByText(/네이버/)).toBeNull();
@@ -296,7 +294,7 @@ describe("3 · 신청 뒤 승인 전 → 원문 A 모양 '예약 확인 중' + �
     expect(screen.queryByRole("heading", { level: 1, name: "생년월일" })).toBeNull();
   });
 
-  it("4시간 안에 확정되지 않으면 날짜 · 시간 고르기 화면 위에 '예약이 확정되지 않았어요' → 다시 예약", async () => {
+  it("4시간 안에 확정되지 않으면 예약 없는 홈에 '확정되지 않아 닫혔어요' → '상담 예약하기'로 다시 예약", async () => {
     const mock = linkedMock({ now: NOW });
     const { user } = renderApp({ mock });
     await requestTomorrow(user);
@@ -306,13 +304,14 @@ describe("3 · 신청 뒤 승인 전 → 원문 A 모양 '예약 확인 중' + �
       mock.demo.advanceDays(0);
     });
     expect(await screen.findByTestId("stage-ended")).toHaveTextContent("12월 15일 (화) 11:00 예약이 4시간 안에 확정되지 않아 닫혔어요.");
-    expect(screen.getByRole("heading", { name: /예약이 확정되지 않았어요/ })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 1, name: "상담 예약" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "아직 예약이 없어요" })).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "날짜" })).toBeNull();
     expect((await mock.api.booking.mine())[0].status).toBe("만료");
     // 만료된 예약은 시연 페이지가 승인할 수도 없다
     await user.click(within(screen.getByRole("group", { name: "예약 승인" })).getByRole("button", { name: "예약 확정" }));
     expect(await screen.findByText("승인 대기 예약이 없어요")).toBeInTheDocument();
 
+    await toBook(user);
     await user.click(within(screen.getByRole("group", { name: "시간" })).getByRole("button", { name: "18:30" }));
     await user.click(screen.getByRole("button", { name: "다음" }));
     await user.click(await screen.findByRole("button", { name: "예약 신청" }));

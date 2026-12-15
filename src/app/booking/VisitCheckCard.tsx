@@ -31,7 +31,7 @@ export function VisitCheckCard({ booking, onChanged }: { booking: Booking; onCha
       ) : (
         <>
           <p className="booking-desc">도착하면 매장 태블릿에서 예약번호 {booking.code}로 방문 등록만 하면 돼요.</p>
-          <p className="booking-note">예약 4시간 안이라 시간 · 날짜는 바꿀 수 없어요. 못 오시면 아래 예약 카드에서 취소해 주세요.</p>
+          <p className="booking-note">예약 4시간 안이라 날짜 · 시간은 바꿀 수 없어요. 못 오시면 아래 예약 카드에서 취소해 주세요.</p>
           <Button block disabled={busy} onClick={confirm}>
             그대로 갈게요
           </Button>

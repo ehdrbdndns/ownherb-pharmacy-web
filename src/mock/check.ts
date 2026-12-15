@@ -50,7 +50,7 @@ export function createCheckMock(ctx: MockContext, deps: CheckMockDeps) {
   const confirmed = async () => (await upcomingConfirmed()).find((b) => b.target !== "다른 분") ?? null;
   /** 남은 확정 예약이 '다른 분' 예약뿐이면 그 예약 */
   const elsewhere = async () => (await upcomingConfirmed()).find((b) => b.target === "다른 분") ?? null;
-  const elsewhereText = (b: Booking) => `${b.name}님 휴대폰으로 연결해 체크해요`;
+  const elsewhereText = (b: Booking) => `${b.name} 님 휴대폰으로 연결해 체크해요`;
   const mustBooking = async () => {
     const b = await confirmed();
     if (b) return b;
@@ -169,7 +169,7 @@ export function createCheckMock(ctx: MockContext, deps: CheckMockDeps) {
   const link: Pick<LinkApi, "consent" | "saveConsent" | "updateOptional"> = {
     consent: async () => consentOf(),
     saveConsent: async (input) => {
-      if (!(await deps.linkStatus()).linked) throw new ApiError("not-linked", "먼저 앱 연결을 해 주세요");
+      if (!(await deps.linkStatus()).linked) throw new ApiError("not-linked", "먼저 앱을 연결해 주세요");
       const byGuardian = input.req.age !== true && input.ageByGuardian === true;
       if (!reqDone(input)) throw new ApiError("invalid-input", reqMissText(false));
       if (byGuardian) {
@@ -208,7 +208,7 @@ export function createCheckMock(ctx: MockContext, deps: CheckMockDeps) {
       const g = b ? viewGuardian(guardians()[b]) : null;
       if (!b || !g) return "기다리는 보호자 동의 요청이 없어요";
       if (g.state === "agreed") return "이미 보호자 동의를 받았어요";
-      if (g.state === "expired") return `링크 시간(${GUARDIAN_LINK_MIN}분)이 지났어요 · 다시 보내 주세요`;
+      if (g.state === "expired") return `링크가 닫혔어요 (${GUARDIAN_LINK_MIN}분이 지났어요) · 다시 보내 주세요`;
       const { state: _s, ...stored } = g;
       putGuardian(b, { ...stored, agreedAt: ctx.now().toISOString() });
       ctx.notify();

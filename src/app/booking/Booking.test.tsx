@@ -72,13 +72,14 @@ describe("예약 확인 화면", () => {
     await requestTomorrow1100(user);
     await demo(user, "거절");
     await screen.findByTestId("stage-ended");
+    await toBook(user);
     await user.click(within(await screen.findByRole("group", { name: "시간" })).getByRole("button", { name: "16:00" }));
     await user.click(screen.getByRole("button", { name: "다음" }));
     await screen.findByRole("button", { name: "예약 신청" });
 
     store.set("booking.others", [{ date: "2026-12-14", time: "16:00" }]); // 다른 고객이 먼저 잡음
     await user.click(screen.getByRole("button", { name: "예약 신청" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("그 시간은 이미 찼어요");
+    expect(await screen.findByRole("alert")).toHaveTextContent("그 시간은 이미 마감됐어요");
     await user.click(screen.getByRole("link", { name: "시간 다시 고르기" }));
     expect(within(await screen.findByRole("group", { name: "시간" })).getByRole("button", { name: /16:00/ })).toBeDisabled();
   });
@@ -107,7 +108,7 @@ describe("시연 페이지의 예약 승인 결과", () => {
     const card = await screen.findByTestId("booking-card");
     expect(within(card).getByRole("heading", { name: "한약사가 다른 시간을 제안했어요" })).toBeInTheDocument();
 
-    await user.click(within(card).getByRole("button", { name: "12월 15일 (화) 11:30로 확정" }));
+    await user.click(within(card).getByRole("button", { name: "이 시간으로 확정" }));
     expect(await within(screen.getByTestId("booking-card")).findByRole("heading", { name: "예약이 확정됐어요" })).toBeInTheDocument();
     expect((await api.booking.mine())[0]).toMatchObject({ date: "2026-12-15", time: "11:30", status: "확정" });
     await user.click(within(screen.getByRole("navigation", { name: "주 메뉴" })).getByRole("link", { name: "홈" }));
@@ -139,15 +140,15 @@ describe("시연 페이지의 예약 승인 결과", () => {
     expect(mine[0].proposed).toBeUndefined();
   });
 
-  it("거절 → 날짜 · 시간 고르기 위에 '예약이 어려워요'(사유), 다시 고르면 연결 없이 확인으로 간다", async () => {
+  it("거절 → 예약 없는 홈 '아직 예약이 없어요' 아래 까닭(사유), '상담 예약하기'로 다시 고르면 연결 없이 확인으로 간다", async () => {
     const { user, api } = renderApp({ now: MON_1400_KST });
     await requestTomorrow1100(user);
 
     await demo(user, "거절");
-    expect(await screen.findByTestId("stage-ended")).toHaveTextContent("12월 15일 (화) 11:00 예약을 한약사가 받지 못했어요 · 그 시간에는 상담이 어려워요.");
-    expect(screen.getByRole("heading", { name: /예약이 어려워요/ })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 1, name: "상담 예약" })).toBeInTheDocument();
+    expect(await screen.findByTestId("stage-ended")).toHaveTextContent("12월 15일 (화) 11:00 예약은 상담이 어려워요 · 그 시간에는 상담이 어려워요.");
+    expect(screen.getByRole("heading", { level: 1, name: "아직 예약이 없어요" })).toBeInTheDocument();
     expect(screen.queryByTestId("booking-card")).not.toBeInTheDocument();
+    await toBook(user);
 
     await user.click(within(await screen.findByRole("group", { name: "시간" })).getByRole("button", { name: "16:00" }));
     await user.click(screen.getByRole("button", { name: "다음" }));

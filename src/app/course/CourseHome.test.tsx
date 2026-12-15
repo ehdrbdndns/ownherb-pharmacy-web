@@ -39,7 +39,7 @@ describe("복약 중 홈", () => {
     expect(screen.queryByRole("button", { name: "확인했어요" })).not.toBeInTheDocument();
     // 수령 완료 뒤(6단계)부터 탭
     expect(await screen.findByTestId("main-nav")).toBeInTheDocument();
-    expect(within(home).getByText("김지수님을 위한 맞춤 한약")).toBeInTheDocument();
+    expect(within(home).getByText("김지수 님을 위한 맞춤 한약")).toBeInTheDocument();
     expect(within(home).getByText(/탕 · 14일치 중 8일째/)).toBeInTheDocument();
     const progress = within(home).getByRole("region", { name: "복용 진행" });
     expect(within(progress).getByText("8일째")).toBeInTheDocument();

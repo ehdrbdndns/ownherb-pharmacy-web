@@ -90,13 +90,13 @@ export function CheckInFlow({ facts, label, submit, nextText }: CheckInFlowProps
       <ScreenBody screen={screen} facts={facts} answers={answers} onChange={setAnswers} />
       {noneOffer && (
         <button type="button" className="checkin-none" onClick={() => setConfirmNone(true)}>
-          지난 7일, 불편한 곳이 전부 없었어요
+          지난 7일, 불편한 곳이 하나도 없었어요
         </button>
       )}
       {confirmNone && (
         <div className="checkin-sheet" role="dialog" aria-modal="true" aria-labelledby="checkin-none-title">
           <div className="checkin-sheet-box">
-            <h2 id="checkin-none-title">지난 7일 동안 몸 상태 불편이 전부 없었나요?</h2>
+            <h2 id="checkin-none-title">지난 7일 동안 불편한 곳이 하나도 없었나요?</h2>
             <p>며칠 있었는지 묻는 문항을 한 번에 '없었어요'로 기록해요. 추위 · 더위와 대변 모양은 따로 물어봐요.</p>
             <Button
               block

@@ -40,8 +40,7 @@ export function BookingActions({ booking, showChange = true, onChanged }: { book
         ))}
       {cancelling ? (
         <fieldset className="booking-cancel">
-          <legend>취소하는 이유</legend>
-          <p className="booking-desc">고르지 않아도 돼요.</p>
+          <legend>취소하는 이유 (선택)</legend>
           <div className="booking-reasons">
             {CANCEL_REASONS.map((r) => (
               <Chip key={r} selected={reason === r} onChange={(on) => setReason(on ? r : undefined)}>

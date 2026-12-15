@@ -1,12 +1,12 @@
 // 2단계 앱 시작 → 연결 → 동의 (이슈 #120 → #123): 앱을 처음 연 사람(앱 연결 전)이 지나는 화면. 탭 없음.
 //   /start          앱 시작 — 작은 OWNHERB(로고 링크, 머리 로고 줄 없음) · '상담 예약부터 복용 경과까지 한곳에서'
-//                   · [아직 예약 전이에요 · 상담 예약] → 날짜 · 시간 고르기(/book) · [이름 · 전화번호로 시작] → 연결
+//                   · [아직 예약 전이에요 · 상담 예약하기] → 바로 날짜 · 시간 고르기(/book) · [이름 · 전화번호로 시작] → 연결
 //   /start/link     앱 연결 — 이름 · 휴대폰 · 인증번호 (LinkForm). 동의를 안 했으면 /start/consent, 했으면 홈
 //   /start/consent  앱 동의 — 필수 3 · 선택 5, 여기서 한 번만 (GLOSSARY 앱 동의). '만 14세 이상입니다'도 필수.
-//   동의 뒤 홈: 진행 중인 예약이 있으면 2단계 홈, 없으면 바로 날짜 · 시간 고르기 (HomePage)
+//   동의 뒤 홈: 진행 중인 예약이 있으면 2단계 홈, 없으면 예약 없는 홈 — 탭 넷 · '상담 예약하기' 칸 (HomePage · #124)
 // 예약 단추로 온 사람은 /book → /book/link → /book/consent → /book/confirm (같은 연결 · 동의 화면, 고른 시각은 주소에 남음 · booking/flow.ts)
 // 근거: raw/assignment/v3/ownherb-pharmacy-v13.15R.html:18590~18592 (ap73 시작 화면 글 · 단추 둘) · :18593~18610 (연결 · 동의 글)
-// 원문과 다른 점: '아직 예약 전이에요 · 네이버 예약' → '아직 예약 전이에요 · 상담 예약'(이 앱의 날짜 · 시간 고르기). '네이버 예약 때 쓰신 그대로요'는 뺐다.
+// 원문과 다른 점: '아직 예약 전이에요 · 네이버 예약' → '아직 예약 전이에요 · 상담 예약하기'(이 앱의 날짜 · 시간 고르기). '네이버 예약 때 쓰신 그대로요'와 단추와 같은 말인 '예약하신 이름과 전화번호로 시작해요'(#124 C13)는 뺐다.
 import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router";
 import { useApi, useApiData } from "../../api/context";
@@ -44,12 +44,11 @@ export function StartScreen() {
         <Logo short className="stage-wm" />
         <p className="start-eyebrow">한약국 · 현대백화점 판교점</p>
         <h1 className="start-title glow">상담 예약부터 복용 경과까지 한곳에서</h1>
-        <p className="start-lead">예약하신 이름과 전화번호로 시작해요.</p>
       </header>
       <p className="stage-note start-note">진단이 아닌 상담 참고용이에요. 불편하면 의료기관을 찾아 주세요.</p>
       <div className="start-foot">
         <Link to={bookPath()} className="ui-btn ui-btn--quiet ui-btn--block start-sub">
-          아직 예약 전이에요 · 상담 예약
+          아직 예약 전이에요 · 상담 예약하기
         </Link>
         <Link to={START_LINK_PATH} className="ui-btn ui-btn--primary ui-btn--block start-cta">
           이름 · 전화번호로 시작
@@ -70,14 +69,14 @@ export function StartLinkPage() {
         </Link>
       </p>
       <h1>앱 연결</h1>
-      <p className="stage-lead">이름과 휴대폰 번호를 넣고, 문자로 받은 인증번호로 연결해 주세요. 처음이면 연결, 다시 오셨으면 로그인이에요. 방법은 같아요.</p>
+      <p className="stage-lead">이름과 휴대폰 번호를 넣고, 문자로 받은 인증번호로 연결해 주세요.</p>
       <LinkForm
         onLinked={async () => {
           const consent = await api.link.consent();
           navigate(reqDone(consent) ? "/" : START_CONSENT_PATH, { replace: true });
         }}
       />
-      <p className="stage-note">연결이 안 되면 이름 · 번호를 다시 확인해 주세요. 그래도 안 되면 약국에 말씀해 주세요.</p>
+      <p className="stage-note">연결이 안 되면 이름 · 휴대폰 번호를 다시 확인해 주세요. 그래도 안 되면 약국에 말씀해 주세요.</p>
     </section>
   );
 }

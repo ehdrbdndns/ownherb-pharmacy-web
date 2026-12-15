@@ -183,7 +183,7 @@ function TodayCheck({ check, day }: { check: CourseCheck; day: number }) {
   return (
     <Card title="오늘의 점검" className="course-today-check" data-testid="today-check">
       <p>
-        {check.day}일째 · {check.stage}. {check.day < day ? "아직 답하지 않았어요 · 다음 점검 날 전까지 답할 수 있어요. " : ""}한 화면에 한 문항씩 답해요.
+        {check.day}일째 · {check.stage}.{check.day < day ? " 아직 답하지 않았어요 · 다음 점검 날 전까지 답할 수 있어요." : ""}
       </p>
       <Link to="/check-in" className="ui-btn ui-btn--primary ui-btn--block">
         오늘의 점검 시작
@@ -240,8 +240,8 @@ export function CourseHome({ course, booking, hold, marketing, checkIns, alerts,
                 자녀 {course.name} 님의 기록이에요
               </p>
             )}
-            <h2 className="glow">{course.name}님, 오늘 몸은 어떠세요?</h2>
-            <p className="course-med">{course.name}님을 위한 맞춤 한약</p>
+            <h2 className="glow">{course.name} 님, 오늘 몸은 어떠세요?</h2>
+            <p className="course-med">{course.name} 님을 위한 맞춤 한약</p>
             <p className="course-med-sub">
               {course.form} · {course.days}일치 {taking ? `중 ${day}일째` : `· 다 드신 뒤 ${day - course.days}일`}
             </p>
@@ -259,7 +259,7 @@ export function CourseHome({ course, booking, hold, marketing, checkIns, alerts,
             <Link to="/condition" className={`ui-btn ${check ? "ui-btn--secondary" : "ui-btn--primary"} ui-btn--block`}>
               지금 컨디션 남기기
             </Link>
-            <p className="course-muted">점검 날이 아니어도 언제든 남길 수 있어요. {lastConditionText(checkIns)}</p>
+            <p className="course-muted">{lastConditionText(checkIns)}</p>
           </section>
           <TextSizeToggle />
           {upcoming && <BookingCard booking={upcoming} onChanged={onChanged} />}

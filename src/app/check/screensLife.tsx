@@ -121,7 +121,7 @@ export function ClockScreen({ answers, onChange }: ScreenProps) {
                   type="button"
                   className={["check-hour", `check-hour--${kind ?? "none"}`, bad && "check-hour--bad", v.ghost && "check-hour--ghost"].filter(Boolean).join(" ")}
                   aria-label={`${h}시 · ${kind ? KIND_NAME[kind] : "비어 있음"}${bad ? " · 불편이 심한 때" : ""}`}
-                  title={`지금 붓: ${word.t}`}
+                  title={`지금 칠하는 것: ${word.t}`}
                   onClick={() => onChange(paintHour(answers, brush, h))}
                 >
                   <span className="check-hour-h">{h}시</span>
@@ -220,7 +220,7 @@ export function LifeScreen({ screen, facts, answers, onChange, onGo }: ScreenPro
       ))}
       {left.length > 0 && (
         <p className="check-note">
-          {left.length}개 남았어요 · 빈 칸이 있어도 넘어가도 돼요 · 상담 때 한약사가 여쭤봐요
+          {left.length}개 남았어요 · 비워 두고 넘어가도 돼요 · 상담 때 한약사가 여쭤봐요
         </p>
       )}
     </div>

@@ -1,4 +1,4 @@
-// 안전 신호 · 경보 표시 — 색만으로 전하지 않는다: Notice의 아이콘 + 종류 글 + 단계 글('119' · '오늘 연락' · '알려 주세요').
+// 안전 신호 · 경보 표시 — 색만으로 전하지 않는다: Notice의 아이콘 + 종류 글 + 단계 제목('바로 119 · 응급실' · '오늘 바로 연락 · 복용 중단' · '한약사에게 알려 주세요').
 import type { SafetyLevel } from "../../api/types";
 import { SAFETY } from "../../rules/course/safety";
 import { Notice, type NoticeTone } from "../../ui";
@@ -10,7 +10,7 @@ export function SafetySignal({ level }: { level: SafetyLevel }) {
   const tier = SAFETY[level];
   return (
     <div className="checkin-signal" data-testid="safety-signal" data-level={level} aria-live="polite">
-      <Notice tone={TONE[level]} title={`안전 신호 ${tier.short} — ${tier.title}`}>
+      <Notice tone={TONE[level]} title={`안전 신호 · ${tier.title}`}>
         <p>{tier.act}</p>
       </Notice>
     </div>

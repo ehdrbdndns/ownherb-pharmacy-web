@@ -51,7 +51,7 @@ describe("아이 체크 — 보호자 휴대폰으로 동의 요청", () => {
 
     expect(await screen.findByText("보호자 동의를 기다리는 중이에요")).toBeInTheDocument();
     expect(screen.getByText(/김보호 님 · 010-2222-3333/)).toBeInTheDocument();
-    expect(screen.getByText(/14:10까지 · 1 \/ 3번째/)).toBeInTheDocument();
+    expect(screen.getByText(/14:10까지 · 3번 중 1번/)).toBeInTheDocument();
     expect(next()).toBeDisabled();
     // 동의 전에는 아이 답을 저장하지 않는다 (빈 답 · 화면 자리만 남을 수 있음)
     expect((await api.check.draft())?.under14).toBeUndefined();
@@ -79,9 +79,9 @@ describe("아이 체크 — 보호자 휴대폰으로 동의 요청", () => {
     await sendRequest(user);
     const again = await screen.findByRole("button", { name: "다시 보내기" });
     await user.click(again);
-    expect(await screen.findByText(/2 \/ 3번째/)).toBeInTheDocument();
+    expect(await screen.findByText(/3번 중 2번/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "다시 보내기" }));
-    expect(await screen.findByText(/3 \/ 3번째/)).toBeInTheDocument();
+    expect(await screen.findByText(/3번 중 3번/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "다시 보내기" })).toBeDisabled();
     expect(screen.getByText("3번 보냈어요 · 그래도 답이 없으면 보호자와 함께 다시 해 주세요")).toBeInTheDocument();
   });
@@ -99,10 +99,10 @@ describe("아이 체크 — 보호자 휴대폰으로 동의 요청", () => {
       store.set("clock.offsetMs", 11 * 60e3);
       demo.advanceDays(0); // 다시 불러오게
     });
-    expect(await screen.findByText("링크 시간(10분)이 지났어요")).toBeInTheDocument();
+    expect(await screen.findByText("링크가 닫혔어요 (10분이 지났어요)")).toBeInTheDocument();
     expect(next()).toBeDisabled();
     await user.click(screen.getByRole("button", { name: "다시 보내기" }));
-    expect(await screen.findByText(/14:21까지 · 2 \/ 3번째/)).toBeInTheDocument();
+    expect(await screen.findByText(/14:21까지 · 3번 중 2번/)).toBeInTheDocument();
   });
 
   it("번호 바꾸기: 새 번호로 1번째부터 다시 보낸다", async () => {
@@ -118,7 +118,7 @@ describe("아이 체크 — 보호자 휴대폰으로 동의 요청", () => {
     await user.type(phone, "01044445555");
     await user.click(screen.getByRole("button", { name: "보호자 휴대폰으로 동의 요청 보내기" }));
     expect(await screen.findByText(/010-4444-5555/)).toBeInTheDocument();
-    expect(screen.getByText(/1 \/ 3번째/)).toBeInTheDocument();
+    expect(screen.getByText(/3번 중 1번/)).toBeInTheDocument();
   });
 });
 
@@ -158,7 +158,7 @@ describe("경로와 상관없이 만 14세 미만이면", () => {
     await again.user.type(screen.getByRole("textbox", { name: /생년월일 8자리/ }), "20121215");
     await again.user.click(next());
     expect(await screen.findByText("보호자 동의를 기다리는 중이에요")).toBeInTheDocument();
-    expect(screen.getByText(/1 \/ 3번째/)).toBeInTheDocument();
+    expect(screen.getByText(/3번 중 1번/)).toBeInTheDocument();
 
     await demoAgree(again.user);
     expect(await screen.findByText("보호자 동의 완료")).toBeInTheDocument();

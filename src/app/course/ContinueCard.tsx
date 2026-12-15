@@ -18,7 +18,7 @@ function MarketingAsk({ marketing, onChanged }: { marketing: ContinueMarketing; 
   const api = useApi();
   if (marketing === "decline") return null;
   if (marketing === "agree") {
-    return <p className="course-continue-ok">다 드시기 전에 앱 알림으로 이어 받는 방법을 보내 드려요 · 앱 내 정보에서 언제든 끌 수 있어요</p>;
+    return <p className="course-continue-ok">다 드시기 전에 앱 알림으로 이어 받는 방법을 보내 드려요 · '내 정보'에서 언제든 끌 수 있어요</p>;
   }
   const pick = async (agree: boolean) => {
     await api.course.setContinueMarketing(agree);

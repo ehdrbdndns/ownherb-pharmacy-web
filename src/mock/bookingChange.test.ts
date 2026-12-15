@@ -54,7 +54,7 @@ describe("예약 바꾸기 규칙", () => {
     demo.approveBooking();
     expect((await api.booking.mine()).map((b) => b.status)).toEqual(["확정", "확정"]);
     const e = await rejects(api.booking.change(late.id, { date: "2026-12-15", time: "11:00" }));
-    expect(e).toMatchObject({ code: "conflict", message: "변경은 예약 4시간 전까지만 가능해요" });
+    expect(e).toMatchObject({ code: "conflict", message: "예약 4시간 전까지만 바꿀 수 있어요" });
     expect((await api.booking.change(early.id, { date: "2026-12-15", time: "11:00" })).status).toBe("승인 대기");
   });
 

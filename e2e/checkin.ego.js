@@ -156,7 +156,7 @@ async function journey(S) {
     await p.waitForSelector(tid("safety-signal"), { state: "visible", timeout: 5000 });
     const lv = await ev(() => document.querySelector('[data-testid="safety-signal"]').dataset.level);
     const st = await text(tid("safety-signal"));
-    if (lv !== "119" || !/안전 신호 119/.test(st)) throw new Error(`${lv} ${st}`);
+    if (lv !== "119" || !/안전 신호 · 바로 119/.test(st)) throw new Error(`${lv} ${st}`);
     // 색만이 아님: 아이콘 글(!!) + 종류 글(중요) + 단계 글
     const icon = await ev(() => document.querySelector('[data-testid="safety-signal"] .ui-notice-icon')?.textContent);
     if (icon !== "!!" || !/중요/.test(st)) throw new Error(`아이콘 ${icon} · ${st}`);
@@ -217,7 +217,7 @@ async function journey(S) {
     await p.waitForSelector(tid("checkin-count"), { state: "visible", timeout: 15000 });
     const c = await text(tid("checkin-count"));
     if (!/지금 컨디션 · 질문 1 \/ 19/.test(c)) throw new Error(c);
-    await press("지난 7일, 불편한 곳이 전부 없었어요");
+    await press("지난 7일, 불편한 곳이 하나도 없었어요");
     await p.waitForSelector('[role="dialog"]', { state: "visible", timeout: 5000 });
     await p.screenshot({ path: `${SHOTS}/checkin-${S.key}-5-none-confirm.png`, fullPage: false });
     const dDialog = await checkDesign("전부 없었어요 확인");

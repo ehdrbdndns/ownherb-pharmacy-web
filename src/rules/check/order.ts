@@ -250,17 +250,17 @@ export const CHECK_STEPS: StepDef[] = [
     show: (f) => !f.consented,
     check: (f) => (f.consented ? null : reqMissText(minorSelf(f))),
   },
-  { step: "sex", title: "성별", lead: "약 고르기와 용량에 쓰여요.", check: (f) => (f.sex ? null : "성별을 골라 주세요") },
+  { step: "sex", title: "성별", lead: "약을 고르고 용량을 정하는 데 써요.", check: (f) => (f.sex ? null : "성별을 골라 주세요") },
   {
     step: "size",
     title: "키와 몸무게",
-    lead: "대략이어도 괜찮아요. 모르면 비워 두고 [다음]을 눌러 주세요.",
+    lead: "모르면 비워 두고 [다음]을 눌러 주세요.",
     check: (f) => sizeError(f.answers.height, f.answers.weight, f.age),
   },
   {
     step: "start",
     title: "무엇부터 이야기할까요?",
-    lead: "고민 분야로 시작하거나, 불편한 곳으로 시작할 수 있어요. 어느 쪽이든 나머지는 뒤에서 이어 여쭤요.",
+    lead: "어느 쪽이든 나머지는 뒤에서 이어 여쭤요.",
     check: (f) => (f.branch ? null : "어느 쪽으로 시작할지 골라 주세요"),
   },
   // ← #111: 고민 분야로 시작 — 분야 카드 · 분야 체크 · 고른 증상 자세히 (when: { branch: "goal" })
@@ -303,7 +303,7 @@ export const CHECK_STEPS: StepDef[] = [
   {
     step: "clock",
     title: "하루 시계",
-    lead: "잠 · 식사 · 커피 · 차 · 불편이 심한 때를 칠해 주세요. 대략이면 돼요. 모르면 다음으로 넘어가요.",
+    lead: "잠 · 식사 · 커피 · 차 · 불편이 심한 때를 칠해 주세요. 모르면 다음으로 넘어가요.",
   },
   {
     step: "life",
@@ -326,13 +326,13 @@ export const CHECK_STEPS: StepDef[] = [
   {
     step: "safety",
     title: "복용 및 안전 확인",
-    lead: "모든 문항에 ‘아니요 · 예 · 모름’ 중 하나를 골라 주세요. 모르면 ‘모름’을 고르면 한약사가 상담 때 확인해요.",
+    lead: "모든 문항에 ‘아니요 · 예 · 모름’ 중 하나를 골라 주세요. ‘모름’을 고르면 한약사가 상담 때 확인해요.",
     check: safetyCheck,
   },
   // ← #111: 추가 안전 확인(분야로 시작했을 때만) · 생리 · 임신 · 수유(여자 만 15~55세)
   { step: "extra-safety", when: { branch: "goal" }, expand: extraSafety },
   { step: "period-preg", when: { sex: "여", minAge: 15, maxAge: 56 }, expand: periodPreg },
-  { step: "review", title: "마지막으로 확인해 주세요", lead: "고칠 것이 있으면 [고치기]를 눌러 주세요. 다 맞으면 [보내기]를 눌러 주세요." },
+  { step: "review", title: "마지막으로 확인해 주세요" },
 ];
 
 function visible(d: StepDef, f: Facts): boolean {

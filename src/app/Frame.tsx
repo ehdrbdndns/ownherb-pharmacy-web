@@ -1,28 +1,27 @@
-// 틀 고르기 (이슈 #120 → #123): 예약 신청 뒤(확인 중 · 상담까지 n일)와 수령 뒤(6단계)는 탭 틀(AppShell, 탭 넷).
-// 앱 시작 · 연결 · 동의와 예약 전(날짜 · 시간 고르기, 거절 · 만료 뒤 포함)은 탭 없는 온보딩 틀. 고르는 규칙은 tabs.ts frameKind.
+// 틀 고르기 (이슈 #120 → #123 → #124): 앱 연결 · 동의 뒤(예약 없는 홈 · 확인 중 · 상담까지 n일)와 수령 뒤(6단계)는 탭 틀(AppShell, 탭 넷).
+// 앱 시작 · 연결 · 동의(그리고 연결 전 앱 시작의 예약 단추로 들어간 날짜 · 시간)는 탭 없는 온보딩 틀. 고르는 규칙은 tabs.ts frameKind.
 // 모든 경로가 이 틀 안에 있다 — 같은 주소(/me · /check …)도 단계에 따라 틀만 바뀐다.
 // 머리 로고 줄: 앱 시작과 2단계 홈은 원문처럼 화면 안 작은 OWNHERB 하나만 두므로 틀 머리를 뺀다 (2026-12-15 사용자).
 import { createContext, useContext } from "react";
 import { Outlet, useLocation } from "react-router";
-import { useApiData, useClock } from "../api/context";
-import { homeStage } from "../rules/booking";
+import { useApiData } from "../api/context";
+import { reqDone } from "../rules/check/consent";
 import { SkeletonScreen } from "../ui";
 import { AppShell } from "./AppShell";
 import { Logo } from "./Logo";
 import { frameKind } from "./tabs";
 import "./onboarding/onboarding.css";
 
-/** 틀 다시 고르기 — 주소가 그대로인 채 예약이 바뀌는 곳(내 정보의 예약 취소 · 제안 받기)이 부른다. 취소하면 탭이 바로 빠진다 */
+/** 틀 다시 고르기 — 주소가 그대로인 채 상태가 바뀌는 곳(내 정보의 예약 취소 · 제안 받기 · 방문 전 확인)이 부른다 */
 const FrameRefresh = createContext<() => void>(() => {});
 export const useRefreshFrame = () => useContext(FrameRefresh);
 
 export function Frame() {
   const { pathname } = useLocation();
-  const clock = useClock();
   // 주소가 바뀔 때마다 다시 본다 (신청 · 수령 완료 뒤 틀이 바로 바뀌게). 시계 · 시연 동작 뒤에도 다시 본다(useApiData). 불러오는 동안은 앞 틀을 그대로 둔다
   const { data, reload } = useApiData(async (api) => {
-    const [course, link, bookings] = await Promise.all([api.course.current(), api.link.status(), api.booking.mine()]);
-    return { inCourse: !!course, ...frameKind({ inCourse: !!course, linked: link.linked, stage: homeStage(bookings, clock.now()) }) };
+    const [course, link, consent] = await Promise.all([api.course.current(), api.link.status(), api.link.consent()]);
+    return { inCourse: !!course, ...frameKind({ inCourse: !!course, joined: link.linked && reqDone(consent) }) };
   }, [pathname]);
   if (!data)
     return (

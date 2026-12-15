@@ -19,7 +19,7 @@ export function ResultView({ result, nextText, headingRef }: { result: CheckInRe
       {record.safety && <SafetySignal level={record.safety} />}
       {alert && <AlertNotice />}
       <Card>
-        <p>{alert ? "기다리시는 동안 불편이 심해지면 복용을 멈춰 주세요." : "답변 고마워요. 답하신 그대로 기록했어요."}</p>
+        {alert && <p>기다리시는 동안 불편이 심해지면 복용을 멈춰 주세요.</p>}
         {nextText && <p className="check-note">{nextText}</p>}
         <Link to="/" className="ui-btn ui-btn--secondary ui-btn--block">
           홈으로

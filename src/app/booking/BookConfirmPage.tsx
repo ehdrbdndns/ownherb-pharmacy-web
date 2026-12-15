@@ -89,7 +89,7 @@ export function BookConfirmPage() {
                 placeholder="010-0000-0000"
                 inputMode="numeric"
                 autoComplete="off"
-                hint="그분이 예약자가 돼요. 예약 시간은 그대로예요."
+                hint="그분이 예약자가 돼요."
               />
             </>
           )}
@@ -106,7 +106,7 @@ export function BookConfirmPage() {
         </dl>
       </Card>
       <p className="book-lead">
-        {params.change ? "바꾸면 한약사가 새 시간을 다시 확인해요." : "신청하면 한약사가 확인해 확정해 드려요."} 결과는 알림으로 알려 드리고 홈에서도 볼 수 있어요.
+        {params.change ? "바꾸면 한약사가 새 시간을 다시 확인해요." : "신청하면 한약사가 확인해 확정해 드려요."} 결과는 알림으로 알려 드려요.
       </p>
       {error && (
         <p className="booking-error" role="alert">

@@ -107,7 +107,7 @@ export function createBookingMock(ctx: MockContext, { seedDemo = false }: { seed
     const day = computeDays(exceptId).find((d) => d.date === input.date);
     const slot = day?.slots.find((s) => s.time === input.time);
     if (!day || !slot) throw new ApiError("invalid-input", "예약할 수 없는 날짜 · 시간이에요. 오늘부터 7일 안에서 골라 주세요");
-    if (slot.state !== "free") throw new ApiError("slot-taken", "그 시간은 이미 찼어요. 다른 시간을 골라 주세요");
+    if (slot.state !== "free") throw new ApiError("slot-taken", "그 시간은 이미 마감됐어요. 다른 시간을 골라 주세요");
   }
 
   function update(id: string, f: (b: Booking) => Booking): Booking {
@@ -124,7 +124,7 @@ export function createBookingMock(ctx: MockContext, { seedDemo = false }: { seed
     mine: async () => list(),
     request: async (input) => {
       const who = linked();
-      if (!who.linked) throw new ApiError("not-linked", "먼저 앱 연결을 해 주세요");
+      if (!who.linked) throw new ApiError("not-linked", "먼저 앱을 연결해 주세요");
       const who2 = resolveTarget(input.target, who);
       // 진행 중 = 아직 시각이 지나지 않은 예약 (상담을 마친 확정 예약은 다음 상담을 막지 않는다 — 6단계 '다음 상담 예약')
       if (list().some((b) => isOpen(b) && !isPastBooking(b, ctx.now()) && targetKey(b) === targetKey(who2))) throw new ApiError("conflict", "이 분은 이미 진행 중인 예약이 있어요");
@@ -163,7 +163,7 @@ export function createBookingMock(ctx: MockContext, { seedDemo = false }: { seed
       if (!b) throw new ApiError("not-found", "예약을 찾을 수 없어요");
       if (!isOpen(b)) throw new ApiError("conflict", `${b.status} 예약은 대상을 바꿀 수 없어요`);
       const who = linked();
-      if (!who.linked) throw new ApiError("not-linked", "먼저 앱 연결을 해 주세요");
+      if (!who.linked) throw new ApiError("not-linked", "먼저 앱을 연결해 주세요");
       const { guardianName: _g, ...rest } = b;
       const next = { ...rest, ...resolveTarget(target, who) };
       if (list().some((x) => x.id !== id && isOpen(x) && !isPastBooking(x, ctx.now()) && targetKey(x) === targetKey(next))) throw new ApiError("conflict", "이 분은 이미 진행 중인 예약이 있어요");

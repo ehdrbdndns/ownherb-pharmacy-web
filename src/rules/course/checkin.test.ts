@@ -3,7 +3,7 @@
 //       · :14817 (묽은 변) · :56229-56236 (다 드신 뒤 take 빼기 · 앞말) · :14555 (임신 질문 · 새 기준 15~55 :56238-56241) · 지금 컨디션 :47660-47675
 import type { CheckInAnswers, CheckInRecord, CourseAlert } from "../../api/checkin";
 import type { Course, CourseBaseline } from "../../api/types";
-import { allNone, canNext, checkInScreens, cleanAnswers, firstMissing, referenceFor, nextCheckInDate, openCheckIn, reportGate, scoreCore, type CheckInFacts } from "./checkin";
+import { allNone, canNext, checkInScreens, cleanAnswers, firstMissing, referenceFor, nextCheckInDate, openCheckIn, reportGate, scoreCore, topicJosa, type CheckInFacts } from "./checkin";
 
 const empty = (): CheckInAnswers => ({ side: [], core: {} });
 const facts = (over: Partial<CheckInFacts> = {}): CheckInFacts => ({ kind: "check-in", stage: "첫 반응", sex: "여", age: 30, priorityLabel: "잠들기 어려움", ...over });
@@ -71,8 +71,16 @@ describe("점검 문항 순서", () => {
 
   it("1순위 고민 질문은 그 고민 이름으로, 체크 답이 없으면 '가장 불편한 것'", () => {
     const pri = (f: CheckInFacts) => checkInScreens(f, empty()).find((s) => s.step === "priority")!.title;
-    expect(pri(facts())).toBe("복용을 시작한 뒤로, '잠들기 어려움'은(는) 어느 정도였나요?");
-    expect(pri(facts({ priorityLabel: null }))).toBe("복용을 시작한 뒤로, '가장 불편한 것'은(는) 어느 정도였나요?");
+    expect(pri(facts())).toBe("복용을 시작한 뒤로, '잠들기 어려움'은 어느 정도였나요?");
+    expect(pri(facts({ priorityLabel: null }))).toBe("복용을 시작한 뒤로, '가장 불편한 것'은 어느 정도였나요?");
+    expect(pri(facts({ priorityLabel: "소화" }))).toBe("복용을 시작한 뒤로, '소화'는 어느 정도였나요?");
+  });
+
+  it("주제 조사는 받침으로 고른다 — 한글이 아니면 '은(는)' (#124 C6)", () => {
+    expect(topicJosa("오후 기력")).toBe("은");
+    expect(topicJosa("두통 · 어지럼")).toBe("은");
+    expect(topicJosa("소화")).toBe("는");
+    expect(topicJosa("PMS")).toBe("은(는)");
   });
 });
 

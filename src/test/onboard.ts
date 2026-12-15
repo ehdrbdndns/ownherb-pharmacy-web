@@ -1,5 +1,5 @@
 // 화면 시험 도우미: 2단계 앱 시작 → 연결 → 동의를 화면으로 지나간다 (이슈 #120 → #123).
-// 예약이 없으면 동의 뒤 바로 날짜 · 시간 고르기(/book)다. 연결 뒤 단계(예약 확인 중 …)만 볼 시험은 이 함수로 온보딩을 끝내고 시작한다.
+// 예약이 없으면 동의 뒤 예약 없는 홈('아직 예약이 없어요' + '상담 예약하기' 칸, #124)이다. 연결 뒤 단계(예약 확인 중 …)만 볼 시험은 이 함수로 온보딩을 끝내고 시작한다.
 import { screen } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { createMemoryMock, DEMO_CODE, type Mock } from "../mock";
@@ -17,11 +17,12 @@ export async function onboard(user: UserEvent, { name = "김지수", phone = "01
   if (consent === "all") await user.click(screen.getByRole("checkbox", { name: "전체 동의 (선택 포함)" }));
   else for (const n of [/만 14세 이상입니다/, /앱 이용 · 개인정보 수집/, /건강 관련 민감정보/]) await user.click(screen.getByRole("checkbox", { name: n }));
   await user.click(screen.getByRole("button", { name: "동의하고 시작" }));
-  await screen.findByRole("heading", { level: 1, name: "상담 예약" });
+  await screen.findByRole("heading", { level: 1, name: "아직 예약이 없어요" });
 }
 
-/** 예약 전 사람의 홈은 날짜 · 시간 고르기다 — 그 화면이 떴는지 확인한다 (예약 단추를 따로 누르지 않는다) */
-export async function toBook(_user?: UserEvent) {
+/** 예약 없는 홈에서 '상담 예약하기' 칸을 눌러 날짜 · 시간 고르기로 간다 (#124) */
+export async function toBook(user: UserEvent) {
+  await user.click(await screen.findByRole("link", { name: "상담 예약하기" }));
   await screen.findByRole("heading", { level: 1, name: "상담 예약" });
 }
 

@@ -81,7 +81,7 @@ export function LinkForm({ onLinked }: { onLinked: (status: LinkStatus) => void 
       {sent && (
         <>
           <p className="link-sent" role="status">
-            {phone}로 인증번호를 보냈어요. PC에서도 휴대폰으로 받은 번호를 넣으면 돼요.
+            {phone} 번호로 인증번호를 보냈어요.
           </p>
           <TextField
             label="인증번호 6자리"

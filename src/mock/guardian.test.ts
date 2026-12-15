@@ -80,7 +80,7 @@ describe("요청 만료 (링크 10분)", () => {
     expect((await mock.api.check.guardian()).state).toBe("waiting");
     mock.store.set("clock.offsetMs", 10 * MIN);
     expect((await mock.api.check.guardian()).state).toBe("expired");
-    expect(mock.demo.agreeGuardian()).toBe("링크 시간(10분)이 지났어요 · 다시 보내 주세요");
+    expect(mock.demo.agreeGuardian()).toBe("링크가 닫혔어요 (10분이 지났어요) · 다시 보내 주세요");
     expect((await mock.api.check.guardian()).state).toBe("expired");
   });
 

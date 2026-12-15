@@ -136,6 +136,9 @@ const onboard = async (consent = "all", name = "김지수") => {
   if (consent === "all") await p.click("loc=role:checkbox[name='전체 동의 (선택 포함)']", { label: "전체 동의" });
   else for (const t of ["만 14세 이상입니다", "앱 이용 · 개인정보 수집", "건강 관련 민감정보"]) await p.click(`loc=role:checkbox[name*="${t}"]`, { label: t });
   await p.click("loc=role:button[name='동의하고 시작']", { label: "동의하고 시작" });
+  // 동의 뒤는 예약 없는 홈 — '상담 예약하기' 칸을 눌러 날짜 · 시간으로 (#124)
+  await h1Has("아직 예약이 없어요");
+  await p.click('[data-testid="book-slot"]', { label: "상담 예약하기" });
   await h1Has("상담 예약");
 };
 
@@ -310,7 +313,7 @@ async function periodAndSend(S, pregQs) {
   await press("보통");
   await next();
   for (let i = 0; i < pregQs; i++) {
-    await waitH1Starts(["임신 중인가요?", "임신 준비 중인가요?", "현재 수유 중인가요?", "난임 시술 중인가요?", "임신 가능성을 배제할 수 없나요?"][i]);
+    await waitH1Starts(["임신 중인가요?", "임신 준비 중인가요?", "현재 수유 중인가요?", "난임 시술 중인가요?", "임신 가능성이 있나요?"][i]);
     if (!(await nextBtn()).disabled) throw new Error("답 없이 다음이 열려 있어요");
     await press("아니요");
     await next();

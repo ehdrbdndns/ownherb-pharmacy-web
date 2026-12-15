@@ -1,5 +1,5 @@
 // ego-browser e2e: 전체 여정 + 접근성 실측 (티켓 #118). 시연 페이지(두 번째 탭 /demo)로 1 · 2 · 6단계를 끝까지 간다.
-//   (#120 · #123) 앱 시작 → 앱 연결 → 앱 동의(본인: 필수 3 · 아이 예약: 전체 동의) → 바로 날짜 · 시간 → 예약 신청 → '예약 확인 중'(체크 칸 잠김) → 시연 페이지 '예약 확정' → '상담까지 n일' · 체크 칸 열림
+//   (#120 · #123 · #124) 앱 시작 → 앱 연결 → 앱 동의(본인: 필수 3 · 아이 예약: 전체 동의) → 예약 없는 홈(탭 넷) → '상담 예약하기' 칸 → 날짜 · 시간 → 예약 신청 → '예약 확인 중'(체크 칸 잠김) → 시연 페이지 '예약 확정' → '상담까지 n일' · 체크 칸 열림
 //   2단계 상담 전 체크 → 보내기 (불편한 곳으로 시작 · 고민 분야로 시작 두 갈래, 아이 예약이면 '만 14세 미만' → 보호자 동의(휴대폰 요청 → 시연 페이지 동의 · 곁에서 동의))
 //   6단계 시연 페이지 '수령 완료'(14일치) → 2일 넘김 = 3일째 첫 반응 점검: 새 증상 '검은 변' → 안전 신호 119 · 경보 → 시연 페이지 '연락 완료' → 경보 사라짐
 //         → 한약사에게 묻기 → 시연 페이지 '답 넣기' → 답 읽음 → 9일 넘김 = 12일째 '이어서 받기'(받을게요 · 맞춤 한약 이어서 받기 = 웹 예약)
@@ -292,7 +292,7 @@ async function answerAndNext() {
 
 // ───────────── 1단계: 예약 ─────────────
 async function resetAndBook() {
-  await phase("처음으로 → 앱 시작 → 앱 연결 → 앱 동의 → 날짜 · 시간 고르기" + (R.large ? " → 내 정보 '글자 크게 보기' 켜기" : ""), async () => {
+  await phase("처음으로 → 앱 시작 → 앱 연결 → 앱 동의 → 예약 없는 홈" + (R.large ? " → 내 정보 '글자 크게 보기' 켜기" : "") + " → 상담 예약하기 → 날짜 · 시간", async () => {
     await p.goto(APP + "/", { timeout: 30000 });
     await waitSel("main");
     await ev(() => localStorage.removeItem("pharmacy-web.textSize"));
@@ -319,23 +319,28 @@ async function resetAndBook() {
     else for (const n of ["만 14세 이상입니다", "앱 이용 · 개인정보 수집", "건강 관련 민감정보"]) await tapCheckbox(n);
     await seen("앱 동의 고름");
     await tapText("동의하고 시작");
-    // 예약 없이 연결한 사람은 동의 뒤 바로 날짜 · 시간 고르기 (#123 — 1단계 소개 화면 없음)
-    await waitH1("상담 예약");
-    await seen("상담 예약 (예약 없는 홈)");
-    await shot("0-book");
+    // 예약 없이 연결한 사람은 동의 뒤 예약 없는 홈 — 탭 넷 · '상담 예약하기' 칸 (#124)
+    await waitH1("아직 예약이 없어요");
+    await waitSel(tid("main-nav"));
+    await seen("예약 없는 홈");
+    await shot("0-home");
     if (R.large) {
-      // 글자 크게 보기는 내 정보 · 6단계 홈에 있다. 탭 없는 틀 머리는 로고 한 줄뿐(2026-12-15)이라 내 정보는 주소로 열고, 로고로 돌아온다 (4dd592f 전 방식)
-      await p.goto(APP + "/me", { timeout: 30000 });
+      // 글자 크게 보기는 내 정보 · 6단계 홈에 있다. 예약 없는 홈부터 탭 넷이라 내 정보 탭으로 가서 켜고 홈 탭으로 돌아온다
+      await tapTab("내 정보");
       await waitH1("내 정보");
       await tapCheckbox("글자 크게 보기");
       await waitFn(() => document.documentElement.getAttribute("data-text-size") === "large", null, 5000);
       R.preLarge = false;
       await seen("내 정보 · 글자 크게");
       await shot("0-me-large");
-      await tapSel('[data-testid="onboarding-frame"] header a[href="/"]', 0, "오너브 처음 화면");
-      await waitH1("상담 예약");
-      await seen("상담 예약 · 글자 크게");
+      await tapTab("홈");
+      await waitH1("아직 예약이 없어요");
+      await seen("예약 없는 홈 · 글자 크게");
     }
+    await tapSel(tid("book-slot"), 0, "상담 예약하기");
+    await waitH1("상담 예약");
+    await seen("상담 예약 (날짜 · 시간)");
+    await shot("0-book");
     return R.large ? "html data-text-size=large · 저장됨" : "";
   });
   await phase(`1단계 예약 신청(${R.who === "kid" ? "휴대폰 없는 아이" : "본인"}) → '예약 확인 중' · 체크 칸 잠김 → 시연 페이지 '예약 확정' → '상담까지 n일' · 체크 칸 열림`, async () => {

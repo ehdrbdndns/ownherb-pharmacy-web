@@ -77,7 +77,7 @@ describe("상담 전 체크 — 불편한 곳으로 시작", () => {
     expect(await api.link.consent()).toBeNull();
     const agree = screen.getByRole("button", { name: "동의하고 다음" });
     // R4: 건강 앱 선택 동의는 남기되 지금은 연결 기능이 없음을 밝힌다
-    expect(screen.getByRole("checkbox", { name: /워치 · 건강 앱 기록 보내기/ })).toHaveAccessibleDescription(/앱 연결 기능이 생기면 쓰여요/);
+    expect(screen.getByRole("checkbox", { name: /워치 · 건강 앱 기록 보내기/ })).toHaveAccessibleDescription(/연결할 수 있게 되면 그때부터 쓰여요/);
     expect(agree).toBeDisabled();
     await user.click(screen.getByRole("checkbox", { name: /만 14세 이상입니다/ }));
     await user.click(screen.getByRole("checkbox", { name: /앱 이용 · 개인정보 수집/ }));
@@ -246,11 +246,11 @@ describe("'다른 분' 예약 — 예약자는 그분이라 이 기기에서는 
     return mock;
   }
 
-  it("홈은 '이민수 님 · 상담까지 1일', 체크 칸은 잠김 — '이민수님 휴대폰으로 연결해 체크해요' 안내만, 링크 없음", async () => {
+  it("홈은 '이민수 님 · 상담까지 1일', 체크 칸은 잠김 — '이민수 님 휴대폰에서 앱을 연결하면' 안내만, 링크 없음", async () => {
     renderApp({ now: NOW, mock: otherBooking() });
     const card = await screen.findByTestId("check-card");
     expect(card).toHaveAttribute("data-state", "locked");
-    expect(card).toHaveTextContent("이민수님 휴대폰으로 연결해 체크해요");
+    expect(card).toHaveTextContent("이민수 님 휴대폰에서 앱을 연결하면");
     expect(within(card).queryByRole("link")).not.toBeInTheDocument();
     expect(card.tagName).not.toBe("A");
     expect(screen.getByTestId("stage-approved")).toHaveTextContent("이민수 님");
@@ -259,7 +259,7 @@ describe("'다른 분' 예약 — 예약자는 그분이라 이 기기에서는 
   it("/check로 와도 질문을 열지 않고 같은 안내, 답 저장도 거절", async () => {
     const mock = otherBooking();
     renderApp({ now: NOW, mock, path: "/check" });
-    expect(await screen.findByText(/이민수님 휴대폰으로 연결해 체크해요/)).toBeInTheDocument();
+    expect(await screen.findByText(/이민수 님 휴대폰에서 앱을 연결하면/)).toBeInTheDocument();
     expect(screen.queryByRole("heading", { level: 1, name: "생년월일" })).not.toBeInTheDocument();
     expect(await mock.api.check.status()).toMatchObject({ state: "elsewhere", name: "이민수" });
     await mock.api.link.saveConsent(REQ_ONLY);

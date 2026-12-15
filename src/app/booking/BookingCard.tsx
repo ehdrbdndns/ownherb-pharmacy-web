@@ -46,7 +46,6 @@ export function BookingCard({ booking, onChanged }: { booking: Booking | null; o
   if (!booking)
     return (
       <Card title="상담 예약" className="booking-card" data-testid="booking-card">
-        <p>날짜와 시간을 고르면 한약사가 확인해 확정해 드려요. 예약금은 없어요.</p>
         <Link to={bookPath()} className="ui-btn ui-btn--primary ui-btn--block">
           상담 예약하기
         </Link>
@@ -71,7 +70,7 @@ export function BookingCard({ booking, onChanged }: { booking: Booking | null; o
         <Card title="한약사 승인 대기" className="booking-card" data-testid="booking-card">
           {slot}
           {code}
-          <p className="booking-desc">신청했어요. 한약사가 확인하면 보통 30분 안에 확정 알림을 드려요.</p>
+          <p className="booking-desc">한약사가 확인하면 보통 30분 안에 확정 알림을 드려요.</p>
           <Steps done={1} />
           <BookingActions booking={booking} onChanged={onChanged} />
         </Card>
@@ -113,7 +112,7 @@ export function BookingCard({ booking, onChanged }: { booking: Booking | null; o
           <div className="booking-actions">
             {proposed && (
               <Button block disabled={busy} onClick={accept}>
-                {formatSlot(proposed)}로 확정
+                이 시간으로 확정
               </Button>
             )}
             <Link to={bookPath({ change: booking.id })} className="ui-btn ui-btn--secondary ui-btn--block">

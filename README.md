@@ -39,8 +39,8 @@ JOURNEY_RUNS=pc-keyboard bash e2e/run-e2e.sh journey   # 전체 여정의 일부
 
 - 순서: skeleton → demo → parts → mockups → onboarding → booking → booking-manage → check → guardian → course → checkin → progress → ask → continue → journey (`run-e2e.sh`의 `ORDER`. 목록에 없는 새 파일은 뒤에 붙는다). 전부 약 5분.
 - **한 번에 하나씩** 돌린다: 같은 브라우저 · 같은 앱 저장소(localStorage)를 쓴다. 작업 공간 이름은 실행마다 달라서(`… ${Date.now()}`) 다른 worktree와 이름이 부딪히지는 않는다.
-- `journey`(전체 여정) — 시연 페이지(두 번째 탭 `/demo`)로 앱 시작 → 앱 연결 → 앱 동의 → 1단계 예약(동의 뒤 바로 날짜 · 시간 → '예약 확인 중'(체크 칸 잠김) → 확정 '상담까지 n일'(체크 칸 열림)) → 2단계 체크(두 갈래 · 아이 + 보호자 동의) → 6단계(수령 완료 → 3일째 점검 '검은 변' → 안전 신호 119 · 경보 → 연락 완료 → 한약사에게 묻기 → 12일째 이어서 받기 → 21일째 다 드신 뒤 점검 → 경과 리포트)를 5번 돈다:
-  휴대폰 · PC × 글자 보통, 휴대폰 · PC × 글자 크게(앱 연결 뒤 내 정보 '글자 크게 보기'를 켜고 날짜 · 시간 고르기부터 크게 잰다 — 예약 전 탭 없는 틀 머리는 로고뿐이라 내 정보는 주소로 연다. 신청 뒤부터 탭 넷), PC 키보드만(Tab · Shift+Tab · Enter · Space · 글자 입력만, 마우스 없음).
+- `journey`(전체 여정) — 시연 페이지(두 번째 탭 `/demo`)로 앱 시작 → 앱 연결 → 앱 동의 → 1단계 예약(동의 뒤 예약 없는 홈 → '상담 예약하기' 칸 → 날짜 · 시간 → '예약 확인 중'(체크 칸 잠김) → 확정 '상담까지 n일'(체크 칸 열림)) → 2단계 체크(두 갈래 · 아이 + 보호자 동의) → 6단계(수령 완료 → 3일째 점검 '검은 변' → 안전 신호 119 · 경보 → 연락 완료 → 한약사에게 묻기 → 12일째 이어서 받기 → 21일째 다 드신 뒤 점검 → 경과 리포트)를 5번 돈다:
+  휴대폰 · PC × 글자 보통, 휴대폰 · PC × 글자 크게(앱 연결 뒤 예약 없는 홈에서 내 정보 탭 '글자 크게 보기'를 켜고 그 뒤부터 크게 잰다 — 연결 · 동의 뒤부터 탭 넷), PC 키보드만(Tab · Shift+Tab · Enter · Space · 글자 입력만, 마우스 없음).
   화면이 바뀔 때마다 고객 탭을 잰다: 가장 작은 글자 ≥ 14 · 입력 글자 ≥ 16 · 대비 ≥ 4.5 · 누르는 곳 ≥ 44 · 누르는 곳 사이 ≥ 8 · 가로 넘침 · 끝없는 애니메이션 0. 키보드 실행은 포커스가 멈춘 곳마다 테가 보이는지 · 고정 띠에 가리는지도 잰다.
   출력 끝의 `TABLE` · `MIN` 줄이 여정 통과표와 잰 최솟값이다.
 
@@ -57,24 +57,25 @@ src/
     errors.ts           ApiError(code, message) · errorMessage — 화면은 message를 그대로 보인다
   app/                화면 (가짜 구현을 모른다)
     App.tsx             경로 표. 모든 경로가 Frame 아래 + boot가 주는 덧붙임 경로(틀 밖). 화면 위에 얹는 것은 없다
-    Frame.tsx           단계별 틀 (#120 → #123): 앱 시작 · 연결 · 동의와 예약 없는 홈(= 날짜 · 시간 고르기, 거절 · 만료 뒤 포함)은 탭 없는 온보딩 틀(머리는 로고 한 줄),
-                        예약 신청 뒤(확인 중 · 상담까지 n일)와 수령 뒤(6단계)는 AppShell. 앱 시작(/ · /start)과 2단계 홈(/)은 틀 머리 로고를 빼고 화면 안 OWNHERB 하나만 둔다.
+    Frame.tsx           단계별 틀 (#120 → #123 → #124): 앱 시작 · 연결 · 동의(그리고 연결 전 앱 시작의 예약 단추로 들어간 날짜 · 시간)는 탭 없는 온보딩 틀(머리는 로고 한 줄),
+                        연결 · 동의 뒤(예약 없는 홈 · 확인 중 · 상담까지 n일)와 수령 뒤(6단계)는 AppShell. 앱 시작(/ · /start)과 2단계 홈(/)은 틀 머리 로고를 빼고 화면 안 OWNHERB 하나만 둔다.
                         예약 취소처럼 주소가 그대로인 바뀜은 useRefreshFrame()으로 다시 고른다
-    tabs.ts             탭 규칙 (#123): TABS(홈 · 상담 · 내 경과 · 내 정보 — 예약 뒤 늘 넷, 잠긴 탭 없음) · frameKind(onboarding | tabs)
+    tabs.ts             탭 규칙 (#123 → #124): TABS(홈 · 상담 · 내 경과 · 내 정보 — 연결 · 동의 뒤 늘 넷(예약 없음 포함), 잠긴 탭 없음) · frameKind(onboarding | tabs)
     AppProviders.tsx    API 묶음 · 시계를 넣는 Provider
     AppShell.tsx        반응형 틀: 휴대폰 위 로고(logo가 참일 때) + 아래 탭 넷(원문 아이콘 + 이름) · 1024px 이상 왼쪽 메뉴(위에 장식 로고)
     Logo.tsx            로고 OWNHERB · PHARMACY (원문 A 머리 · 넓은 자간). 온보딩 머리 · 휴대폰 위 · PC 왼쪽 메뉴.
                         short: 화면 안 작은 OWNHERB 한 단어(앱 시작 · 2단계 홈의 로고 링크, 원문 화면처럼 옅은 청회색)
-    pages/              HomePage(홈: 연결 전 = 앱 시작, 연결 뒤 예약 없음 · 거절 · 만료 = /book으로, 확인 중 · 확정 = StageHome, 복약 중 = CourseHome)
-    booking/            1단계 예약 (#107 · #108 · #123): flow.ts(경로 · ?date&time&change, 순서 book → link → consent → confirm) · BookPage(/book — 예약 없는 홈이기도 함:
-                        거절 · 만료 까닭 · 보류 카드를 위에, 그때는 [그만두기] 없음) · BookLinkPage(/book/link · /book/consent — 고른 시각을 들고 연결 · 동의)
+    pages/              HomePage(홈: 연결 전 = 앱 시작, 연결 뒤 예약 없음 · 취소 · 거절 · 만료 = NoBookingHome, 확인 중 · 확정 = StageHome, 복약 중 = CourseHome)
+    booking/            1단계 예약 (#107 · #108 · #123 · #124): flow.ts(경로 · ?date&time&change, 순서 book → link → consent → confirm) · BookPage(/book 날짜 · 시간, [그만두기]는 늘 홈으로)
+                        · BookSlot(예약 없는 홈 · 상담 탭의 '상담 예약하기' 칸 — 체크 칸과 같은 모양) · BookLinkPage(/book/link · /book/consent — 고른 시각을 들고 연결 · 동의)
                         · BookConfirmPage(/book/confirm) · LinkForm(앱 연결 입력) · BookingCard(내 정보 · 6단계 다음 상담) · BookingActions · VisitCheckCard · booking.css
     check/              2단계 상담 전 체크 (#109~#112): CheckPage(/check, 저장 · 옮기기) · QuestionFrame(한 화면 한 질문 틀 — 점검도 씀)
                         · screens · screensLife(화면 본문) · GuardianScreen(보호자 동의) · CheckSlot(홈의 '상담 전 체크하기' 칸: 열림 · 이어서 · 보냄 · 잠김(까닭 글, 누르지 못함) · '다른 분' 예약 안내 · CHECK_PATH)
                         · ConsentSettings(내 정보 앱 동의) · check.css · guardian.css
-    onboarding/         6단계 전 (#120 · #123): StartPages(/start 앱 시작 — 원문 모양, 단추 둘: [아직 예약 전이에요 · 상담 예약] → /book · [이름 · 전화번호로 시작] → /start/link
+    onboarding/         6단계 전 (#120 · #123 · #124): StartPages(/start 앱 시작 — 원문 모양, 단추 둘: [아직 예약 전이에요 · 상담 예약하기] → /book · [이름 · 전화번호로 시작] → /start/link
                         · /start/consent 앱 동의 · ConsentStep(동의 화면, 예약 흐름도 씀)) · StageHome(2단계 홈 원문 A 모양 가운데 한 줄: OWNHERB → 이름 → '예약 확인 중' ·
-                        '오늘 상담이 있어요' · '상담까지 n일' → 큰 시각 → 장소 → 바꾸기 · 취소(/me) → 체크 칸 → 119 안내) · onboarding.css
+                        '오늘 상담이 있어요' · '상담까지 n일' → 큰 시각 → 장소 → 바꾸기 · 취소(/me) → 체크 칸 → 119 안내
+                        · NoBookingHome: 같은 틀에 '아직 예약이 없어요' → 거절 · 만료 까닭 한 줄 → 보류 카드 → '상담 예약하기' 칸 → 119 안내) · onboarding.css
     course/             6단계 복약 중 홈 (#113 · #117): CourseHome(안전 → 인사 → 진행 고리 · 점검 칩 · 열린 점검 카드 → 오늘 복약 → 컨디션 · 글자 크게 · 질문 · 다음 상담, 다음 상담을 예약하면 '확인 중 → 다음 상담까지 n일' 카드)
                         · ContinueCard(이어서 받기) · HoldCard(조제 보류 · 진료 뒤 재방문) · course.css · continue.css
     checkin/            6단계 오늘의 점검(/check-in) · 지금 컨디션(/condition) (#114): CheckInPages · CheckInFlow(QuestionFrame 위 한 화면 한 문항 n/N) · screens · ResultView · signals(안전 신호 · 경보 표시)
@@ -124,8 +125,9 @@ e2e/
   skeleton.ego.js     휴대폰 390×844 · PC 1440×900 뼈대 여정 (처음 연 사람은 탭 없음 → 수령 완료 뒤 탭 위치 · 탭 사이 8px · 날짜 넘기기)
   demo.ego.js         시연 페이지 /demo: 지금 상태 · 조작 · 글자 ≥ 14, 고객 탭에 시연 흔적 · /demo 링크 없음 · 앱 시작 로고 한 번, 탭 잇기(새로 고침 없이 바뀜 · '처음으로' → /)
                       — 모든 e2e는 탭 둘(고객 p · 시연 페이지 d)을 열고 d에서 상황을 만든다
-  onboarding.ego.js   단계별 온보딩 (#120 → #123): 앱 시작(단추 둘 · 로고 하나) → 연결 → 동의 → 날짜 · 시간 / 예약 단추 → 날짜 · 시간 → 연결 → 동의 → 확인(같은 시각)
-                      → 확인 중(탭 넷 · 체크 칸 잠김 · 누름 · 주소 /check) → 4시간 만료 · 거절(날짜 · 시간 위 까닭, 탭 없음) → 상담까지 n일(칸 열림)
+  onboarding.ego.js   단계별 온보딩 (#120 → #123 → #124): 앱 시작(단추 둘 · 로고 하나) → 연결 → 동의 → 예약 없는 홈(탭 넷 · '상담 예약하기' 칸) → 날짜 · 시간 → [그만두기] → 홈
+                      / 예약 단추 → 바로 날짜 · 시간 → 연결 → 동의 → 확인(같은 시각)
+                      → 확인 중(탭 넷 · 체크 칸 잠김 · 누름 · 주소 /check) → 4시간 만료 · 거절(예약 없는 홈 + 까닭 한 줄, 탭 넷) → 상담까지 n일(칸 열림)
                       → 수령 뒤 탭 넷 · 다음 상담 카드 안 체크 칸
   parts.ego.js        부품 모음 실측 (글자 · 누르는 곳 · 대비 · 글자 크게 · 동작 줄이기)
   mockups.ego.js      시안 9개 실측 + 스크린샷 <화면>-<안>-<mobile|pc>.png
@@ -133,7 +135,7 @@ e2e/
   progress.ego.js     6단계 경과 리포트 (휴대폰: 경보 없음 → 홈 알림 카드 없음 · 내 경과 / PC: 경보 → 보류 → 연락 완료 → 리포트) + 실측
   checkin.ego.js      6단계 점검 · 안전 신호 119 · 경보 · 지금 컨디션 '전부 없었어요' · 열린 점검 없음 (휴대폰 · PC + 실측)
   course.ego.js       6단계 복약 중 시작 여정 (수령 완료 → 복약 중 홈 → 날짜 넘기기) 휴대폰 · PC + 실측
-  booking.ego.js      1단계 예약 여정 (휴대폰: 시간 제안 → 내 정보에서 다른 시간 → 받기 · PC: 가운데 한 줄 홈 → 거절 → 그 자리에서 다시 예약 → 확정) + 화면마다 실측
+  booking.ego.js      1단계 예약 여정 (휴대폰: 시간 제안 → 내 정보에서 다른 시간 → 받기 · PC: 가운데 한 줄 홈 → 거절 → 예약 없는 홈 + 까닭 → 칸 → 다시 예약 → 확정) + 화면마다 실측
   journey.ego.js      ★ 전체 여정 1 → 2 → 6단계 × (휴대폰 · PC · 글자 크게 · 키보드만) + 화면마다 접근성 실측 (#118)
   check.ego.js        상담 전 체크 첫 길 (휴대폰: 불편한 곳으로 시작 끝까지 · 새로 고침 이어서 · PC: 가운데 한 칸 · 불편한 곳 없어요 · 내 정보 동의)
 scripts/

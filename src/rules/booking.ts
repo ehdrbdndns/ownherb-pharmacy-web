@@ -11,7 +11,7 @@ export const CHANGE_LIMIT_MIN = 240;
 /** 방문 전 확인 카드는 시작 이 분 전부터 시작 1시간 전까지 뜬다 (4시간 전 ~ 1시간 전) */
 export const VISIT_CHECK_FROM_MIN = 240;
 export const VISIT_CHECK_UNTIL_MIN = 60;
-export const CHANGE_LATE = "변경은 예약 4시간 전까지만 가능해요";
+export const CHANGE_LATE = "예약 4시간 전까지만 바꿀 수 있어요";
 /** 승인 대기는 신청(또는 바꾸기) 뒤 이 분 안에 확정되지 않으면 만료 (4시간, 2026-12-15 사용자 결정 · 이슈 #120). 예약 시각이 먼저 오면 그때 */
 export const PENDING_EXPIRE_MIN = 240;
 
@@ -48,8 +48,8 @@ export const isPendingExpired = (b: Pick<Booking, "status" | "expiresAt">, now: 
  * 복약 문서가 생기기 전(6단계 전) 홈이 어느 단계인가 (이슈 #120 · 설계서 #102 후속).
  * - approved: 확정 예약이 오늘이나 뒤에 있음 → 'OOO님 · 상담까지 n일' + 상담 전 체크 (여럿이면 가장 가까운 확정)
  * - pending: 승인 대기 · 시간 제안 → '예약 확인 중' (체크는 열지 않음)
- * - ended: 마지막 예약이 거절 · 만료 → 날짜 · 시간 고르기(/book) 위에 그 사실 (#123)
- * - none: 예약 기록 없음(또는 취소 · 지난 예약뿐) → 날짜 · 시간 고르기(/book). 1단계 소개 화면은 없다 (#123)
+ * - ended: 마지막 예약이 거절 · 만료 → 예약 없는 홈 + 까닭 한 줄 (#124)
+ * - none: 예약 기록 없음(또는 취소 · 지난 예약뿐) → 예약 없는 홈 ('상담 예약하기' 칸, #124)
  * 앱 연결 전(첫 방문)은 이 함수 밖에서 가른다 — 앱 시작 · 연결 · 동의.
  */
 export type HomeStage =

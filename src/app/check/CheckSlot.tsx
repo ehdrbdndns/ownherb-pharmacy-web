@@ -1,5 +1,5 @@
 // 홈의 '상담 전 체크하기' 칸 (이슈 #123): 금색 테두리 칸 + 금색 안내 한 줄, 칸 전체가 단추 (원문 A 2단계 홈 .ap151
-// raw/assignment/v3/ownherb-pharmacy-v13.15R.html:18624 · B-8 모양 :58083~58087 · 안내 글 :58321).
+// raw/assignment/v3/ownherb-pharmacy-v13.15R.html:18624 · B-8 모양 :58083~58087 · 안내 글은 원문이 덮어쓰기 전 문구 :18624를 해요체로 — #124 C1).
 // 2단계 홈(예약 확인 중 · 상담까지 n일)과 6단계 '다음 상담' 카드(확정 뒤)가 같은 칸을 쓴다. 메뉴의 '상담 전 체크' 탭은 없다.
 // 잠김(승인 전 · '다른 분' 예약 · 상담 시각 지남): 칸은 보이되 단추가 아니다 — 까닭을 글로 보이고, 눌러도 체크가 열리지 않는다.
 // 주소로 /check에 바로 와도 체크는 열리지 않는다(CheckPage가 api.check.status로 막는다).
@@ -13,7 +13,7 @@ import "./check.css";
 export const CHECK_PATH = "/check";
 
 /** '다른 분' 예약 안내 — 예약자(그분)의 휴대폰에서 체크한다 (GLOSSARY 예약자) */
-export const elsewhereText = (name: string) => `${name}님 휴대폰으로 연결해 체크해요. 예약 확정 문자를 받은 그분 휴대폰에서 앱을 연결하면 상담 전 체크를 할 수 있어요.`;
+export const elsewhereText = (name: string) => `예약 확정 문자를 받은 ${name} 님 휴대폰에서 앱을 연결하면 상담 전 체크를 할 수 있어요.`;
 
 /** 잠긴 까닭 (칸 안 글에 그대로 쓴다) */
 export const LOCK_WHY = {
@@ -89,7 +89,7 @@ export function CheckSlotView({ state }: { state: CheckSlotState }) {
           {state.going ? "상담 전 체크 이어서 하기" : "상담 전 체크하기"}
         </span>
         <span id={descId} className="home-check-desc">
-          {state.going ? "중간 저장한 곳부터 이어서 해요" : "미리 작성할 경우 더 좋은 상담 결과를 얻으실 수 있습니다."}
+          {state.going ? "중간 저장한 곳부터 이어서 해요" : "미리 해 두면 상담 때 한약사와 더 자세히 이야기할 수 있어요"}
         </span>
       </Link>
     );

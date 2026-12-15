@@ -42,7 +42,7 @@ function Report({ r }: { r: CourseReport }) {
   return (
     <Card title="경과 리포트" className="pg-report">
       <p className="pg-sub">{from ? `${from} → ${r.to.label}` : r.to.label}</p>
-      <p className="pg-note">복용 전 체크와 점검에서 같은 질문에 답하신 것을 나란히 옮겼어요. 바뀐 이유는 이 기록만으로 알 수 없어요.</p>
+      <p className="pg-note">복용 전 체크와 점검에서 같은 질문에 답하신 것을 나란히 옮겼어요.</p>
 
       <div className="pg-big" data-testid="report-priority">
         <h3 className="pg-big-title">

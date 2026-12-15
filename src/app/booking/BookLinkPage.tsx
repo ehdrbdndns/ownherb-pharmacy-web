@@ -20,7 +20,7 @@ export function BookLinkPage() {
     <section className="book book--narrow">
       <h1>앱 연결</h1>
       <p className="book-lead">
-        {formatSlot(slot)} 예약을 이어 갈게요. 예약하는 분의 이름과 휴대폰 번호를 넣고, 문자로 받은 인증번호로 연결해 주세요.
+        {formatSlot(slot)} 예약이에요. 예약하는 분의 이름과 휴대폰 번호를 넣고, 문자로 받은 인증번호로 연결해 주세요.
       </p>
       <LinkForm
         onLinked={async () => {

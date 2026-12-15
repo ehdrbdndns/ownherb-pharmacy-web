@@ -2,7 +2,7 @@
 //   처음으로 → 시연 페이지 '수령 완료'(14일치 · 11일 전 수령 = 12일째) → '약이 2일 뒤에 끝나요' 카드(진행 아래 · 오늘 복약 위)
 //   → [받을게요](새로 고침 뒤에도 안 묻는다) → [맞춤 한약 이어서 받기] = 웹 예약 /book
 //   → 날짜 넘기기 3일: '다 드신 지 1일째' + '복약이 끝났어요' 홈 → 14일 더: 카드 사라짐
-//   → 시연 페이지 조제 보류 · 진료 뒤 재방문(복약 중 홈) → 보류 풀기 → 처음으로 뒤 방문 전 홈(= 날짜 · 시간 고르기, #123) 위에도 보류 카드
+//   → 시연 페이지 조제 보류 · 진료 뒤 재방문(복약 중 홈) → 보류 풀기 → 처음으로 뒤 예약 없는 홈(#124)에도 보류 카드('상담 예약하기' 칸 위)
 //   → 아이 이름을 넣고 수령 완료하면 '자녀 ○○ 님의 기록이에요' 띠
 //   화면마다: 가장 작은 글자 ≥ 14 · 누르는 곳 ≥ 44 · 사이 ≥ 8 · 대비 ≥ 4.5 · 가로 넘침 없음
 // 실행: e2e/run-e2e.sh continue   (다른 worktree가 5180을 쓰면 APP=http://localhost:51xx)
@@ -85,6 +85,9 @@ const onboard = async (consent = "all", name = "김지수") => {
   if (consent === "all") await p.click("loc=role:checkbox[name='전체 동의 (선택 포함)']", { label: "전체 동의" });
   else for (const t of ["만 14세 이상입니다", "앱 이용 · 개인정보 수집", "건강 관련 민감정보"]) await p.click(`loc=role:checkbox[name*="${t}"]`, { label: t });
   await p.click("loc=role:button[name='동의하고 시작']", { label: "동의하고 시작" });
+  // 동의 뒤는 예약 없는 홈 — '상담 예약하기' 칸을 눌러 날짜 · 시간으로 (#124)
+  await h1Has("아직 예약이 없어요");
+  await p.click('[data-testid="book-slot"]', { label: "상담 예약하기" });
   await h1Has("상담 예약");
 };
 
@@ -233,16 +236,19 @@ async function journey(S) {
     await gone("hold-card");
     return d1;
   });
-  await step(`${S.name}: 방문 전 홈(연결 뒤 = 날짜 · 시간 고르기)에서 조제 보류 카드가 시간 고르기 위 · 카드 안 예약 링크 없음`, async () => {
+  await step(`${S.name}: 예약 없는 홈에서 조제 보류 카드가 '상담 예약하기' 칸 위 · 카드 안 예약 링크 없음`, async () => {
     await reset();
     await onboard();
+    // onboard()는 날짜 · 시간까지 간다 — [그만두기]로 예약 없는 홈에 돌아온다
+    await p.click('main a[href="/"].ui-btn--quiet', { label: "그만두기" });
+    await p.waitForFunction(() => document.querySelector("main h1")?.textContent === "아직 예약이 없어요", null, { timeout: 15000 });
     await demoClick("demo-hold-on", "조제 보류");
     await waitSel("hold-card");
-    // 예약 화면 자체가 홈이라 카드에 [다음 방문 예약하기]를 두지 않는다 (#123)
-    const r = await ev(() => ({ path: location.pathname, above: document.querySelector('[data-testid="hold-card"]').getBoundingClientRect().top <= document.querySelector(".book-days").getBoundingClientRect().top, link: !!document.querySelector('[data-testid="hold-card"] a') }));
-    if (r.path !== "/book") throw new Error(r.path);
-    if (!r.above) throw new Error("보류 카드가 날짜 아래");
-    if (r.link) throw new Error("예약 화면 위 보류 카드에 링크가 있어요");
+    // 바로 아래 '상담 예약하기' 칸이 있어 카드에 [다음 방문 예약하기]를 두지 않는다 (#124)
+    const r = await ev(() => ({ path: location.pathname, above: document.querySelector('[data-testid="hold-card"]').getBoundingClientRect().top <= document.querySelector('[data-testid="book-slot"]').getBoundingClientRect().top, link: !!document.querySelector('[data-testid="hold-card"] a') }));
+    if (r.path !== "/") throw new Error(r.path);
+    if (!r.above) throw new Error("보류 카드가 칸 아래");
+    if (r.link) throw new Error("보류 카드에 예약 링크가 있어요");
     await p.screenshot({ path: `${SHOTS}/continue-${S.key}-4b-hold-book.png`, fullPage: true });
     return (await checkDesign("방문 전 홈 보류 카드")) + " · " + r.path;
   });

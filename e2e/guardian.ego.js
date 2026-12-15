@@ -140,6 +140,9 @@ const onboard = async (consent = "all", name = "김지수") => {
   if (consent === "all") await p.click("loc=role:checkbox[name='전체 동의 (선택 포함)']", { label: "전체 동의" });
   else for (const t of ["만 14세 이상입니다", "앱 이용 · 개인정보 수집", "건강 관련 민감정보"]) await p.click(`loc=role:checkbox[name*="${t}"]`, { label: t });
   await p.click("loc=role:button[name='동의하고 시작']", { label: "동의하고 시작" });
+  // 동의 뒤는 예약 없는 홈 — '상담 예약하기' 칸을 눌러 날짜 · 시간으로 (#124)
+  await h1Has("아직 예약이 없어요");
+  await p.click('[data-testid="book-slot"]', { label: "상담 예약하기" });
   await h1Has("상담 예약");
 };
 
@@ -203,7 +206,7 @@ try {
       await press("보호자 휴대폰으로 동의 요청 보내기");
       await waitText("보호자 동의를 기다리는 중이에요");
       const t = await mainText();
-      if (!t.includes("김보호 님 · 010-2222-3333") || !/까지 · 1 \/ 3번째/.test(t)) throw new Error(t.slice(0, 200));
+      if (!t.includes("김보호 님 · 010-2222-3333") || !/까지 · 3번 중 1번/.test(t)) throw new Error(t.slice(0, 200));
       if ((await nextBtn()).disabled !== true) throw new Error("기다림 중에 다음이 열려 있어요");
       const ds = await drafts();
       if (ds.some((a) => a.under14 != null)) throw new Error("동의 전에 아이 답 저장: " + JSON.stringify(ds));
@@ -212,9 +215,9 @@ try {
     });
     await step(`${S.name}: 다시 보내기 2번 → 3/3 · 단추 꺼짐 · 안내`, async () => {
       await press("다시 보내기");
-      await waitText("2 / 3번째");
+      await waitText("3번 중 2번");
       await press("다시 보내기");
-      await waitText("3 / 3번째");
+      await waitText("3번 중 3번");
       const off = await ev(() => [...document.querySelectorAll("main button")].find((b) => b.textContent.trim() === "다시 보내기")?.disabled);
       if (off !== true) throw new Error("4번째 단추가 켜져 있어요");
       await waitText("3번 보냈어요 · 그래도 답이 없으면 보호자와 함께 다시 해 주세요");
@@ -231,8 +234,8 @@ try {
       await next();
       await waitH1("보호자 동의");
       await waitText("보호자 동의를 기다리는 중이에요");
-      if (!(await mainText()).includes("3 / 3번째")) throw new Error("횟수가 이어지지 않음");
-      return "기다림 · 3 / 3번째 그대로";
+      if (!(await mainText()).includes("3번 중 3번")) throw new Error("횟수가 이어지지 않음");
+      return "기다림 · 3번 중 3번 그대로";
     });
     await step(`${S.name}: 시연 페이지 '보호자 동의함' → 완료 → 그 자리에서 아이 생년월일 · 성별, 답은 아이 대상`, async () => {
       const r = await demo("demo-guardian-agree");

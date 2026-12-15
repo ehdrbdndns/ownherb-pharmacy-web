@@ -59,6 +59,13 @@ const PREFIX: Record<CheckInStage, string> = {
   "다 드실 즈음": "지난 점검 이후, ",
   "다 드신 뒤": "약을 다 드신 뒤 1주일 동안, ",
 };
+/** 주제 조사 은 · 는 — 마지막 글자 받침으로 고른다 (한글이 아니면 '은(는)') */
+export const topicJosa = (word: string) => {
+  const c = word.charCodeAt(word.length - 1);
+  if (c < 0xac00 || c > 0xd7a3) return "은(는)";
+  return (c - 0xac00) % 28 ? "은" : "는";
+};
+
 const prefixOf = (f: CheckInFacts) => (f.kind === "condition" || !f.stage ? "지난 7일 동안, " : PREFIX[f.stage]);
 
 /** 이 사람에게 묻는 핵심 문항 (점검은 A01 뺌 · 생리통은 여성 만 12세 이상만 — core.ts W01_MIN_AGE, 원문 ikList :15368) */
@@ -70,6 +77,7 @@ export function coreItems(f: CheckInFacts) {
 /** 화면 목록 (한 화면 한 문항). 답에 따라 '증상 고르기' 화면이 끼어든다 */
 export function checkInScreens(f: CheckInFacts, a: CheckInAnswers): CheckInScreen[] {
   const pre = prefixOf(f);
+  const priority = f.priorityLabel ?? "가장 불편한 것";
   const core: CheckInScreen[] = coreItems(f).map((c) => ({
     id: `core:${c.id}`,
     step: "core",
@@ -89,12 +97,12 @@ export function checkInScreens(f: CheckInFacts, a: CheckInAnswers): CheckInScree
   out.push({ id: "side", step: "side", title: "복용 후 새로 생긴 증상이 있나요?" });
   if (a.sideAny) out.push({ id: "side-pick", step: "side-pick", title: "어떤 증상인가요?", lead: "해당하는 것을 모두 눌러 주세요 (여러 개)" });
   out.push(...core);
-  out.push({ id: "priority", step: "priority", title: `${pre}'${f.priorityLabel ?? "가장 불편한 것"}'은(는) 어느 정도였나요?`, lead: "처음 고른 고민 그대로예요" });
+  out.push({ id: "priority", step: "priority", title: `${pre}'${priority}'${topicJosa(priority)} 어느 정도였나요?`, lead: "처음 고른 고민 그대로예요" });
   out.push({ id: "overall", step: "overall", title: "복용을 시작하기 전과 비교하면 전반적으로 어떤가요?" });
   if (f.stage === "다 드실 즈음") out.push({ id: "star", step: "star", title: "전체적으로 만족하셨나요?" });
   out.push({ id: "loose", step: "loose", title: "하루 3번 이상 묽은 변을 본 날이 있었나요?" });
   out.push({ id: "newMed", step: "newMed", title: "복용을 시작한 뒤로 새로 시작한 약 · 건강기능식품 · 치료 · 시술이 있나요?", lead: "예이면 한약사가 이름을 여쭤봐요" });
-  if (pregAsk(f.age, f.sex)) out.push({ id: "pregnant", step: "pregnant", title: "생리 예정일이 지났거나 임신 가능성이 생겼나요?", lead: "예이면 바로 복용을 멈추고 한약사에게 연락이 가요" });
+  if (pregAsk(f.age, f.sex)) out.push({ id: "pregnant", step: "pregnant", title: "생리 예정일이 지났거나 임신 가능성이 생겼나요?", lead: "예이면 바로 복용을 멈춰 주세요. 한약사가 확인하고 오늘 안에 연락드려요" });
   out.push({ id: "surgery", step: "surgery", title: "수술 · 치과 발치 예정이 생겼나요?" });
   return out;
 }

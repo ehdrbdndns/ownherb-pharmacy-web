@@ -1,9 +1,9 @@
 // ego-browser e2e: 1단계 예약 여정 (티켓 #107). 휴대폰 390×844 · PC 1440×900에서 시연 페이지로 끝까지 돌린다.
-//   (#123) 처음 연 사람: 앱 시작 → 앱 연결(틀린 번호 안내 → 정해 둔 번호) → 앱 동의 → 바로 날짜 · 시간 고르기 (1단계 소개 화면 없음 · 탭 · [그만두기] 없음)
+//   (#124) 처음 연 사람: 앱 시작 → 앱 연결(틀린 번호 안내 → 정해 둔 번호) → 앱 동의 → 예약 없는 홈(탭 넷 · '상담 예약하기' 칸) → 칸 → 날짜 · 시간
 //   휴대폰: 마감 · 지난 칸은 못 누름 → 내일 빈 시간 → 예약 확인(연결 건너뜀) → 예약 신청 → '예약 확인 중'(탭 넷 · 체크 칸 잠김)
 //          → 시연 페이지 '시간 제안' → 홈 안내 한 줄 → [바꾸기 · 취소] → 내 정보 제안 카드 → [다른 시간 고르기] → 바꾸기 → 다시 '예약 확인 중'
 //          → '시간 제안' → 내 정보 [제안 시간으로 확정] → 홈 '상담까지 n일' · 체크 칸 열림
-//   PC:   같은 신청 → 확인 중 홈 가운데 한 줄 · 왼쪽 메뉴 넷 → 시연 페이지 '거절' → 날짜 · 시간 고르기 위 '예약이 어려워요' → 그 자리에서 다시 고름 → 신청 → '예약 확정' → 체크 칸 열림
+//   PC:   같은 신청 → 확인 중 홈 가운데 한 줄 · 왼쪽 메뉴 넷 → 시연 페이지 '거절' → 예약 없는 홈 + 까닭 한 줄 → 칸 → 다시 고름 → 신청 → '예약 확정' → 체크 칸 열림
 //   화면마다: 가장 작은 글자 ≥ 14 · 입력 글자 ≥ 16 · 누르는 곳 ≥ 44 · 누르는 곳 사이 ≥ 8 · 대비 ≥ 4.5 · 가로 넘침 없음 (아래 탭 사이는 skeleton에서)
 // 실행: e2e/run-e2e.sh booking   (다른 worktree가 5180을 쓰면 APP=http://localhost:51xx)
 const CFG = globalThis.E2E || {};
@@ -117,7 +117,7 @@ const checkDesign = async (label) => {
 
 const h1Has = (t) => p.waitForFunction((t) => (document.querySelector("main h1")?.textContent || "").includes(t), t, { timeout: 15000 });
 
-/** 처음부터: 앱 시작 → 앱 연결 → 앱 동의 → 바로 상담 예약(날짜 · 시간) → 내일 시간 → 신청 → 홈 '예약 확인 중' */
+/** 처음부터: 앱 시작 → 앱 연결 → 앱 동의 → 예약 없는 홈 → '상담 예약하기' → 날짜 · 시간 → 내일 시간 → 신청 → 홈 '예약 확인 중' */
 async function requestFirst(S, shot) {
   await step(`${S.name}: 처음으로 → 탭 없는 앱 시작`, async () => {
     await p.goto(APP + "/", { timeout: 30000 });
@@ -146,15 +146,21 @@ async function requestFirst(S, shot) {
     const consent = await checkDesign("앱 동의");
     await p.click("loc=role:checkbox[name='전체 동의 (선택 포함)']", { label: "전체 동의" });
     await p.click("loc=role:button[name='동의하고 시작']", { label: "동의하고 시작" });
-    // 예약 없이 연결한 사람은 동의 뒤 바로 날짜 · 시간 고르기 (#123 — 1단계 소개 화면 없음)
-    await waitH1("상담 예약");
+    // 예약 없이 연결한 사람은 동의 뒤 예약 없는 홈 (#124 — 날짜 · 시간으로 바로 보내지 않는다)
+    await waitH1("아직 예약이 없어요");
     return `${design} · 동의 ${consent}`;
   });
-  await step(`${S.name}: 예약 없는 홈 = 날짜 · 시간 고르기 (탭 없음 · [그만두기] 없음)`, async () => {
-    const r = await ev(() => ({ path: location.pathname, nav: !!document.querySelector('[data-testid="main-nav"]'), quit: [...document.querySelectorAll("a, button")].some((e) => e.textContent.trim() === "그만두기") }));
-    if (r.path !== "/book" || r.nav || r.quit) throw new Error(JSON.stringify(r));
+  await step(`${S.name}: 예약 없는 홈 (탭 넷 · '상담 예약하기' 칸) → 칸 → 날짜 · 시간 ([그만두기] 있음)`, async () => {
+    await p.waitForSelector(tid("main-nav"), { state: "visible", timeout: 15000 });
+    const r = await ev(() => ({ path: location.pathname, slot: !!document.querySelector('[data-testid="book-slot"]'), days: !!document.querySelector(".book-days") }));
+    if (r.path !== "/" || !r.slot || r.days) throw new Error(JSON.stringify(r));
     if (shot) await p.screenshot({ path: `${SHOTS}/booking-${S.key}-1-home-empty.png`, fullPage: true });
-    return await checkDesign("예약 없는 홈");
+    const home = await checkDesign("예약 없는 홈");
+    await p.click(tid("book-slot"), { label: "상담 예약하기" });
+    await waitH1("상담 예약");
+    const quit = await ev(() => [...document.querySelectorAll("a, button")].some((e) => e.textContent.trim() === "그만두기"));
+    if (!quit) throw new Error("그만두기 없음");
+    return `${home} · 날짜 · 시간 ${await checkDesign("날짜 · 시간")}`;
   });
   await step(`${S.name}: 마감 · 지난 칸은 누를 수 없다`, async () => {
     // 오늘: 지금 + 20분 전 시간은 '지남' (10:10 전에 돌리면 지남 칸이 없을 수 있다)
@@ -262,20 +268,19 @@ try {
       if (t.names.join(",") !== FOUR) throw new Error(t.names.join(","));
       return `가운데 x ${r[0]} · 메뉴 ${t.names.join(" · ")}`;
     });
-    await step(`${S.name}: 시연 페이지 '거절' → 날짜 · 시간 고르기 위 '예약이 어려워요' (탭 · [그만두기] 없음)`, async () => {
+    await step(`${S.name}: 시연 페이지 '거절' → 예약 없는 홈 + 까닭 한 줄 (왼쪽 메뉴 넷)`, async () => {
       await demo("demo-decline");
       await p.waitForSelector(tid("stage-ended"), { state: "visible", timeout: 15000 });
-      await waitH1("상담 예약");
+      await waitH1("아직 예약이 없어요");
       const t = await ev(() => document.querySelector('[data-testid="stage-ended"]').textContent);
-      if (!/한약사가 받지 못했어요/.test(t)) throw new Error(t);
-      const title = await ev(() => document.querySelector(".book-ended")?.textContent || "");
-      if (!title.includes("예약이 어려워요")) throw new Error(title);
-      const r = await ev(() => ({ nav: !!document.querySelector('[data-testid="main-nav"]'), quit: [...document.querySelectorAll("a, button")].some((e) => e.textContent.trim() === "그만두기") }));
-      if (r.nav || r.quit) throw new Error(JSON.stringify(r));
+      if (!/예약은 상담이 어려워요/.test(t)) throw new Error(t);
+      if ((await tabState()).names.join(",") !== FOUR) throw new Error("메뉴 넷이 아님");
       await p.screenshot({ path: `${SHOTS}/booking-${S.key}-6-declined.png`, fullPage: true });
-      return `${t} · ${await checkDesign("거절 뒤 예약 화면")}`;
+      return `${t} · ${await checkDesign("거절 뒤 홈")}`;
     });
-    await step(`${S.name}: 그 자리에서 다시 고름 → 연결 없이 확인 → 신청 → 시연 페이지 '예약 확정' → 체크 칸 열림`, async () => {
+    await step(`${S.name}: 칸 → 다시 고름 → 연결 없이 확인 → 신청 → 시연 페이지 '예약 확정' → 체크 칸 열림`, async () => {
+      await p.click(tid("book-slot"), { label: "상담 예약하기" });
+      await waitH1("상담 예약");
       await pickSlot(3);
       await waitH1("예약 확인");
       await p.click("loc=role:button[name='예약 신청']", { label: "예약 신청" });

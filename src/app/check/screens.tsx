@@ -82,7 +82,7 @@ export function BirthScreen({ facts, answers, onChange }: ScreenProps) {
         </p>
       )}
       {facts.age != null && facts.age < GUARDIAN_AGE && (
-        <p className="check-note">만 14세 미만이에요 · 다음 화면에서 보호자 동의를 받아요. 보호자가 없으면 보호자 휴대폰으로 동의 요청을 보낼 수 있어요.</p>
+        <p className="check-note">만 14세 미만이에요 · 다음 화면에서 보호자 동의를 받아요.</p>
       )}
     </div>
   );
@@ -379,7 +379,7 @@ export function RegionScreen({ screen, facts, answers, onChange }: ScreenProps) 
 
 const QUESTIONS: Record<string, { legend: string; sub?: string; key: "since" | "days" | "intensity" | "direction" | "shape"; options: [number, string][]; scale?: boolean }> = {
   since: { legend: "언제부터 그랬나요?", key: "since", options: indexed(SINCE) },
-  days: { legend: "지난 7일 가운데 며칠 그랬나요?", sub: "대략이면 돼요", key: "days", options: DAYS },
+  days: { legend: "지난 7일 가운데 며칠 그랬나요?", key: "days", options: DAYS },
   sev: {
     legend: "있었던 날, 얼마나 불편했나요?",
     key: "intensity",

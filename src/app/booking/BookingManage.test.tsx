@@ -1,6 +1,6 @@
 // 예약 대상 · 바꾸기 · 취소 · 내 정보 · 방문 전 확인 · 글자 크게 보기 (티켓 #108) — API 묶음(메모리 가짜 구현) 위에서 화면을 눌러 확인한다.
 // #123: 2단계 홈에는 예약 카드가 없고 '바꾸기 · 취소' 링크가 내 정보의 예약 카드로 보낸다.
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import { setTextSize } from "../../design/textSize";
 import { linkedMock } from "../../test/onboard";
 import { renderApp } from "../../test/renderApp";
@@ -122,11 +122,11 @@ describe("예약 바꾸기 · 취소", () => {
     await toManage(app.user);
     const card = await screen.findByTestId("booking-card");
     expect(within(card).queryByRole("link", { name: "예약 바꾸기" })).not.toBeInTheDocument();
-    expect(within(card).getByText("변경은 예약 4시간 전까지만 가능해요")).toBeInTheDocument();
+    expect(within(card).getByText("예약 4시간 전까지만 바꿀 수 있어요")).toBeInTheDocument();
     expect(within(card).getByRole("button", { name: "예약 취소" })).toBeEnabled();
   });
 
-  it("[예약 취소] → 이유 고르기 → 취소하면 탭 없는 틀 · 지난 예약에 남고, 홈은 날짜 · 시간 고르기(예약 없음)", async () => {
+  it("[예약 취소] → 이유 고르기 → 취소하면 지난 예약에 남고, 탭 넷 그대로 · 홈은 예약 없는 홈", async () => {
     const app = await linkedApp();
     const { user, api } = app;
     await act(async () => void (await api.booking.request({ date: "2026-12-15", time: "11:00" })));
@@ -134,7 +134,7 @@ describe("예약 바꾸기 · 취소", () => {
     await toManage(user);
     const card = await screen.findByTestId("booking-card");
     await user.click(within(card).getByRole("button", { name: "예약 취소" }));
-    const box = within(card).getByRole("group", { name: "취소하는 이유" });
+    const box = within(card).getByRole("group", { name: "취소하는 이유 (선택)" });
     await user.click(within(box).getByRole("button", { name: "일정이 생겼어요" }));
     await user.click(within(card).getByRole("button", { name: "예약 취소하기" }));
 
@@ -144,10 +144,11 @@ describe("예약 바꾸기 · 취소", () => {
     expect(within(past).getByText(/12월 15일 \(화\) 11:00/)).toBeInTheDocument();
     expect(within(past).getByText(/취소/)).toBeInTheDocument();
 
-    // 예약이 없어지면 탭 없는 틀로 돌아간다 — 위 띠 로고로 홈에 가면 날짜 · 시간 고르기
-    await waitFor(() => expect(screen.queryByRole("navigation", { name: "주 메뉴" })).not.toBeInTheDocument());
-    await user.click(screen.getByRole("link", { name: "오너브 처음 화면" }));
-    expect(await screen.findByRole("heading", { level: 1, name: "상담 예약" })).toBeInTheDocument();
+    // 예약이 없어져도 탭 넷은 그대로 — 홈은 예약 없는 홈 (#124)
+    const nav = screen.getByRole("navigation", { name: "주 메뉴" });
+    await user.click(within(nav).getByRole("link", { name: "홈" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "아직 예약이 없어요" })).toBeInTheDocument();
+    expect(screen.queryByTestId("stage-ended")).toBeNull();
   });
 });
 

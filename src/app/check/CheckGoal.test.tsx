@@ -105,7 +105,7 @@ describe("상담 전 체크 — 고민 분야로 시작", () => {
     expect(await h1("지난 생리 양은 어땠나요?")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "보통" }));
     await user.click(next());
-    for (const q of ["임신 중인가요?", "임신 준비 중인가요?", "현재 수유 중인가요?", "난임 시술 중인가요?", /임신 가능성을 배제할 수 없나요/]) {
+    for (const q of ["임신 중인가요?", "임신 준비 중인가요?", "현재 수유 중인가요?", "난임 시술 중인가요?", /^임신 가능성이 있나요/]) {
       expect(await h1(q)).toBeInTheDocument();
       expect(next()).toBeDisabled();
       await user.click(screen.getByRole("button", { name: "아니요" }));

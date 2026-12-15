@@ -1,5 +1,5 @@
-// 2단계 홈 (이슈 #120 → #123): 예약을 신청한 뒤, 복약 문서가 생기기 전까지. 어느 단계인지는 rules/booking.ts homeStage.
-//   예약 전 · 거절 · 만료는 홈이 아니라 날짜 · 시간 고르기(/book)로 간다 (HomePage). 틀은 탭 넷(Frame · tabs.ts).
+// 2단계 홈 (이슈 #120 → #123 → #124): 앱 연결 뒤, 복약 문서가 생기기 전까지. 어느 단계인지는 rules/booking.ts homeStage. 틀은 탭 넷(Frame · tabs.ts).
+//   예약 없음(처음 · 취소 뒤) · 거절 · 만료 → NoBookingHome: 같은 틀에 '아직 예약이 없어요' + '상담 예약하기' 칸 (#124 — 날짜 · 시간으로 바로 보내지 않는다).
 //   원문 A 2단계 홈 모양 그대로, 가운데 정렬: 작은 OWNHERB(로고 링크) → OOO 님 → 큰 명조 제목 → 아주 큰 시각
 //   → '첫 상담 · 현대백화점 판교점' → 밑줄 링크 '바꾸기 · 취소' → '상담 전 체크하기' 칸 → 맨 아래 작은 안내(119)
 //   approved → '오늘 상담이 있어요' · '상담까지 n일'
@@ -8,10 +8,11 @@
 // 원문과 다른 점: '네이버 예약에서 바꾸기 · 취소' → '바꾸기 · 취소'(내 정보의 예약 카드로). '상담 전' 꼬리표 · 날짜 줄 · 알림 카드 · 머리 로고 줄은 원문 A처럼 뺐다.
 //   우리 앱에만 있는 일시 상태(조제 보류 · 방문 전 확인 4시간 ~ 1시간 전)는 그때만 체크 칸 위에 카드로 보인다.
 import { Link } from "react-router";
-import { formatDay } from "../../api/clock";
+import { formatDay, formatSlot } from "../../api/clock";
 import type { Booking, CourseHold } from "../../api/types";
 import { daysUntil, homeStage, inVisitCheckWindow, nextBookings, PENDING_EXPIRE_MIN } from "../../rules/booking";
 import { kstDate, kstTime } from "../../rules/date";
+import { BookSlot } from "../booking/BookSlot";
 import { VisitCheckCard } from "../booking/VisitCheckCard";
 import { CheckSlot } from "../check/CheckSlot";
 import { HoldCard } from "../course/HoldCard";
@@ -20,7 +21,7 @@ import { Logo } from "../Logo";
 import "./onboarding.css";
 
 export const STAGE_PLACE = "첫 상담 · 현대백화점 판교점";
-export const SAFETY_NOTE = "진단이 아닌 상담 참고예요. 숨쉬기 어렵거나 가슴이 아프면 바로 119에 연락하세요.";
+export const SAFETY_NOTE = "진단이 아닌 상담 참고용이에요. 숨쉬기 어렵거나 가슴이 아프면 바로 119에 연락하세요.";
 /** 바꾸기 · 취소는 내 정보의 '다음 예약' 카드에서 (예약 바꾸기 · 취소 · 제안 받기) */
 export const CHANGE_PATH = "/me";
 
@@ -70,6 +71,38 @@ export function StageHome({ bookings, hold, now, onChanged }: { bookings: Bookin
       {hold && <HoldCard hold={hold} hasBooking={canChange} />}
       {approved && inVisitCheckWindow(booking, now) && <VisitCheckCard booking={booking} onChanged={onChanged} />}
       <CheckSlot where={approved ? "approved" : "pending"} />
+      <p className="stage-note stage-safety">{SAFETY_NOTE}</p>
+    </div>
+  );
+}
+
+/** 거절 · 만료 까닭 한 줄 (예약 없는 홈의 큰 글씨 아래) */
+export function endedText(booking: Booking) {
+  return booking.status === "거절"
+    ? `${formatSlot(booking)} 예약은 상담이 어려워요${booking.declineReason ? ` · ${booking.declineReason}` : ""}.`
+    : `${formatSlot(booking)} 예약이 ${PENDING_EXPIRE_MIN / 60}시간 안에 확정되지 않아 닫혔어요.`;
+}
+
+/**
+ * 예약 없는 홈 (#124): 연결 · 동의 뒤 예약이 없을 때 · 예약을 취소한 뒤 · 거절 · 만료 뒤.
+ * 2단계 홈과 같은 틀: 작은 OWNHERB → OOO 님 → 큰 명조 '아직 예약이 없어요' → (거절 · 만료 까닭 한 줄) → '상담 예약하기' 칸 → 119 안내.
+ * 조제 보류 중이면 보류 카드를 칸 위에 둔다(카드 안 예약 단추는 칸과 겹쳐 뺀다).
+ */
+export function NoBookingHome({ name, ended, hold }: { name: string; ended: Booking | null; hold: CourseHold | null }) {
+  return (
+    <div className="stage" data-testid="stage-home">
+      <header className="stage-hero glow-host" data-testid="stage-none">
+        <Logo short className="stage-wm" />
+        <p className="stage-name">{name} 님</p>
+        <h1 className="glow">아직 예약이 없어요</h1>
+        {ended && (
+          <p className="stage-note" data-testid="stage-ended">
+            {endedText(ended)}
+          </p>
+        )}
+      </header>
+      {hold && <HoldCard hold={hold} hasBooking={false} noBookButton />}
+      <BookSlot />
       <p className="stage-note stage-safety">{SAFETY_NOTE}</p>
     </div>
   );
