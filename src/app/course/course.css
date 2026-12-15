@@ -5,8 +5,17 @@
   gap: var(--space-4);
 }
 
-.course-safety {
+/* 119 띠: 화면 맨 위 얇은 경고 띠 (원문 A .kq119 — #3A2422 바탕 · 빨강계 글자) */
+.course-safety.ui-notice {
   margin: 0;
+  padding: var(--space-2) var(--space-3);
+  gap: var(--space-2);
+}
+
+.course-safety .ui-notice-title {
+  color: var(--color-danger);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-regular);
 }
 
 /* 휴대폰 한 줄 · PC 두 칸 (왼쪽: 알림 · 인사 · 진행 · 오늘 복약 / 오른쪽: 컨디션 · 글자 크게 · 질문 · 다음 상담) */
@@ -31,9 +40,18 @@
 }
 
 /* ── 인사 · 맞춤 한약 ── */
+/* 인사: 큰 가는 명조 + 금빛 번짐 (원문 A 6단계 '최○○님, 오늘 몸은 어떠세요?') */
+.course-greeting {
+  padding: var(--space-4) 0;
+}
+
 .course-greeting h2 {
   margin: 0 0 var(--space-2);
   font-size: var(--font-size-h1);
+}
+
+.course-greeting .course-med-sub {
+  color: var(--color-text-control);
 }
 
 .course-greeting p {
@@ -79,6 +97,7 @@
   height: 100%;
 }
 
+/* 진행 고리: 금 고리 (원문 A ds-ring) — 바탕 고리는 깊은 면, 채움은 각진 끝 */
 .course-ring-track,
 .course-ring-fill {
   fill: none;
@@ -86,12 +105,12 @@
 }
 
 .course-ring-track {
-  stroke: var(--color-surface);
+  stroke: var(--color-surface-sunken);
 }
 
 .course-ring-fill {
   stroke: var(--color-accent);
-  stroke-linecap: round;
+  stroke-linecap: butt;
 }
 
 .course-ring-text {
@@ -104,8 +123,10 @@
 }
 
 .course-ring-main {
+  color: var(--color-accent-hover);
   font-family: var(--font-family-serif);
-  font-size: var(--font-size-h3);
+  font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-light);
   line-height: var(--line-height-heading);
 }
 
@@ -116,8 +137,11 @@
 
 .course-next-title {
   margin: 0 0 var(--space-1);
+  color: var(--color-text);
   font-family: var(--font-family-serif);
   font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-light);
+  letter-spacing: var(--tracking-title);
   line-height: var(--line-height-heading);
 }
 
@@ -136,9 +160,10 @@
   list-style: none;
 }
 
+/* 3일 · 7일 · 21일: 각진 윤곽 칸 (원문 A) */
 .course-chip {
-  padding: var(--space-1) var(--space-3);
-  border: var(--border-width) solid var(--color-border);
+  padding: var(--space-2) var(--space-4);
+  border: var(--border-width) solid var(--color-line-strong);
   border-radius: var(--radius-sm);
   color: var(--color-text);
   font-size: var(--font-size-body);
@@ -146,9 +171,9 @@
 
 .course-chip[data-next] {
   border-color: var(--color-accent);
-  border-width: var(--border-width-strong);
-  color: var(--color-accent);
-  font-weight: var(--font-weight-bold);
+  box-shadow: inset 0 0 0 var(--border-width) var(--color-accent);
+  color: var(--color-accent-hover);
+  font-weight: var(--font-weight-medium);
 }
 
 .course-chip[data-passed] {
@@ -160,17 +185,17 @@
   padding-top: var(--space-6);
 }
 
+/* 날짜 띠: 옅은 금 판 위 가는 막대 (원문 A 날짜 띠 rgba(216,184,120,.14)) */
 .course-strip-track {
   position: relative;
-  height: var(--space-3);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-pill);
-  background: var(--color-surface-sunken);
+  height: var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-accent-soft);
 }
 
 .course-strip-fill {
   height: 100%;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-sm);
   background: var(--color-accent);
 }
 
@@ -180,25 +205,26 @@
   width: var(--space-3);
   height: var(--space-3);
   transform: translate(-50%, -50%);
-  border: var(--border-width-strong) solid var(--color-text);
+  border: var(--border-width-strong) solid var(--color-text-control);
   border-radius: var(--radius-pill);
   background: var(--color-bg);
 }
 
 .course-strip-tick[data-passed] {
-  background: var(--color-text-muted);
+  background: var(--color-text-control);
 }
 
+/* '오늘' 알약: 옅은 금 판 + 주의색 글자 (원문 A 작은 태그 N:58127) */
 .course-strip-today {
   position: absolute;
   bottom: calc(100% + var(--space-1));
   transform: translateX(-50%);
   padding: 0 var(--space-2);
   border-radius: var(--radius-sm);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+  background: var(--color-accent-soft);
+  color: var(--color-warn);
   font-size: var(--font-size-small);
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
   white-space: nowrap;
 }
 
@@ -225,7 +251,7 @@
   align-items: center;
   gap: 0 var(--space-3);
   padding: var(--space-3) 0;
-  border-top: var(--border-width) solid var(--color-border);
+  border-top: var(--border-width) solid var(--color-line);
 }
 
 .course-dose:first-child {
@@ -233,10 +259,13 @@
   padding-top: 0;
 }
 
+/* 복약 시각: 금색 가는 명조 큰 숫자 (원문 A 26px 이상 숫자) */
 .course-dose-time {
   grid-area: time;
+  color: var(--color-accent);
   font-family: var(--font-family-serif);
   font-size: var(--font-size-display);
+  font-weight: var(--font-weight-light);
   line-height: var(--line-height-heading);
 }
 

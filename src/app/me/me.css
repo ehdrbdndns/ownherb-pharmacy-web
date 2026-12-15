@@ -42,7 +42,7 @@
   grid-template-columns: 1fr auto;
   gap: 0 var(--space-3);
   padding: var(--space-2) 0;
-  border-bottom: var(--border-width) solid var(--color-border);
+  border-bottom: var(--border-width) solid var(--color-line);
 }
 
 .me-past-when {
@@ -59,9 +59,11 @@
   font-size: var(--font-size-small);
 }
 
-/* 다음 예약 안의 카드는 카드 속 카드라 바탕을 한 단계 낮춘다 */
+/* 다음 예약 안의 칸은 칸 속 칸이라 옅은 윤곽으로 묶는다 */
 .me-next .ui-card {
-  background: var(--color-surface-sunken);
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--color-line-strong);
+  box-shadow: none;
 }
 
 @media (min-width: 1024px) {

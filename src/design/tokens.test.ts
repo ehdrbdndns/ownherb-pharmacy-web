@@ -1,15 +1,27 @@
 // 디자인 토큰 규칙 (설계서 #102 '디자인 기준'): 대비 AA · 글자 16/14 · 12 이하 금지 · 입력 16 · 간격 4의 배수 · 누르는 영역 44.
-import { AA, contrastRatio } from "./contrast";
-import { brandColors, color, contrastRules, fontSize, size, space } from "./tokens";
+import { AA, contrastRatio, overlay } from "./contrast";
+import { brandColors, color, contrastRules, fontSize, glow, size, space } from "./tokens";
 
 const fmt = (n: number) => n.toFixed(2);
 
 describe("색 표 — 모든 조합이 AA를 넘는다", () => {
-  const { surfaces, textOn, linesOn, fills } = contrastRules;
+  const { surfaces, textOn, bands, textOnBand, textOnGlow, linesOn, fills, decor } = contrastRules;
+  /** 금빛 번짐의 가장 밝은 곳 = 화면 바탕 위에 금색 glow.peak% (원문 radial-gradient의 가운데) */
+  const glowPeak = overlay(color.accent, color.bg, glow.peak / 100);
 
   it.each(surfaces.flatMap((bg) => textOn.map((fg) => [fg, bg] as const)))("글자 · 아이콘 %s / 바탕 %s ≥ 4.5", (fg, bg) => {
     const r = contrastRatio(color[fg], color[bg]);
     expect(r, `${color[fg]} / ${color[bg]} = ${fmt(r)}`).toBeGreaterThanOrEqual(AA.text);
+  });
+
+  it.each(bands.flatMap((bg) => textOnBand.map((fg) => [fg, bg] as const)))("띠 바탕 위 글자 %s / %s ≥ 4.5", (fg, bg) => {
+    const r = contrastRatio(color[fg], color[bg]);
+    expect(r, `${color[fg]} / ${color[bg]} = ${fmt(r)}`).toBeGreaterThanOrEqual(AA.text);
+  });
+
+  it.each(textOnGlow)("금빛 번짐 가장 밝은 곳 위 글자 %s ≥ 4.5", (fg) => {
+    const r = contrastRatio(color[fg], glowPeak);
+    expect(r, `${color[fg]} / ${glowPeak} = ${fmt(r)}`).toBeGreaterThanOrEqual(AA.text);
   });
 
   it.each(surfaces.flatMap((bg) => linesOn.map((fg) => [fg, bg] as const)))("테두리 %s / 바탕 %s ≥ 3", (fg, bg) => {
@@ -22,10 +34,11 @@ describe("색 표 — 모든 조합이 AA를 넘는다", () => {
     expect(r, `${color[fg]} / ${color[bg]} = ${fmt(r)}`).toBeGreaterThanOrEqual(AA.text);
   });
 
-  it("검사에서 빠진 색은 장식용(skeleton)뿐이다", () => {
-    const checked = new Set<string>([...surfaces, ...textOn, ...linesOn, ...fills.flat()]);
+  it("검사에서 빠진 색은 장식용(뼈대 덩어리 · 나눔 헤어라인)뿐이다", () => {
+    const checked = new Set<string>([...surfaces, ...textOn, ...bands, ...textOnBand, ...linesOn, ...fills.flat()]);
     const unchecked = Object.keys(color).filter((k) => !checked.has(k));
-    expect(unchecked).toEqual(["skeleton"]);
+    expect(unchecked.sort()).toEqual([...decor].sort());
+    expect(decor).toEqual(["skeleton", "line", "lineStrong"]);
   });
 });
 

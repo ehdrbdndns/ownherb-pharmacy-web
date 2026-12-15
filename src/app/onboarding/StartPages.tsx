@@ -35,16 +35,16 @@ export function StartPage() {
 export function StartScreen() {
   return (
     <section className="start" data-testid="start">
-      <header className="start-hero">
-        <p className="intro-eyebrow">한약국 · 현대백화점 판교점</p>
+      <header className="start-hero glow">
         <p className="intro-wm" lang="en" aria-hidden="true">
-          OWNHERB PHARMACY
+          OWNHERB
         </p>
+        <p className="intro-eyebrow">한약국 · 현대백화점 판교점</p>
         <h1 className="start-title">상담 예약부터 복용 경과까지 한곳에서</h1>
         <p className="stage-lead">예약하실 분의 이름과 전화번호로 시작해요.</p>
       </header>
       <p className="stage-note">진단이 아닌 상담 참고용이에요. 불편하면 의료기관을 찾아 주세요.</p>
-      <Link to={START_LINK_PATH} className="ui-btn ui-btn--primary ui-btn--block">
+      <Link to={START_LINK_PATH} className="ui-btn ui-btn--primary ui-btn--block start-cta">
         이름 · 전화번호로 시작
       </Link>
     </section>

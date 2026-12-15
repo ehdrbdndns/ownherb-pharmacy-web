@@ -14,7 +14,7 @@ html,
 body {
   margin: 0;
   background: var(--color-bg);
-  color: var(--color-text);
+  color: var(--color-text-body);
   font-family: var(--font-family);
   font-size: var(--font-size-body);
   font-weight: var(--font-weight-regular);
@@ -23,11 +23,14 @@ body {
   word-break: keep-all;
 }
 
+/* 제목: 가는 명조 300 · 자간 -.01em · 아이보리 (원문 A N:58224 · 58289) */
 h1,
 h2,
 h3 {
+  color: var(--color-text);
   font-family: var(--font-family-serif);
-  font-weight: var(--font-weight-regular);
+  font-weight: var(--font-weight-light);
+  letter-spacing: var(--tracking-title);
   line-height: var(--line-height-heading);
   margin: 0 0 var(--space-4);
 }
@@ -67,10 +70,60 @@ button {
   min-width: var(--tap-min);
   padding: 0 var(--space-4);
   border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-sm);
   background: var(--color-surface);
   color: var(--color-text);
   cursor: pointer;
+}
+
+/* 금빛 번짐: 제목 뒤에 까는 둥근 빛 (원문 A N:58053). 멈춘 그림이라 동작 줄이기와 상관없이 움직이지 않는다.
+   이 안의 글은 번짐 가장 밝은 곳 기준 대비를 넘는 색만 쓴다 (tokens.ts contrastRules.textOnGlow) */
+.glow {
+  position: relative;
+  isolation: isolate;
+}
+
+.glow::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  z-index: -1;
+  width: min(var(--glow-size), 100%);
+  transform: translateX(-50%);
+  background: var(--glow-title);
+  pointer-events: none;
+}
+
+/* 로고: OWNHERB · PHARMACY 넓은 자간 (원문 A N:58071, PHARMACY는 투명도 62 → 80%) */
+.logo {
+  display: inline-grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0;
+  min-height: var(--tap-min);
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--tracking-logo);
+  line-height: var(--line-height-heading);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* 넓은 자간은 끝 글자 뒤에도 붙어 가운데가 어긋난다 — 그만큼 앞에도 둔다 */
+.logo > span {
+  padding-left: var(--tracking-logo);
+}
+
+.logo-sub {
+  color: var(--color-accent-muted);
+}
+
+.logo--gold {
+  color: var(--color-accent);
 }
 
 :focus-visible,
@@ -96,6 +149,17 @@ input[type="date"]:focus-within {
   min-height: 100dvh;
 }
 
+/* 휴대폰 위 로고 줄 (원문 A 머리: 가운데 OWNHERB · PHARMACY). PC는 왼쪽 메뉴 위로 옮긴다 */
+.shell-top {
+  display: flex;
+  justify-content: center;
+  padding: var(--space-4) var(--space-4) 0;
+}
+
+.shell-logo {
+  display: none;
+}
+
 /* 아래 탭에 가려지지 않게: 키보드 이동 · 자동 스크롤이 탭 높이만큼 위에 멈춘다 */
 html {
   scroll-padding-bottom: calc(var(--tap-min) + var(--space-8) + env(safe-area-inset-bottom));
@@ -114,7 +178,7 @@ html {
   right: 0;
   bottom: 0;
   background: var(--color-bg);
-  border-top: var(--border-width) solid var(--color-border);
+  border-top: var(--border-width) solid var(--color-line);
   padding-bottom: env(safe-area-inset-bottom);
 }
 
@@ -129,19 +193,57 @@ html {
   list-style: none;
 }
 
+/* 아래 탭: 아이콘 + 이름. 고른 칸 = 위 금선 + 아이콘 뒤 옅은 금 판 + 글자 선택됨 색 (원문 A .ap73-tab span.on) */
 .shell-tab {
+  position: relative;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: var(--space-1);
   min-height: calc(var(--tap-min) + var(--space-3));
-  color: var(--color-text-muted);
+  padding: var(--space-1) 0;
+  color: var(--color-text-control);
   font-size: var(--font-size-small);
+  line-height: var(--line-height-heading);
+  text-align: center;
   text-decoration: none;
 }
 
+.shell-tab-icon {
+  display: grid;
+  place-items: center;
+  width: var(--space-12);
+  height: var(--space-6);
+}
+
+.shell-tab-icon svg {
+  width: var(--space-5);
+  height: var(--space-5);
+}
+
 .shell-tab[aria-current="page"] {
-  color: var(--color-accent);
-  font-weight: var(--font-weight-bold);
+  color: var(--color-accent-hover);
+  font-weight: var(--font-weight-medium);
+}
+
+/* 고른 칸 위 짧은 금선 (아이콘 판 너비) */
+.shell-tab[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: var(--space-12);
+  height: var(--border-width-strong);
+  transform: translateX(-50%);
+  background: var(--color-accent);
+}
+
+/* 아이콘 뒤 밝은 판 — 원문은 금색 아이콘, 우리는 판 위 대비를 위해 짙은 아이콘 */
+.shell-tab[aria-current="page"] .shell-tab-icon {
+  border-radius: var(--radius-pill);
+  background: var(--color-text-body);
+  color: var(--color-on-accent);
 }
 
 /* ── 1024px 이상 = 왼쪽 메뉴 ── */
@@ -151,15 +253,29 @@ html {
     grid-template-columns: var(--nav-side-width) 1fr;
   }
 
+  /* PC 왼쪽 메뉴: 깊은 면(NIGHT) + 오른쪽 헤어라인, 위에 로고. 고른 칸 = 왼쪽 금선 + 옅은 금 판 */
   .shell-nav {
     position: sticky;
     top: 0;
     grid-column: 1;
     grid-row: 1;
+    display: grid;
+    align-content: start;
+    gap: var(--space-8);
     height: 100dvh;
     border-top: 0;
-    border-right: var(--border-width) solid var(--color-border);
-    padding: var(--space-6) var(--space-3);
+    border-right: var(--border-width) solid var(--color-line);
+    background: var(--color-surface);
+    padding: var(--space-8) var(--space-3);
+  }
+
+  .shell-top {
+    display: none;
+  }
+
+  .shell-logo {
+    display: inline-grid;
+    justify-self: center;
   }
 
   .shell-nav ul {
@@ -168,18 +284,32 @@ html {
   }
 
   .shell-tab {
+    flex-direction: row;
     justify-content: flex-start;
+    gap: var(--space-3);
+    min-height: var(--control-height);
     padding: 0 var(--space-4);
     font-size: var(--font-size-body);
-    border-radius: var(--radius);
+    letter-spacing: var(--tracking-label);
+    box-shadow: var(--shadow-hairline);
   }
 
   .shell-tab[aria-current="page"] {
-    background: var(--color-surface);
+    background: var(--color-accent-soft);
+    box-shadow: inset var(--border-width-strong) 0 0 var(--color-accent);
   }
 
-  .shell-tab {
-    border-radius: var(--radius-pill);
+  .shell-tab[aria-current="page"]::before {
+    display: none;
+  }
+
+  .shell-tab[aria-current="page"] .shell-tab-icon {
+    background: transparent;
+    color: inherit;
+  }
+
+  .shell-tab-icon {
+    width: var(--space-6);
   }
 
   html {

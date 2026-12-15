@@ -672,3 +672,13 @@
 .mk-two > section > h2 {
   margin: 0;
 }
+
+/* #121 A 얼굴: 카드가 줄 구분으로 바뀌어 높이가 줄었다. 아래 고정 막대 뒤로 반쯤 걸린 단추가
+   막대 단추와 8px 안으로 붙지 않게 위 여백을 조금 둔다 */
+.mk-sym-card.ui-card {
+  padding-top: var(--space-5);
+}
+
+.mk-two .ui-notice {
+  margin-top: var(--space-1);
+}

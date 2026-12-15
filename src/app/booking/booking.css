@@ -1,12 +1,36 @@
 /* 1단계 예약 화면 · 홈 예약 카드 · 홈 틀. 값은 tokens.css 변수만 (styles.test.ts가 지킨다). */
 
 /* ── 홈: 휴대폰 한 줄(알림 → 예약), PC 두 칸(왼쪽 예약 · 오른쪽 알림) ── */
+/* 복약 중 홈 머리: 로고 아래 가운데 한 줄 '홈 · 날짜' (원문 A '홈 · 복약 중'), 아래 헤어라인 */
+.home-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  padding-bottom: var(--space-3);
+  box-shadow: var(--shadow-hairline);
+}
+
 .home-head h1 {
-  margin-bottom: var(--space-1);
+  margin: 0;
+  color: var(--color-text-control);
+  font-family: var(--font-family);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-regular);
+  letter-spacing: var(--tracking-label);
 }
 
 .home-head p {
-  color: var(--color-text-muted);
+  margin: 0;
+  color: var(--color-text-control);
+}
+
+/* 가운뎃점은 장식 (읽기 프로그램에는 빈 글) */
+.home-head p::before {
+  content: "·" / "";
+  margin-right: var(--space-2);
 }
 
 .home-grid {
@@ -59,9 +83,12 @@
   margin: 0;
 }
 
+/* 예약 시각: 금색 가는 명조 (원문 A 큰 숫자) */
 .booking-slot {
+  color: var(--color-accent-hover);
   font-family: var(--font-family-serif);
   font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-light);
   line-height: var(--line-height-heading);
 }
 
@@ -93,7 +120,7 @@
 
 .booking-steps li {
   padding: var(--space-2);
-  border: var(--border-width) dashed var(--color-border);
+  border: var(--border-width) dashed var(--color-line-strong);
   border-radius: var(--radius-sm);
   color: var(--color-text-muted);
   font-size: var(--font-size-small);
@@ -103,7 +130,7 @@
 .booking-steps li[data-done] {
   border-style: solid;
   border-color: var(--color-accent);
-  color: var(--color-text);
+  color: var(--color-accent-hover);
 }
 
 .booking-steps li[aria-current="step"] {
@@ -156,8 +183,11 @@
 .book-group legend {
   margin-bottom: var(--space-3);
   padding: 0;
+  color: var(--color-text);
   font-family: var(--font-family-serif);
   font-size: var(--font-size-h3);
+  font-weight: var(--font-weight-light);
+  letter-spacing: var(--tracking-title);
 }
 
 /* 날짜: 휴대폰은 가로로 넘김, PC는 한 줄에 모두 */
@@ -176,6 +206,11 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--space-2);
+}
+
+/* 칸 높이를 '마감'·'지남' 글이 있는 두 줄 칸에 맞춰 고르게 (줄마다 높이가 달라 아래 막대와 겹치는 자리가 날마다 바뀌지 않게) */
+.book-slots .book-slot {
+  min-height: calc(var(--space-12) + var(--space-4));
 }
 
 .book-slot {
@@ -212,9 +247,10 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-4);
+  padding: var(--space-4) 0;
   border-radius: var(--radius-md);
-  background: var(--color-surface);
+  background: var(--color-bg);
+  box-shadow: inset 0 var(--border-width) 0 var(--color-line);
 }
 
 .book-picked {
@@ -287,14 +323,16 @@
   min-width: 0;
   margin: 0;
   padding: var(--space-4);
-  border: var(--border-width) solid var(--color-border);
+  border: var(--border-width) solid var(--color-line-strong);
   border-radius: var(--radius-md);
 }
 
 .booking-cancel legend {
   padding: 0 var(--space-2);
+  color: var(--color-text);
   font-family: var(--font-family-serif);
   font-size: var(--font-size-h3);
+  font-weight: var(--font-weight-light);
 }
 
 .booking-cancel > * {

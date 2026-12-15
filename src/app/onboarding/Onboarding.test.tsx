@@ -104,6 +104,44 @@ describe("1 · 앱 처음 연 사람 → 앱 시작 → 연결 → 동의 (탭 �
     expect(screen.getByText("보호자 휴대폰으로 앱을 연결하고, 아이 체크 전에 보호자 동의를 따로 받아요")).toBeInTheDocument();
   });
 
+  it("'필수 항목만 모두 동의'는 필수 셋만 켜고(선택은 그대로), 다시 누르면 필수 셋을 끈다 (원문 ap73AgAll N:18641)", async () => {
+    const { user, api } = renderApp({ now: NOW });
+    await user.click(await screen.findByRole("link", { name: "이름 · 전화번호로 시작" }));
+    await user.type(await screen.findByRole("textbox", { name: "이름" }), "김지수");
+    await user.type(screen.getByRole("textbox", { name: "휴대폰 번호" }), "01012345678");
+    await user.click(screen.getByRole("button", { name: "인증번호 받기" }));
+    await user.type(await screen.findByRole("textbox", { name: "인증번호 6자리" }), "123456");
+    await user.click(screen.getByRole("button", { name: "확인" }));
+    await screen.findByRole("heading", { level: 1, name: /동의 설정을 해 주세요/ });
+    const reqOnly = screen.getByRole("checkbox", { name: "필수 항목만 모두 동의" });
+    const req = [/만 14세 이상입니다/, /앱 이용 · 개인정보 수집/, /건강 관련 민감정보/].map((n) => screen.getByRole("checkbox", { name: n }));
+    const mkt = screen.getByRole("checkbox", { name: /광고성 정보/ });
+    const start = screen.getByRole("button", { name: "동의하고 시작" });
+
+    // 필수 하나를 먼저 켜 둬도 한 번에 셋 다 켠다 (원문: 셋이 다 켜져 있지 않으면 켠다)
+    await user.click(req[1]);
+    await user.click(reqOnly);
+    for (const c of req) expect(c).toBeChecked();
+    expect(reqOnly).toBeChecked();
+    expect(mkt).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "전체 동의 (선택 포함)" })).not.toBeChecked();
+    expect(start).toBeEnabled();
+
+    // 다시 누르면 필수 셋을 끈다 · 선택은 건드리지 않는다
+    await user.click(mkt);
+    await user.click(reqOnly);
+    for (const c of req) expect(c).not.toBeChecked();
+    expect(mkt).toBeChecked();
+    expect(start).toBeDisabled();
+
+    // 필수 셋을 하나씩 켜도 '필수 항목만 모두 동의'가 켜진 것으로 보인다
+    for (const c of req) await user.click(c);
+    expect(reqOnly).toBeChecked();
+    await user.click(start);
+    expect(await screen.findByTestId("intro")).toBeInTheDocument();
+    expect(await api.link.consent()).toMatchObject({ req: { age: true, basic: true, sens: true }, opt: { mkt: true, noti: false } });
+  });
+
   it("글자 크게 보기를 앱 연결 전(앱 시작 · 연결 · 동의) 화면 위쪽에서도 켜고 끌 수 있고, 같은 저장 값을 쓴다", async () => {
     const { user } = renderApp({ now: NOW });
     const toggle = () => screen.getByRole("checkbox", { name: "글자 크게 보기" });

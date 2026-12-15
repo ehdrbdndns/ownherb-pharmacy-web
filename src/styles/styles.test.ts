@@ -2,7 +2,7 @@
 // ① tokens.css 값 = src/design/tokens.ts 값  ② 다른 CSS는 토큰 변수만 쓴다  ③ 동작 줄이기 · 깜빡임.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
-import { LARGE_TEXT_SCALE, color, fontSize, size, space } from "../design/tokens";
+import { LARGE_TEXT_SCALE, color, fontSize, glow, radius, size, space } from "../design/tokens";
 
 const SRC = join(__dirname, "..");
 const TOKENS_CSS = readFileSync(join(__dirname, "tokens.css"), "utf8");
@@ -60,6 +60,16 @@ describe("tokens.css = 토큰 표", () => {
     expect(decl(root, "--control-height")).toBe(`${size.controlHeight}px`);
     const pc = block(stripComments(TOKENS_CSS), "@media (min-width: 1024px)");
     expect(decl(pc, "--control-height")).toBe(`${size.controlHeightPc}px`);
+  });
+
+  it("금빛 번짐은 tokens.ts glow 값(가운데 · 42% 지점)대로 — 대비 시험이 같은 값으로 잰다", () => {
+    const g = decl(root, "--glow-title") ?? "";
+    expect(g).toContain(`var(--color-accent) ${glow.peak}%, transparent) 0%`);
+    expect(g).toContain(`var(--color-accent) ${glow.mid}%, transparent) 42%`);
+  });
+
+  it("모서리 = 표 (원문 A: 0 위주)", () => {
+    for (const [k, v] of Object.entries(radius)) expect(decl(root, `--radius-${k}`), k).toBe(v === 0 ? "0" : `${v}px`);
   });
 
   it("동작 줄이기를 켜면 움직임 시간이 0", () => {

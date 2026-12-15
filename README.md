@@ -11,6 +11,7 @@ Vite + React + TypeScript · 라우터 `react-router` · 시험 Vitest + Testing
 | [docs/api-types.md](docs/api-types.md) | 주고받는 데이터 모양 전부 (타입에서 자동 생성, `npm run docs:api`) |
 | [docs/remove-mock.md](docs/remove-mock.md) | 가짜 구현 · 시연 판 · 부품 모음 · 시안을 걷어 내고 실제 API를 끼우는 단계 |
 | [docs/run-and-test.md](docs/run-and-test.md) | 실행 · 시험 · e2e 방법 |
+| [docs/style-colors.md](docs/style-colors.md) | 원문 A 얼굴 색 · 글꼴 · 모양: 원문 값 → 우리 값 · 대비비, 금빛 번짐, 셀프 호스팅 글꼴 (#121) |
 
 ## 명령
 
@@ -58,7 +59,8 @@ src/
     App.tsx             경로 표. 모든 경로가 Frame 아래. overlay 자리(시연 판)
     Frame.tsx           단계별 틀 (#120): 복약 문서가 생기기 전(6단계 전)은 탭 없는 온보딩 틀(OWNHERB · 내 정보), 수령 뒤부터 AppShell
     AppProviders.tsx    API 묶음 · 시계를 넣는 Provider
-    AppShell.tsx        반응형 틀: 휴대폰 아래 탭 · 1024px 이상 왼쪽 메뉴
+    AppShell.tsx        반응형 틀: 휴대폰 위 로고 + 아래 탭(아이콘 + 이름) · 1024px 이상 왼쪽 메뉴(위에 로고)
+    Logo.tsx            로고 OWNHERB · PHARMACY (원문 A 머리 · 넓은 자간). 온보딩 머리 · 휴대폰 위 · PC 왼쪽 메뉴
     pages/              HomePage(홈: 연결 전 = 앱 시작, 연결 뒤 6단계 전 = StageHome, 복약 중 = CourseHome)
     NoticeList.tsx      화면 안 알림 카드 목록 ([확인했어요]로 닫기)
     booking/            1단계 예약 (#107 · #108): flow.ts(경로 · ?date&time&change) · BookPage(/book) · BookLinkPage(/book/link)
@@ -176,48 +178,34 @@ interface PharmacyApi {
 - 전체 여정 하나는 API 묶음 위에서: `src/mock/journey.test.ts` (예약 → 승인 → 체크 → 보내기 → 수령 완료 → 점검 → 경보 → 연락 완료 → 경과 리포트).
 - e2e: `e2e/이름.ego.js`를 더하고 `globalThis.E2E = { app, shots }`를 읽어 단계마다 `OK` / `FAIL`, 끝에 `RESULT PASS|FAIL`을 찍는다. `skeleton.ego.js`의 `device()` · `measure()`(가장 작은 글자 · 누르는 곳 · 가로 넘침)를 가져다 쓴다.
 
-## 디자인 토큰 · 기본 부품 (티켓 #104)
+## 디자인 토큰 · 기본 부품 (티켓 #104 · 원문 얼굴 #121)
 
-분위기는 원문 B-8 '밤의 청록'(어두운 청록 바탕 · 금색 강조 · 아이보리 글자 · 제목 명조)을 잇고, 크기 단계는 원문 실제 사용 값(11 · 10.5px)이 아니라 원문 변수와 설계서 #102 기준을 따른다.
+얼굴은 원문 A 'B-8 밤의 청록'(어두운 청록 바탕 · 금빛 번짐 · 가는 명조 제목 · 카드 없는 헤어라인 · 금색 1px 윤곽 단추 · 각진 모서리)을 따르고, 크기 단계는 원문 실제 사용 값(11 · 10.5px)이 아니라 원문 변수와 설계서 #102 기준을 따른다. 원문 값 → 우리 값 · 대비비는 [docs/style-colors.md](docs/style-colors.md).
 값의 기준은 `src/design/tokens.ts`, CSS 변수는 `src/styles/tokens.css` — 둘이 같은지 `styles.test.ts`가 지킨다. **화면 CSS는 변수만 쓴다** (색 값 · 글자 px · 4의 배수 아닌 px를 쓰면 시험이 실패).
 
 ### 토큰
 
 | 묶음 | CSS 변수 · 값 |
 |---|---|
-| 바탕 | `--color-bg` #072B29 · `--color-surface` #0C3A37 (카드) · `--color-surface-sunken` #09322F (입력 칸 · 안쪽 카드) |
-| 글자 | `--color-text` #F3EBDA · `--color-text-muted` #C6D4D0 (보조) · `--color-text-subtle` #88A39C (약한 · 꺼짐 · 입력 힌트) |
-| 강조 | `--color-accent` #D8B878 (금색) · `--color-accent-hover` #E6CB93 · `--color-on-accent` #0A2E2B (금색 위 글자) |
-| 선 | `--color-border` #7F9C95 (입력 · 칩 · 체크 테두리) · `--color-focus` #F3EBDA (포커스 3px · 간격 3px) |
-| 상태 | `--color-info` #66A7B3 · `--color-ok` #41B181 · `--color-warn` #E2C489 · `--color-danger` #D58985 — 늘 아이콘 · 글자와 함께 |
-| 장식 | `--color-skeleton` #1A524C (뼈대 덩어리, 대비 검사 밖) |
-| 글꼴 | `--font-family` Noto Sans KR → 시스템 · `--font-family-serif` Noto Serif KR → 명조 (h1~h3). 웹 글꼴 파일은 아직 안 불러옴 |
-| 글자 | `--font-size-small` 14 · `body` 16 · `input` 16 · `lead` 18 · `h3` 18 · `h2` 20 · `h1` 24 · `display` 32 — 모두 `calc(Npx * var(--font-scale))` |
+| 바탕 | `--color-bg` #0C3A37 (화면) · `--color-surface` #072B29 (깊은 면 · PC 왼쪽 메뉴) · `--color-surface-sunken` #09322F (막대 바탕) |
+| 띠 바탕 | `--color-accent-soft` #294C40 (금 옅은 판) · `--color-danger-soft` #3A2422 · `--color-warn-soft` #3A3320 · `--color-ok-soft` #173A2E |
+| 글자 | `--color-text` #F3EBDA (제목) · `-body` #E6EDEA (본문) · `-control` #C6D4D0 (단추 · 번짐 위 보조) · `-muted` #A9BDB7 (보조) · `-subtle` #85A19A (약한 · 꺼짐 · 입력 힌트) |
+| 강조 | `--color-accent` #D8B878 (금색) · `-hover` #E9CF98 (선택됨) · `-muted` #B7A879 (로고 PHARMACY) · `--color-on-accent` #0A2E2B |
+| 선 | `--color-border` #7F9C95 (입력칸 · 체크칸 경계 3:1) · `--color-line` · `--color-line-strong` (장식 헤어라인) · `--color-focus` #F3EBDA (포커스 3px · 간격 3px) |
+| 상태 | `--color-info` #66A7B3 · `--color-ok` #8FD1B0 · `--color-warn` #E2C489 · `--color-danger` #E8A98E — 늘 아이콘 · 글자와 함께 |
+| 장식 | `--color-skeleton` #1A524C · `--glow-title` 금빛 번짐(멈춤, `.glow`) · `--glow-button` · `--shadow-hairline` · `--shadow-cta` |
+| 글꼴 | `--font-family` Noto Sans KR 400 · 500 · `--font-family-serif` Noto Serif KR 300 (h1~h3 · 큰 숫자) — `@fontsource` 셀프 호스팅 |
+| 글자 | `--font-size-small` 14 · `body` 16 · `input` 16 · `lead` 18 · `h3` 18 · `h2` 20 · `h1` 24 · `display` 32 · `hero` 36 · `numeral` 48 — 모두 `calc(Npx * var(--font-scale))`. 굵기 `light` 300 · `regular` 400 · `medium` / `bold` 500 |
+| 자간 | `--tracking-title` -.01em · `-button` .18em · `-label` .12em · `-logo` .42em |
 | 글자 크게 보기 | `html[data-text-size="large"]` → `--font-scale: 1.2`. 켜기: `setTextSize("large")` (`src/design/textSize.ts`) |
 | 간격 | `--space-1` 4 · `2` 8 · `3` 12 · `4` 16 · `5` 20 · `6` 24 · `8` 32 · `10` 40 · `12` 48 |
 | 크기 | `--tap-min` 44 · `--control-height` 56 (PC 1024px 이상 48) · `--check-size` 24 · 선 1 / 2 / 강조 4 |
-| 모서리 | `--radius-sm` 8 · `md` 16 · `lg` 20 · `pill` 999 |
+| 모서리 | `--radius-sm` · `md` · `lg` 0 · `cta` 16 (앱 시작 큰 단추 하나) · `pill` 999 (원만) |
 | 움직임 | `--motion-duration` 150ms (동작 줄이기 = 0ms, 그리고 모든 요소 animation · transition none). 끝없는 애니메이션 금지 |
 
-### 브랜드 색 원본 → 조정값
+### 대비
 
-AA(글자 4.5 · 선 3)를 세 바탕(bg · surface · surface-sunken) 모두에서 넘는지 본다. 넘는 색은 그대로, 모자란 색만 색상 · 채도를 두고 밝기만 올렸다. (`brandColors` in tokens.ts — 시험이 "원본은 모자라고 조정값은 넘는다"를 확인)
-
-| 원문 색 | 원본 | 최저 대비 | 토큰 | 조정값 | 최저 대비 |
-|---|---|---|---|---|---|
-| 바탕 · 카드 · 카드2 | #072B29 · #0C3A37 · #09322F | — | bg · surface · surface-sunken | 그대로 | — |
-| 아이보리 (기본 글자 · 포커스) | #F3EBDA | 10.56 | text · focus | 그대로 | 10.56 |
-| 보조 글자 | #C6D4D0 | 8.19 | text-muted | 그대로 | 8.19 |
-| 금색 | #D8B878 | 6.59 | accent | 그대로 | 6.59 |
-| 금색 위 글자 | #0A2E2B | 7.68 (금색 위) | on-accent | 그대로 | 7.68 |
-| 주의 글자 | #E2C489 | 7.45 | warn | 그대로 | 7.45 |
-| 약한 글자 | #7F9C95 | 4.23 | text-subtle | **#88A39C** | 4.63 |
-| 〃 (테두리로) | #7F9C95 | 4.23 (선 기준 3) | border | 그대로 | 4.23 |
-| 꺼짐 글자 | #56766F | 2.52 | text-subtle (합침) | **#88A39C** | 4.63 |
-| 입력 힌트 | #6F8B84 | 3.40 | text-subtle (합침) | **#88A39C** | 4.63 |
-| 위험 (옛 red) | #BF4D46 | 2.60 | danger | **#D58985** | 4.62 |
-| 정상 (옛 ok) | #2E7D5B | 2.51 | ok | **#41B181** | 4.67 |
-| 안내 (옛 sky) | #61A4B0 | 4.44 | info | **#66A7B3** | 4.62 |
+AA(글자 4.5 · 선 3)를 세 평평한 바탕 · 네 띠 바탕 · 금빛 번짐 가장 밝은 곳에서 잰다 (`contrastRules` in tokens.ts — 띠 · 번짐 위에는 약한 글자 · 안내색을 올리지 않는다). 모자란 원문 색만 색상 · 채도를 두고 명도만 올렸다 (`brandColors` — 시험이 "원본은 모자라고 조정값은 넘는다"를 확인). 표: [docs/style-colors.md](docs/style-colors.md).
 
 꺼짐은 흐린 색만으로 알리지 않는다 — 단추는 채움을 빼고 점선 테두리, 체크 칸은 점선 네모.
 
@@ -226,14 +214,14 @@ AA(글자 4.5 · 선 3)를 세 바탕(bg · surface · surface-sunken) 모두에
 ```tsx
 import { Button, Card, Checkbox, Chip, Notice, SkeletonScreen, TextField } from "../ui";
 
-<Button>다음</Button>                          // primary 금색 채움 (화면에 하나)
-<Button variant="secondary">나중에 할게요</Button>  // 금색 선
-<Button variant="quiet">이전</Button>             // 글자 + 밑줄, 높이 44
+<Button>다음</Button>                          // primary 금색 1px 윤곽 · 각진 모서리 · 넓은 자간 (화면에 하나)
+<Button variant="secondary">나중에 할게요</Button>  // 옅은 헤어라인 윤곽
+<Button variant="quiet">이전</Button>             // 글자 + 아래 헤어라인, 높이 44
 <Button block disabled>다음</Button>               // 줄 가득 · 꺼짐(점선). 기본 type="button"
-<Chip selected={on} onChange={setOn}>소화</Chip>   // aria-pressed, 켜지면 금색 + ✓
+<Chip selected={on} onChange={setOn}>소화</Chip>   // aria-pressed, 켜지면 금 윤곽 2px + 옅은 금 판 + ✓
 <TextField label="휴대폰 번호" hint="- 없이 숫자만" error={err} inputMode="numeric" />  // 16px, 틀림은 ! + 글 + aria-invalid
 <Checkbox label="[필수] 개인정보 수집 · 이용" description="…" checked={v} onChange={…} />  // 줄 전체가 누르는 곳
-<Card title="오늘 복약">…</Card>                    // 제목 있으면 이름 붙은 section
+<Card title="오늘 복약">…</Card>                    // 바탕 없이 아래 헤어라인. 제목 있으면 이름 붙은 section
 <Notice tone="warn" title="오늘은 점검할 날이에요" action={<Button variant="secondary">점검하기</Button>}>1분이면 끝나요.</Notice>
                                                   // tone: info 알림 · ok 완료 · warn 주의 · danger 중요 (아이콘 + 글)
 <SkeletonScreen label="복약 문서를 불러오는 중" cards={2} />  // role=status, 움직이지 않음

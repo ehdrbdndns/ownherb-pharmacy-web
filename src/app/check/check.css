@@ -30,11 +30,12 @@
   font-size: var(--font-size-small);
 }
 
+/* 진행 막대: 가늘고 각진 금 막대 (원문 A 체크 위 6px · 바탕 CARD2) */
 .check-track {
-  height: var(--space-2);
-  border-radius: var(--radius-pill);
+  height: var(--space-1);
+  border-radius: var(--radius-sm);
   background: var(--color-surface-sunken);
-  border: var(--border-width) solid var(--color-border);
+  box-shadow: inset 0 0 0 var(--border-width) var(--color-line);
   overflow: hidden;
 }
 
@@ -44,13 +45,12 @@
 }
 
 .check-eyebrow {
-  margin-top: var(--space-2);
   color: var(--color-text-muted);
   font-size: var(--font-size-small);
 }
 
 .check-title {
-  margin-top: var(--space-2);
+  margin: 0;
 }
 
 .check-title:focus {
@@ -64,6 +64,22 @@
 
 .check-title--display {
   font-size: var(--font-size-display);
+}
+
+/* 질문 머리 뒤 금빛 번짐 — 안의 보조 글은 번짐 위 대비를 넘는 단추 글자색 (tokens.ts textOnGlow) */
+.check-q-head {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4) 0;
+}
+
+.check-q-head > * {
+  margin: 0;
+}
+
+.check-q-head .check-lead,
+.check-q-head .check-eyebrow {
+  color: var(--color-text-control);
 }
 
 .check-lead {
@@ -120,15 +136,28 @@
   gap: var(--space-2);
 }
 
-/* 큰 줄 단추 (보기 하나 · 부위 하나) */
+/* 큰 줄 단추 (보기 하나 · 부위 하나): 칸 없이 아래 헤어라인, 고르면 금색 윤곽 칸 (원문 A 체크 '누가' · '분야') */
 .check-choice.ui-chip {
   justify-content: flex-start;
   width: 100%;
   min-height: var(--control-height);
   padding: var(--space-3) var(--space-4);
+  border-color: transparent;
   border-radius: var(--radius-md);
+  box-shadow: var(--shadow-hairline);
+  color: var(--color-text-body);
   font-size: var(--font-size-lead);
   text-align: left;
+}
+
+.check-choice.ui-chip:hover:not(:disabled) {
+  border-color: var(--color-line-strong);
+}
+
+.check-choice.ui-chip[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  box-shadow: inset 0 0 0 var(--border-width) var(--color-accent);
+  color: var(--color-accent-hover);
 }
 
 /* 분야 카드의 대표 증상 3개 · '어느 쪽이에요?' 칸 */
@@ -140,9 +169,8 @@
 .check-subcell {
   display: grid;
   gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
+  padding: var(--space-3) 0;
+  box-shadow: var(--shadow-hairline);
 }
 
 .check-subcell .check-q-legend,
@@ -162,7 +190,7 @@
 }
 
 .check-choice[aria-pressed="true"] .check-choice-desc {
-  color: var(--color-on-accent);
+  color: var(--color-text-control);
 }
 
 /* 1~10 눈금: 다섯 칸 두 줄 */
@@ -191,16 +219,18 @@
 /* '불편한 곳 없어요' — 따로 떨어진 굵은 테두리 단추 (N:1806 강조) */
 .check-none {
   padding-top: var(--space-4);
-  border-top: var(--border-width) solid var(--color-border);
+  border-top: var(--border-width) solid var(--color-line);
 }
 
 .check-none-btn.ui-chip {
   justify-content: center;
   min-height: calc(var(--control-height) + var(--space-4));
-  border-width: var(--border-width-strong);
+  border-width: var(--border-width);
   border-color: var(--color-text);
+  color: var(--color-text);
   font-size: var(--font-size-h3);
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--tracking-label);
 }
 
 .check-none .check-q-sub {
@@ -220,22 +250,36 @@
 
 .check-group,
 .check-detail {
-  border: var(--border-width) solid var(--color-border);
+  border: 0;
   border-radius: var(--radius-md);
-  background: var(--color-surface);
+  background: transparent;
+  box-shadow: var(--shadow-hairline);
+}
+
+.check-group > summary::after,
+.check-detail > summary::after {
+  content: "›";
+  margin-left: auto;
+  color: var(--color-accent);
+}
+
+.check-group[open] > summary::after,
+.check-detail[open] > summary::after {
+  content: "‹";
 }
 
 .check-group > summary,
 .check-detail > summary {
   display: flex;
   align-items: center;
+  gap: var(--space-2);
   min-height: var(--tap-min);
-  padding: var(--space-2) var(--space-4);
+  padding: var(--space-2) 0;
   cursor: pointer;
 }
 
 .check-group > .check-chips {
-  padding: var(--space-2) var(--space-4) var(--space-4);
+  padding: var(--space-2) 0 var(--space-4);
 }
 
 /* 앱 동의 */
@@ -244,9 +288,10 @@
   font-size: var(--font-size-h3);
 }
 
+/* 앱 동의 줄: 칸 없이 아래 헤어라인 (원문 A 동의 설정) */
 .check-consent {
   display: grid;
-  gap: var(--space-3);
+  gap: 0;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -254,11 +299,28 @@
 
 .check-consent-item {
   display: grid;
+  gap: 0;
+  padding: var(--space-2) 0;
+  box-shadow: var(--shadow-hairline);
+}
+
+/* 전체 동의 · 필수만 동의: 위에 따로 한 줄씩 */
+.check-consent-all {
+  display: grid;
   gap: var(--space-2);
 }
 
+.check-consent-all .ui-check {
+  padding: var(--space-3) 0;
+  box-shadow: var(--shadow-hairline);
+}
+
+.check-consent-item .check-detail {
+  box-shadow: none;
+}
+
 .check-detail > summary {
-  color: var(--color-text-muted);
+  color: var(--color-text-control);
   font-size: var(--font-size-small);
 }
 
@@ -266,7 +328,7 @@
   display: grid;
   gap: var(--space-2);
   margin: 0;
-  padding: 0 var(--space-4) var(--space-4);
+  padding: 0 0 var(--space-4);
 }
 
 .check-detail dt {
@@ -279,7 +341,7 @@
 }
 
 .check-detail .check-note {
-  padding: 0 var(--space-4) var(--space-4);
+  padding: 0 0 var(--space-4);
 }
 
 /* 키 · 몸무게 */
@@ -298,9 +360,8 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--space-1) var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
+  padding: var(--space-3) 0;
+  box-shadow: var(--shadow-hairline);
 }
 
 .check-review-row dt {
@@ -334,6 +395,7 @@
   gap: var(--space-2);
   padding: var(--space-3) 0;
   background: var(--color-bg);
+  box-shadow: inset 0 var(--border-width) 0 var(--color-line);
   text-align: center;
 }
 
@@ -360,7 +422,7 @@ html:has(.check-foot) {
   }
 }
 
-/* 홈 체크 카드 · 내 정보 */
+/* 홈 체크 카드: 금색 1px 윤곽 칸 · 넓은 자간 제목 · 금빛 설명 (원문 A 2단계 홈 '상담 전 체크하기' .ap151) */
 .home-main > .check-card {
   margin-top: var(--space-4);
 }
@@ -369,14 +431,21 @@ html:has(.check-foot) {
   margin: 0;
 }
 
-.check-card {
+.check-card.ui-card {
   display: grid;
   gap: var(--space-3);
+  padding: var(--space-5);
+  border: var(--border-width) solid var(--color-accent);
+  box-shadow: none;
+}
+
+.check-card .ui-card-title {
+  letter-spacing: var(--tracking-label);
 }
 
 .check-card-desc {
   margin: 0;
-  color: var(--color-text-muted);
+  color: var(--color-warn);
 }
 
 /* 내 정보 앱 동의 카드 */
@@ -453,7 +522,7 @@ html:has(.check-foot) {
   min-width: var(--tap-min);
   min-height: calc(var(--tap-min) + var(--space-3));
   padding: var(--space-1);
-  border: var(--border-width) solid var(--color-border);
+  border: var(--border-width) solid var(--color-line-strong);
   border-radius: var(--radius-sm);
   background: var(--color-surface-sunken);
   color: var(--color-text);
@@ -544,7 +613,7 @@ html:has(.check-foot) {
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
-  background: var(--color-surface);
+  background: var(--color-surface-sunken);
 }
 
 .check-fold > * {
@@ -564,7 +633,7 @@ html:has(.check-foot) {
   margin: 0;
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
-  background: var(--color-surface);
+  background: var(--color-surface-sunken);
   color: var(--color-text-muted);
 }
 
@@ -584,11 +653,19 @@ html:has(.check-foot) {
   display: grid;
   gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
-  border-left: var(--border-width-strong) solid var(--color-danger);
+  border: var(--border-width) solid var(--color-danger);
   border-radius: var(--radius-md);
-  background: var(--color-surface);
+  background: var(--color-danger-soft);
 }
 
 .check-review-warn > p {
   margin: 0;
+}
+
+/* 숫자 입력(생년월일 · 키 · 몸무게): 크게 (원문 A 체크 숫자 입력 32px) */
+.check .ui-field-input[inputmode="numeric"] {
+  min-height: calc(var(--control-height) + var(--space-4));
+  font-size: var(--font-size-display);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--tracking-label);
 }

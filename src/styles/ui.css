@@ -32,11 +32,12 @@
   min-height: var(--control-height);
   min-width: var(--tap-min);
   padding: var(--space-2) var(--space-6);
-  border: var(--border-width-strong) solid transparent;
-  border-radius: var(--radius-pill);
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-sm);
   font-family: var(--font-family);
   font-size: var(--font-size-body);
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-regular);
+  letter-spacing: var(--tracking-label);
   line-height: var(--line-height-heading);
   text-align: center;
   text-decoration: none; /* 링크(<a class="ui-btn">)로 써도 단추 모양 */
@@ -44,31 +45,44 @@
   transition: background-color var(--motion-duration) ease, border-color var(--motion-duration) ease;
 }
 
+/* 주 단추: 금색 1px 윤곽 · 각진 모서리 · 넓은 자간 · 뒤에 은은한 금빛 (원문 A N:58248~58251, 번짐은 멈춘 그림) */
 .ui-btn--primary {
-  background: var(--color-accent);
+  background: var(--glow-button);
   border-color: var(--color-accent);
-  color: var(--color-on-accent);
+  color: var(--color-text);
+  letter-spacing: var(--tracking-button);
 }
 
 .ui-btn--primary:hover:not(:disabled) {
-  background: var(--color-accent-hover);
+  background: var(--color-accent-soft);
   border-color: var(--color-accent-hover);
 }
 
+/* 보조 단추: 바탕 없음 · 옅은 헤어라인 윤곽 · 단추 글자색 (원문 A '다음' 윤곽 N:58257) */
 .ui-btn--secondary {
   background: transparent;
-  border-color: var(--color-accent);
-  color: var(--color-accent);
+  border-color: var(--color-line-strong);
+  color: var(--color-text-control);
 }
 
+.ui-btn--secondary:hover:not(:disabled) {
+  border-color: var(--color-accent);
+  color: var(--color-text);
+}
+
+/* 조용한 단추: 바탕 · 윤곽 없음, 아래 헤어라인 (원문 A 보조 링크 N:58252) */
 .ui-btn--quiet {
   min-height: var(--tap-min);
   padding: var(--space-2) var(--space-3);
+  border-bottom-color: var(--color-line-strong);
   background: transparent;
-  color: var(--color-text-muted);
-  font-weight: var(--font-weight-medium);
-  text-decoration: underline;
-  text-underline-offset: var(--space-1);
+  color: var(--color-text-control);
+  letter-spacing: 0;
+}
+
+.ui-btn--quiet:hover:not(:disabled) {
+  border-bottom-color: var(--color-accent);
+  color: var(--color-text);
 }
 
 /* 꺼짐: 채움을 빼고 점선 — 흐린 색만으로 알리지 않는다 */
@@ -77,6 +91,7 @@
   border-color: var(--color-border);
   border-style: dashed;
   color: var(--color-text-subtle);
+  letter-spacing: var(--tracking-label);
   cursor: not-allowed;
 }
 
@@ -93,21 +108,27 @@
   min-height: var(--tap-min);
   min-width: var(--tap-min);
   padding: var(--space-2) var(--space-4);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-pill);
+  border: var(--border-width) solid var(--color-line-strong);
+  border-radius: var(--radius-sm);
   background: transparent;
-  color: var(--color-text);
+  color: var(--color-text-control);
   font-size: var(--font-size-body);
   line-height: var(--line-height-heading);
   cursor: pointer;
-  transition: background-color var(--motion-duration) ease;
+  transition: background-color var(--motion-duration) ease, border-color var(--motion-duration) ease;
 }
 
+.ui-chip:hover:not(:disabled) {
+  border-color: var(--color-border);
+}
+
+/* 고름: 금색 윤곽(2px — 색 말고 두께로도) + 옅은 금 판 + 선택됨 글자색 + ✓ (원문 A N:58261) */
 .ui-chip[aria-pressed="true"] {
-  background: var(--color-accent);
+  background: var(--color-accent-soft);
   border-color: var(--color-accent);
-  color: var(--color-on-accent);
-  font-weight: var(--font-weight-bold);
+  box-shadow: inset 0 0 0 var(--border-width) var(--color-accent);
+  color: var(--color-accent-hover);
+  font-weight: var(--font-weight-medium);
 }
 
 .ui-chip-mark {
@@ -121,19 +142,26 @@
 }
 
 .ui-field-label {
+  color: var(--color-text-body);
   font-size: var(--font-size-body);
   font-weight: var(--font-weight-medium);
 }
 
+/* 입력칸: 바탕 없음 · 아래 선 하나 (원문 A 입력은 투명 · 테두리 없음 — 경계가 보이게 아래 선은 --color-border 3:1) */
 .ui-field-input {
   width: 100%;
   min-height: var(--control-height);
-  padding: var(--space-2) var(--space-4);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-sunken);
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-bottom: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: transparent;
   color: var(--color-text);
   font-size: var(--font-size-input);
+}
+
+.ui-field-input:hover {
+  border-bottom-color: var(--color-accent);
 }
 
 .ui-field-input::placeholder {
@@ -142,8 +170,8 @@
 }
 
 .ui-field--error .ui-field-input {
-  border-color: var(--color-danger);
-  border-width: var(--border-width-strong);
+  border-bottom-color: var(--color-danger);
+  border-bottom-width: var(--border-width-strong);
 }
 
 .ui-field-hint,
@@ -216,6 +244,12 @@
   line-height: 1;
 }
 
+/* 체크 칸 줄: 아래 헤어라인으로 나눈다 (원문 A 동의 줄) */
+.ui-check--line {
+  padding: var(--space-3) 0;
+  box-shadow: var(--shadow-hairline);
+}
+
 .ui-check-input:checked + .ui-check-box {
   background: var(--color-accent);
   border-color: var(--color-accent);
@@ -258,16 +292,18 @@
 }
 
 /* ── 카드 ── */
+/* 카드 대신 칸: 바탕 없이 아래 헤어라인으로 나눈다 (원문 A N:58261 — 카드 없음) */
 .ui-card {
-  padding: var(--space-4);
+  padding: var(--space-4) 0 var(--space-5);
   border-radius: var(--radius-md);
-  background: var(--color-surface);
-  color: var(--color-text);
+  background: transparent;
+  box-shadow: var(--shadow-hairline);
+  color: var(--color-text-body);
 }
 
 .ui-card-title {
   margin: 0 0 var(--space-3);
-  font-size: var(--font-size-h3);
+  font-size: var(--font-size-h2);
 }
 
 .ui-card > :last-child {
@@ -275,27 +311,32 @@
 }
 
 /* ── 알림 카드: 왼쪽 굵은 선 + 아이콘 + 종류 글 ── */
+/* 알림 띠: 띠 바탕 + 안쪽 1px 선 · 각진 모서리 (원문 A N:58119~58121 경고 · 주의 · 완료 띠) */
 .ui-notice {
   --notice-color: var(--color-info);
+  --notice-bg: var(--color-surface-sunken);
   display: flex;
   align-items: flex-start;
   gap: var(--space-3);
   padding: var(--space-4);
-  border-left: var(--border-width-accent) solid var(--notice-color);
+  border: var(--border-width) solid var(--notice-color);
   border-radius: var(--radius-md);
-  background: var(--color-surface);
+  background: var(--notice-bg);
 }
 
 .ui-notice--ok {
   --notice-color: var(--color-ok);
+  --notice-bg: var(--color-ok-soft);
 }
 
 .ui-notice--warn {
   --notice-color: var(--color-warn);
+  --notice-bg: var(--color-warn-soft);
 }
 
 .ui-notice--danger {
   --notice-color: var(--color-danger);
+  --notice-bg: var(--color-danger-soft);
 }
 
 .ui-notice-icon {
@@ -320,6 +361,8 @@
 
 .ui-notice-title {
   margin: 0;
+  color: var(--color-text);
+  letter-spacing: 0;
   font-family: var(--font-family);
   font-size: var(--font-size-body);
   font-weight: var(--font-weight-bold);
@@ -360,9 +403,9 @@
   display: grid;
   gap: var(--space-3);
   margin-bottom: var(--space-4);
-  padding: var(--space-4);
+  padding: var(--space-4) 0;
   border-radius: var(--radius-md);
-  background: var(--color-surface);
+  box-shadow: var(--shadow-hairline);
 }
 
 .ui-skeleton-line {
@@ -374,8 +417,11 @@
 }
 
 @media (min-width: 1024px) {
-  .ui-card,
+  .ui-card {
+    padding: var(--space-6) 0;
+  }
+
   .ui-notice {
-    padding: var(--space-6);
+    padding: var(--space-5) var(--space-6);
   }
 }

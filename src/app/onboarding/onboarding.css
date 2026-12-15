@@ -5,33 +5,29 @@
   min-height: 100dvh;
 }
 
+/* 휴대폰: 첫 줄 가운데 로고 (원문 A 머리), 둘째 줄 글자 크게 보기 · 내 정보 + 아래 헤어라인. PC: 한 줄 (가운데 로고 · 오른쪽 도구) */
 .onb-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
   gap: var(--space-2);
   max-width: var(--content-max);
   margin: 0 auto;
-  padding: var(--space-2) var(--space-4);
-}
-
-.onb-brand {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--tap-min);
-  color: var(--color-accent);
-  font-family: var(--font-family-serif);
-  font-size: var(--font-size-lead);
-  letter-spacing: 0.08em;
-  text-decoration: none;
+  padding: var(--space-3) var(--space-4) 0;
 }
 
 .onb-tools {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
   flex-wrap: wrap;
   gap: var(--space-2);
+  width: 100%;
+  box-shadow: var(--shadow-hairline);
+}
+
+.onb-tools > :only-child {
+  margin-left: auto;
 }
 
 /* 위쪽 글자 크게 보기: 한 줄(높이 ≥ 44). 줄 사이 여백 규칙이 닿지 않게 한다 */
@@ -48,7 +44,20 @@
 
 @media (min-width: 1024px) {
   .onb-head {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
     padding: var(--space-4) var(--space-8);
+  }
+
+  .onb-brand {
+    grid-column: 2;
+  }
+
+  .onb-tools {
+    grid-column: 3;
+    justify-content: flex-end;
+    width: auto;
+    box-shadow: none;
   }
 
   .onb-main {
@@ -68,12 +77,13 @@
   margin: 0;
 }
 
+/* 앱 시작 머리: 바탕 없이 가운데 정렬 · 큰 가는 명조 + 금빛 번짐 (원문 A ap73 머리 N:58065~58078) */
 .start-hero {
   display: grid;
-  gap: var(--space-2);
-  padding: var(--space-6) var(--space-5);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-12) var(--space-2) var(--space-10);
+  text-align: center;
 }
 
 .start-hero > * {
@@ -81,7 +91,32 @@
 }
 
 .start-title {
-  font-size: var(--font-size-display);
+  max-width: 7em;
+  font-size: var(--font-size-hero);
+}
+
+.start--form .stage-lead {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-body);
+}
+
+/* 머리 안 보조 글: 번짐 가장 밝은 곳에서도 4.5 넘는 단추 글자색 (tokens.ts textOnGlow) */
+.start-hero .intro-eyebrow,
+.start-hero .stage-lead {
+  color: var(--color-text-control);
+}
+
+/* 앱 시작 큰 단추: 원문 A 예외 — 옅은 금 판 + 금 1px + 둥근 모서리 + 그림자 */
+.start-cta.ui-btn--primary {
+  min-height: calc(var(--control-height) + var(--space-2));
+  border-radius: var(--radius-cta);
+  background: var(--color-accent-soft);
+  box-shadow: var(--shadow-cta);
+  font-size: var(--font-size-lead);
+}
+
+.start--form h1 {
+  margin-top: var(--space-4);
 }
 
 .start-actions {
@@ -95,13 +130,14 @@
   gap: var(--space-4);
 }
 
+/* 단계 홈 머리: 가운데 · 이름 → 큰 명조 제목 → 금색 명조 시각 (원문 A 2단계 홈 '오늘 상담이 있어요 · 17:30') */
 .stage-hero {
   display: grid;
+  justify-items: center;
   gap: var(--space-2);
-  padding: var(--space-6) var(--space-5);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  border-left: var(--border-width-accent) solid var(--color-accent);
+  padding: var(--space-10) var(--space-2) var(--space-8);
+  text-align: center;
+  box-shadow: var(--shadow-hairline);
 }
 
 .stage-hero > * {
@@ -109,22 +145,38 @@
 }
 
 .stage-hero h1 {
-  font-size: var(--font-size-display);
+  font-size: var(--font-size-hero);
 }
 
 .stage-eyebrow {
-  color: var(--color-accent);
+  color: var(--color-warn);
   font-size: var(--font-size-small);
-  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--tracking-label);
 }
 
 .stage-name {
-  font-size: var(--font-size-lead);
+  color: var(--color-text);
+  font-family: var(--font-family-serif);
+  font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-light);
 }
 
 .stage-lead {
   font-size: var(--font-size-lead);
-  color: var(--color-text);
+  color: var(--color-text-body);
+}
+
+/* 큰 시각: 금색 가는 명조 (원문 A 26px 이상 숫자 N:58281) */
+.stage-when {
+  color: var(--color-accent-hover);
+  font-family: var(--font-family-serif);
+  font-size: var(--font-size-numeral);
+  font-weight: var(--font-weight-light);
+  line-height: var(--line-height-heading);
+}
+
+.stage-hero .stage-note {
+  color: var(--color-text-control);
 }
 
 .stage-note {
@@ -154,12 +206,13 @@
   min-width: 0;
 }
 
+/* 1단계 소개 머리: 바탕 없이 · 넓은 자간 금색 로고 + 한 줄 설명 (원문 A g1hero 투명 N:58287) */
 .intro-hero {
   display: grid;
-  gap: var(--space-2);
-  padding: var(--space-6) var(--space-5);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-8) var(--space-2) var(--space-6);
+  text-align: center;
 }
 
 .intro-hero > * {
@@ -168,39 +221,48 @@
 
 .intro-eyebrow {
   margin: 0;
-  color: var(--color-text-muted);
+  color: var(--color-text-control);
   font-size: var(--font-size-small);
 }
 
 .intro-title {
   display: grid;
-  gap: var(--space-1);
+  justify-items: center;
+  gap: var(--space-2);
   margin: 0;
   font-size: var(--font-size-display);
 }
 
 .intro-wm {
   margin: 0;
-  color: var(--color-accent);
-  font-family: var(--font-family-serif);
+  padding-left: var(--tracking-logo);
+  color: var(--color-accent-hover);
+  font-family: var(--font-family);
   font-size: var(--font-size-small);
-  letter-spacing: 0.16em;
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--tracking-logo);
 }
 
+/* 약 17분: 칸 없이 위아래 헤어라인 · 금색 큰 명조 (원문 A N:58281) */
 .intro-fig {
   display: grid;
-  gap: var(--space-2);
-  padding: var(--space-5);
-  border-radius: var(--radius-lg);
-  border: var(--border-width) solid var(--color-border);
+  gap: var(--space-1);
+  padding: var(--space-4) 0;
+  box-shadow: inset 0 var(--border-width) 0 var(--color-line), var(--shadow-hairline);
 }
 
 .intro-fig-top {
   display: flex;
   flex-wrap: wrap;
+  justify-content: space-between;
   gap: var(--space-2);
   margin: 0;
-  color: var(--color-text-muted);
+  color: var(--color-text-control);
+  font-size: var(--font-size-small);
+}
+
+.intro-fig-top > [aria-hidden] {
+  display: none;
 }
 
 .intro-fig-big {
@@ -208,13 +270,14 @@
   align-items: baseline;
   gap: var(--space-1);
   margin: 0;
+  color: var(--color-accent);
 }
 
 .intro-fig-big strong {
   color: var(--color-accent);
   font-family: var(--font-family-serif);
-  font-size: var(--font-size-display);
-  font-weight: var(--font-weight-regular);
+  font-size: var(--font-size-hero);
+  font-weight: var(--font-weight-light);
 }
 
 .intro-info {
@@ -257,7 +320,7 @@ p.intro-muted {
   list-style: none;
 }
 
-/* 서랍 여는 줄: 줄 전체가 누르는 곳 (≥ 44px) */
+/* 서랍 여는 줄: 바탕 · 윤곽 없이 아래 헤어라인 (원문 A 목록 줄). 줄 전체가 누르는 곳 (≥ 44px) */
 .intro-row {
   display: flex;
   align-items: center;
@@ -265,31 +328,34 @@ p.intro-muted {
   gap: var(--space-2);
   width: 100%;
   min-height: var(--control-height);
-  padding: var(--space-2) var(--space-4);
+  padding: var(--space-2) var(--space-1);
+  border: 0;
   border-radius: var(--radius-md);
-  border: var(--border-width) solid var(--color-border);
-  background: var(--color-surface);
-  color: var(--color-text);
+  background: transparent;
+  box-shadow: var(--shadow-hairline);
+  color: var(--color-text-body);
   font-size: var(--font-size-body);
   text-align: left;
 }
 
+.intro-row > [aria-hidden] {
+  color: var(--color-accent);
+}
+
 .intro-row:hover {
-  border-color: var(--color-accent);
+  box-shadow: inset 0 calc(-1 * var(--border-width)) 0 var(--color-accent);
 }
 
 .intro-note {
   margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-sunken);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-small);
+  padding: var(--space-3) 0;
+  color: var(--color-text-body);
+  font-size: var(--font-size-body);
 }
 
 .intro-revisit {
   margin: 0;
-  color: var(--color-text-muted);
+  color: var(--color-text-control);
 }
 
 .intro-actions {
@@ -324,9 +390,8 @@ p.intro-muted {
 .intro-dex li {
   display: grid;
   gap: var(--space-1);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-sunken);
+  padding: var(--space-3) 0;
+  box-shadow: var(--shadow-hairline);
 }
 
 .intro-list span,
@@ -355,9 +420,8 @@ p.intro-muted {
   display: grid;
   grid-template-columns: var(--space-12) minmax(0, 1fr);
   gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-sunken);
+  padding: var(--space-3) 0;
+  box-shadow: var(--shadow-hairline);
 }
 
 .intro-trust dt {
@@ -386,7 +450,7 @@ p.intro-muted {
 .drawer-scrim {
   position: absolute;
   inset: 0;
-  background: var(--color-bg);
+  background: var(--color-surface);
   opacity: 0.8;
 }
 
@@ -401,8 +465,8 @@ p.intro-muted {
   max-height: 88dvh;
   padding: var(--space-5) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
   border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  border-top: var(--border-width) solid var(--color-border);
-  background: var(--color-surface);
+  border-top: var(--border-width) solid var(--color-accent);
+  background: var(--color-bg);
 }
 
 .drawer-title {
@@ -426,7 +490,7 @@ p.intro-muted {
     padding: var(--space-8) var(--space-6);
     border-radius: 0;
     border-top: 0;
-    border-left: var(--border-width) solid var(--color-border);
+    border-left: var(--border-width) solid var(--color-accent);
   }
 }
 

@@ -1,76 +1,110 @@
 // 디자인 토큰 — 값의 기준 (설계서 #102 '디자인 기준' · 티켓 #104).
 // 화면 CSS는 src/styles/tokens.css의 CSS 변수만 쓴다. 두 파일 값이 같은지는 styles.test.ts가 지킨다.
-// 바탕: 원문 B-8 '밤의 청록'(raw/assignment/v3/ownherb-pharmacy-v13.15R.html N:58034 · N:1770) 색 · 글꼴 분위기.
+// 바탕: 원문 A 얼굴 B-8 '밤의 청록'(raw/assignment/v3/ownherb-pharmacy-v13.15R.html N:58028~58460 x99-fix10-b8) 색 · 글꼴 · 자간 · 모서리 (이슈 #121).
 // 크기 단계는 원문 실제 사용 값(11 · 10.5px)이 아니라 원문 변수(본문 · 보조)와 #102 기준(16 · 14)을 따른다.
 
-/** 색 표. 키 = CSS 변수 --color-<kebab-case> */
+/** 색 표. 키 = CSS 변수 --color-<kebab-case>. 원문 A 얼굴(B-8 '밤의 청록', N:58034 상수) 값 — 대비가 모자란 것만 같은 색상에서 명도를 옮겼다(brandColors). */
 export const color = {
-  // 바탕
-  bg: "#072B29",
-  surface: "#0C3A37",
+  // 바탕 — 원문 휴대폰 화면 바탕은 CARD #0C3A37, 쪽 전체 · 한 단계 깊은 면은 NIGHT #072B29
+  bg: "#0C3A37",
+  surface: "#072B29",
   surfaceSunken: "#09322F",
-  // 글자
+  // 띠 바탕 — 금 옅은 판(원문 rgba(216,184,120,.14)을 바탕 위에 겹친 값) · 경고 · 주의 · 완료 띠 (N:58119~58121)
+  accentSoft: "#294C40",
+  dangerSoft: "#3A2422",
+  warnSoft: "#3A3320",
+  okSoft: "#173A2E",
+  // 글자 — 제목 아이보리 · 본문 16~18 · 단추 · 보조 14~15 · 약한 글자 (N:58282~58285)
   text: "#F3EBDA",
-  textMuted: "#C6D4D0",
-  textSubtle: "#88A39C",
-  // 강조(금색) — 다음 단추 채움 · 보조 단추 선 · 선택됨
+  textBody: "#E6EDEA",
+  textControl: "#C6D4D0",
+  textMuted: "#A9BDB7",
+  textSubtle: "#85A19A",
+  // 강조(금색) — 주 단추 윤곽 · 큰 숫자 · 선택됨
   accent: "#D8B878",
-  accentHover: "#E6CB93",
+  accentHover: "#E9CF98",
+  accentMuted: "#B7A879",
   onAccent: "#0A2E2B",
-  // 선
+  // 선 — border는 입력칸 · 체크칸 경계(≥ 3:1), line · lineStrong은 장식 헤어라인(원문 rgba(233,223,201,.12) · .28)
   border: "#7F9C95",
+  line: "#E9DFC91F",
+  lineStrong: "#E9DFC947",
   focus: "#F3EBDA",
   // 상태 — 색만으로 전하지 않는다(늘 아이콘 · 글자와 함께)
   info: "#66A7B3",
-  ok: "#41B181",
+  ok: "#8FD1B0",
   warn: "#E2C489",
-  danger: "#D58985",
+  danger: "#E8A98E",
   // 장식 — 뼈대 화면 덩어리(글자 · 테두리 · 아이콘이 아니어서 대비 검사 밖)
   skeleton: "#1A524C",
 } as const;
 
 export type ColorToken = keyof typeof color;
 
+/**
+ * 금빛 번짐 (원문 N:58053 radial-gradient .22 → .08 → 0). 원문은 숨쉬듯 깜빡이지만(b8breath) 우리는 멈춘 그림으로 쓴다.
+ * 멈춘 값은 원문 '동작 줄이기' 규칙의 투명도 .85를 곱한 값. tokens.css의 --glow-title이 이 숫자를 쓴다(styles.test.ts가 지킨다).
+ */
+export const glow = { peak: 18, mid: 7 } as const;
+
 /** 대비 검사 규칙: 어떤 색이 어떤 바탕 위에 올 수 있는가. tokens.test.ts가 모든 조합을 잰다. */
 export const contrastRules = {
   /** 글자 · 선이 올라가는 바탕 */
   surfaces: ["bg", "surface", "surfaceSunken"],
   /** 위 모든 바탕에서 글자 · 아이콘으로 쓰는 색 (≥ 4.5) */
-  textOn: ["text", "textMuted", "textSubtle", "accent", "info", "ok", "warn", "danger"],
+  textOn: ["text", "textBody", "textControl", "textMuted", "textSubtle", "accent", "accentHover", "accentMuted", "info", "ok", "warn", "danger"],
+  /** 띠 바탕(금 옅은 판 · 경고 · 주의 · 완료) — 약한 글자 · 안내색은 올리지 않는다 */
+  bands: ["accentSoft", "dangerSoft", "warnSoft", "okSoft"],
+  /** 띠 바탕 위 글자 (≥ 4.5) */
+  textOnBand: ["text", "textBody", "textControl", "textMuted", "accent", "accentHover", "ok", "warn", "danger"],
+  /** 금빛 번짐 가장 밝은 곳(바탕 위 금색 glow.peak%) 위 글자 (≥ 4.5) — 머리 영역 글은 이 색만 쓴다 */
+  textOnGlow: ["text", "textBody", "textControl", "accent", "accentHover", "ok", "warn"],
   /** 위 모든 바탕에서 테두리 · 포커스 선으로 쓰는 색 (≥ 3) */
-  linesOn: ["border", "focus"],
+  linesOn: ["border", "focus", "accent"],
   /** 채운 바탕 위 글자 [글자, 바탕] (≥ 4.5) */
   fills: [
     ["onAccent", "accent"],
     ["onAccent", "accentHover"],
   ],
+  /** 대비 검사 밖: 장식만 (뼈대 덩어리 · 나눔 헤어라인). 입력칸 · 체크칸 경계는 border를 쓴다 */
+  decor: ["skeleton", "line", "lineStrong"],
 } as const satisfies {
   surfaces: readonly ColorToken[];
   textOn: readonly ColorToken[];
+  bands: readonly ColorToken[];
+  textOnBand: readonly ColorToken[];
+  textOnGlow: readonly ColorToken[];
   linesOn: readonly ColorToken[];
   fills: readonly (readonly [ColorToken, ColorToken])[];
+  decor: readonly ColorToken[];
 };
 
 /**
- * 원문 브랜드 색 → 토큰. kept = 원본 그대로, 아니면 AA에 모자라 밝기만 올림(색상 · 채도 유지).
- * 표는 README '디자인 토큰' 절과 같다.
+ * 원문 A 얼굴 색 → 토큰. kept = 원본 그대로, 아니면 AA에 모자라 명도만 옮김(색상 · 채도 유지).
+ * 표는 docs/style-colors.md와 같다.
  */
 export const brandColors: readonly { name: string; original: string; token: ColorToken; kept: boolean; note?: string }[] = [
-  { name: "바탕", original: "#072B29", token: "bg", kept: true },
-  { name: "카드", original: "#0C3A37", token: "surface", kept: true },
-  { name: "카드2", original: "#09322F", token: "surfaceSunken", kept: true },
-  { name: "아이보리(기본 글자 · 포커스)", original: "#F3EBDA", token: "text", kept: true },
-  { name: "보조 글자", original: "#C6D4D0", token: "textMuted", kept: true },
+  { name: "화면 바탕 (CARD)", original: "#0C3A37", token: "bg", kept: true },
+  { name: "깊은 면 (NIGHT)", original: "#072B29", token: "surface", kept: true },
+  { name: "막대 바탕 (CARD2)", original: "#09322F", token: "surfaceSunken", kept: true },
+  { name: "아이보리 (제목 · 포커스)", original: "#F3EBDA", token: "text", kept: true },
+  { name: "본문 16~18", original: "#E6EDEA", token: "textBody", kept: true },
+  { name: "단추 · 보조", original: "#C6D4D0", token: "textControl", kept: true },
+  { name: "보조 14~15", original: "#A9BDB7", token: "textMuted", kept: true },
   { name: "금색", original: "#D8B878", token: "accent", kept: true },
+  { name: "선택됨", original: "#E9CF98", token: "accentHover", kept: true },
   { name: "금색 위 글자", original: "#0A2E2B", token: "onAccent", kept: true },
-  { name: "주의 글자", original: "#E2C489", token: "warn", kept: true },
-  { name: "약한 글자 → 테두리", original: "#7F9C95", token: "border", kept: true, note: "글자로는 4.23이라 테두리(≥3)로만 쓴다" },
-  { name: "약한 글자", original: "#7F9C95", token: "textSubtle", kept: false },
+  { name: "주의 · 알약 글자", original: "#E2C489", token: "warn", kept: true },
+  { name: "빨강계", original: "#E8A98E", token: "danger", kept: true },
+  { name: "초록계", original: "#8FD1B0", token: "ok", kept: true },
+  { name: "경고 띠", original: "#3A2422", token: "dangerSoft", kept: true },
+  { name: "주의 띠", original: "#3A3320", token: "warnSoft", kept: true },
+  { name: "완료 띠", original: "#173A2E", token: "okSoft", kept: true },
+  { name: "약한 글자 → 테두리", original: "#7F9C95", token: "border", kept: true, note: "글자로는 4.23이라 입력칸 · 체크칸 경계(≥3)로 쓴다" },
+  { name: "약한 글자 12~13", original: "#7F9C95", token: "textSubtle", kept: false },
   { name: "꺼짐 글자", original: "#56766F", token: "textSubtle", kept: false, note: "약한 글자와 합침. 꺼짐은 점선 테두리 · 글자로도 알린다" },
   { name: "입력 힌트", original: "#6F8B84", token: "textSubtle", kept: false, note: "약한 글자와 합침" },
-  { name: "위험(옛 red)", original: "#BF4D46", token: "danger", kept: false },
-  { name: "정상(옛 ok)", original: "#2E7D5B", token: "ok", kept: false },
-  { name: "안내(옛 sky)", original: "#61A4B0", token: "info", kept: false },
+  { name: "로고 PHARMACY (#E2C489 투명도 62%)", original: "#91906A", token: "accentMuted", kept: false, note: "투명도 62% → 80% (바탕에 겹친 불투명 값)" },
 ];
 
 /** 글자 단계 (px, 배율 1일 때). CSS에서는 calc(N * var(--font-scale)) — 글자 크게 보기 1.2배가 모두에 걸린다. */
@@ -83,6 +117,8 @@ export const fontSize = {
   h2: 20,
   h1: 24,
   display: 32,
+  hero: 36,
+  numeral: 48,
 } as const;
 
 /** 글자 크게 보기 배율 */
@@ -98,5 +134,5 @@ export const size = {
   controlHeightPc: 48,
 } as const;
 
-/** 모서리 (px) */
-export const radius = { sm: 8, md: 16, lg: 20, pill: 999 } as const;
+/** 모서리 (px) — 원문 A는 카드 · 단추 · 칩 모두 0, 원(체크 점 · 고리)만 둥글다. 예외는 앱 시작의 큰 단추 하나(원문 14 → 4의 배수 16) */
+export const radius = { sm: 0, md: 0, lg: 0, cta: 16, pill: 999 } as const;

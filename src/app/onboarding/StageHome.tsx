@@ -28,7 +28,7 @@ function expiryText(iso: string, now: Date) {
 function PendingHero({ booking, now }: { booking: Booking; now: Date }) {
   const proposed = booking.status === "시간 제안";
   return (
-    <header className="stage-hero" data-testid="stage-pending">
+    <header className="stage-hero glow" data-testid="stage-pending">
       <p className="stage-eyebrow">예약 신청</p>
       <h1>예약 확인 중</h1>
       <p className="stage-lead">
@@ -49,10 +49,14 @@ function PendingHero({ booking, now }: { booking: Booking; now: Date }) {
 function ApprovedHero({ booking, now }: { booking: Booking; now: Date }) {
   const n = daysUntil(booking, now);
   return (
-    <header className="stage-hero" data-testid="stage-approved">
+    <header className="stage-hero glow" data-testid="stage-approved">
       <p className="stage-eyebrow">상담 전</p>
       <p className="stage-name">{booking.name}님</p>
       <h1>{n <= 0 ? "오늘 상담이 있어요" : `상담까지 ${n}일`}</h1>
+      {/* 큰 시각 — 원문 A 2단계 홈 '17:30' 금색 명조. 아래 줄에 같은 시각이 글로 있어 읽기 프로그램에는 숨긴다 */}
+      <p className="stage-when" aria-hidden="true">
+        {booking.time}
+      </p>
       <p className="stage-lead">{formatSlot(booking)} · 약국 방문</p>
     </header>
   );

@@ -234,7 +234,7 @@ export function CourseHome({ course, notices, booking, hold, marketing, checkIns
         <div className="course-col">
           {contact && <AlertNotice compact />}
           <NoticeList notices={notices} onChanged={onChanged} />
-          <header className="course-greeting">
+          <header className="course-greeting glow">
             {course.forChild && (
               <p className="course-kid" role="note">
                 자녀 {course.name} 님의 기록이에요

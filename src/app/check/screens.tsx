@@ -92,11 +92,14 @@ export function BirthScreen({ facts, answers, onChange }: ScreenProps) {
 export function ConsentScreen({ value, onChange, minor = false }: { value: AppConsentInput; onChange: (v: AppConsentInput) => void; minor?: boolean }) {
   const reqKeys = reqItems(minor).map((c) => c.k as keyof AppConsentInput["req"]);
   const allOn = [...reqKeys.map((k) => value.req[k]), ...APP_OPT.map((k) => value.opt[k])].every(Boolean);
+  const reqOn = reqKeys.every((k) => value.req[k]);
   const setAll = (on: boolean) =>
     onChange({
       req: Object.fromEntries(APP_REQ.map((k) => [k, on])) as AppConsentInput["req"],
       opt: Object.fromEntries(APP_OPT.map((k) => [k, on])) as AppConsentInput["opt"],
     });
+  // 필수 항목만 모두 동의 (원문 ap73AgAll N:18641): 필수가 다 켜져 있으면 끄고, 아니면 모두 켠다. 선택은 그대로
+  const setReq = (on: boolean) => onChange({ ...value, req: { ...value.req, ...Object.fromEntries(reqKeys.map((k) => [k, on])) } });
   const item = (c: (typeof APP_CONS)[number]) => {
     const on = c.req ? value.req[c.k as keyof AppConsentInput["req"]] : value.opt[c.k as keyof AppConsentInput["opt"]];
     const flip = () =>
@@ -110,7 +113,10 @@ export function ConsentScreen({ value, onChange, minor = false }: { value: AppCo
   };
   return (
     <div className="check-body">
-      <Checkbox label="전체 동의 (선택 포함)" checked={allOn} onChange={() => setAll(!allOn)} />
+      <div className="check-consent-all">
+        <Checkbox label="전체 동의 (선택 포함)" checked={allOn} onChange={() => setAll(!allOn)} />
+        <Checkbox label="필수 항목만 모두 동의" checked={reqOn} onChange={() => setReq(!reqOn)} />
+      </div>
       <h2 className="check-sub-h">필수</h2>
       {minor && <p className="check-note">{AGE_BY_GUARDIAN_NOTE}</p>}
       <ul className="check-consent">{reqItems(minor).map(item)}</ul>

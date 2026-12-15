@@ -78,7 +78,7 @@ export function IntroScreen({ showBook = true }: { showBook?: boolean }) {
   return (
     <div className="intro" data-testid="intro">
       <div className="intro-col">
-        <header className="intro-hero">
+        <header className="intro-hero glow">
           <p className="intro-eyebrow">{INTRO_EYEBROW}</p>
           <h1 className="intro-title">
             오너브 <span className="intro-wm" lang="en">OWNHERB PHARMACY</span>

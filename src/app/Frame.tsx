@@ -4,6 +4,7 @@ import { Link, Outlet, useLocation } from "react-router";
 import { useApiData } from "../api/context";
 import { SkeletonScreen } from "../ui";
 import { AppShell } from "./AppShell";
+import { Logo } from "./Logo";
 import { TextSizeToggle } from "./me/TextSizeToggle";
 import "./onboarding/onboarding.css";
 
@@ -29,9 +30,7 @@ function OnboardingShell({ linked }: { linked: boolean }) {
   return (
     <div className="onb" data-testid="onboarding-frame">
       <header className="onb-head">
-        <Link to="/" className="onb-brand" aria-label="오너브 처음 화면">
-          OWNHERB
-        </Link>
+        <Logo className="onb-brand" />
         <div className="onb-tools">
           {pathname !== "/me" && <TextSizeToggle compact className="onb-text-size" />}
           {linked && pathname !== "/me" && (
