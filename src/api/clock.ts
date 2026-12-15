@@ -1,4 +1,4 @@
-// '지금 시각'은 이 시계 하나에서만 읽는다 (설계서 #102 — 시연 판 '날짜 넘기기' 때문).
+// '지금 시각'은 이 시계 하나에서만 읽는다 (설계서 #102 — 시연 페이지 '날짜 넘기기' 때문).
 // 화면은 new Date() · Date.now()를 직접 부르지 않고 useNow()를 쓴다.
 import type { BookingSlotInput } from "./types";
 
@@ -6,7 +6,7 @@ export interface Clock {
   now(): Date;
   /**
    * 시각이 바뀌면(날짜 넘기기 · 처음으로) 부른다. 해지 함수를 돌려준다.
-   * 시연 판 동작(예약 확정 …)으로 가짜 구현의 데이터가 바뀔 때도 부른다 — 화면은 useApiData로 다시 불러온다.
+   * 시연 페이지 동작(예약 확정 …)으로 가짜 구현의 데이터가 바뀔 때도 부른다 — 화면은 useApiData로 다시 불러온다.
    */
   subscribe(listener: () => void): () => void;
 }

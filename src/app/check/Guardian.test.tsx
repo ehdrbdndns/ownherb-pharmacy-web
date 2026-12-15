@@ -24,8 +24,7 @@ const h1 = (name: string | RegExp) => screen.findByRole("heading", { level: 1, n
 const next = () => screen.getByRole("button", { name: /^다음( · 확인으로)?$/ });
 
 async function demoAgree(user: ReturnType<typeof renderApp>["user"]) {
-  const panel = screen.getByTestId("demo-panel");
-  if (!within(panel).queryByTestId("demo-guardian-agree")) await user.click(within(panel).getByTestId("demo-toggle"));
+  const panel = screen.getByTestId("demo-side");
   await user.click(within(panel).getByTestId("demo-guardian-agree"));
 }
 
@@ -37,7 +36,7 @@ async function sendRequest(user: ReturnType<typeof renderApp>["user"]) {
 }
 
 describe("아이 체크 — 보호자 휴대폰으로 동의 요청", () => {
-  it("만 14세 미만인가요? → 보호자 동의 요청 → 기다림 → 시연 판 '보호자 동의함' → 그 자리에서 이어서 생년월일 · 체크, 답은 아이 대상으로 저장", async () => {
+  it("만 14세 미만인가요? → 보호자 동의 요청 → 기다림 → 시연 페이지 '보호자 동의함' → 그 자리에서 이어서 생년월일 · 체크, 답은 아이 대상으로 저장", async () => {
     const { user, api } = renderApp({ path: "/check", now: NOW, mock: withBooking("kid") });
 
     expect(await h1("아이가 만 14세 미만인가요?")).toBeInTheDocument();

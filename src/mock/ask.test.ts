@@ -1,4 +1,4 @@
-// 한약사에게 묻기 API 이음매 (티켓 #116) — 질문 보내기 · 시연 판 답 · 답 읽음 · 목록이 남는다.
+// 한약사에게 묻기 API 이음매 (티켓 #116) — 질문 보내기 · 시연 페이지 답 · 답 읽음 · 목록이 남는다.
 import { ApiError } from "../api/errors";
 import { createMemoryMock } from ".";
 
@@ -48,7 +48,7 @@ describe("질문 보내기 (course.ask)", () => {
   });
 });
 
-describe("시연 판 답 → 답 읽음", () => {
+describe("시연 페이지 답 → 답 읽음", () => {
   it("답을 넣으면 알림 카드가 생기고 질문에 답이 붙는다. 읽음 처리하면 알림도 사라진다", async () => {
     const { api, demo } = started();
     const q = await api.course.ask({ cat: "life", text: "커피 마셔도 되나요?" });

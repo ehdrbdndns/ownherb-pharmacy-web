@@ -1,5 +1,5 @@
 // ego-browser e2e: 6단계 점검 · 지금 컨디션 · 안전 신호 · 경보 (티켓 #114). 휴대폰 390×844 · PC 1440×900.
-//   처음으로 → 시연 판 '수령 완료'(14일치 · 2일 전 수령 = 오늘 3일째 첫 반응) → 홈 '오늘의 점검 · 3일째 · 첫 반응'
+//   처음으로 → 시연 페이지 '수령 완료'(14일치 · 2일 전 수령 = 오늘 3일째 첫 반응) → 홈 '오늘의 점검 · 3일째 · 첫 반응'
 //   → 한 화면 한 문항 (질문 n / N) → 새 증상 '있어요' → '검은 변' 누르는 즉시 '안전 신호 119' → 핵심 문항 · 1순위 고민 눈금(0 없었어요 · 1 가벼움 ~ 10 견디기 힘듦) …
 //   → 보내기 → 안전 신호 119 + '경보 · 약국이 연락드릴게요' → 홈에 경보 · 오늘의 점검 사라짐
 //   → 지금 컨디션 '전부 없었어요'(한 번 더 확인) → 추위 · 더위부터 이어서 → 기록 → 홈 '마지막 기록'
@@ -12,6 +12,9 @@ const SHOTS = CFG.shots || "/tmp";
 
 const task = await taskSpace(`pharmacy-web e2e checkin ${Date.now()}`);
 const p = (await task.pages())[0] ?? (await task.newPage());
+// 시연 조정 페이지 — 같은 작업 공간의 두 번째 탭. 고객 화면 위에는 시연 판이 없다 (2026-12-15). 여기서 누르면 고객 탭(p)이 새로 고침 없이 바뀐다
+const d = await task.newPage();
+await d.goto(APP + "/demo", { timeout: 30000 });
 const log = [];
 let failed = false;
 const step = async (name, fn) => {
@@ -27,21 +30,19 @@ const device = async (w, h, mobile) => {
 const h1 = () => ev(() => document.querySelector("main h1")?.textContent || "");
 const waitH1 = (t) => p.waitForFunction((t) => (document.querySelector("main h1")?.textContent || "").includes(t), t, { timeout: 15000 });
 const text = (sel) => ev((sel) => document.querySelector(sel)?.textContent.replace(/\s+/g, " ").trim() || "", sel);
-const setValue = (selector, value) => ev(({ selector, value }) => {
+const setValue = (selector, value, page = p) => page.evaluate(({ selector, value }) => {
   const el = document.querySelector(selector);
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, value);
   el.dispatchEvent(new Event("input", { bubbles: true }));
   el.dispatchEvent(new Event("change", { bubbles: true }));
 }, { selector, value });
-const panel = async (open) => {
-  const isOpen = await ev(() => document.querySelector('[data-testid="demo-toggle"]').getAttribute("aria-expanded") === "true");
-  if (isOpen !== open) await p.click(tid("demo-toggle"), { label: open ? "시연 판 펼치기" : "시연 판 접기" });
-};
+/** 시연 페이지 '날짜 넘기기'. 고객 탭은 storage 이벤트로 조금 뒤 바뀐다 — 홈 날짜가 있으면 바뀔 때까지, 없으면 잠깐 기다린다 */
 const advance = async (n) => {
-  await panel(true);
-  await p.fill(tid("demo-days"), String(n));
-  await p.click(tid("demo-advance"), { label: "날짜 넘기기" });
-  await panel(false);
+  const before = await p.evaluate(() => document.querySelector('[data-testid="today"]')?.textContent ?? null);
+  await d.fill(tid("demo-days"), String(n));
+  await d.click(tid("demo-advance"), { label: "날짜 넘기기" });
+  if (before === null) await p.waitForTimeout(400);
+  else await p.waitForFunction((b) => document.querySelector('[data-testid="today"]')?.textContent !== b, before, { timeout: 10000 });
 };
 const daysAgo = (n) => new Date(Date.now() + 9 * 3600e3 - n * 86400e3).toISOString().slice(0, 10);
 
@@ -69,14 +70,14 @@ const next = async () => {
 };
 const answer = async (label) => { await press(label); await next(); };
 
-// 디자인 기준 잣대 (check.ego.js와 같음 — 시연 판 · 고정 아래 탭 · [다음] 띠 뒤 단추는 사이 재기에서 뺀다)
+// 디자인 기준 잣대 (check.ego.js와 같음 — 시연 페이지 · 고정 아래 탭 · [다음] 띠 뒤 단추는 사이 재기에서 뺀다)
 const measure = () => ev(() => {
   const rgb = (s) => (s.match(/[\d.]+/g) || []).map(Number);
   const lum = ([r, g, b]) => { const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
   const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
   const bgOf = (el) => { for (let e = el; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c.length >= 3 && (c.length < 4 || c[3] > 0)) return c.slice(0, 3); } return [255, 255, 255]; };
   const visible = (el) => { const st = getComputedStyle(el), r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1 && st.display !== "none" && st.visibility !== "hidden"; };
-  const mine = (el) => !el.closest(".demo-panel") && !el.closest(".ui-visually-hidden");
+  const mine = (el) => !el.closest(".ui-visually-hidden");
   let minFont = 99, minTap = 999, minContrast = 99, worst = "", tapWorst = "";
   const all = [...document.body.querySelectorAll("*")].filter((el) => mine(el) && visible(el));
   for (const el of all) {
@@ -130,15 +131,12 @@ async function journey(S) {
   await device(S.w, S.h, S.mobile);
   await step(`${S.name}: 처음으로 → 수령 완료(14일치 · 2일 전) → 홈 '오늘의 점검 · 3일째 · 첫 반응'`, async () => {
     await p.goto(APP + "/", { timeout: 30000 });
-    await p.waitForSelector(tid("demo-toggle"), { state: "visible", timeout: 15000 }); // 홈은 단계마다 다르다 (#120)
-    await panel(true);
-    await p.click(tid("demo-reset"), { label: "처음으로" });
+    await p.waitForSelector("main", { state: "visible", timeout: 15000 }); // 홈은 단계마다 다르다 (#120)
+    await d.click(tid("demo-reset"), { label: "처음으로" });
     await p.waitForSelector(tid("start"), { state: "visible", timeout: 15000 }); // 처음 연 사람: 탭 없는 앱 시작 (#120)
-    await panel(true);
-    await p.fill(tid("demo-pickup-days"), "14");
-    await setValue(tid("demo-pickup-date"), daysAgo(2));
-    await p.click(tid("demo-pickup-done"), { label: "수령 완료" });
-    await panel(false);
+    await d.fill(tid("demo-pickup-days"), "14");
+    await setValue(tid("demo-pickup-date"), daysAgo(2), d);
+    await d.click(tid("demo-pickup-done"), { label: "수령 완료" });
     await p.waitForSelector(tid("today-check"), { state: "visible", timeout: 15000 });
     const t = await text(tid("today-check"));
     if (!/3일째 · 첫 반응/.test(t)) throw new Error(t);
@@ -163,9 +161,9 @@ async function journey(S) {
     const icon = await ev(() => document.querySelector('[data-testid="safety-signal"] .ui-notice-icon')?.textContent);
     if (icon !== "!!" || !/중요/.test(st)) throw new Error(`아이콘 ${icon} · ${st}`);
     await p.screenshot({ path: `${SHOTS}/checkin-${S.key}-2-safety.png`, fullPage: true });
-    const d = await checkDesign("새 증상 고르기 + 119 안내");
+    const dz = await checkDesign("새 증상 고르기 + 119 안내");
     await next();
-    return `${c1} · ${st.slice(0, 40)} · ${design1} / ${d}`;
+    return `${c1} · ${st.slice(0, 40)} · ${design1} / ${dz}`;
   });
   await step(`${S.name}: 핵심 문항(며칠 → 얼마나) · 1순위 고민 눈금 · 나머지 → 보내기`, async () => {
     const q1 = await h1();

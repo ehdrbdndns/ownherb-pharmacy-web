@@ -9,7 +9,7 @@ Vite + React + TypeScript · 라우터 `react-router` · 시험 Vitest + Testing
 |---|---|
 | [docs/api-bundle.md](docs/api-bundle.md) | API 묶음의 모든 함수 · 입력 · 출력 · 오류 · 서버가 맡을 것(문자 인증 · 보호자 동의 문자 · 알림 · 점검 알림) |
 | [docs/api-types.md](docs/api-types.md) | 주고받는 데이터 모양 전부 (타입에서 자동 생성, `npm run docs:api`) |
-| [docs/remove-mock.md](docs/remove-mock.md) | 가짜 구현 · 시연 판 · 부품 모음 · 시안을 걷어 내고 실제 API를 끼우는 단계 |
+| [docs/remove-mock.md](docs/remove-mock.md) | 가짜 구현 · 시연 페이지 · 부품 모음 · 시안을 걷어 내고 실제 API를 끼우는 단계 |
 | [docs/run-and-test.md](docs/run-and-test.md) | 실행 · 시험 · e2e 방법 |
 | [docs/style-colors.md](docs/style-colors.md) | 원문 A 얼굴 색 · 글꼴 · 모양: 원문 값 → 우리 값 · 대비비, 금빛 번짐, 셀프 호스팅 글꼴 (#121) |
 
@@ -21,7 +21,7 @@ Vite + React + TypeScript · 라우터 `react-router` · 시험 Vitest + Testing
 | 화면 · 규칙 시험 | `npm test` (지켜보기 `npm run test:watch`) |
 | 타입 검사 | `npm run typecheck` |
 | 빌드 | `npm run build` |
-| 가짜 구현 · 시연 판 빼고 빌드되나 (+ 빌드 결과에 시연 흔적 없나) | `npm run check:removable` |
+| 가짜 구현 · 시연 페이지 빼고 빌드되나 (+ 빌드 결과에 시연 흔적 없나) | `npm run check:removable` |
 | API 타입 문서 다시 만들기 | `npm run docs:api` |
 | 브라우저 e2e | `npm run e2e` (전부 순서대로) · `bash e2e/run-e2e.sh skeleton` (하나) |
 | 전체 여정 + 접근성 실측 | `bash e2e/run-e2e.sh journey` |
@@ -32,16 +32,16 @@ e2e는 `ego-browser`가 깔려 있어야 한다. 앱이 안 떠 있으면 실행
 
 ```bash
 cd pharmacy-web
-npm run e2e                                   # = bash e2e/run-e2e.sh — 아래 순서로 14개, 끝에 요약 표 · 하나라도 FAIL이면 종료 코드 1
+npm run e2e                                   # = bash e2e/run-e2e.sh — 아래 순서로 15개, 끝에 요약 표 · 하나라도 FAIL이면 종료 코드 1
 APP=http://localhost:5188 npm run e2e         # 다른 worktree가 5180을 쓰고 있을 때 (실행기는 떠 있는 서버를 그대로 쓴다 — 남의 서버를 재지 않게 포트를 바꾼다)
 JOURNEY_RUNS=pc-keyboard bash e2e/run-e2e.sh journey   # 전체 여정의 일부 실행만
 ```
 
-- 순서: skeleton → parts → mockups → onboarding → booking → booking-manage → check → guardian → course → checkin → progress → ask → continue → journey (`run-e2e.sh`의 `ORDER`. 목록에 없는 새 파일은 뒤에 붙는다). 전부 약 5분.
+- 순서: skeleton → demo → parts → mockups → onboarding → booking → booking-manage → check → guardian → course → checkin → progress → ask → continue → journey (`run-e2e.sh`의 `ORDER`. 목록에 없는 새 파일은 뒤에 붙는다). 전부 약 5분.
 - **한 번에 하나씩** 돌린다: 같은 브라우저 · 같은 앱 저장소(localStorage)를 쓴다. 작업 공간 이름은 실행마다 달라서(`… ${Date.now()}`) 다른 worktree와 이름이 부딪히지는 않는다.
-- `journey`(전체 여정) — 시연 판으로 앱 시작 → 앱 연결 → 앱 동의 → 1단계 소개(서랍) → 1단계 예약('예약 확인 중' → 확정 '상담까지 n일') → 2단계 체크(두 갈래 · 아이 + 보호자 동의) → 6단계(수령 완료 → 3일째 점검 '검은 변' → 안전 신호 119 · 경보 → 연락 완료 → 한약사에게 묻기 → 12일째 이어서 받기 → 21일째 다 드신 뒤 점검 → 경과 리포트)를 5번 돈다:
-  휴대폰 · PC × 글자 보통, 휴대폰 · PC × 글자 크게(앱 시작 화면 위쪽 '글자 크게 보기'를 켜고 처음 화면부터 크게 잰다), PC 키보드만(Tab · Shift+Tab · Enter · Space · 글자 입력만, 마우스 없음).
-  화면이 바뀔 때마다 잰다(시연 판 뺌): 가장 작은 글자 ≥ 14 · 입력 글자 ≥ 16 · 대비 ≥ 4.5 · 누르는 곳 ≥ 44 · 누르는 곳 사이 ≥ 8 · 가로 넘침 · 끝없는 애니메이션 0. 키보드 실행은 포커스가 멈춘 곳마다 테가 보이는지 · 고정 띠에 가리는지도 잰다.
+- `journey`(전체 여정) — 시연 페이지(두 번째 탭 `/demo`)로 앱 시작 → 앱 연결 → 앱 동의 → 1단계 소개(서랍) → 1단계 예약('예약 확인 중' → 확정 '상담까지 n일') → 2단계 체크(두 갈래 · 아이 + 보호자 동의) → 6단계(수령 완료 → 3일째 점검 '검은 변' → 안전 신호 119 · 경보 → 연락 완료 → 한약사에게 묻기 → 12일째 이어서 받기 → 21일째 다 드신 뒤 점검 → 경과 리포트)를 5번 돈다:
+  휴대폰 · PC × 글자 보통, 휴대폰 · PC × 글자 크게(앱 연결 뒤 내 정보 '글자 크게 보기'를 켜고 1단계 소개부터 크게 잰다 — 탭 없는 틀 머리는 로고뿐이라 내 정보는 주소로 연다), PC 키보드만(Tab · Shift+Tab · Enter · Space · 글자 입력만, 마우스 없음).
+  화면이 바뀔 때마다 고객 탭을 잰다: 가장 작은 글자 ≥ 14 · 입력 글자 ≥ 16 · 대비 ≥ 4.5 · 누르는 곳 ≥ 44 · 누르는 곳 사이 ≥ 8 · 가로 넘침 · 끝없는 애니메이션 0. 키보드 실행은 포커스가 멈춘 곳마다 테가 보이는지 · 고정 띠에 가리는지도 잰다.
   출력 끝의 `TABLE` · `MIN` 줄이 여정 통과표와 잰 최솟값이다.
 
 ## 폴더
@@ -49,15 +49,15 @@ JOURNEY_RUNS=pc-keyboard bash e2e/run-e2e.sh journey   # 전체 여정의 일부
 ```
 src/
   main.tsx            진입점. 라우터 + AppProviders + App. 구현은 boot()에서만 받는다
-  boot.tsx            ★ 끼우는 곳 (유일). 어떤 API 구현 · 시계 · 시연 판을 쓸지 정한다
+  boot.tsx            ★ 끼우는 곳 (유일). 어떤 API 구현 · 시계 · 덧붙임 경로(시연 페이지 /demo · /parts · /mockups)를 쓸지 정한다
   api/                API 묶음 — 화면이 아는 유일한 바깥
     types.ts            PharmacyApi = { booking, link, check, course, notices } 영역별 인터페이스
     clock.ts            Clock 인터페이스 · systemClock · formatKstDate · formatDay · formatSlot
-    context.tsx         useApi() · useClock() · useNow() · useApiData(불러오기 + 시계 · 시연 판 동작 뒤 다시 불러오기)
+    context.tsx         useApi() · useClock() · useNow() · useApiData(불러오기 + 시계 · 시연 동작 뒤 다시 불러오기 — 다른 탭의 시연 페이지도 같은 길)
     errors.ts           ApiError(code, message) · errorMessage — 화면은 message를 그대로 보인다
   app/                화면 (가짜 구현을 모른다)
-    App.tsx             경로 표. 모든 경로가 Frame 아래. overlay 자리(시연 판)
-    Frame.tsx           단계별 틀 (#120): 복약 문서가 생기기 전(6단계 전)은 탭 없는 온보딩 틀(OWNHERB · 내 정보), 수령 뒤부터 AppShell
+    App.tsx             경로 표. 모든 경로가 Frame 아래 + boot가 주는 덧붙임 경로(틀 밖). 화면 위에 얹는 것은 없다
+    Frame.tsx           단계별 틀 (#120): 복약 문서가 생기기 전(6단계 전)은 탭 없는 온보딩 틀(머리는 로고 OWNHERB / PHARMACY 한 줄), 수령 뒤부터 AppShell
     AppProviders.tsx    API 묶음 · 시계를 넣는 Provider
     AppShell.tsx        반응형 틀: 휴대폰 위 로고 + 아래 탭(아이콘 + 이름) · 1024px 이상 왼쪽 메뉴(위에 로고)
     Logo.tsx            로고 OWNHERB · PHARMACY (원문 A 머리 · 넓은 자간). 온보딩 머리 · 휴대폰 위 · PC 왼쪽 메뉴
@@ -87,34 +87,38 @@ src/
                         · checkin.ts(점검 · 컨디션 문항 순서 · 답했나 · 비교 기준 · 열린 점검 openCheckIn · 다음 점검 날 · openAlerts · 경과 리포트 보류 reportGate)
                         · safety.ts(안전 신호 3단계 · 경보 조건 alertReasons) · report.ts(경과 리포트 · 내 기록 막대 recordBars) · continueRules.ts(이어서 받기 기간) · ask.ts(질문 분야 · 답 시각)
   mock/               ★ 전달 때 지움. 가짜 구현
-    index.ts            createMock(store, base) · createMemoryMock(시험) · createBrowserMock(시연) · DemoControls · 알림
+    index.ts            createMock(store, base) · createMemoryMock(시험) · createBrowserMock(시연 — 다른 탭의 storage 이벤트를 듣고 다시 불러오게 함) · DemoControls · 알림
     context.ts          MockContext: 영역 파일이 받는 도구 (store · now · notify · addNotice · newId)
     booking.ts          예약 · 앱 연결 가짜 구현 + 시연 동작(확정 · 시간 제안 · 거절). DEMO_CODE 123456
     check.ts            상담 전 체크(이어서 하기 · 보내기 · 상태) + 앱 동의(link.consent · saveConsent · updateOptional)
     course.ts           복약 중 가짜 구현(course.current) + 시연 동작 completePickup · today. 예시 드릴 것 DEMO_PICKUP_PRESETS
     ask.ts · continue.ts  한약사에게 묻기(+ 시연 '답 넣기') · 이어서 받기 광고 수신 · 보류 안내(+ 시연 '조제 보류')
     checkin.ts          점검 · 지금 컨디션 보내기 · 기록 · 경보 (course.checkIns · course.alerts)
-    report.ts           경과 리포트 발송(다 드신 뒤 점검 · 연락 완료 뒤 알림 카드, course.reportSentAt) · 시연 판 '연락 완료' contactAlerts
+    report.ts           경과 리포트 발송(다 드신 뒤 점검 · 연락 완료 뒤 알림 카드, course.reportSentAt) · 시연 '연락 완료' contactAlerts
     store.ts            MockStore: memoryStore · browserStore(localStorage, 키 앞 "pharmacy-web:")
-  demo/               ★ 전달 때 지움. 시연 판
-    DemoPanel.tsx       접히는 판: SECTIONS(예약 승인 · 보호자 동의 · 질문 답 · 경보 연락 · 조제 보류) · 인증번호 · '날짜 넘기기' · '다음 점검 날로' · '처음으로'
-    PickupDemo.tsx      시연 판 '수령 완료'(예시 드릴 것 · 복용 일수 · 수령일)
+  demo/               ★ 전달 때 지움. 시연 페이지 · 부품 모음 · 시안 (고객 화면 위에는 아무것도 얹지 않는다)
+    DemoPage.tsx        시연 조정 페이지 /demo (boot.tsx가 routes로 끼움, 주소로만 들어감): 지금 상태(오늘 · 단계 · 예약 · 체크 · 경보) · 고객 화면 새 탭 링크
+                        · DemoActions = SECTIONS(예약 승인 · 보호자 동의 · 질문 답 · 경보 연락 · 조제 보류) · 수령 완료 · '날짜 넘기기' · '다음 점검 날로' · '처음으로' · 인증번호 + demo.css
+    PickupDemo.tsx      시연 페이지 '수령 완료'(예시 드릴 것 · 복용 일수 · 수령일 · 아이 이름)
+    sync.ts             탭 잇기: '처음으로' 알림(announceReset) → 고객 탭이 새로 고침 없이 / 로(followDemoReset, boot가 부름). 데이터 바뀜은 mock이 storage 이벤트로 받는다
     PartsGallery.tsx    부품 모음 화면 /parts (boot.tsx가 routes로 끼움) + gallery.css
     mockups/            대표 화면 시안 /mockups (티켓 #105, 3화면 × 3안)
   design/             디자인 토큰 값(tokens.ts) · 대비 계산(contrast.ts) · 글자 크게 보기(textSize.ts)
   ui/                 기본 부품: Button · Chip · TextField · Checkbox · Card · Notice(알림 카드) · SkeletonScreen(뼈대 화면)
   styles/
     tokens.css          디자인 토큰 (CSS 변수). 값은 design/tokens.ts와 같다
-    app.css             기본 틀 · 시연 판 CSS(demo-css:start ~ demo-css:end, 전달 때 지움). 값은 변수만 쓴다
+    app.css             기본 틀. 값은 변수만 쓴다 (시연 CSS는 src/demo 안에만)
     ui.css              기본 부품 CSS
   test/
     setup.ts            jest-dom · 시험마다 정리 + localStorage 비움
-    renderApp.tsx       메모리 가짜 구현을 끼운 앱 전체 그리기
+    renderApp.tsx       메모리 가짜 구현을 끼운 앱 전체 그리기 + 옆에 시연 조작 묶음(DemoActions — 다른 탭의 시연 페이지 흉내)
     onboard.ts          온보딩 도우미 (#120): onboard(앱 시작 → 연결 → 동의를 화면으로) · toBook · linkedMock(연결 · 동의까지 끝낸 가짜 구현)
   structure.test.ts   구조 규칙: mock · demo는 boot.tsx · test · 시험 파일만 가져올 수 있다 (정적 · 동적 import 모두 검사)
 e2e/
   run-e2e.sh          실행기 (선례 consult-app/e2e/run-journey.sh)
   skeleton.ego.js     휴대폰 390×844 · PC 1440×900 뼈대 여정 (처음 연 사람은 탭 없음 → 수령 완료 뒤 탭 위치 · 탭 사이 8px · 날짜 넘기기)
+  demo.ego.js         시연 페이지 /demo: 지금 상태 · 조작 · 글자 ≥ 14, 고객 탭에 시연 흔적 · /demo 링크 없음 · 머리 로고 한 줄, 탭 잇기(새로 고침 없이 바뀜 · '처음으로' → /)
+                      — 모든 e2e는 탭 둘(고객 p · 시연 페이지 d)을 열고 d에서 상황을 만든다
   onboarding.ego.js   단계별 온보딩 (#120): 앱 시작 → 연결 → 동의 → 소개(서랍 셋 · tel:) → 확인 중 → 4시간 만료 → 거절 → 상담까지 n일 → 수령 뒤 탭 · 다음 상담 카드
   parts.ego.js        부품 모음 실측 (글자 · 누르는 곳 · 대비 · 글자 크게 · 동작 줄이기)
   mockups.ego.js      시안 9개 실측 + 스크린샷 <화면>-<안>-<mobile|pc>.png
@@ -126,7 +130,7 @@ e2e/
   journey.ego.js      ★ 전체 여정 1 → 2 → 6단계 × (휴대폰 · PC · 글자 크게 · 키보드만) + 화면마다 접근성 실측 (#118)
   check.ego.js        상담 전 체크 첫 길 (휴대폰: 불편한 곳으로 시작 끝까지 · 새로 고침 이어서 · PC: 가운데 한 칸 · 불편한 곳 없어요 · 내 정보 동의)
 scripts/
-  check-removable.sh  mock · demo · test · 시연 판 CSS를 지운 사본에 대역 boot를 넣고 타입 검사 + 빌드 + 빌드 결과 시연 흔적 검사
+  check-removable.sh  mock · demo · test를 지운 사본에 대역 boot를 넣고 타입 검사 + 빌드 + 빌드 결과 시연 흔적 검사
   api-docs.mjs        src/api 타입 → docs/api-types.md 생성 · docs/api-bundle.md가 타입과 같은지 확인 (npm run docs:api)
 docs/                 전달 문서 (API 묶음 · 걷어 내기 · 실행 · 시험)
 ```
@@ -155,21 +159,21 @@ interface PharmacyApi {
 **함수 더하는 법** (티켓마다):
 1. `src/api/types.ts`의 자기 영역 인터페이스에 함수와 주고받는 타입을 더한다. 모두 `Promise`를 돌려준다 (실제 서버로 바꿔도 화면이 그대로). 실패는 `ApiError`.
 2. `src/mock/<영역>.ts`에 `create<영역>Mock(ctx: MockContext)`를 만들어 `{ api, demo }`를 돌려주고, `src/mock/index.ts`의 `createMock`에서 펼쳐 잇는다 (예: `createBookingMock`). 데이터는 `ctx.store`의 `"영역.키"`에만 (그래야 '처음으로'가 지운다), 시각은 `ctx.now()`만.
-3. 상담실 쪽 동작(수령 완료 …)은 그 파일의 `demo`에 함수(결과 글을 돌려줌, 끝에 `ctx.notify()`)를 두고 `DemoControls`에 `extends`로 잇고, `src/demo/DemoPanel.tsx`의 `SECTIONS`에 묶음 하나를 더한다.
+3. 상담실 쪽 동작(수령 완료 …)은 그 파일의 `demo`에 함수(결과 글을 돌려줌, 끝에 `ctx.notify()`)를 두고 `DemoControls`에 `extends`로 잇고, `src/demo/DemoPage.tsx`의 `SECTIONS`에 묶음 하나를 더한다.
 4. 화면은 `useApi().영역.함수()` 또는 `useApiData((api) => …)`로만 부른다.
 
 ## 시계
 
 - 화면은 `new Date()` · `Date.now()`를 쓰지 않고 `useNow()`를 쓴다. 가짜 구현도 `clock.now()`만 쓴다.
 - 시연: 실제 시각 + 넘긴 날수(저장소 `clock.offsetMs`). 시험: `createMemoryMock({ now })`의 고정 시각 + 넘긴 날수.
-- `Clock.subscribe`는 날짜 넘기기 · 처음으로 · 시연 판 동작(`ctx.notify()`) 때 불린다. `useApiData`가 여기에 걸려 있어 화면이 다시 불러온다.
+- `Clock.subscribe`는 날짜 넘기기 · 처음으로 · 시연 동작(`ctx.notify()`) 때, 그리고 다른 탭(시연 페이지)이 브라우저 저장소를 바꿨을 때(`storage` 이벤트 → `mock.notify()`) 불린다. `useApiData`가 여기에 걸려 있어 화면이 새로 고침 없이 다시 불러온다.
 - 날짜 글자는 `src/rules/date.ts`(kstDate · kstTime · addDays) 하나에서, 표시는 한국 시각(`formatKstDate` · `formatDay`).
 
-## 시연 판 · 가짜 구현 끼우는 곳
+## 시연 페이지 · 가짜 구현 끼우는 곳
 
-`src/boot.tsx` **한 곳**. `main.tsx`는 `boot()`가 준 `{ api, clock, overlay }`만 쓴다. `structure.test.ts`가 다른 파일이 `mock` · `demo`를 가져오면 실패시킨다.
+`src/boot.tsx` **한 곳**. `main.tsx`는 `boot()`가 준 `{ api, clock, routes }`만 쓴다. `structure.test.ts`가 다른 파일이 `mock` · `demo`를 가져오면 실패시킨다.
 
-전달 때: `src/mock` · `src/demo`(시연 판 · 부품 모음) 지움 → `boot.tsx`를 실제 API(`createHttpApi()` 등) + `systemClock`으로 바꿈 → `app.css`의 시연 판 CSS 지움 → `npm run check:removable`로 미리 확인할 수 있다. 단계별 안내는 [docs/remove-mock.md](docs/remove-mock.md).
+전달 때: `src/mock` · `src/demo`(시연 페이지 · 부품 모음 · 시안) 지움 → `boot.tsx`를 실제 API(`createHttpApi()` 등) + `systemClock`으로 바꿈 → `npm run check:removable`로 미리 확인할 수 있다. 단계별 안내는 [docs/remove-mock.md](docs/remove-mock.md).
 
 ## 시험 쓰는 법
 
@@ -238,7 +242,7 @@ import { Button, Card, Checkbox, Chip, Notice, SkeletonScreen, TextField } from 
 `src/demo/mockups/`. 화면 3가지(① 상담 전 체크 '고른 증상 자세히' · ② 복약 중 홈 · ③ PC 홈) × 꼴이 다른 3안. 토큰 · 부품만 쓴다.
 
 - `/mockups` — 화면을 골라 안마다 이름 · 좋은 점 · 약점과 휴대폰 390×844 · PC 1440×900(절반 크기) 틀을 나란히 본다
-- `/mockups/:screen/:option` — 시안 하나만 (screen = check · home · pc, option = a · b · c). 시연 판은 숨김
+- `/mockups/:screen/:option` — 시안 하나만 (screen = check · home · pc, option = a · b · c)
 - 개발 서버: `npm run dev` (5180). 5180이 쓰이고 있으면 `npx vite --port 5185 --strictPort`
 - 실측 + 스크린샷: `APP=http://localhost:5185 SHOTS=/저장/폴더 bash e2e/run-e2e.sh mockups`
 - 사용자가 고른 안이 이후 화면 티켓의 기준. 고르고 나면 이 폴더째 지워도 된다

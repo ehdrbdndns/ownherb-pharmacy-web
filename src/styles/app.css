@@ -64,7 +64,7 @@ textarea {
   color: inherit;
 }
 
-/* 부품(ui.css)이 아닌 맨 단추 — 시연 판 등 */
+/* 부품(ui.css)이 아닌 맨 단추 */
 button {
   min-height: var(--tap-min);
   min-width: var(--tap-min);
@@ -323,96 +323,3 @@ html {
     padding: var(--space-8);
   }
 }
-
-/* demo-css:start — 시연 판 (전달 때 src/demo와 함께 이 줄부터 파일 끝의 끝 표시 줄까지 지운다. docs/remove-mock.md 4단계) */
-/* 휴대폰: 오른쪽 위에 둔다 (아래쪽은 탭 · 예약 [다음] 띠 같은 주요 단추 자리). PC: 오른쪽 아래 */
-
-.demo-panel {
-  position: fixed;
-  right: var(--space-2);
-  top: calc(var(--space-2) + env(safe-area-inset-top));
-  z-index: 10;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: var(--space-2);
-  max-width: calc(100vw - var(--space-4));
-  /* 글자 크게 보기를 켜면 판이 화면보다 길어진다 — 판 안에서 스크롤 (아래 단추에 닿지 못하던 것, #118) */
-  max-height: calc(100dvh - var(--space-4));
-}
-
-.demo-toggle {
-  background: var(--color-accent);
-  font-weight: var(--font-weight-bold);
-  color: var(--color-on-accent);
-  border-color: var(--color-accent);
-}
-
-.demo-body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  background: var(--color-bg);
-  border: var(--border-width) dashed var(--color-border);
-  border-radius: var(--radius);
-  font-size: var(--font-size-small);
-  min-height: 0;
-  overflow-y: auto;
-}
-
-.demo-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.demo-section {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.demo-title,
-.demo-note,
-.demo-result {
-  margin: 0;
-  color: var(--color-text-muted);
-}
-
-.demo-result:empty {
-  display: none;
-}
-
-.demo-row input {
-  width: 4.5em;
-  min-height: var(--tap-min);
-  padding: 0 var(--space-2);
-}
-
-.demo-row select {
-  min-height: var(--tap-min);
-  padding: 0 var(--space-2);
-  font-size: var(--font-size-input);
-}
-
-@media (max-width: 1023.98px) {
-  /* 휴대폰: 오른쪽 위 시연 판 단추가 탭 없는 틀(#120) 머리 줄의 '내 정보' 링크를 덮지 않게 비켜 둔다 */
-  html[data-demo] .onb-head {
-    padding-right: calc(var(--tap-min) * 2 + var(--space-4));
-  }
-}
-
-@media (min-width: 1024px) {
-  /* 시연 판 단추가 화면 끝 내용을 가리지 않게 아래 여백을 더 둔다 (DemoPanel이 html에 data-demo를 단다) */
-  html[data-demo] .shell-main,
-  html[data-demo] .onb-main {
-    padding-bottom: calc(var(--tap-min) + var(--space-12));
-  }
-
-  .demo-panel {
-    top: auto;
-    bottom: var(--space-4);
-    right: var(--space-4);
-  }
-}
-/* demo-css:end */

@@ -1,4 +1,4 @@
-// 가짜 구현 — 경과 리포트 발송 · 시연 판 '연락 완료' (티켓 #115). 전달 때 src/mock과 함께 지운다.
+// 가짜 구현 — 경과 리포트 발송 · 시연 페이지 '연락 완료' (티켓 #115). 전달 때 src/mock과 함께 지운다.
 // 서버 흉내: 다 드신 뒤 점검에 답한 뒤 reportGate가 ready가 되는 순간(점검 보낼 때 · 연락 완료 때) 한 번 보내고 알림 카드를 남긴다.
 // 저장 키: course.reportSentAt (보낸 때 ISO). 경보는 course.alerts (#114) — 연락 완료가 status · contactedAt을 바꾼다.
 import type { CheckInRecord, Course, CourseAlert, CourseApi } from "../api/types";
@@ -7,7 +7,7 @@ import { buildReport } from "../rules/course/report";
 import type { MockContext } from "./context";
 
 export interface ReportDemo {
-  /** 시연 판 '연락 완료': 연락 필요 경보를 모두 연락 완료로. 화면에 보일 결과 글을 돌려준다 */
+  /** 시연 페이지 '연락 완료': 연락 필요 경보를 모두 연락 완료로. 화면에 보일 결과 글을 돌려준다 */
   contactAlerts(): string;
 }
 

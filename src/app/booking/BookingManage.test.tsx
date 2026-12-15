@@ -27,8 +27,6 @@ async function reload(app: Rendered) {
 }
 
 async function demo(user: Rendered["user"], label: string) {
-  const toggle = screen.getByRole("button", { name: "시연 판" });
-  if (toggle.getAttribute("aria-expanded") !== "true") await user.click(toggle);
   await user.click(within(screen.getByRole("group", { name: "예약 승인" })).getByRole("button", { name: label }));
 }
 
@@ -135,9 +133,11 @@ describe("예약 바꾸기 · 취소", () => {
     expect(await screen.findByRole("link", { name: "맞춤 한약 상담 예약" })).toBeInTheDocument();
     expect(await api.booking.mine()).toMatchObject([{ status: "취소", cancelReason: "일정이 생겼어요" }]);
 
-    // 6단계 전 틀에는 탭이 없다 — 위 띠의 '내 정보'로 간다
+    // 6단계 전 틀에는 탭도 위 띠의 '내 정보'도 없다 (2026-12-15) — 주소 /me로 연다(같은 저장 데이터)
     expect(screen.queryByRole("navigation", { name: "주 메뉴" })).not.toBeInTheDocument();
-    await user.click(screen.getByRole("link", { name: "내 정보" }));
+    expect(screen.queryByRole("link", { name: "내 정보" })).not.toBeInTheDocument();
+    app.unmount();
+    renderApp({ now: MON_1400_KST, path: "/me", mock: app.mock });
     const past = await screen.findByRole("region", { name: "지난 예약" });
     expect(within(past).getByText(/12월 15일 \(화\) 11:00/)).toBeInTheDocument();
     expect(within(past).getByText(/취소/)).toBeInTheDocument();

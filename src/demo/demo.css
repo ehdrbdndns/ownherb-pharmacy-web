@@ -1,0 +1,156 @@
+/* 시연 조정 페이지 (/demo) CSS — src/demo와 함께 지운다. 원문 A 얼굴 토큰만 쓴다(헤어라인 · 금 윤곽 · 각진 모서리). 내부용이지만 글자는 14 이상. */
+.demo-page {
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4) var(--space-12);
+  display: grid;
+  gap: var(--space-6);
+  font-size: var(--font-size-small);
+}
+
+.demo-head {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+.demo-head h1 {
+  margin: 0;
+}
+
+.demo-kicker {
+  margin: 0;
+  color: var(--color-accent-muted);
+  letter-spacing: var(--tracking-label);
+}
+
+.demo-note,
+.demo-title,
+.demo-label {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.demo-title {
+  color: var(--color-text);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: var(--tracking-label);
+}
+
+.demo-open {
+  margin-top: var(--space-2);
+}
+
+/* 지금 상태: 이름 | 값 두 칸, 줄마다 헤어라인 */
+.demo-state dl {
+  display: grid;
+  margin: 0;
+  border-top: var(--border-width) solid var(--color-line-strong);
+}
+
+.demo-state dl > div {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  box-shadow: var(--shadow-hairline);
+}
+
+.demo-state dt {
+  color: var(--color-text-muted);
+}
+
+.demo-state dd {
+  margin: 0;
+  color: var(--color-text);
+  display: grid;
+  gap: var(--space-1);
+}
+
+/* 조작 묶음 */
+.demo-actions {
+  display: grid;
+  gap: 0;
+  border-top: var(--border-width) solid var(--color-line-strong);
+}
+
+.demo-section {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4) 0;
+  box-shadow: var(--shadow-hairline);
+}
+
+.demo-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* 이름표 + 입력 칸은 같이 줄바꿈된다 */
+.demo-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.demo-btn {
+  min-height: var(--tap-min);
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--font-size-small);
+}
+
+.demo-btn--danger {
+  border-color: var(--color-danger);
+  color: var(--color-danger);
+}
+
+.demo-input {
+  min-height: var(--tap-min);
+  padding: 0 var(--space-2);
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-family);
+  font-size: var(--font-size-input);
+}
+
+.demo-input[type="number"] {
+  width: 96px;
+}
+
+/* 결과 한 줄: 맨 위에 붙어 있어 아래 단추를 눌러도 보인다 */
+.demo-result {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0;
+  padding: var(--space-3) 0;
+  background: var(--color-bg);
+  color: var(--color-accent);
+  box-shadow: var(--shadow-hairline);
+}
+
+.demo-result:empty {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .demo-page {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    align-items: start;
+    column-gap: var(--space-10);
+    padding: var(--space-10) var(--space-8) var(--space-12);
+  }
+
+  .demo-head {
+    grid-column: 1 / -1;
+  }
+
+  .demo-state {
+    position: sticky;
+    top: var(--space-6);
+  }
+}

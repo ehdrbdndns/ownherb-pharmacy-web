@@ -1,18 +1,13 @@
-// 복약 중 홈 여정 (티켓 #113) — 시연 판 '수령 완료' → 홈이 복약 중으로 바뀐다 → 날짜를 넘기면 n일째 · 다음 점검이 바뀐다.
+// 복약 중 홈 여정 (티켓 #113) — 시연 페이지 '수령 완료' → 홈이 복약 중으로 바뀐다 → 날짜를 넘기면 n일째 · 다음 점검이 바뀐다.
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import { renderApp } from "../../test/renderApp";
 
 // 2026-12-14 (월) 14:00 KST
 const MON_1400_KST = new Date("2026-12-14T05:00:00Z");
 
-async function openPanel(user: ReturnType<typeof renderApp>["user"]) {
-  const toggle = screen.getByTestId("demo-toggle");
-  if (toggle.getAttribute("aria-expanded") !== "true") await user.click(toggle);
-}
 
-/** 시연 판 '수령 완료' 묶음에서 고르고 누른다 */
+/** 시연 페이지 '수령 완료' 묶음에서 고르고 누른다 */
 async function completePickup(user: ReturnType<typeof renderApp>["user"], opts: { days?: string; receivedOn?: string } = {}) {
-  await openPanel(user);
   const group = screen.getByRole("group", { name: "수령 완료" });
   if (opts.days) {
     const days = within(group).getByLabelText("복용 일수");

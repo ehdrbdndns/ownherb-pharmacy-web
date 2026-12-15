@@ -222,7 +222,7 @@ describe("열린 점검 (그날부터 다음 점검 날 전까지 · 다 드신 
   });
 });
 
-describe("다음 점검 날 (시연 판 '다음 점검 날로')", () => {
+describe("다음 점검 날 (시연 페이지 '다음 점검 날로')", () => {
   it("오늘 뒤 가장 가까운 점검 날", () => {
     expect(nextCheckInDate(course(), "2026-12-08")).toEqual({ day: 3, date: "2026-12-10", stage: "첫 반응" });
     expect(nextCheckInDate(course(), "2026-12-14")).toEqual({ day: 21, date: "2026-12-28", stage: "다 드신 뒤" });

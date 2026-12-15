@@ -1,11 +1,11 @@
-// ego-browser e2e: 전체 여정 + 접근성 실측 (티켓 #118). 시연 판으로 1 · 2 · 6단계를 끝까지 간다.
-//   (#120) 앱 시작 → 앱 연결 → 앱 동의(본인: 필수 3 · 아이 예약: 전체 동의) → 1단계 소개(서랍 하나 열고 닫기) → 예약 신청 → '예약 확인 중' → 시연 판 '예약 확정' → '상담까지 n일'
-//   2단계 상담 전 체크 → 보내기 (불편한 곳으로 시작 · 고민 분야로 시작 두 갈래, 아이 예약이면 '만 14세 미만' → 보호자 동의(휴대폰 요청 → 시연 판 동의 · 곁에서 동의))
-//   6단계 시연 판 '수령 완료'(14일치) → 2일 넘김 = 3일째 첫 반응 점검: 새 증상 '검은 변' → 안전 신호 119 · 경보 → 시연 판 '연락 완료' → 경보 사라짐
-//         → 한약사에게 묻기 → 시연 판 '답 넣기' → 답 읽음 → 9일 넘김 = 12일째 '이어서 받기'(받을게요 · 맞춤 한약 이어서 받기 = 웹 예약)
+// ego-browser e2e: 전체 여정 + 접근성 실측 (티켓 #118). 시연 페이지(두 번째 탭 /demo)로 1 · 2 · 6단계를 끝까지 간다.
+//   (#120) 앱 시작 → 앱 연결 → 앱 동의(본인: 필수 3 · 아이 예약: 전체 동의) → 1단계 소개(서랍 하나 열고 닫기) → 예약 신청 → '예약 확인 중' → 시연 페이지 '예약 확정' → '상담까지 n일'
+//   2단계 상담 전 체크 → 보내기 (불편한 곳으로 시작 · 고민 분야로 시작 두 갈래, 아이 예약이면 '만 14세 미만' → 보호자 동의(휴대폰 요청 → 시연 페이지 동의 · 곁에서 동의))
+//   6단계 시연 페이지 '수령 완료'(14일치) → 2일 넘김 = 3일째 첫 반응 점검: 새 증상 '검은 변' → 안전 신호 119 · 경보 → 시연 페이지 '연락 완료' → 경보 사라짐
+//         → 한약사에게 묻기 → 시연 페이지 '답 넣기' → 답 읽음 → 9일 넘김 = 12일째 '이어서 받기'(받을게요 · 맞춤 한약 이어서 받기 = 웹 예약)
 //         → 9일 넘김 = 21일째 다 드신 뒤 점검 → '경과 리포트가 왔어요' → 내 경과 리포트
-//   실행 5번: 휴대폰 · PC × 글자 보통, 휴대폰 · PC × 글자 크게(앱 시작 화면 위쪽 '글자 크게 보기'를 켠 뒤 처음 화면부터 크게 잼), PC 키보드만(Tab · Shift+Tab · Enter · Space · 글자 입력)
-//   화면이 바뀔 때마다 잰다 (시연 판은 뺌): 가장 작은 글자 ≥ 14 · 입력 글자 ≥ 16 · 대비 ≥ 4.5 · 누르는 곳 ≥ 44 · 누르는 곳 사이 ≥ 8 · 가로 넘침 없음 · 끝없이 도는 애니메이션 0
+//   실행 5번: 휴대폰 · PC × 글자 보통, 휴대폰 · PC × 글자 크게(앱 연결 뒤 내 정보 '글자 크게 보기' — 앱 시작 · 연결 · 동의 · 소개는 보통 크기로 잼), PC 키보드만(Tab · Shift+Tab · Enter · Space · 글자 입력)
+//   화면이 바뀔 때마다 고객 탭을 잰다: 가장 작은 글자 ≥ 14 · 입력 글자 ≥ 16 · 대비 ≥ 4.5 · 누르는 곳 ≥ 44 · 누르는 곳 사이 ≥ 8 · 가로 넘침 없음 · 끝없이 도는 애니메이션 0
 //   키보드 실행은 멈춘 곳마다 포커스 표시(:focus-visible + 외곽선 2px 이상)와 고정 띠(아래 탭 · [다음] 띠)에 가리지 않는지도 잰다.
 // 실행: e2e/run-e2e.sh journey   (다른 worktree가 5180을 쓰면 APP=http://localhost:51xx)
 //       일부 실행만: JOURNEY_RUNS=mobile,pc-keyboard e2e/run-e2e.sh journey   (키: mobile · pc · mobile-large · pc-large · pc-keyboard)
@@ -26,6 +26,10 @@ const runs = want.length ? RUNS.filter((r) => want.includes(r.key)) : RUNS;
 
 const task = await taskSpace(`pharmacy-web e2e journey ${Date.now()}`);
 const p = (await task.pages())[0] ?? (await task.newPage());
+// 시연 조정 페이지 — 같은 작업 공간의 두 번째 탭(d). 고객 화면 위에는 시연 판이 없다 (2026-12-15). 여기서 누르면 고객 탭(p)이 새로 고침 없이 바뀐다.
+// 시연 페이지는 내부용이라 키보드만 실행에서도 그냥 누르고, 재지 않는다
+const d = await task.newPage();
+await d.goto(APP + "/demo", { timeout: 30000 });
 const log = [];
 let failed = false;
 let R; // 지금 실행
@@ -90,7 +94,7 @@ async function kbFocus(id) {
         if (!visible && a.matches(".ui-check-input") && a.nextElementSibling) { const b = getComputedStyle(a.nextElementSibling); visible = ring(b) || b.boxShadow !== "none"; }
         const r = a.getBoundingClientRect();
         const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-        const obscured = !!hit && !a.contains(hit) && !hit.contains(a) && !!hit.closest('[data-testid="main-nav"], .check-foot, .book-bar, .demo-panel') && !a.closest('[data-testid="main-nav"], .check-foot, .book-bar, .demo-panel');
+        const obscured = !!hit && !a.contains(hit) && !hit.contains(a) && !!hit.closest('[data-testid="main-nav"], .check-foot, .book-bar') && !a.closest('[data-testid="main-nav"], .check-foot, .book-bar');
         const named = (a.textContent.trim() || a.getAttribute("aria-label") || [...(a.labels || [])].map((l) => l.textContent).join(" ") || `${a.tagName}.${a.className}[${a.type || ""}]`).replace(/\s+/g, " ").slice(0, 24);
         stop = { visible, obscured, name: visible ? named : `${named} (${st.outlineStyle} ${st.outlineWidth}${a.matches(":focus-visible") ? "" : " · focus-visible 아님"})` };
       }
@@ -148,23 +152,18 @@ async function typeInto(css, value) {
   R.keys += value.length + 2;
 }
 
-// ───────────── 시연 판 ─────────────
-const panel = async (open) => {
-  const isOpen = await ev(() => document.querySelector('[data-testid="demo-toggle"]')?.getAttribute("aria-expanded") === "true");
-  if (isOpen !== open) await tapSel(tid("demo-toggle"), 0, open ? "시연 판 펼치기" : "시연 판 접기");
-};
+// ───────────── 시연 페이지 (두 번째 탭) ─────────────
 const demo = async (testid) => {
-  await panel(true);
-  await tapSel(tid(testid), 0, testid);
-  const r = await ev(() => document.querySelector('[data-testid="demo-result"]')?.textContent || "");
-  await panel(false);
-  return r;
+  await d.click(tid(testid), { label: testid });
+  return await d.evaluate(() => document.querySelector('[data-testid="demo-result"]')?.textContent || "");
 };
+/** 시연 페이지 '날짜 넘기기'. 고객 탭은 storage 이벤트로 조금 뒤 바뀐다 — 홈 날짜가 있으면 바뀔 때까지, 없으면 잠깐 기다린다 */
 const advance = async (n) => {
-  await panel(true);
-  await typeInto(tid("demo-days"), String(n));
-  await tapSel(tid("demo-advance"), 0, "날짜 넘기기");
-  await panel(false);
+  const before = await p.evaluate(() => document.querySelector('[data-testid="today"]')?.textContent ?? null);
+  await d.fill(tid("demo-days"), String(n));
+  await d.click(tid("demo-advance"), { label: "날짜 넘기기" });
+  if (before === null) await p.waitForTimeout(400);
+  else await p.waitForFunction((b) => document.querySelector('[data-testid="today"]')?.textContent !== b, before, { timeout: 10000 });
 };
 
 // ───────────── 실측 (check.ego.js 잣대 + 끝없는 애니메이션 · 글자 크게 확인) ─────────────
@@ -175,7 +174,7 @@ const measure = () => ev(() => {
   const bgOf = (el) => { for (let e = el; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c.length >= 3 && (c.length < 4 || c[3] > 0)) return c.slice(0, 3); } return [255, 255, 255]; };
   const folded = (el) => { const d = el.closest("details:not([open])"); return !!d && !el.closest("summary"); };
   const visible = (el) => { const st = getComputedStyle(el), r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1 && st.display !== "none" && st.visibility !== "hidden" && !folded(el); };
-  const mine = (el) => !el.closest(".demo-panel") && !el.closest(".ui-visually-hidden");
+  const mine = (el) => !el.closest(".ui-visually-hidden");
   let minFont = 99, minInputFont = 99, minTap = 999, minContrast = 99, fontWorst = "", worst = "", tapWorst = "", inputWorst = "";
   const all = [...document.body.querySelectorAll("*")].filter((el) => mine(el) && visible(el));
   for (const el of all) {
@@ -236,7 +235,7 @@ async function checkDesign(label) {
   if (m.minContrast < 4.5) bad.push(`대비 ${m.minContrast} ${m.worst}`);
   if (m.overflowX) bad.push("가로 넘침");
   if (m.infinite) bad.push(`끝없는 애니메이션 ${m.infinite}`);
-  // 글자 크게 보기는 탭 없는 틀 위쪽에 있어 앱 시작 화면에서 켠다 (#120) — 켜기 전(R.preLarge)은 보통 크기, 켠 뒤 모든 화면을 크게 잰다
+  // 글자 크게 보기는 내 정보에 있어 앱 연결 뒤에야 켤 수 있다 (탭 없는 틀 머리는 로고 한 줄, 2026-12-15) — 크게 실행은 켠 뒤부터 잰다 (R.preLarge 동안은 보통 크기)
   if (!!R.large && !R.preLarge !== m.large) bad.push(`글자 크게 ${m.large ? "켜짐" : "꺼짐"}`);
   if (bad.length) R.violations.push(`${label}: ${bad.join(" · ")}`);
 }
@@ -293,23 +292,16 @@ async function answerAndNext() {
 
 // ───────────── 1단계: 예약 ─────────────
 async function resetAndBook() {
-  await phase("처음으로 → 앱 시작 → 앱 연결 → 앱 동의 → 1단계 소개" + (R.large ? " (앱 시작에서 '글자 크게 보기' 켜기)" : ""), async () => {
+  await phase("처음으로 → 앱 시작 → 앱 연결 → 앱 동의 → 1단계 소개" + (R.large ? " → 내 정보 '글자 크게 보기' 켜기" : ""), async () => {
     await p.goto(APP + "/", { timeout: 30000 });
-    await waitSel(tid("demo-toggle"));
+    await waitSel("main");
     await ev(() => localStorage.removeItem("pharmacy-web.textSize"));
     await p.reload({ timeout: 30000 });
-    await waitSel(tid("demo-toggle"));
+    await waitSel("main");
     lastKey = "";
     R.preLarge = !!R.large;
-    await panel(true);
-    await tapSel(tid("demo-reset"), 0, "처음으로");
-    await panel(false);
+    await d.click(tid("demo-reset"), { label: "처음으로" });
     await waitSel(tid("start"));
-    if (R.large) {
-      await tapCheckbox("글자 크게 보기"); // 앱 연결 전 화면에서도 켠다: 탭 없는 틀 위쪽 (src/app/Frame.tsx)
-      await waitFn(() => document.documentElement.getAttribute("data-text-size") === "large", null, 5000);
-      R.preLarge = false;
-    }
     await seen("앱 시작");
     await shot("0-start");
     await tapText("이름 · 전화번호로 시작", { kind: "link" });
@@ -335,9 +327,22 @@ async function resetAndBook() {
     await seen("1단계 소개 · 서랍");
     await tapText("닫기");
     await waitFn(() => !document.querySelector('main [role="dialog"]'), null, 5000);
+    if (R.large) {
+      // 글자 크게 보기는 내 정보 · 6단계 홈에 있다. 탭 없는 틀 머리는 로고 한 줄뿐(2026-12-15)이라 내 정보는 주소로 열고, 로고로 돌아온다 (4dd592f 전 방식)
+      await p.goto(APP + "/me", { timeout: 30000 });
+      await waitH1("내 정보");
+      await tapCheckbox("글자 크게 보기");
+      await waitFn(() => document.documentElement.getAttribute("data-text-size") === "large", null, 5000);
+      R.preLarge = false;
+      await seen("내 정보 · 글자 크게");
+      await shot("0-me-large");
+      await tapSel('[data-testid="onboarding-frame"] header a[href="/"]', 0, "오너브 처음 화면");
+      await waitSel(tid("intro"));
+      await seen("1단계 소개 · 글자 크게");
+    }
     return R.large ? "html data-text-size=large · 저장됨" : "";
   });
-  await phase(`1단계 예약 신청(${R.who === "kid" ? "휴대폰 없는 아이" : "본인"}) → '예약 확인 중' → 시연 판 '예약 확정' → '상담까지 n일' · 체크 카드`, async () => {
+  await phase(`1단계 예약 신청(${R.who === "kid" ? "휴대폰 없는 아이" : "본인"}) → '예약 확인 중' → 시연 페이지 '예약 확정' → '상담까지 n일' · 체크 카드`, async () => {
     await tapSel('main a[href="/book"]', 0, "맞춤 한약 상담 예약");
     await waitH1("상담 예약");
     await seen("상담 예약");
@@ -377,7 +382,7 @@ async function guardianScreen() {
     await waitText("보호자 동의를 기다리는 중이에요");
     await seen("보호자 동의 기다림");
     const r = await demo("demo-guardian-agree");
-    await waitText("보호자 동의 완료").catch(() => { throw new Error("시연 판 동의 뒤 완료가 안 보여요: " + r); });
+    await waitText("보호자 동의 완료").catch(() => { throw new Error("시연 페이지 동의 뒤 완료가 안 보여요: " + r); });
   } else {
     await tapText("보호자가 함께 있어요", { exact: false });
     await tapText("보호자로서 동의해요");
@@ -480,7 +485,7 @@ async function journey() {
     if ((sent.start === "goal") !== (R.start === "goal")) throw new Error("갈래: " + sent.start);
     return `${path.length}화면 · ${path.slice(0, 4).join(" → ")} …`;
   });
-  await phase("6단계 시연 판 '수령 완료'(14일치 · 오늘) → 복약 중 홈 → 2일 넘김 = 3일째 첫 반응", async () => {
+  await phase("6단계 시연 페이지 '수령 완료'(14일치 · 오늘) → 복약 중 홈 → 2일 넘김 = 3일째 첫 반응", async () => {
     const r = await demo("demo-pickup-done");
     await waitSel(tid("course-home"));
     await seen("복약 중 홈 1일째");
@@ -505,14 +510,14 @@ async function journey() {
     await seen("경보 홈");
     return `${n}화면 · ${signal}`;
   });
-  await phase("시연 판 '연락 완료' → 홈 경보 사라짐", async () => {
+  await phase("시연 페이지 '연락 완료' → 홈 경보 사라짐", async () => {
     const r = await demo("demo-contact");
     if (!/경보 1건 연락 완료/.test(r)) throw new Error(r);
     await waitFn(() => !document.querySelector('[data-testid="course-home"] [data-testid="alert-notice"]'), null, 10000);
     await seen("연락 완료 뒤 홈");
     return r;
   });
-  await phase("한약사에게 묻기 → 시연 판 '답 넣기' → 홈 알림 → 답 읽었어요", async () => {
+  await phase("한약사에게 묻기 → 시연 페이지 '답 넣기' → 홈 알림 → 답 읽었어요", async () => {
     await tapTab("상담");
     await waitH1("상담");
     await waitText("질문 남기기");

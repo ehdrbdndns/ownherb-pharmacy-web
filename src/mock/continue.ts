@@ -11,9 +11,9 @@ interface ConsentLike {
 }
 
 export interface ContinueDemo {
-  /** 시연 판: 조제 보류('hold', 확인할 답 N건) · 진료 뒤 재방문('defer')을 건다. 결과 글을 돌려준다 */
+  /** 시연 페이지: 조제 보류('hold', 확인할 답 N건) · 진료 뒤 재방문('defer')을 건다. 결과 글을 돌려준다 */
   setHold(kind: CourseHold["kind"], checkCount?: number): string;
-  /** 시연 판: 보류를 푼다 */
+  /** 시연 페이지: 보류를 푼다 */
   clearHold(): string;
 }
 

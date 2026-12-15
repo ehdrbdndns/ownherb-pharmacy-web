@@ -1,38 +1,17 @@
 /* 6단계 전 온보딩 틀 · 앱 시작 · 연결 · 동의 · 1단계 소개 · 단계 홈 (이슈 #120). 값은 tokens.css 변수만 (styles.test.ts가 지킨다). */
 
-/* ── 탭 없는 틀: 위 띠(오너브 · 내 정보) + 가운데 한 칸 ── */
+/* ── 탭 없는 틀: 위 띠(로고 한 줄) + 가운데 한 칸 ── */
 .onb {
   min-height: 100dvh;
 }
 
-/* 휴대폰: 첫 줄 가운데 로고 (원문 A 머리), 둘째 줄 글자 크게 보기 · 내 정보 + 아래 헤어라인. PC: 한 줄 (가운데 로고 · 오른쪽 도구) */
+/* 원문 A 머리: 로고(OWNHERB / PHARMACY) 한 줄만 가운데 — 탭 틀 휴대폰 위 로고(.shell-top)와 같은 자리 */
 .onb-head {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: center;
-  gap: var(--space-2);
+  display: flex;
+  justify-content: center;
   max-width: var(--content-max);
   margin: 0 auto;
-  padding: var(--space-3) var(--space-4) 0;
-}
-
-.onb-tools {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  width: 100%;
-  box-shadow: var(--shadow-hairline);
-}
-
-.onb-tools > :only-child {
-  margin-left: auto;
-}
-
-/* 위쪽 글자 크게 보기: 한 줄(높이 ≥ 44). 줄 사이 여백 규칙이 닿지 않게 한다 */
-.onb-text-size {
-  margin: 0;
+  padding: var(--space-4) var(--space-4) 0;
 }
 
 .onb-main {
@@ -44,20 +23,7 @@
 
 @media (min-width: 1024px) {
   .onb-head {
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    align-items: center;
-    padding: var(--space-4) var(--space-8);
-  }
-
-  .onb-brand {
-    grid-column: 2;
-  }
-
-  .onb-tools {
-    grid-column: 3;
-    justify-content: flex-end;
-    width: auto;
-    box-shadow: none;
+    padding: var(--space-6) var(--space-8) 0;
   }
 
   .onb-main {

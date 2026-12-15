@@ -1,4 +1,4 @@
-// 가짜 구현 — 복약 중 영역 + 시연 판의 '수령 완료'. 전달 때 src/mock과 함께 지운다.
+// 가짜 구현 — 복약 중 영역 + 시연 페이지의 '수령 완료'. 전달 때 src/mock과 함께 지운다.
 // 규칙 원천: consult-app/src/domain/course.ts (newCourse · courseRows · SLOT_W)를 새 기준으로 고침. 점검 일정은 src/rules/course/schedule.ts.
 // 저장 키: course.current (복약 문서 하나). 복용 전 기준은 보낸 상담 전 체크(check.sent, #109) 가운데 가장 최근 것에서 (#114)
 import { formatDay } from "../api/clock";
@@ -45,7 +45,7 @@ export interface PickupInput {
 }
 
 export interface CourseDemo {
-  /** 시연 판 '수령 완료': 약을 받은 것으로 하고 복약 문서를 만든다. 화면에 보일 결과 글을 돌려준다 */
+  /** 시연 페이지 '수령 완료': 약을 받은 것으로 하고 복약 문서를 만든다. 화면에 보일 결과 글을 돌려준다 */
   completePickup(input: PickupInput): string;
   /** 시계가 가리키는 오늘 'YYYY-MM-DD' (수령일 고르기의 기본값 · 상한) */
   today(): string;

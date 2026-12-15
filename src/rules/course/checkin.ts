@@ -187,7 +187,7 @@ export function openCheckIn(course: Course, records: CheckInRecord[], today: str
   return records.some((r) => r.kind === "check-in" && r.day === c.day) ? null : c;
 }
 
-/** 오늘 뒤 가장 가까운 점검 날 (없으면 null) — 시연 판 '다음 점검 날로' */
+/** 오늘 뒤 가장 가까운 점검 날 (없으면 null) — 시연 페이지 '다음 점검 날로' */
 export function nextCheckInDate(course: Course, today: string): CourseCheck | null {
   const day = dayNumber(course.startDate, today);
   return [...course.checks].sort((a, b) => a.day - b.day).find((c) => c.day > day) ?? null;

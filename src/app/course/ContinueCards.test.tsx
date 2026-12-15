@@ -1,4 +1,4 @@
-// 이어서 받기 · 보류 카드 · 복약 끝난 홈 · 자녀 띠 여정 (티켓 #117) — 시연 판으로 상황을 만들고 홈에서 보이는 글로 확인한다.
+// 이어서 받기 · 보류 카드 · 복약 끝난 홈 · 자녀 띠 여정 (티켓 #117) — 시연 페이지로 상황을 만들고 홈에서 보이는 글로 확인한다.
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import { setTextSize } from "../../design/textSize";
 import { linkedMock } from "../../test/onboard";
@@ -9,14 +9,9 @@ const MON_1400_KST = new Date("2026-12-14T05:00:00Z");
 
 type App = ReturnType<typeof renderApp>;
 
-async function openPanel(user: App["user"]) {
-  const toggle = screen.getByTestId("demo-toggle");
-  if (toggle.getAttribute("aria-expanded") !== "true") await user.click(toggle);
-}
 
-/** 시연 판 '수령 완료' (14일치 기본). 수령일로 오늘이 며칠째인지 정한다: 2026-12-14 − 수령일 + 1 */
+/** 시연 페이지 '수령 완료' (14일치 기본). 수령일로 오늘이 며칠째인지 정한다: 2026-12-14 − 수령일 + 1 */
 async function pickup(user: App["user"], opts: { days?: string; receivedOn: string; child?: string }) {
-  await openPanel(user);
   const group = screen.getByRole("group", { name: "수령 완료" });
   const days = within(group).getByLabelText("복용 일수");
   await user.clear(days);
@@ -101,7 +96,6 @@ describe("이어서 받기 카드 — 예약 · 광고 수신", () => {
 
 describe("조제 보류 · 진료 뒤 재방문 카드", () => {
   async function demoButton(user: App["user"], name: string) {
-    await openPanel(user);
     await user.click(within(screen.getByRole("group", { name: "조제 보류 · 진료 뒤 재방문" })).getByRole("button", { name }));
   }
 

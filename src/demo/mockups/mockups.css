@@ -1,11 +1,5 @@
 /* 대표 화면 시안 CSS (티켓 #105) — src/demo와 함께 지운다. 값은 tokens.css 변수만 (styles.test.ts가 지킨다). */
 
-/* 시안 화면에서는 시연 판을 숨긴다 (스크린샷 · 비교용) */
-.mk-solo ~ .demo-panel,
-.mk-gallery ~ .demo-panel {
-  display: none;
-}
-
 .mk-solo {
   min-height: 100dvh;
 }

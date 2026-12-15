@@ -137,7 +137,7 @@ describe("점검 보내기", () => {
     await late.api.course.submitCheckIn(7, fullCheck());
   });
 
-  it("시연 판 '다음 점검 날로'는 시계를 다음 점검 날로 옮긴다", async () => {
+  it("시연 페이지 '다음 점검 날로'는 시계를 다음 점검 날로 옮긴다", async () => {
     const { api, demo } = await ready();
     expect(demo.toNextCheckIn()).toBe("점검 날(7일째 · 중간 점검)로 넘겼어요");
     await api.course.submitCheckIn(7, fullCheck());

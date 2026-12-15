@@ -1,6 +1,6 @@
 // ego-browser e2e: 6단계 한약사에게 묻기 여정 (티켓 #116). 휴대폰 390×844 · PC 1440×900.
-//   처음으로 → 시연 판 '수령 완료' → 아래 탭 '상담' → [질문 남기기] → 분야(1/2) → 질문 쓰기(2/2) → 보냄 화면(답 시각)
-//   → 상담 목록에 '답변 대기' → 시연 판 '답 넣기' → 홈 알림 카드 → 상담에서 [답 읽었어요] → 카드 사라짐 → 새로 고침 뒤에도 질문 · 답이 남는다
+//   처음으로 → 시연 페이지 '수령 완료' → 아래 탭 '상담' → [질문 남기기] → 분야(1/2) → 질문 쓰기(2/2) → 보냄 화면(답 시각)
+//   → 상담 목록에 '답변 대기' → 시연 페이지 '답 넣기' → 홈 알림 카드 → 상담에서 [답 읽었어요] → 카드 사라짐 → 새로 고침 뒤에도 질문 · 답이 남는다
 //   화면마다: 가장 작은 글자 ≥ 14 · 입력 글자 ≥ 16 · 누르는 곳 ≥ 44 · 사이 ≥ 8 · 대비 ≥ 4.5 · 가로 넘침 없음
 // 실행: e2e/run-e2e.sh ask   (다른 worktree가 5180을 쓰면 APP=http://localhost:51xx)
 const CFG = globalThis.E2E || {};
@@ -9,6 +9,9 @@ const SHOTS = CFG.shots || "/tmp";
 
 const task = await taskSpace(`pharmacy-web e2e ask ${Date.now()}`);
 const p = (await task.pages())[0] ?? (await task.newPage());
+// 시연 조정 페이지 — 같은 작업 공간의 두 번째 탭. 고객 화면 위에는 시연 판이 없다 (2026-12-15). 여기서 누르면 고객 탭(p)이 새로 고침 없이 바뀐다
+const d = await task.newPage();
+await d.goto(APP + "/demo", { timeout: 30000 });
 const log = [];
 let failed = false;
 const step = async (name, fn) => {
@@ -31,33 +34,31 @@ const waitProgress = async (want) => {
   throw new Error(`진행 고리가 '${want}'이 아니에요: '${await ringText()}'`);
 };
 // React가 알아채게 date 입력을 바꾼다 (fill이 date 입력에 안 먹는 경우)
-const setValue = (selector, value) => ev(({ selector, value }) => {
+const setValue = (selector, value, page = p) => page.evaluate(({ selector, value }) => {
   const el = document.querySelector(selector);
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, value);
   el.dispatchEvent(new Event("input", { bubbles: true }));
   el.dispatchEvent(new Event("change", { bubbles: true }));
 }, { selector, value });
-const panel = async (open) => {
-  const isOpen = await ev(() => document.querySelector('[data-testid="demo-toggle"]').getAttribute("aria-expanded") === "true");
-  if (isOpen !== open) await p.click(tid("demo-toggle"), { label: open ? "시연 판 펼치기" : "시연 판 접기" });
-};
+/** 시연 페이지 '날짜 넘기기'. 고객 탭은 storage 이벤트로 조금 뒤 바뀐다 — 홈 날짜가 있으면 바뀔 때까지, 없으면 잠깐 기다린다 */
 const advance = async (n) => {
-  await panel(true);
-  await p.fill(tid("demo-days"), String(n));
-  await p.click(tid("demo-advance"), { label: "날짜 넘기기" });
-  await panel(false);
+  const before = await p.evaluate(() => document.querySelector('[data-testid="today"]')?.textContent ?? null);
+  await d.fill(tid("demo-days"), String(n));
+  await d.click(tid("demo-advance"), { label: "날짜 넘기기" });
+  if (before === null) await p.waitForTimeout(400);
+  else await p.waitForFunction((b) => document.querySelector('[data-testid="today"]')?.textContent !== b, before, { timeout: 10000 });
 };
 // 7일 전(한국 날짜) 'YYYY-MM-DD'
 const sevenDaysAgo = () => new Date(Date.now() + 9 * 3600e3 - 7 * 86400e3).toISOString().slice(0, 10);
 
-// 디자인 기준 잣대 (parts.ego.js measure를 화면 전체용으로: 시연 판은 뺀다)
+// 디자인 기준 잣대 (parts.ego.js measure를 화면 전체용으로: 고객 화면만 잰다)
 const measure = () => ev(() => {
   const rgb = (s) => (s.match(/[\d.]+/g) || []).map(Number);
   const lum = ([r, g, b]) => { const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
   const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
   const bgOf = (el) => { for (let e = el; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c.length >= 3 && (c.length < 4 || c[3] > 0)) return c.slice(0, 3); } return [255, 255, 255]; };
   const visible = (el) => { const st = getComputedStyle(el), r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1 && st.display !== "none" && st.visibility !== "hidden"; };
-  const mine = (el) => !el.closest(".demo-panel") && !el.closest(".ui-visually-hidden");
+  const mine = (el) => !el.closest(".ui-visually-hidden");
   let minFont = 99, minInputFont = 99, minTap = 999, minContrast = 99, worst = "", tapWorst = "";
   const all = [...document.body.querySelectorAll("*")].filter((el) => mine(el) && visible(el));
   for (const el of all) {
@@ -127,17 +128,14 @@ const SIZES = [
 
 async function journey(S) {
   await device(S.w, S.h, S.mobile);
-  await step(`${S.name}: 처음으로 → 시연 판 '수령 완료' → 복약 중 홈`, async () => {
+  await step(`${S.name}: 처음으로 → 시연 페이지 '수령 완료' → 복약 중 홈`, async () => {
     await p.goto(APP + "/", { timeout: 30000 });
-    await p.waitForSelector(tid("demo-toggle"), { state: "visible", timeout: 15000 }); // 홈은 단계마다 다르다 (#120)
-    await panel(true);
-    await p.click(tid("demo-reset"), { label: "처음으로" });
+    await p.waitForSelector("main", { state: "visible", timeout: 15000 }); // 홈은 단계마다 다르다 (#120)
+    await d.click(tid("demo-reset"), { label: "처음으로" });
     await p.waitForSelector(tid("start"), { state: "visible", timeout: 15000 }); // 처음 연 사람: 탭 없는 앱 시작 (#120)
-    await panel(true);
-    await p.fill(tid("demo-pickup-days"), "14");
-    await setValue(tid("demo-pickup-date"), sevenDaysAgo());
-    await p.click(tid("demo-pickup-done"), { label: "수령 완료" });
-    await panel(false);
+    await d.fill(tid("demo-pickup-days"), "14");
+    await setValue(tid("demo-pickup-date"), sevenDaysAgo(), d);
+    await d.click(tid("demo-pickup-done"), { label: "수령 완료" });
     await waitCourse();
     return "복약 중 홈";
   });
@@ -185,11 +183,9 @@ async function journey(S) {
     if (!/커피 마셔도 되나요\?/.test(t) || !/생활 · 식사/.test(t)) throw new Error(t.slice(0, 120));
     return await checkDesign("질문 목록(대기)");
   });
-  await step(`${S.name}: 시연 판 '답 넣기' → 홈 알림 카드`, async () => {
-    await panel(true);
-    await p.click(tid("demo-answer"), { label: "답 넣기" });
-    const r = await ev(() => document.querySelector('[data-testid="demo-result"]')?.textContent || "");
-    await panel(false);
+  await step(`${S.name}: 시연 페이지 '답 넣기' → 홈 알림 카드`, async () => {
+    await d.click(tid("demo-answer"), { label: "답 넣기" });
+    const r = await d.evaluate(() => document.querySelector('[data-testid="demo-result"]')?.textContent || "");
     await nav("홈");
     await waitCourse();
     for (let i = 0; i < 40; i++) { if (await ev(() => [...document.querySelectorAll("article")].some((a) => /한약사가 질문에 답했어요/.test(a.textContent)))) break; await p.waitForTimeout(250); }

@@ -19,7 +19,7 @@ export { DEMO_PICKUP_PRESETS, type PickupInput } from "./course";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * 시연 판이 쓰는 상담실 흉내 동작. 영역 파일이 자기 동작 묶음(예: BookingDemo)을 만들고 여기에 & 로 잇는다.
+ * 시연 페이지가 쓰는 상담실 흉내 동작. 영역 파일이 자기 동작 묶음(예: BookingDemo)을 만들고 여기에 & 로 잇는다.
  * 데이터를 바꾸는 동작은 화면에 보일 결과 글을 돌려주고, 끝에 ctx.notify()로 화면을 다시 불러오게 한다.
  */
 export interface DemoControls extends BookingDemo, CourseDemo, AskDemo, ContinueDemo, GuardianDemo, ReportDemo {
@@ -37,6 +37,8 @@ export interface Mock {
   demo: DemoControls;
   /** 가짜 구현의 저장소 (시험에서 미리 채울 때) */
   store: MockStore;
+  /** 저장소가 밖에서 바뀌었다고 화면에 알린다 — 시연 페이지 동작 뒤와 같은 길(시계 리스너 → useApiData 다시 불러오기) */
+  notify(): void;
 }
 
 /** 저장소 위에 가짜 API · 시계 · 시연 동작을 만든다. base는 '실제' 시각(시험은 고정값). seedDemo = 시연용 예시 데이터(다른 고객 예약 …)를 채움 */
@@ -113,7 +115,7 @@ export function createMock(store: MockStore, base: () => Date, { seedDemo = fals
     },
   };
 
-  return { api, clock, demo, store };
+  return { api, clock, demo, store, notify };
 }
 
 /** 시험용: 메모리에만 두고 시각은 now에 고정 */
@@ -122,7 +124,23 @@ export function createMemoryMock({ now = new Date() }: { now?: Date } = {}): Moc
   return createMock(memoryStore(), () => new Date(fixed));
 }
 
-/** 시연용: 브라우저 저장소(localStorage)에 두고 시각은 실제 시각 + 넘긴 날짜 */
-export function createBrowserMock(storage: Storage = localStorage): Mock {
-  return createMock(browserStore(storage), () => new Date(), { seedDemo: true });
+/**
+ * 시연용: 브라우저 저장소(localStorage)에 두고 시각은 실제 시각 + 넘긴 날짜.
+ * 다른 탭(시연 페이지 /demo)이 같은 저장소를 바꾸면 브라우저가 이 탭에 storage 이벤트를 보낸다 →
+ * 시연 페이지 동작 뒤와 같은 notify()로 화면이 새로 고침 없이 다시 불러온다. 한 동작이 키 여러 개를 바꾸므로 잠깐 모아 한 번만 알린다.
+ */
+export function createBrowserMock(storage: Storage = localStorage, { win = typeof window === "undefined" ? undefined : window }: { win?: Window } = {}): Mock {
+  const mock = createMock(browserStore(storage, STORE_PREFIX), () => new Date(), { seedDemo: true });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  win?.addEventListener("storage", (e) => {
+    if (e.storageArea !== storage || (e.key !== null && !e.key.startsWith(STORE_PREFIX))) return;
+    clearTimeout(timer);
+    timer = setTimeout(mock.notify, TAB_SYNC_MS);
+  });
+  return mock;
 }
+
+/** 브라우저 저장소 키 앞에 붙는 것 */
+const STORE_PREFIX = "pharmacy-web:";
+/** 다른 탭의 바뀜을 모으는 시간 */
+const TAB_SYNC_MS = 30;

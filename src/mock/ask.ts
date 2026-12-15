@@ -1,4 +1,4 @@
-// 가짜 구현 — 한약사에게 묻기 (티켓 #116) + 시연 판 '질문 답'. 전달 때 src/mock과 함께 지운다.
+// 가짜 구현 — 한약사에게 묻기 (티켓 #116) + 시연 페이지 '질문 답'. 전달 때 src/mock과 함께 지운다.
 // 저장 키: course.questions (보낸 순서대로), course.questionNotices (질문 id → 답 알림 카드 id)
 // 시연 답 문장 원천: 새 기준 raw/assignment/v3/ownherb-pharmacy-v13.15R.html:6168 (QANS)
 import { ApiError } from "../api/errors";
@@ -31,7 +31,7 @@ const DEMO_ANSWERS: Record<QuestionCategory, string[]> = {
   etc: ["요청하신 내용을 확인했어요. 매장에서 처리 후 알려드릴게요."],
 };
 
-/** 시연 판이 부르는 상담실 흉내 동작 (src/mock/index.ts DemoControls가 잇는다) */
+/** 시연 페이지가 부르는 상담실 흉내 동작 (src/mock/index.ts DemoControls가 잇는다) */
 export interface AskDemo {
   /** 답 없는 가장 오래된 질문에 한약사 답을 붙인다. 화면에 보일 결과 글을 돌려준다 */
   answerQuestion(): string;
@@ -79,7 +79,7 @@ export function createAskMock(ctx: MockContext) {
   };
 
   const demo: AskDemo = {
-    /** 시연 판 '질문 답': 답 없는 질문 가운데 가장 오래된 것에 한약사 답을 붙이고 알림 카드를 남긴다 */
+    /** 시연 페이지 '질문 답': 답 없는 질문 가운데 가장 오래된 것에 한약사 답을 붙이고 알림 카드를 남긴다 */
     answerQuestion: (): string => {
       const target = list().find((q) => !q.answer);
       if (!target) return "답할 질문이 없어요";

@@ -6,7 +6,7 @@ export interface MockContext {
   store: MockStore;
   /** 지금 시각 (시계 하나 — 넘긴 날짜 포함) */
   now(): Date;
-  /** 데이터가 바뀌었다고 화면에 알린다 (시연 판 동작 뒤). 화면은 useApiData가 다시 불러온다 */
+  /** 데이터가 바뀌었다고 화면에 알린다 (시연 페이지 동작 뒤). 화면은 useApiData가 다시 불러온다 */
   notify(): void;
   /** 화면 안 알림 카드 하나 더하기 (서버가 보내는 알림 흉내) */
   addNotice(card: Omit<NoticeCard, "id" | "createdAt">): void;

@@ -1,4 +1,4 @@
-// 가짜 구현 — 예약 · 앱 연결 영역 + 시연 판의 예약 승인(확정 · 시간 제안 · 거절). 전달 때 src/mock과 함께 지운다.
+// 가짜 구현 — 예약 · 앱 연결 영역 + 시연 페이지의 예약 승인(확정 · 시간 제안 · 거절). 전달 때 src/mock과 함께 지운다.
 // 규칙 원천: consult-app/src/domain/booking.ts (SLOT_TIMES · BOOK_DAYS · daySlots · proposeTime · acceptProposal · DECLINE_REASONS)를 복사해 고침.
 // 저장 키: booking.list(내 예약) · booking.others(다른 고객이 잡은 시간) · link.status · link.pending
 import { formatSlot } from "../api/clock";
@@ -19,7 +19,7 @@ export const BOOK_DAYS = 7;
 const LEAD_MIN = 20;
 /** 가짜 구현이 통과시키는 인증번호 (문자는 보내지 않는다) */
 export const DEMO_CODE = "123456";
-/** 시연 판 '거절' 사유 (옛 DECLINE_REASONS 가운데) */
+/** 시연 페이지 '거절' 사유 (옛 DECLINE_REASONS 가운데) */
 export const DEMO_DECLINE_REASON = "그 시간에는 상담이 어려워요";
 
 type Taken = BookingSlotInput;

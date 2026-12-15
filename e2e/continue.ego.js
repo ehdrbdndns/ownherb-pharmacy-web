@@ -1,8 +1,8 @@
 // ego-browser e2e: 이어서 받기 · 보류 카드 · 복약 끝난 홈 · 자녀 띠 (티켓 #117). 휴대폰 390×844 · PC 1440×900.
-//   처음으로 → 시연 판 '수령 완료'(14일치 · 11일 전 수령 = 12일째) → '약이 2일 뒤에 끝나요' 카드(진행 아래 · 오늘 복약 위)
+//   처음으로 → 시연 페이지 '수령 완료'(14일치 · 11일 전 수령 = 12일째) → '약이 2일 뒤에 끝나요' 카드(진행 아래 · 오늘 복약 위)
 //   → [받을게요](새로 고침 뒤에도 안 묻는다) → [맞춤 한약 이어서 받기] = 웹 예약 /book
 //   → 날짜 넘기기 3일: '다 드신 지 1일째' + '복약이 끝났어요' 홈 → 14일 더: 카드 사라짐
-//   → 시연 판 조제 보류 · 진료 뒤 재방문(복약 중 홈) → 보류 풀기 → 처음으로 뒤 방문 전 홈에서도 보류 카드 → [다음 방문 예약하기] = /book
+//   → 시연 페이지 조제 보류 · 진료 뒤 재방문(복약 중 홈) → 보류 풀기 → 처음으로 뒤 방문 전 홈에서도 보류 카드 → [다음 방문 예약하기] = /book
 //   → 아이 이름을 넣고 수령 완료하면 '자녀 ○○ 님의 기록이에요' 띠
 //   화면마다: 가장 작은 글자 ≥ 14 · 누르는 곳 ≥ 44 · 사이 ≥ 8 · 대비 ≥ 4.5 · 가로 넘침 없음
 // 실행: e2e/run-e2e.sh continue   (다른 worktree가 5180을 쓰면 APP=http://localhost:51xx)
@@ -12,6 +12,9 @@ const SHOTS = CFG.shots || "/tmp";
 
 const task = await taskSpace(`pharmacy-web e2e continue ${Date.now()}`);
 const p = (await task.pages())[0] ?? (await task.newPage());
+// 시연 조정 페이지 — 같은 작업 공간의 두 번째 탭. 고객 화면 위에는 시연 판이 없다 (2026-12-15). 여기서 누르면 고객 탭(p)이 새로 고침 없이 바뀐다
+const d = await task.newPage();
+await d.goto(APP + "/demo", { timeout: 30000 });
 const log = [];
 let failed = false;
 const step = async (name, fn) => {
@@ -36,39 +39,33 @@ const waitRing = async (want) => {
   for (let i = 0; i < 60; i++) { if ((await ringText()) === want) return; await p.waitForTimeout(250); }
   throw new Error(`진행 고리가 '${want}'이 아니에요: '${await ringText()}'`);
 };
-const setValue = (selector, value) => ev(({ selector, value }) => {
+const setValue = (selector, value, page = p) => page.evaluate(({ selector, value }) => {
   const el = document.querySelector(selector);
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, value);
   el.dispatchEvent(new Event("input", { bubbles: true }));
   el.dispatchEvent(new Event("change", { bubbles: true }));
 }, { selector, value });
-const panel = async (open) => {
-  const isOpen = await ev(() => document.querySelector('[data-testid="demo-toggle"]').getAttribute("aria-expanded") === "true");
-  if (isOpen !== open) await p.click(tid("demo-toggle"), { label: open ? "시연 판 펼치기" : "시연 판 접기" });
-};
-const demoClick = async (id, label) => { await panel(true); await p.click(tid(id), { label }); await panel(false); };
+const demoClick = async (id, label) => { await d.click(tid(id), { label }); };
+/** 시연 페이지 '날짜 넘기기'. 고객 탭은 storage 이벤트로 조금 뒤 바뀐다 — 홈 날짜가 있으면 바뀔 때까지, 없으면 잠깐 기다린다 */
 const advance = async (n) => {
-  await panel(true);
-  await p.fill(tid("demo-days"), String(n));
-  await p.click(tid("demo-advance"), { label: "날짜 넘기기" });
-  await panel(false);
+  const before = await p.evaluate(() => document.querySelector('[data-testid="today"]')?.textContent ?? null);
+  await d.fill(tid("demo-days"), String(n));
+  await d.click(tid("demo-advance"), { label: "날짜 넘기기" });
+  if (before === null) await p.waitForTimeout(400);
+  else await p.waitForFunction((b) => document.querySelector('[data-testid="today"]')?.textContent !== b, before, { timeout: 10000 });
 };
 const daysAgo = (n) => new Date(Date.now() + 9 * 3600e3 - n * 86400e3).toISOString().slice(0, 10);
 const pickup = async ({ days = "14", ago, child = "" }) => {
-  await panel(true);
-  await p.fill(tid("demo-pickup-days"), days);
-  await setValue(tid("demo-pickup-date"), daysAgo(ago));
-  await p.fill(tid("demo-pickup-child"), child);
-  await p.click(tid("demo-pickup-done"), { label: "수령 완료" });
-  await panel(false);
+  await d.fill(tid("demo-pickup-days"), days);
+  await setValue(tid("demo-pickup-date"), daysAgo(ago), d);
+  await d.fill(tid("demo-pickup-child"), child);
+  await d.click(tid("demo-pickup-done"), { label: "수령 완료" });
   await waitSel("course-home");
 };
 const reset = async () => {
   await p.goto(APP + "/", { timeout: 30000 });
-  await p.waitForSelector(tid("demo-toggle"), { state: "visible", timeout: 15000 }); // 홈은 단계마다 다르다 (#120)
-  await panel(true);
-  await p.click(tid("demo-reset"), { label: "처음으로" });
-  await panel(false);
+  await p.waitForSelector("main", { state: "visible", timeout: 15000 }); // 홈은 단계마다 다르다 (#120)
+  await d.click(tid("demo-reset"), { label: "처음으로" });
   await waitSel("start"); // 처음 연 사람: 탭 없는 앱 시작 (#120)
 };
 
@@ -91,14 +88,14 @@ const onboard = async (consent = "all", name = "김지수") => {
   await p.waitForSelector('[data-testid="intro"]', { state: "visible", timeout: 15000 });
 };
 
-// 디자인 기준 잣대 (course.ego.js와 같다: 시연 판은 뺀다)
+// 디자인 기준 잣대 (course.ego.js와 같다: 고객 화면만 잰다)
 const measure = () => ev(() => {
   const rgb = (s) => (s.match(/[\d.]+/g) || []).map(Number);
   const lum = ([r, g, b]) => { const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
   const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
   const bgOf = (el) => { for (let e = el; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c.length >= 3 && (c.length < 4 || c[3] > 0)) return c.slice(0, 3); } return [255, 255, 255]; };
   const visible = (el) => { const st = getComputedStyle(el), r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1 && st.display !== "none" && st.visibility !== "hidden"; };
-  const mine = (el) => !el.closest(".demo-panel") && !el.closest(".ui-visually-hidden");
+  const mine = (el) => !el.closest(".ui-visually-hidden");
   let minFont = 99, minInputFont = 99, minTap = 999, minContrast = 99, worst = "", tapWorst = "";
   const all = [...document.body.querySelectorAll("*")].filter((el) => mine(el) && visible(el));
   for (const el of all) {
@@ -221,7 +218,7 @@ async function journey(S) {
     await waitRing("다 드신 뒤 15일");
     await gone("continue-card");
   });
-  await step(`${S.name}: 시연 판 조제 보류 → 카드 · 진료 뒤 재방문 → 다른 카드 · 보류 풀기 → 사라짐`, async () => {
+  await step(`${S.name}: 시연 페이지 조제 보류 → 카드 · 진료 뒤 재방문 → 다른 카드 · 보류 풀기 → 사라짐`, async () => {
     await demoClick("demo-hold-on", "조제 보류");
     await waitSel("hold-card");
     const a = await textOf("hold-card");
@@ -245,12 +242,12 @@ async function journey(S) {
     const r = await ev(() => ({ above: document.querySelector('[data-testid="hold-card"]').getBoundingClientRect().top <= document.querySelector('[data-testid="intro"]').getBoundingClientRect().top, book: document.querySelectorAll('main a[href="/book"]').length }));
     if (!r.above) throw new Error("보류 카드가 소개 아래");
     if (r.book !== 1) throw new Error(`예약 링크 ${r.book}개 (보류 카드 하나여야)`);
-    const d = await checkDesign("방문 전 홈 보류 카드");
+    const dz = await checkDesign("방문 전 홈 보류 카드");
     await p.click('[data-testid="hold-card"] a', { label: "다음 방문 예약하기" });
     await waitH1("상담 예약");
     const path = await ev(() => location.pathname);
     if (path !== "/book") throw new Error(path);
-    return d + " · " + path;
+    return dz + " · " + path;
   });
   await step(`${S.name}: 아이 계정 → '자녀 서연 님의 기록이에요' 띠`, async () => {
     await reset();

@@ -15,7 +15,7 @@ mkdir -p "$SHOTS"
 SERVER_PID=""
 if ! curl -sf -o /dev/null "$APP"; then
   echo "== 개발 서버 띄움 ($APP)"
-  npx vite --port "${APP##*:}" --strictPort >"$SHOTS/vite.log" 2>&1 &
+  npx vite --port "${APP##*:}" --strictPort --bypass-lock >"$SHOTS/vite.log" 2>&1 &
   SERVER_PID=$!
   trap '[ -n "$SERVER_PID" ] && kill "$SERVER_PID" 2>/dev/null || true' EXIT
   for _ in $(seq 1 60); do curl -sf -o /dev/null "$APP" && break; sleep 0.5; done
@@ -23,7 +23,7 @@ if ! curl -sf -o /dev/null "$APP"; then
 fi
 
 # 이름 없이 부르면 정해진 순서로 전부 (뼈대 → 부품 → 온보딩 → 1단계 → 2단계 → 6단계 → 전체 여정). 목록에 없는 새 파일은 뒤에 붙는다.
-ORDER="skeleton parts mockups onboarding booking booking-manage check guardian course checkin progress ask continue journey"
+ORDER="skeleton demo parts mockups onboarding booking booking-manage check guardian course checkin progress ask continue journey"
 if [ $# -eq 0 ]; then
   rest=$(ls e2e/*.ego.js | xargs -n1 basename | sed 's/\.ego\.js$//' | grep -vxF -f <(tr ' ' '\n' <<<"$ORDER") || true)
   set -- $ORDER $rest

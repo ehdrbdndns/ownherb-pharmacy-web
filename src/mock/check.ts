@@ -27,7 +27,7 @@ type StoredGuardian = Omit<GuardianConsent, "state">;
 /** 예약 대상 → 체크 대상 */
 const TARGET: Record<Booking["target"], CheckTarget> = { 본인: "self", 아이: "kid", "다른 분": "other" };
 
-/** 시연 판 — 보호자 대신 휴대폰 링크에서 [동의]를 누른다 (#112) */
+/** 시연 페이지 — 보호자 대신 휴대폰 링크에서 [동의]를 누른다 (#112) */
 export interface GuardianDemo {
   agreeGuardian(): string;
 }
@@ -200,7 +200,7 @@ export function createCheckMock(ctx: MockContext, deps: CheckMockDeps) {
 
   const demo: GuardianDemo = {
     agreeGuardian: () => {
-      // 가장 나중에 보낸 휴대폰 요청 (시연 판은 화면과 따로 동작해 예약 목록을 기다리지 않는다)
+      // 가장 나중에 보낸 휴대폰 요청 (시연 페이지는 화면과 따로 동작해 예약 목록을 기다리지 않는다)
       const [b] = Object.entries(guardians())
         .filter(([, x]) => x.how === "phone" && x.sentAt)
         .sort(([, x], [, y]) => y.sentAt!.localeCompare(x.sentAt!))

@@ -1,4 +1,4 @@
-// 구조 규칙: 가짜 구현(src/mock) · 시연 판(src/demo)은 한 곳(src/boot.tsx)에서만 끼운다.
+// 구조 규칙: 가짜 구현(src/mock) · 시연 페이지(src/demo)은 한 곳(src/boot.tsx)에서만 끼운다.
 // 화면 코드가 이 둘을 직접 가져오면 전달 때 지우는 순간 빌드가 깨진다.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
@@ -29,7 +29,7 @@ describe("구조", () => {
     expect(importsRemovable(`import { Button } from "../ui";`)).toBe(false);
   });
 
-  it("화면 코드는 가짜 구현 · 시연 판을 가져오지 않는다 (src/boot.tsx 한 곳에서만 끼운다)", () => {
+  it("화면 코드는 가짜 구현 · 시연 페이지를 가져오지 않는다 (src/boot.tsx 한 곳에서만 끼운다)", () => {
     const offenders = walk(SRC)
       .map((f) => relative(SRC, f))
       .filter((rel) => !ALLOWED(rel))

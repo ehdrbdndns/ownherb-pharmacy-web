@@ -65,7 +65,7 @@ describe("경과 리포트 발송", () => {
     expect(rep).toMatchObject({ day: 9, from: { label: "복용 전" }, to: { label: "다 드신 뒤 9일째" }, sentAt: MON.toISOString() });
   });
 
-  it("경보 있음: 연락 완료 전에는 리포트가 오지 않고, 시연 판 '연락 완료' 뒤 온다", async () => {
+  it("경보 있음: 연락 완료 전에는 리포트가 오지 않고, 시연 페이지 '연락 완료' 뒤 온다", async () => {
     const mock = await onAfterDay();
     const r = await mock.api.course.submitCheckIn(9, afterCheck({ loose: true }));
     expect(r.alert?.status).toBe("연락 필요");

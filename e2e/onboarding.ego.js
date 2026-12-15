@@ -1,9 +1,9 @@
 // ego-browser e2e: 단계별 온보딩 흐름 + 1단계 소개 화면 (이슈 #120). 휴대폰 390×844 · PC 1440×900.
 //   처음 연 사람: 앱 시작(탭 없음) → 앱 연결 → 앱 동의 → 1단계 소개(전화 tel: 링크 · 네이버 · 카카오 · 알림톡 글 없음 · PC 두 칸)
 //   → 서랍 셋(열면 제목에 초점 · Esc · [닫기] · 바깥 누름으로 닫고 연 단추로 초점) → 상담 예약 → '예약 확인 중'(만료 시각 · 체크 없음)
-//   → 하루 넘김 = 4시간 안에 확정 안 됨 → '예약이 확정되지 않았어요' + 소개 → [다른 시간 고르기] → 신청 → 시연 판 '거절' → '예약이 어려워요'
-//   → [다른 시간 고르기] → 신청 → 시연 판 '예약 확정' → 'OOO님 · 상담까지 1일' · 체크 카드 → 하루 넘김 → '오늘 상담이 있어요'
-//   → 하루 넘김 · 시연 판 '수령 완료' → 6단계 탭 → [다음 상담 예약] → 신청 → 탭 그대로 · '다음 상담 · 예약 확인 중' → 확정 → '다음 상담까지 n일'
+//   → 하루 넘김 = 4시간 안에 확정 안 됨 → '예약이 확정되지 않았어요' + 소개 → [다른 시간 고르기] → 신청 → 시연 페이지 '거절' → '예약이 어려워요'
+//   → [다른 시간 고르기] → 신청 → 시연 페이지 '예약 확정' → 'OOO님 · 상담까지 1일' · 체크 카드 → 하루 넘김 → '오늘 상담이 있어요'
+//   → 하루 넘김 · 시연 페이지 '수령 완료' → 6단계 탭 → [다음 상담 예약] → 신청 → 탭 그대로 · '다음 상담 · 예약 확인 중' → 확정 → '다음 상담까지 n일'
 //   화면마다: 가장 작은 글자 ≥ 14 · 입력 글자 ≥ 16 · 누르는 곳 ≥ 44 · 누르는 곳 사이 ≥ 8 · 대비 ≥ 4.5 · 가로 넘침 없음
 // 실행: e2e/run-e2e.sh onboarding   (스크린샷: SHOTS=/절대/경로 e2e/run-e2e.sh onboarding)
 const CFG = globalThis.E2E || {};
@@ -13,6 +13,9 @@ const CODE = "123456"; // src/mock/booking.ts DEMO_CODE
 
 const task = await taskSpace(`pharmacy-web e2e onboarding ${Date.now()}`);
 const p = (await task.pages())[0] ?? (await task.newPage());
+// 시연 조정 페이지 — 같은 작업 공간의 두 번째 탭. 고객 화면 위에는 시연 판이 없다 (2026-12-15). 여기서 누르면 고객 탭(p)이 새로 고침 없이 바뀐다
+const d = await task.newPage();
+await d.goto(APP + "/demo", { timeout: 30000 });
 const log = [];
 let failed = false;
 const step = async (name, fn) => {
@@ -29,12 +32,10 @@ const waitH1 = (t) => p.waitForFunction((t) => document.querySelector("main h1")
 const cardTitle = () => ev(() => document.querySelector('[data-testid="booking-card"] h2')?.textContent || "");
 const waitCard = (t) => p.waitForFunction((t) => document.querySelector('[data-testid="booking-card"] h2')?.textContent === t, t, { timeout: 15000 });
 const noticeTitles = () => ev(() => [...document.querySelectorAll('[aria-label="알림"] h3')].map((h) => h.textContent.replace(/\s+/g, " ").trim()));
+/** 시연 페이지(d)에서 단추 하나를 누르고 결과 한 줄을 돌려준다 */
 const demo = async (testid) => {
-  const open = await ev(() => document.querySelector('[data-testid="demo-toggle"]').getAttribute("aria-expanded") === "true");
-  if (!open) await p.click(tid("demo-toggle"), { label: "시연 판 펼치기" });
-  await p.click(tid(testid), { label: "시연 판 동작" });
-  const r = await ev(() => document.querySelector('[data-testid="demo-result"]')?.textContent || "");
-  await p.click(tid("demo-toggle"), { label: "시연 판 접기" });
+  await d.click(tid(testid), { label: "시연 페이지 동작" });
+  const r = await d.evaluate(() => document.querySelector('[data-testid="demo-result"]')?.textContent || "");
   return r;
 };
 /** 날짜 칩 n번째(0 = 오늘)를 누르고, 그날 빈 시간 가운데 skip번째를 누른 뒤 [다음] */
@@ -48,7 +49,7 @@ const pickSlot = async (dayIndex, skip = 0) => {
   return t;
 };
 
-// 디자인 기준 잣대 (parts.ego.js measure를 화면 전체용으로: 시연 판은 뺀다)
+// 디자인 기준 잣대 (parts.ego.js measure를 화면 전체용으로: 고객 화면만 잰다)
 const measure = () => ev(() => {
   const rgb = (s) => (s.match(/[\d.]+/g) || []).map(Number);
   const lum = ([r, g, b]) => { const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
@@ -57,7 +58,7 @@ const measure = () => ev(() => {
   const visible = (el) => { const st = getComputedStyle(el), r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1 && st.display !== "none" && st.visibility !== "hidden"; };
   // 서랍(aria-modal)이 열려 있으면 그 안만 잰다 — 뒤 화면은 어둡게 덮여 누를 수도 초점이 갈 수도 없다
   const modal = document.querySelector('[aria-modal="true"]');
-  const mine = (el) => !el.closest(".demo-panel") && !el.closest(".ui-visually-hidden") && (!modal || modal.contains(el));
+  const mine = (el) => !el.closest(".ui-visually-hidden") && (!modal || modal.contains(el));
   let minFont = 99, minInputFont = 99, minTap = 999, minContrast = 99, worst = "", tapWorst = "";
   const all = [...document.body.querySelectorAll("*")].filter((el) => mine(el) && visible(el));
   for (const el of all) {
@@ -102,12 +103,13 @@ const h1Has = (t) => p.waitForFunction((t) => (document.querySelector("main h1")
 const waitSel = (s) => p.waitForSelector(tid(s), { state: "visible", timeout: 15000 });
 const has = (sel) => ev((sel) => !!document.querySelector(sel), sel);
 const textOf = (sel) => ev((sel) => document.querySelector(sel)?.textContent.replace(/\s+/g, " ").trim() || "", sel);
+/** 시연 페이지 '날짜 넘기기'. 고객 탭은 storage 이벤트로 조금 뒤 바뀐다 — 홈 날짜가 있으면 바뀔 때까지, 없으면 잠깐 기다린다 */
 const advance = async (n) => {
-  const open = await ev(() => document.querySelector('[data-testid="demo-toggle"]').getAttribute("aria-expanded") === "true");
-  if (!open) await p.click(tid("demo-toggle"), { label: "시연 판 펼치기" });
-  await p.fill(tid("demo-days"), String(n));
-  await p.click(tid("demo-advance"), { label: "날짜 넘기기" });
-  await p.click(tid("demo-toggle"), { label: "시연 판 접기" });
+  const before = await p.evaluate(() => document.querySelector('[data-testid="today"]')?.textContent ?? null);
+  await d.fill(tid("demo-days"), String(n));
+  await d.click(tid("demo-advance"), { label: "날짜 넘기기" });
+  if (before === null) await p.waitForTimeout(400);
+  else await p.waitForFunction((b) => document.querySelector('[data-testid="today"]')?.textContent !== b, before, { timeout: 10000 });
 };
 const request = async (day) => {
   await waitH1("상담 예약");
@@ -123,7 +125,7 @@ async function journey(S) {
 
   await step(`${S.name}: 처음 연 사람 → 앱 시작 (탭 없음 · 의료 행위 아님 안내)`, async () => {
     await p.goto(APP + "/", { timeout: 30000 });
-    await waitSel("demo-toggle");
+    await p.waitForSelector("main", { state: "visible", timeout: 15000 });
     await demo("demo-reset");
     await waitSel("start");
     if (await has(tid("main-nav"))) throw new Error("탭이 보여요");
@@ -175,13 +177,13 @@ async function journey(S) {
       const f = await ev(() => ({ focus: document.activeElement?.classList.contains("drawer-title"), title: document.querySelector(".drawer-title")?.textContent, modal: document.querySelector('[role="dialog"]').getAttribute("aria-modal") }));
       if (!f.focus || f.modal !== "true") throw new Error(JSON.stringify(f));
       await shot(`05-drawer-${i + 1}`, false);
-      const d = await checkDesign("서랍 " + f.title);
+      const dz = await checkDesign("서랍 " + f.title);
       await closers[i][1]();
       await p.waitForFunction(() => !document.querySelector('[role="dialog"]'), null, { timeout: 5000 });
       const back = await ev(() => document.activeElement?.hasAttribute("data-e2e-row"));
       await ev(() => document.querySelector("[data-e2e-row]")?.removeAttribute("data-e2e-row"));
       if (!back) throw new Error("초점이 연 단추로 돌아오지 않음");
-      return `${f.title} · ${d}`;
+      return `${f.title} · ${dz}`;
     });
   }
   await step(`${S.name}: 상담 예약 → '예약 확인 중' · 만료 시각 · 상담 전 체크 없음`, async () => {
@@ -208,7 +210,7 @@ async function journey(S) {
     await shot("07-expired");
     return `${t} · ${await checkDesign("만료")}`;
   });
-  await step(`${S.name}: [다른 시간 고르기] → 신청 → 시연 판 '거절' → '예약이 어려워요'`, async () => {
+  await step(`${S.name}: [다른 시간 고르기] → 신청 → 시연 페이지 '거절' → '예약이 어려워요'`, async () => {
     await p.click("loc=role:link[name='다른 시간 고르기']", { label: "다른 시간 고르기" });
     await request(1);
     await waitSel("stage-pending");
@@ -219,7 +221,7 @@ async function journey(S) {
     await shot("08-declined");
     return `${t} · ${await checkDesign("거절")}`;
   });
-  await step(`${S.name}: [다른 시간 고르기] → 신청 → 시연 판 '예약 확정' → '김지수님 · 상담까지 1일' · 체크 카드`, async () => {
+  await step(`${S.name}: [다른 시간 고르기] → 신청 → 시연 페이지 '예약 확정' → '김지수님 · 상담까지 1일' · 체크 카드`, async () => {
     await p.click("loc=role:link[name='다른 시간 고르기']", { label: "다른 시간 고르기" });
     await request(1);
     await waitSel("stage-pending");
@@ -239,7 +241,7 @@ async function journey(S) {
     await shot("10-today");
     return await checkDesign("상담 날");
   });
-  await step(`${S.name}: 하루 넘김 · 시연 판 '수령 완료' → 6단계 탭이 생긴다`, async () => {
+  await step(`${S.name}: 하루 넘김 · 시연 페이지 '수령 완료' → 6단계 탭이 생긴다`, async () => {
     await advance(1);
     await demo("demo-pickup-done");
     await waitSel("course-home");
@@ -255,11 +257,11 @@ async function journey(S) {
     await p.waitForFunction(() => document.querySelector('[data-testid="next-booking"] h2')?.textContent === "다음 상담 · 예약 확인 중", null, { timeout: 15000 });
     if (!(await has(tid("main-nav")))) throw new Error("탭이 사라짐");
     await shot("12-next-pending");
-    const d = await checkDesign("다음 상담 확인 중");
+    const dz = await checkDesign("다음 상담 확인 중");
     await demo("demo-approve");
     await p.waitForFunction(() => /^다음 상담까지 \d+일$/.test(document.querySelector('[data-testid="next-booking"] h2')?.textContent || ""), null, { timeout: 15000 });
     await shot("13-next-approved");
-    return `${await textOf(tid("next-booking") + " h2")} · ${d}`;
+    return `${await textOf(tid("next-booking") + " h2")} · ${dz}`;
   });
 }
 

@@ -1,11 +1,11 @@
 // ego-browser e2e: 아이 체크 · 보호자 동의 (티켓 #112). 휴대폰 390×844 · PC 1440×900.
 //   (#120) 앱 시작 → 연결 → 앱 동의('만 14세 이상입니다' 필수 — 14세 미만 건너뛰기 없음) → 소개 → 예약. 휴대폰은 전체 동의, PC는 필수만. 앱 동의는 연결 때 한 번이라 체크 안에서 다시 묻지 않는다
-//   휴대폰: 아이 예약 → 시연 판 '예약 확정' → 체크 → '아이가 만 14세 미만인가요?' 예 → 보호자 동의(다음 막힘) → 보호자 없이 → 이름 · 번호 → 요청
-//          → 기다림(1/3) · 답 저장 안 됨 → 다시 보내기 2번(3/3, 단추 꺼짐) → 홈에 갔다 다시 와도 요청 그대로 → 시연 판 '보호자 동의함' → 완료
+//   휴대폰: 아이 예약 → 시연 페이지 '예약 확정' → 체크 → '아이가 만 14세 미만인가요?' 예 → 보호자 동의(다음 막힘) → 보호자 없이 → 이름 · 번호 → 요청
+//          → 기다림(1/3) · 답 저장 안 됨 → 다시 보내기 2번(3/3, 단추 꺼짐) → 홈에 갔다 다시 와도 요청 그대로 → 시연 페이지 '보호자 동의함' → 완료
 //          → 그 자리에서 아이 생년월일 → (앱 동의는 연결 때 받음) '아이: 성별' · 저장된 답 대상 kid
 //   PC:   본인 예약인데 생년월일이 만 10세 → 생년월일 아래 안내 → 보호자 동의 → '보호자가 함께 있어요' → 보호자로서 동의 → 성별(앱 동의는 연결 때 받음) · 가운데 한 칸
 //   화면마다: 가장 작은 글자 ≥ 14 · 입력 글자 ≥ 16 · 누르는 곳 ≥ 44 · 누르는 곳 사이 ≥ 8 · 대비 ≥ 4.5 · 가로 넘침 없음
-//   링크 만료(10분)는 시연 판이 분 단위로 시계를 못 넘겨 단위 · 화면 시험(src/mock/guardian.test.ts · Guardian.test.tsx)이 맡는다.
+//   링크 만료(10분)는 시연 페이지가 분 단위로 시계를 못 넘겨 단위 · 화면 시험(src/mock/guardian.test.ts · Guardian.test.tsx)이 맡는다.
 // 실행: e2e/run-e2e.sh guardian   (다른 worktree가 5180을 쓰면 APP=http://localhost:51xx)
 const CFG = globalThis.E2E || {};
 const APP = CFG.app || "http://localhost:5180";
@@ -14,6 +14,9 @@ const CODE = "123456"; // src/mock/booking.ts DEMO_CODE
 
 const task = await taskSpace(`pharmacy-web e2e guardian ${Date.now()}`);
 const p = (await task.pages())[0] ?? (await task.newPage());
+// 시연 조정 페이지 — 같은 작업 공간의 두 번째 탭. 고객 화면 위에는 시연 판이 없다 (2026-12-15). 여기서 누르면 고객 탭(p)이 새로 고침 없이 바뀐다
+const d = await task.newPage();
+await d.goto(APP + "/demo", { timeout: 30000 });
 const log = [];
 let failed = false;
 const step = async (name, fn) => {
@@ -31,12 +34,10 @@ const waitH1 = (t) =>
   p.waitForFunction((t) => document.querySelector("main h1")?.textContent === t, t, { timeout: 15000 }).catch(async () => {
     throw new Error(`'${t}' 화면이 안 나와요 · 지금: ${await h1()} · ${(await ev(() => document.querySelector(".check-hint, [role=alert]")?.textContent || ""))}`);
   });
+/** 시연 페이지(d)에서 단추 하나를 누르고 결과 한 줄을 돌려준다 */
 const demo = async (testid) => {
-  const open = await ev(() => document.querySelector('[data-testid="demo-toggle"]').getAttribute("aria-expanded") === "true");
-  if (!open) await p.click(tid("demo-toggle"), { label: "시연 판 펼치기" });
-  await p.click(tid(testid), { label: "시연 판 동작" });
-  const r = await ev(() => document.querySelector('[data-testid="demo-result"]')?.textContent || "");
-  await p.click(tid("demo-toggle"), { label: "시연 판 접기" });
+  await d.click(tid(testid), { label: "시연 페이지 동작" });
+  const r = await d.evaluate(() => document.querySelector('[data-testid="demo-result"]')?.textContent || "");
   return r;
 };
 /** main 안에서 글이 맞는 단추 · 링크를 찾아 누른다 (exact = 글 전체가 같음, 아니면 앞부분) */
@@ -63,14 +64,14 @@ const next = async () => {
 const legend = () => ev(() => document.querySelector("main legend.check-q-legend")?.textContent || "");
 const waitLegend = (t) => p.waitForFunction((t) => (document.querySelector("main legend.check-q-legend")?.textContent || "").startsWith(t), t, { timeout: 10000 });
 
-// 디자인 기준 잣대 (booking.ego.js와 같음: 시연 판은 뺀다)
+// 디자인 기준 잣대 (booking.ego.js와 같음: 고객 화면만 잰다)
 const measure = () => ev(() => {
   const rgb = (s) => (s.match(/[\d.]+/g) || []).map(Number);
   const lum = ([r, g, b]) => { const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
   const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
   const bgOf = (el) => { for (let e = el; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c.length >= 3 && (c.length < 4 || c[3] > 0)) return c.slice(0, 3); } return [255, 255, 255]; };
   const visible = (el) => { const st = getComputedStyle(el), r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1 && st.display !== "none" && st.visibility !== "hidden"; };
-  const mine = (el) => !el.closest(".demo-panel") && !el.closest(".ui-visually-hidden");
+  const mine = (el) => !el.closest(".ui-visually-hidden");
   let minFont = 99, minInputFont = 99, minTap = 999, minContrast = 99, worst = "", tapWorst = "";
   const all = [...document.body.querySelectorAll("*")].filter((el) => mine(el) && visible(el));
   for (const el of all) {
@@ -142,14 +143,12 @@ const onboard = async (consent = "all", name = "김지수") => {
   await p.waitForSelector('[data-testid="intro"]', { state: "visible", timeout: 15000 });
 };
 
-/** 처음으로 → 앱 시작 · 연결 · 동의(onb) → 소개 → 내일 첫 빈 시간 예약(대상) → 신청 → 시연 판 '예약 확정' → 홈 체크 카드 → 체크 시작 */
+/** 처음으로 → 앱 시작 · 연결 · 동의(onb) → 소개 → 내일 첫 빈 시간 예약(대상) → 신청 → 시연 페이지 '예약 확정' → 홈 체크 카드 → 체크 시작 */
 async function bookAndStart(S, kid, onb) {
-  await step(`${S.name}: 처음으로 → ${kid ? "휴대폰 없는 아이(김하준)" : "본인"} 예약 → 시연 판 '예약 확정' → 체크 시작`, async () => {
+  await step(`${S.name}: 처음으로 → ${kid ? "휴대폰 없는 아이(김하준)" : "본인"} 예약 → 시연 페이지 '예약 확정' → 체크 시작`, async () => {
     await p.goto(APP + "/", { timeout: 30000 });
-    await p.waitForSelector(tid("demo-toggle"), { state: "visible", timeout: 15000 });
-    await p.click(tid("demo-toggle"), { label: "시연 판 펼치기" });
-    await p.click(tid("demo-reset"), { label: "처음으로" });
-    await p.click(tid("demo-toggle"), { label: "시연 판 접기" });
+    await p.waitForSelector("main", { state: "visible", timeout: 15000 });
+    await d.click(tid("demo-reset"), { label: "처음으로" });
     await onboard(onb, "김민지");
     await p.click('a[href="/book"]', { label: "맞춤 한약 상담 예약" });
     await waitH1("상담 예약");
@@ -186,7 +185,7 @@ try {
       await waitH1("아이가 만 14세 미만인가요?");
       if (!(await nextBtn()).disabled) throw new Error("고르지 않고 다음이 열려 있어요");
       await press("예 · 만 14세 미만", { exact: false });
-      const d = await checkDesign("만 14세 미만인가요");
+      const dz = await checkDesign("만 14세 미만인가요");
       await p.screenshot({ path: `${SHOTS}/guardian-${S.key}-1-kid-age.png`, fullPage: true });
       await next();
       await waitH1("보호자 동의");
@@ -195,13 +194,13 @@ try {
       const pressed = await ev(() => document.querySelector("main .check-choice[aria-pressed=true]")?.textContent || "");
       if (!pressed.includes("보호자가 함께 있어요")) throw new Error("아이 기본 방법: " + pressed);
       await p.screenshot({ path: `${SHOTS}/guardian-${S.key}-2-here.png`, fullPage: true });
-      return `${d} / 보호자 동의 ${await checkDesign("보호자 동의 · 함께")}`;
+      return `${dz} / 보호자 동의 ${await checkDesign("보호자 동의 · 함께")}`;
     });
     await step(`${S.name}: 보호자 없이 → 이름 · 번호 → 요청 → 기다림 1/3 · 답 저장 안 됨`, async () => {
       await press("보호자 없이 하고 있어요", { exact: false });
       await p.fill("loc=role:textbox[name='보호자 이름']", "김보호");
       await p.fill("loc=role:textbox[name='보호자 휴대폰 번호']", "01022223333");
-      const d = await checkDesign("보호자 번호 넣기");
+      const dz = await checkDesign("보호자 번호 넣기");
       await p.screenshot({ path: `${SHOTS}/guardian-${S.key}-3-form.png`, fullPage: true });
       await press("보호자 휴대폰으로 동의 요청 보내기");
       await waitText("보호자 동의를 기다리는 중이에요");
@@ -211,7 +210,7 @@ try {
       const ds = await drafts();
       if (ds.some((a) => a.under14 != null)) throw new Error("동의 전에 아이 답 저장: " + JSON.stringify(ds));
       await p.screenshot({ path: `${SHOTS}/guardian-${S.key}-4-wait.png`, fullPage: true });
-      return `${d} / 기다림 ${await checkDesign("기다림")}`;
+      return `${dz} / 기다림 ${await checkDesign("기다림")}`;
     });
     await step(`${S.name}: 다시 보내기 2번 → 3/3 · 단추 꺼짐 · 안내`, async () => {
       await press("다시 보내기");
@@ -237,10 +236,10 @@ try {
       if (!(await mainText()).includes("3 / 3번째")) throw new Error("횟수가 이어지지 않음");
       return "기다림 · 3 / 3번째 그대로";
     });
-    await step(`${S.name}: 시연 판 '보호자 동의함' → 완료 → 그 자리에서 아이 생년월일 · 성별, 답은 아이 대상`, async () => {
+    await step(`${S.name}: 시연 페이지 '보호자 동의함' → 완료 → 그 자리에서 아이 생년월일 · 성별, 답은 아이 대상`, async () => {
       const r = await demo("demo-guardian-agree");
-      await waitText("보호자 동의 완료").catch(async () => { throw new Error(`완료가 안 보여요 · 시연 판: ${r} · 화면: ${(await mainText()).slice(0, 160)}`); });
-      const d = await checkDesign("보호자 동의 완료");
+      await waitText("보호자 동의 완료").catch(async () => { throw new Error(`완료가 안 보여요 · 시연 페이지: ${r} · 화면: ${(await mainText()).slice(0, 160)}`); });
+      const dz = await checkDesign("보호자 동의 완료");
       await p.screenshot({ path: `${SHOTS}/guardian-${S.key}-6-done.png`, fullPage: true });
       await next();
       await waitH1("아이: 생년월일");
@@ -251,7 +250,7 @@ try {
       const ds = await drafts();
       if (!ds.some((a) => a.target === "kid" && a.birth === "20150301" && a.under14 === true)) throw new Error(JSON.stringify(ds));
       await p.screenshot({ path: `${SHOTS}/guardian-${S.key}-7-sex.png`, fullPage: true });
-      return `시연 판: ${r} · ${d}`;
+      return `시연 페이지: ${r} · ${dz}`;
     });
   }
 
@@ -265,7 +264,7 @@ try {
       const birth = await ev(() => { const d = new Date(Date.now() + 9 * 3600e3); return `${d.getUTCFullYear() - 10}0101`; });
       await p.fill('main input[inputmode="numeric"]', birth);
       await waitText("만 14세 미만이에요 · 다음 화면에서 보호자 동의를 받아요");
-      const d = await checkDesign("생년월일 · 14세 미만");
+      const dz = await checkDesign("생년월일 · 14세 미만");
       await p.screenshot({ path: `${SHOTS}/guardian-${S.key}-1-birth.png`, fullPage: true });
       await next();
       await waitH1("보호자 동의");
@@ -275,11 +274,11 @@ try {
         return { w: Math.round(c.width), center: Math.round(c.left + c.width / 2), mainCenter: Math.round(m.left + m.width / 2) };
       });
       if (r.w > 560 || Math.abs(r.center - r.mainCenter) > 2) throw new Error(JSON.stringify(r));
-      return `${d} · 가운데 한 칸 ${r.w}px`;
+      return `${dz} · 가운데 한 칸 ${r.w}px`;
     });
     await step(`${S.name}: '보호자가 함께 있어요' → 보호자로서 동의 → 성별`, async () => {
       await press("보호자가 함께 있어요", { exact: false });
-      const d = await checkDesign("보호자 함께 PC");
+      const dz = await checkDesign("보호자 함께 PC");
       await p.screenshot({ path: `${SHOTS}/guardian-${S.key}-2-here.png`, fullPage: true });
       await press("보호자로서 동의해요");
       await waitText("보호자 동의 완료");
@@ -288,7 +287,7 @@ try {
       await waitH1("성별"); // 앱 동의는 연결 때 받았다 — 체크에서 다시 묻지 않는다
       const g = await ev(() => Object.values(JSON.parse(localStorage.getItem("pharmacy-web:check.guardian") || "{}"))[0]);
       if (g?.how !== "here" || !g.agreedAt) throw new Error(JSON.stringify(g));
-      return `${d} · 기록 ${g.how} ${g.agreedAt}`;
+      return `${dz} · 기록 ${g.how} ${g.agreedAt}`;
     });
   }
 } finally {

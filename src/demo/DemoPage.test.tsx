@@ -1,0 +1,93 @@
+import { act, screen, within } from "@testing-library/react";
+import { createMemoryMock } from "../mock";
+import { renderApp } from "../test/renderApp";
+import { announceReset, followDemoReset } from "./sync";
+
+const MON_0900_KST = new Date("2026-12-14T00:00:00Z");
+
+/** 홈에 오늘 날짜가 보이는 단계(수령 완료 뒤 복약 중 홈)에서 시작 */
+function inCourse() {
+  const mock = createMemoryMock({ now: MON_0900_KST });
+  mock.demo.completePickup({ preset: "tang-2", days: 14, receivedOn: "2026-12-14" });
+  return mock;
+}
+
+describe("시연 조정 페이지 /demo", () => {
+  it("지금 상태(오늘 · 단계 · 예약)와 고객 화면 새 탭 링크, 모든 조작이 보인다", async () => {
+    renderApp({ path: "/demo", now: MON_0900_KST });
+    expect(screen.getByRole("heading", { level: 1, name: "시연 조정" })).toBeInTheDocument();
+    expect(screen.getByTestId("demo-state-today")).toHaveTextContent("12월 14일");
+    expect(await screen.findByTestId("demo-state-stage")).toHaveTextContent("앱 연결 전");
+    expect(screen.getByTestId("demo-state-booking")).toHaveTextContent("예약 없음");
+    const open = screen.getByRole("link", { name: "고객 화면 새 탭으로 열기" });
+    expect(open).toHaveAttribute("href", "/");
+    expect(open).toHaveAttribute("target", "_blank");
+    for (const name of ["예약 확정", "시간 제안", "거절", "방문 3시간 전으로", "보호자 동의함", "답 넣기", "연락 완료", "조제 보류", "수령 완료", "날짜 넘기기", "다음 점검 날로", "처음으로"])
+      expect(screen.getByRole("button", { name }), name).toBeInTheDocument();
+    // 고객 화면 틀(로고 · 탭)은 없다
+    expect(screen.queryByTestId("onboarding-frame")).toBeNull();
+    expect(screen.queryByTestId("main-nav")).toBeNull();
+  });
+
+  it("조작하면 지금 상태가 바뀐다: 수령 완료 → 6단계 1일째 → 날짜 넘기기 → 2일째", async () => {
+    const { user } = renderApp({ path: "/demo", now: MON_0900_KST });
+    await screen.findByText("앱 연결 전");
+    await user.click(within(screen.getByRole("group", { name: "수령 완료" })).getByRole("button", { name: "수령 완료" }));
+    expect(screen.getByTestId("demo-result")).toHaveTextContent(/수령/);
+    expect(await screen.findByText(/6단계 복약 중 · 1일째/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "날짜 넘기기" }));
+    expect(screen.getByTestId("demo-state-today")).toHaveTextContent("12월 15일");
+    expect(await screen.findByText(/6단계 복약 중 · 2일째/)).toBeInTheDocument();
+  });
+
+  it("'날짜 넘기기'는 시계를 고른 날수만큼 옮겨 고객 홈 날짜가 바뀐다", async () => {
+    const { user } = renderApp({ mock: inCourse() });
+    await screen.findByTestId("today");
+    await user.click(screen.getByRole("button", { name: "날짜 넘기기" }));
+    expect(screen.getByTestId("today")).toHaveTextContent("12월 15일");
+
+    const days = screen.getByRole("spinbutton", { name: "넘길 날수" });
+    await user.clear(days);
+    await user.type(days, "7");
+    await user.click(screen.getByRole("button", { name: "날짜 넘기기" }));
+    expect(screen.getByTestId("today")).toHaveTextContent("12월 22일");
+  });
+
+  it("'처음으로'는 저장된 데이터를 지우고 시계도 처음으로 돌린다", async () => {
+    const { user, store, api, clock } = renderApp({ mock: inCourse() });
+    store.set("notices", [{ id: "n1", title: "예약이 확정됐어요", createdAt: MON_0900_KST.toISOString() }]);
+    await screen.findByTestId("today");
+    await user.click(screen.getByRole("button", { name: "날짜 넘기기" }));
+    expect(screen.getByTestId("today")).toHaveTextContent("12월 15일");
+
+    await user.click(screen.getByRole("button", { name: "처음으로" }));
+    // 복약 문서도 지워져 앱 시작(탭 없음)으로 돌아가고, 시계는 처음 날
+    expect(await screen.findByTestId("start")).toBeInTheDocument();
+    expect(clock.now().toISOString()).toBe(MON_0900_KST.toISOString());
+    expect(await api.notices.list()).toEqual([]);
+  });
+
+  it("다른 탭의 '처음으로'를 들으면 고객 탭이 처음 화면(/)으로 옮긴다 — 새로 고침 없이, 시연 페이지 탭은 그대로", () => {
+    followDemoReset(window);
+    const popped = vi.fn();
+    window.addEventListener("popstate", popped);
+    const hear = () => window.dispatchEvent(new StorageEvent("storage", { key: "pharmacy-web-demo:reset", newValue: String(Date.now()) }));
+
+    window.history.pushState(null, "", "/progress");
+    hear();
+    expect(window.location.pathname).toBe("/");
+    expect(popped).toHaveBeenCalledTimes(1);
+
+    window.history.pushState(null, "", "/demo");
+    act(hear);
+    expect(window.location.pathname).toBe("/demo");
+    expect(popped).toHaveBeenCalledTimes(1);
+
+    // 알리는 쪽은 값을 매번 바꿔 남긴다 (같은 값이면 storage 이벤트가 나지 않는다)
+    announceReset(localStorage, 1);
+    announceReset(localStorage, 2);
+    expect(localStorage.getItem("pharmacy-web-demo:reset")).toBe("2");
+    window.removeEventListener("popstate", popped);
+    window.history.pushState(null, "", "/");
+  });
+});

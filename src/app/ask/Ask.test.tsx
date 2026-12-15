@@ -1,4 +1,4 @@
-// 한약사에게 묻기 여정 (티켓 #116) — 질문 보내기 → 보냄 화면 → 시연 판 답 → 알림 카드 → 답 읽음, 목록이 남는다.
+// 한약사에게 묻기 여정 (티켓 #116) — 질문 보내기 → 보냄 화면 → 시연 페이지 답 → 알림 카드 → 답 읽음, 목록이 남는다.
 import { fireEvent, screen, within } from "@testing-library/react";
 import { renderApp } from "../../test/renderApp";
 
@@ -7,20 +7,14 @@ const MON_1400_KST = new Date("2026-12-14T05:00:00Z");
 
 type User = ReturnType<typeof renderApp>["user"];
 
-async function openPanel(user: User) {
-  const toggle = screen.getByTestId("demo-toggle");
-  if (toggle.getAttribute("aria-expanded") !== "true") await user.click(toggle);
-}
 
 async function completePickup(user: User) {
-  await openPanel(user);
   const group = screen.getByRole("group", { name: "수령 완료" });
   fireEvent.change(within(group).getByLabelText("수령일"), { target: { value: "2026-12-07" } });
   await user.click(within(group).getByRole("button", { name: "수령 완료" }));
 }
 
 async function demoAnswer(user: User) {
-  await openPanel(user);
   await user.click(within(screen.getByRole("group", { name: "질문 답" })).getByRole("button", { name: "답 넣기" }));
 }
 
@@ -91,7 +85,7 @@ describe("한약사에게 묻기", () => {
     expect(within(item).getByText("답변 대기")).toBeInTheDocument();
   });
 
-  it("시연 판에서 답을 넣으면 홈에 알림 카드가 뜨고, 상담에서 답을 읽음으로 표시하면 카드가 사라진다", async () => {
+  it("시연 페이지에서 답을 넣으면 홈에 알림 카드가 뜨고, 상담에서 답을 읽음으로 표시하면 카드가 사라진다", async () => {
     const { user, api } = renderApp({ now: MON_1400_KST });
     await completePickup(user);
     await sendQuestion(user, "생활 · 식사", "커피 마셔도 되나요?");
@@ -125,7 +119,7 @@ describe("한약사에게 묻기", () => {
     expect(await screen.findByRole("link", { name: "질문 남기기" })).toBeInTheDocument();
   });
 
-  it("답할 질문이 없을 때 시연 판 '답 넣기'는 이유를 알려 준다", async () => {
+  it("답할 질문이 없을 때 시연 페이지 '답 넣기'는 이유를 알려 준다", async () => {
     const { user } = renderApp({ now: MON_1400_KST });
     await completePickup(user);
     await demoAnswer(user);

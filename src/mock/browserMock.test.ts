@@ -1,3 +1,4 @@
+import { waitFor } from "@testing-library/react";
 import { createBrowserMock } from ".";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -34,5 +35,18 @@ describe("브라우저 저장소 가짜 구현 (시연용)", () => {
     expect(await taken()).toBeGreaterThan(0);
     mock.demo.reset();
     expect(await taken()).toBeGreaterThan(0);
+  });
+
+  it("다른 탭(시연 페이지)이 저장소를 바꾸면 storage 이벤트로 화면을 다시 불러오게 알린다 — 여러 키는 한 번으로", async () => {
+    const mock = createBrowserMock(localStorage);
+    const heard = vi.fn();
+    mock.clock.subscribe(heard);
+    // 다른 탭이 바꾼 것: 브라우저는 바꾼 탭이 아닌 다른 탭에만 storage 이벤트를 보낸다
+    for (const key of ["pharmacy-web:course.current", "pharmacy-web:notices"]) window.dispatchEvent(new StorageEvent("storage", { key, storageArea: localStorage }));
+    await waitFor(() => expect(heard).toHaveBeenCalledTimes(1));
+    // 이 앱 것이 아닌 키는 듣지 않는다
+    window.dispatchEvent(new StorageEvent("storage", { key: "other-app", storageArea: localStorage }));
+    await new Promise((r) => setTimeout(r, 60));
+    expect(heard).toHaveBeenCalledTimes(1);
   });
 });

@@ -30,7 +30,7 @@ describe("방문 전 확인 답하기", () => {
     expect((await rejects(api.booking.confirmVisit(book.id))).code).toBe("conflict");
   });
 
-  it("시연 판 '방문 3시간 전으로' 뒤에 답하면 기록되고, 두 번째는 거절된다", async () => {
+  it("시연 페이지 '방문 3시간 전으로' 뒤에 답하면 기록되고, 두 번째는 거절된다", async () => {
     const { api, demo, clock } = createMemoryMock({ now: NOW });
     await linked(api);
     const book = await api.booking.request({ date: "2026-12-15", time: "11:00" });

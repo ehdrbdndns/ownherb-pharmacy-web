@@ -65,7 +65,7 @@ describe("보호자 동의 요청 → 기다림 → 완료", () => {
     expect(g).toMatchObject({ state: "agreed", how: "here", agreedAt: NOW.toISOString() });
   });
 
-  it("보낸 요청이 없으면 시연 판 '보호자 동의함'은 아무것도 하지 않는다", async () => {
+  it("보낸 요청이 없으면 시연 페이지 '보호자 동의함'은 아무것도 하지 않는다", async () => {
     const { api, demo } = setup();
     expect(demo.agreeGuardian()).toBe("기다리는 보호자 동의 요청이 없어요");
     expect((await api.check.guardian()).state).toBe("none");

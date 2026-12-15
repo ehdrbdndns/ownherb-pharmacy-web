@@ -208,16 +208,18 @@ describe("상담 전 체크 — 불편한 곳으로 시작", () => {
   it("앱 동의는 처음 한 번만 받고, 내 정보에서 선택 동의를 바꾼다", async () => {
     const mock = withBooking();
     await mock.api.link.saveConsent(REQ_ONLY);
-    const { user, api } = renderApp({ now: NOW, path: "/check", mock });
+    const first = renderApp({ now: NOW, path: "/check", mock });
 
     expect(await h1("생년월일")).toBeInTheDocument();
-    await user.type(screen.getByRole("textbox", { name: /생년월일 8자리/ }), "19900501");
-    await user.click(next());
+    await first.user.type(screen.getByRole("textbox", { name: /생년월일 8자리/ }), "19900501");
+    await first.user.click(next());
     expect(await h1("성별")).toBeInTheDocument(); // 동의 화면 없이
 
-    await user.click(await screen.findByRole("link", { name: "내 정보" })); // 6단계 전 틀: 위 띠의 내 정보
+    // 6단계 전 틀에는 위 띠의 '내 정보'가 없다 (2026-12-15) — 주소 /me로 연다(같은 저장 데이터)
+    first.unmount();
+    const { user, api } = renderApp({ now: NOW, path: "/me", mock });
     expect(await h1("내 정보")).toBeInTheDocument();
-    const required = screen.getByRole("checkbox", { name: /만 14세 이상입니다/ });
+    const required = await screen.findByRole("checkbox", { name: /만 14세 이상입니다/ });
     expect(required).toBeChecked();
     expect(required).toBeDisabled();
     const mkt = screen.getByRole("checkbox", { name: /광고성 정보 받기/ });

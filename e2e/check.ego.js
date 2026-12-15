@@ -1,5 +1,5 @@
 // ego-browser e2e: 상담 전 체크 — 두 갈래 (티켓 #109 불편한 곳으로 시작 · #111 고민 분야로 시작). 휴대폰 390×844 · PC 1440×900.
-//   (#120) 앱 시작 → 연결 → 앱 동의 → 소개 → 예약 신청 → 시연 판 '예약 확정' → 홈 '상담까지 n일' · 체크 카드 (탭 없음)
+//   (#120) 앱 시작 → 연결 → 앱 동의 → 소개 → 예약 신청 → 시연 페이지 '예약 확정' → 홈 '상담까지 n일' · 체크 카드 (탭 없음)
 //   휴대폰: (연결 때 필수 동의만) → 생년월일 → 성별 → 키 · 몸무게 → 불편한 곳으로 시작
 //          → 몸 그림(건너뛰기 막힘) → 부위 2곳 → 증상마다 언제부터 · 며칠 · 강도(답해야 다음) → 새로 고침 뒤 이어서 → 1순위 고민 → 확인 → 보내기 → 홈 '체크를 보냈어요'
 //   PC:   (연결 때 필수 동의만) 같은 예약 → 체크 가운데 한 칸 → 동의 화면 없이 성별(동의는 처음 한 번) → '불편한 곳 없어요' → 확인 → 보내기 → 내 정보에서 선택 동의 바꾸기
@@ -16,6 +16,9 @@ const CODE = "123456"; // src/mock/booking.ts DEMO_CODE
 
 const task = await taskSpace(`pharmacy-web e2e check ${Date.now()}`);
 const p = (await task.pages())[0] ?? (await task.newPage());
+// 시연 조정 페이지 — 같은 작업 공간의 두 번째 탭. 고객 화면 위에는 시연 판이 없다 (2026-12-15). 여기서 누르면 고객 탭(p)이 새로 고침 없이 바뀐다
+const d = await task.newPage();
+await d.goto(APP + "/demo", { timeout: 30000 });
 const log = [];
 let failed = false;
 const step = async (name, fn) => {
@@ -30,12 +33,10 @@ const device = async (w, h, mobile) => {
 };
 const h1 = () => ev(() => document.querySelector("main h1")?.textContent || "");
 const waitH1 = (t) => p.waitForFunction((t) => document.querySelector("main h1")?.textContent === t, t, { timeout: 15000 });
+/** 시연 페이지(d)에서 단추 하나를 누르고 결과 한 줄을 돌려준다 */
 const demo = async (testid) => {
-  const open = await ev(() => document.querySelector('[data-testid="demo-toggle"]').getAttribute("aria-expanded") === "true");
-  if (!open) await p.click(tid("demo-toggle"), { label: "시연 판 펼치기" });
-  await p.click(tid(testid), { label: "시연 판 동작" });
-  const r = await ev(() => document.querySelector('[data-testid="demo-result"]')?.textContent || "");
-  await p.click(tid("demo-toggle"), { label: "시연 판 접기" });
+  await d.click(tid(testid), { label: "시연 페이지 동작" });
+  const r = await d.evaluate(() => document.querySelector('[data-testid="demo-result"]')?.textContent || "");
   return r;
 };
 /** main 안에서 글이 맞는 단추 · 링크를 찾아 누른다 (exact = 글 전체가 같음, 아니면 앞부분) */
@@ -62,7 +63,7 @@ const next = async () => {
 const legend = () => ev(() => document.querySelector("main legend.check-q-legend")?.textContent || "");
 const waitLegend = (t) => p.waitForFunction((t) => (document.querySelector("main legend.check-q-legend")?.textContent || "").startsWith(t), t, { timeout: 10000 });
 
-// 디자인 기준 잣대 (booking.ego.js와 같음: 시연 판은 뺀다)
+// 디자인 기준 잣대 (booking.ego.js와 같음: 고객 화면만 잰다)
 const measure = () => ev(() => {
   const rgb = (s) => (s.match(/[\d.]+/g) || []).map(Number);
   const lum = ([r, g, b]) => { const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
@@ -71,7 +72,7 @@ const measure = () => ev(() => {
   // 접힌 <details> 안(요약 줄은 빼고)은 사람이 누를 수 없다 — 크기가 남아 있어도 잰 값에서 뺀다
   const folded = (el) => { const d = el.closest("details:not([open])"); return !!d && !el.closest("summary"); };
   const visible = (el) => { const st = getComputedStyle(el), r = el.getBoundingClientRect(); return r.width > 1 && r.height > 1 && st.display !== "none" && st.visibility !== "hidden" && !folded(el); };
-  const mine = (el) => !el.closest(".demo-panel") && !el.closest(".ui-visually-hidden");
+  const mine = (el) => !el.closest(".ui-visually-hidden");
   let minFont = 99, minInputFont = 99, minTap = 999, minContrast = 99, worst = "", tapWorst = "";
   const all = [...document.body.querySelectorAll("*")].filter((el) => mine(el) && visible(el));
   for (const el of all) {
@@ -138,14 +139,12 @@ const onboard = async (consent = "all", name = "김지수") => {
   await p.waitForSelector('[data-testid="intro"]', { state: "visible", timeout: 15000 });
 };
 
-/** 처음으로 → 앱 시작 · 연결 · 동의(onb: all | required) → 소개 → 내일 첫 빈 시간 신청 → 시연 판 '예약 확정' → 홈 체크 카드 */
+/** 처음으로 → 앱 시작 · 연결 · 동의(onb: all | required) → 소개 → 내일 첫 빈 시간 신청 → 시연 페이지 '예약 확정' → 홈 체크 카드 */
 async function bookAndApprove(S, onb) {
-  await step(`${S.name}: 처음으로 → 연결 · 동의(${onb}) → 예약 신청(확인 중엔 체크 없음) → 시연 판 '예약 확정' → '상담까지 n일' · 체크 카드 · 탭 없음`, async () => {
+  await step(`${S.name}: 처음으로 → 연결 · 동의(${onb}) → 예약 신청(확인 중엔 체크 없음) → 시연 페이지 '예약 확정' → '상담까지 n일' · 체크 카드 · 탭 없음`, async () => {
     await p.goto(APP + "/", { timeout: 30000 });
-    await p.waitForSelector(tid("demo-toggle"), { state: "visible", timeout: 15000 });
-    await p.click(tid("demo-toggle"), { label: "시연 판 펼치기" });
-    await p.click(tid("demo-reset"), { label: "처음으로" });
-    await p.click(tid("demo-toggle"), { label: "시연 판 접기" });
+    await p.waitForSelector("main", { state: "visible", timeout: 15000 });
+    await d.click(tid("demo-reset"), { label: "처음으로" });
     await onboard(onb);
     await p.click('a[href="/book"]', { label: "맞춤 한약 상담 예약" });
     await waitH1("상담 예약");
@@ -199,7 +198,7 @@ async function basics(S, { consent, sex = "남자", start = "불편한 곳으로
     await press(sex);
     await next();
     await waitH1("키와 몸무게");
-    const d = await checkDesign("키 · 몸무게");
+    const dz = await checkDesign("키 · 몸무게");
     await next();
     await waitH1("무엇부터 이야기할까요?");
     await press(start, { exact: false });
@@ -207,7 +206,7 @@ async function basics(S, { consent, sex = "남자", start = "불편한 곳으로
     await p.screenshot({ path: `${SHOTS}/check-${S.key}-3-start.png`, fullPage: true });
     await next();
     await waitH1(start.startsWith("고민") ? "어느 분야가 가장 신경 쓰이세요?" : "어디가 불편하세요?");
-    return `${d} / ${d2}`;
+    return `${dz} / ${d2}`;
   });
 }
 
@@ -225,7 +224,7 @@ async function healthTail(S, via) {
     if ((await nextBtn()).disabled) throw new Error("하루 시계에서 다음이 막혀 있어요");
     const cells = await ev(() => document.querySelectorAll("main .check-hour").length);
     if (cells !== 24) throw new Error(`시간 칸 ${cells}개`);
-    const d = await checkDesign("하루 시계(예시)");
+    const dz = await checkDesign("하루 시계(예시)");
     await p.screenshot({ path: `${SHOTS}/check-${S.key}-10-clock.png`, fullPage: true });
     if (via === "usual") await press("이대로 맞아요");
     else await pressSel('main button[aria-label^="15시 · "]', "15시 칸");
@@ -235,7 +234,7 @@ async function healthTail(S, via) {
     const d2 = await checkDesign("하루 시계(내 값)");
     await p.screenshot({ path: `${SHOTS}/check-${S.key}-11-clock-mine.png`, fullPage: true });
     await next();
-    return `${d} / ${d2}`;
+    return `${dz} / ${d2}`;
   });
   await step(`${S.name}: 생활 4화면 — 시계로 채운 수면 시간 · 커피는 다시 안 묻고, '해당 없으면 한 번에'`, async () => {
     await waitH1("식사 · 대변 · 소변");
@@ -267,7 +266,7 @@ async function healthTail(S, via) {
   await step(`${S.name}: 건강 · 질병(답해야 다음) → 안전 7문항(모두 답해야 다음 · 모두 아니요)`, async () => {
     await waitH1("진단받은 질환이 있나요?");
     if (!(await nextBtn()).disabled) throw new Error("질환을 안 골랐는데 다음이 열려 있어요");
-    const d = await checkDesign("건강 · 질병");
+    const dz = await checkDesign("건강 · 질병");
     await press("없음");
     await next();
     await waitH1("복용 및 안전 확인");
@@ -278,7 +277,7 @@ async function healthTail(S, via) {
     const d2 = await checkDesign("안전 문항");
     await p.screenshot({ path: `${SHOTS}/check-${S.key}-15-safety.png`, fullPage: true });
     await next();
-    return `${d} / ${d2}`;
+    return `${dz} / ${d2}`;
   });
 }
 
@@ -338,11 +337,11 @@ try {
       await press("마음", { exact: false });
       const pressed = await ev(() => [...document.querySelectorAll("main .check-choice[aria-pressed=true]")].map((e) => e.querySelector(".ui-chip-mark")?.textContent).join(""));
       if (pressed !== "✓✓") throw new Error("고른 표시(✓)가 없어요: " + pressed);
-      const d = await checkDesign("몸 그림");
+      const dz = await checkDesign("몸 그림");
       await p.screenshot({ path: `${SHOTS}/check-${S.key}-4-body.png`, fullPage: true });
       await next();
       await waitH1("머리 · 얼굴");
-      return `부위 7개 · ${d}`;
+      return `부위 7개 · ${dz}`;
     });
     await step(`${S.name}: 부위 안 증상 고르기 → 두통 언제부터 · 며칠 · 강도 (답해야 다음)`, async () => {
       await p.click("main details.check-group >> nth=0", { label: "묶음 펼치기" }).catch(() => {});
@@ -353,7 +352,7 @@ try {
       await p.fill('main input[maxlength="200"]', "눈이 자주 시려요");
       await p.screenshot({ path: `${SHOTS}/check-${S.key}-5b-urgent.png`, fullPage: true });
       const dUrg = await checkDesign("부위(위험 신호 안내)");
-      const d = await checkDesign("증상 고르기");
+      const dz = await checkDesign("증상 고르기");
       await p.screenshot({ path: `${SHOTS}/check-${S.key}-5-region.png`, fullPage: true });
       await next();
       await waitH1("두통");
@@ -369,7 +368,7 @@ try {
       await press("7");
       await next();
       await waitH1("마음");
-      return `${d} / 위험 신호 ${dUrg} / 강도 ${d2}`;
+      return `${dz} / 위험 신호 ${dUrg} / 강도 ${d2}`;
     });
     await step(`${S.name}: 중간에 새로 고침해도 이어서 한다`, async () => {
       await press("잠들기 어려움");
@@ -394,7 +393,7 @@ try {
       if (!(await nextBtn()).disabled) throw new Error("고르지 않고 다음이 열려 있어요");
       await press("잠들기 어려움", { exact: false });
       await p.waitForSelector("text=복용 전 기준: 잠들기 어려움 9 / 10", { state: "visible", timeout: 5000 });
-      const d = await checkDesign("1순위 고민");
+      const dz = await checkDesign("1순위 고민");
       await p.screenshot({ path: `${SHOTS}/check-${S.key}-7-pri.png`, fullPage: true });
       await next();
       return d;
@@ -404,7 +403,7 @@ try {
       await waitH1("마지막으로 확인해 주세요");
       const warn = await ev(() => document.querySelector(".check-review-warn")?.textContent || "");
       if (!warn.includes("바로 진료가 먼저인 증상 1개")) throw new Error("확인 화면 안내: " + warn);
-      const d = "";
+      const dz = "";
       const d2 = await checkDesign("확인");
       await p.screenshot({ path: `${SHOTS}/check-${S.key}-8-review.png`, fullPage: true });
       await next();
@@ -417,7 +416,7 @@ try {
       if (JSON.stringify(all.body.urgent) !== '["0.w.0"]' || all.body.etc?.["0"] !== "눈이 자주 시려요") throw new Error("위험 신호 · 직접 쓰기: " + JSON.stringify(all.body));
       if (all.life?.sleepH5 !== 4 || all.life?.caf !== 1) throw new Error("시계로 채운 생활: " + JSON.stringify(all.life));
       if (Object.keys(all.health?.safety || {}).length !== 6) throw new Error("안전 답: " + JSON.stringify(all.health));
-      return `${d} / ${d2} · 보낸 1순위 ${JSON.stringify(sent)} · 합계 ${all.core.sum} · 안전 ${Object.keys(all.health.safety).length}문항 · 홈 ${await checkDesign("보낸 홈")}`;
+      return `${dz} / ${d2} · 보낸 1순위 ${JSON.stringify(sent)} · 합계 ${all.core.sum} · 안전 ${Object.keys(all.health.safety).length}문항 · 홈 ${await checkDesign("보낸 홈")}`;
     });
   }
 
@@ -437,24 +436,24 @@ try {
     });
     await step(`${S.name}: '불편한 곳 없어요' → 따로 저장 → 확인 → 보내기`, async () => {
       await press("불편한 곳 없어요");
-      const d = await checkDesign("몸 그림 PC");
+      const dz = await checkDesign("몸 그림 PC");
       await p.screenshot({ path: `${SHOTS}/check-${S.key}-4-body-none.png`, fullPage: true });
       await next();
       return d;
     });
     await healthTail(S, "touch");
     await step(`${S.name}: 확인 → 보내기`, async () => {
-      const d = "";
+      const dz = "";
       await waitH1("마지막으로 확인해 주세요");
       const draft = await ev(() => Object.values(JSON.parse(localStorage.getItem("pharmacy-web:check.drafts") || "{}"))[0]?.body);
       if (!draft?.none) throw new Error("없어요가 저장되지 않음 " + JSON.stringify(draft));
       await p.screenshot({ path: `${SHOTS}/check-${S.key}-8-review.png`, fullPage: true });
       await next();
       await p.waitForFunction(() => document.querySelector('[data-testid="check-card"] h2')?.textContent === "체크를 보냈어요", null, { timeout: 15000 });
-      return `${d} · 저장 ${JSON.stringify(draft)}`;
+      return `${dz} · 저장 ${JSON.stringify(draft)}`;
     });
     await step(`${S.name}: 내 정보에서 선택 동의(광고성 정보) 바꾸기`, async () => {
-      await p.click('[data-testid="onboarding-frame"] header a[href="/me"]', { label: "내 정보" }); // 6단계 전엔 탭 대신 머리 줄 링크 (#120)
+      await p.goto(APP + "/me", { timeout: 30000 }); // 6단계 전엔 탭도 머리 줄 링크도 없다 (2026-12-15) — 주소로 연다
       await waitH1("내 정보");
       await p.click('loc=role:checkbox[name*="광고성 정보 받기"]', { label: "광고성 정보 받기" });
       await p.waitForSelector("text=광고성 정보 받기: 동의로 바꿨어요", { state: "visible", timeout: 5000 });
@@ -475,17 +474,17 @@ try {
       if (!b.disabled) throw new Error("분야를 안 골랐는데 다음이 열려 있어요");
       const r = await ev(() => [...document.querySelectorAll("main .check-rows .check-choice")].map((e) => ({ t: e.querySelector(".check-choice-title")?.textContent, ex: e.querySelectorAll(".check-goal-ex span").length })));
       if (r.length !== 6 || r.some((x) => x.ex !== 3)) throw new Error("카드: " + JSON.stringify(r));
-      const d = await checkDesign("분야 카드");
+      const dz = await checkDesign("분야 카드");
       await p.screenshot({ path: `${SHOTS}/check-${S.key}-goal-1-cards.png`, fullPage: true });
       await press("소화·숙취", { exact: false });
       await next();
       await waitH1("소화·숙취에서 해당하는 것");
-      return `${r.map((x) => x.t).join(" · ")} / ${d}`;
+      return `${r.map((x) => x.t).join(" · ")} / ${dz}`;
     });
     await step(`${S.name}(분야): 분야 체크 — 칸 · '어느 쪽이에요?' → 고른 증상 자세히 둘`, async () => {
       await press("식후 더부룩함");
       await press("신물");
-      const d = await checkDesign("분야 체크");
+      const dz = await checkDesign("분야 체크");
       await p.screenshot({ path: `${SHOTS}/check-${S.key}-goal-2-chk.png`, fullPage: true });
       await next();
       await waitH1("식후 더부룩");
@@ -499,13 +498,13 @@ try {
       const row = await ev(() => [...document.querySelectorAll("main .check-choice")].map((e) => e.textContent).find((t) => t.startsWith("가슴 · 배")) || "");
       if (!row.includes("분야 체크에서 고른 증상 2개")) throw new Error("표시 없음: " + row);
       await press("더 이상 불편한 곳이 없어요", { exact: false });
-      const d = await checkDesign("그 밖에 불편한 곳");
+      const dz = await checkDesign("그 밖에 불편한 곳");
       await p.screenshot({ path: `${SHOTS}/check-${S.key}-goal-3-body.png`, fullPage: true });
       await next();
       await waitH1("가장 불편한 것 하나");
       await press("신물이 올라옴", { exact: false });
       await next();
-      return `${row} / ${d}`;
+      return `${row} / ${dz}`;
     });
     await healthTail(S, "usual");
     await step(`${S.name}(분야): 소화는 추가 안전 확인 없음 → 생리 양 → 임신 5문항 → 확인 → 보내기`, async () => {
@@ -528,7 +527,7 @@ try {
       await waitH1("다이어트에서 해당하는 것");
       await press("체중이 잘 늘어남");
       await press("살이 단단하지 않고 처지는 편");
-      const d = await checkDesign("분야 체크 PC");
+      const dz = await checkDesign("분야 체크 PC");
       await p.screenshot({ path: `${SHOTS}/check-${S.key}-goal-2-chk.png`, fullPage: true });
       await next();
       await waitH1("몸무게가 자꾸 늚");
@@ -545,13 +544,13 @@ try {
       const eyebrow = await ev(() => document.querySelector(".check-eyebrow")?.textContent || "");
       if (eyebrow !== "추가 안전 확인") throw new Error("eyebrow: " + eyebrow);
       await press("아니요");
-      const d = await checkDesign("추가 안전 확인");
+      const dz = await checkDesign("추가 안전 확인");
       await p.screenshot({ path: `${SHOTS}/check-${S.key}-goal-5-extra.png`, fullPage: true });
       await next();
       const r = await periodAndSend(S, 5);
       const a = await sentAnswers();
       if (a?.goal !== "다이어트" || a.extra?.purge !== 0 || !a.chk.includes("dt.soft") || !a.body.picks["6.7.0"]?.fromGoalCheck) throw new Error("보낸 답: " + JSON.stringify(a));
-      return `${d} / ${r} · 보낸 칸 ${a.chk.join(",")}`;
+      return `${dz} / ${r} · 보낸 칸 ${a.chk.join(",")}`;
     });
   }
 } finally {

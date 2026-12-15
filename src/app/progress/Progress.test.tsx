@@ -74,7 +74,7 @@ describe("경과 리포트", () => {
     expect(rep.textContent).not.toMatch(VERDICT);
   });
 
-  it("경보 있음: 연락 완료 전에는 리포트가 오지 않고, 시연 판 '연락 완료' 뒤 온다", async () => {
+  it("경보 있음: 연락 완료 전에는 리포트가 오지 않고, 시연 페이지 '연락 완료' 뒤 온다", async () => {
     const mock = await onAfterDay();
     await submitAfter(mock, after({ loose: true }));
     const { user } = renderApp({ now: NOW, mock });
@@ -85,7 +85,6 @@ describe("경과 리포트", () => {
     expect(await screen.findByText(/약국이 먼저 연락드린 뒤 경과 리포트를 보내 드려요/)).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "경과 리포트" })).not.toBeInTheDocument();
 
-    await user.click(screen.getByTestId("demo-toggle"));
     await user.click(screen.getByTestId("demo-contact"));
     expect(screen.getByTestId("demo-result")).toHaveTextContent("경보 1건 연락 완료 · 경과 리포트를 보냈어요");
     expect(await screen.findByRole("region", { name: "경과 리포트" })).toBeInTheDocument();
@@ -130,7 +129,6 @@ describe("내 기록 막대", () => {
     expect(within(rec).queryByText("9일째")).not.toBeInTheDocument();
     expect(rec).toHaveTextContent("다 드신 뒤 기록은 약국이 연락드린 뒤 함께 보여 드려요");
 
-    await user.click(screen.getByTestId("demo-toggle"));
     await user.click(screen.getByTestId("demo-contact"));
     expect(await within(screen.getByRole("region", { name: "내 기록" })).findByTestId("bar-latest")).toHaveTextContent("3");
   });

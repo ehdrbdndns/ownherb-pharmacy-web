@@ -14,13 +14,13 @@ import "./styles/app.css";
 import "./styles/ui.css";
 import "./app/booking/booking.css";
 
-const { api, clock, overlay, routes } = boot();
+const { api, clock, routes } = boot();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter>
       <AppProviders api={api} clock={clock}>
-        <App overlay={overlay} routes={routes} />
+        <App routes={routes} />
       </AppProviders>
     </BrowserRouter>
   </StrictMode>,

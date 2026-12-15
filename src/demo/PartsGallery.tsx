@@ -1,5 +1,5 @@
 // 부품 모음 화면 (/parts) — 디자인 토큰과 기본 부품을 한눈에 본다 (티켓 #104). 시연 · 개발용.
-// 시연 판처럼 src/boot.tsx에서만 끼우고, 전달 때 src/demo와 함께 지운다.
+// 시연 페이지처럼 src/boot.tsx에서만 끼우고, 전달 때 src/demo와 함께 지운다.
 import { useState, type ReactNode } from "react";
 import { contrastRatio } from "../design/contrast";
 import { setTextSize } from "../design/textSize";

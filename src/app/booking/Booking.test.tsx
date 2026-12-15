@@ -80,7 +80,7 @@ describe("예약 확인 화면", () => {
   });
 });
 
-describe("시연 판의 예약 승인 결과", () => {
+describe("시연 페이지의 예약 승인 결과", () => {
   it("확정 → 알림 카드와 홈 '예약이 확정됐어요'", async () => {
     const { user } = renderApp({ now: MON_1400_KST });
     await requestTomorrow1100(user);
@@ -154,7 +154,7 @@ describe("시연 판의 예약 승인 결과", () => {
     expect((await api.booking.mine()).map((b) => b.status)).toEqual(["거절", "승인 대기"]);
   });
 
-  it("승인 대기 예약이 없으면 시연 판이 그렇다고 알려 준다", async () => {
+  it("승인 대기 예약이 없으면 시연 페이지가 그렇다고 알려 준다", async () => {
     const { user } = renderApp({ now: MON_1400_KST });
     await screen.findByTestId("start");
     await demo(user, "예약 확정");
@@ -164,10 +164,8 @@ describe("시연 판의 예약 승인 결과", () => {
 
 type User = ReturnType<typeof renderApp>["user"];
 
-/** 시연 판을 펼쳐(접혀 있으면) 예약 승인 단추를 누른다 */
+/** 시연 페이지(옆에 그린 조작 묶음)의 예약 승인 단추를 누른다 */
 async function demo(user: User, label: "예약 확정" | "시간 제안" | "거절") {
-  const toggle = screen.getByRole("button", { name: "시연 판" });
-  if (toggle.getAttribute("aria-expanded") !== "true") await user.click(toggle);
   await user.click(within(screen.getByRole("group", { name: "예약 승인" })).getByRole("button", { name: label }));
 }
 
