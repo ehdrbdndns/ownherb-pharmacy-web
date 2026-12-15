@@ -31,15 +31,15 @@ e2e는 `ego-browser`가 깔려 있어야 한다. 앱이 안 떠 있으면 실행
 
 ```bash
 cd pharmacy-web
-npm run e2e                                   # = bash e2e/run-e2e.sh — 아래 순서로 13개, 끝에 요약 표 · 하나라도 FAIL이면 종료 코드 1
+npm run e2e                                   # = bash e2e/run-e2e.sh — 아래 순서로 14개, 끝에 요약 표 · 하나라도 FAIL이면 종료 코드 1
 APP=http://localhost:5188 npm run e2e         # 다른 worktree가 5180을 쓰고 있을 때 (실행기는 떠 있는 서버를 그대로 쓴다 — 남의 서버를 재지 않게 포트를 바꾼다)
 JOURNEY_RUNS=pc-keyboard bash e2e/run-e2e.sh journey   # 전체 여정의 일부 실행만
 ```
 
-- 순서: skeleton → parts → mockups → booking → booking-manage → check → guardian → course → checkin → progress → ask → continue → journey (`run-e2e.sh`의 `ORDER`. 목록에 없는 새 파일은 뒤에 붙는다). 전부 약 5분.
+- 순서: skeleton → parts → mockups → onboarding → booking → booking-manage → check → guardian → course → checkin → progress → ask → continue → journey (`run-e2e.sh`의 `ORDER`. 목록에 없는 새 파일은 뒤에 붙는다). 전부 약 5분.
 - **한 번에 하나씩** 돌린다: 같은 브라우저 · 같은 앱 저장소(localStorage)를 쓴다. 작업 공간 이름은 실행마다 달라서(`… ${Date.now()}`) 다른 worktree와 이름이 부딪히지는 않는다.
-- `journey`(전체 여정) — 시연 판으로 1단계 예약 → 2단계 체크(두 갈래 · 아이 + 보호자 동의) → 6단계(수령 완료 → 3일째 점검 '검은 변' → 안전 신호 119 · 경보 → 연락 완료 → 한약사에게 묻기 → 12일째 이어서 받기 → 21일째 다 드신 뒤 점검 → 경과 리포트)를 5번 돈다:
-  휴대폰 · PC × 글자 보통, 휴대폰 · PC × 글자 크게(내 정보에서 켬), PC 키보드만(Tab · Shift+Tab · Enter · Space · 글자 입력만, 마우스 없음).
+- `journey`(전체 여정) — 시연 판으로 앱 시작 → 앱 연결 → 앱 동의 → 1단계 소개(서랍) → 1단계 예약('예약 확인 중' → 확정 '상담까지 n일') → 2단계 체크(두 갈래 · 아이 + 보호자 동의) → 6단계(수령 완료 → 3일째 점검 '검은 변' → 안전 신호 119 · 경보 → 연락 완료 → 한약사에게 묻기 → 12일째 이어서 받기 → 21일째 다 드신 뒤 점검 → 경과 리포트)를 5번 돈다:
+  휴대폰 · PC × 글자 보통, 휴대폰 · PC × 글자 크게(앱 연결 뒤 내 정보에서 켬 — 그 앞 앱 시작 · 연결 · 동의 · 소개는 보통 크기로 잰다), PC 키보드만(Tab · Shift+Tab · Enter · Space · 글자 입력만, 마우스 없음).
   화면이 바뀔 때마다 잰다(시연 판 뺌): 가장 작은 글자 ≥ 14 · 입력 글자 ≥ 16 · 대비 ≥ 4.5 · 누르는 곳 ≥ 44 · 누르는 곳 사이 ≥ 8 · 가로 넘침 · 끝없는 애니메이션 0. 키보드 실행은 포커스가 멈춘 곳마다 테가 보이는지 · 고정 띠에 가리는지도 잰다.
   출력 끝의 `TABLE` · `MIN` 줄이 여정 통과표와 잰 최솟값이다.
 
@@ -55,17 +55,20 @@ src/
     context.tsx         useApi() · useClock() · useNow() · useApiData(불러오기 + 시계 · 시연 판 동작 뒤 다시 불러오기)
     errors.ts           ApiError(code, message) · errorMessage — 화면은 message를 그대로 보인다
   app/                화면 (가짜 구현을 모른다)
-    App.tsx             경로 표. overlay 자리(시연 판)
+    App.tsx             경로 표. 모든 경로가 Frame 아래. overlay 자리(시연 판)
+    Frame.tsx           단계별 틀 (#120): 복약 문서가 생기기 전(6단계 전)은 탭 없는 온보딩 틀(OWNHERB · 내 정보), 수령 뒤부터 AppShell
     AppProviders.tsx    API 묶음 · 시계를 넣는 Provider
     AppShell.tsx        반응형 틀: 휴대폰 아래 탭 · 1024px 이상 왼쪽 메뉴
-    pages/              HomePage(홈 = 안내 카드 · 예약 카드 · 체크 카드, 복약 중이면 CourseHome)
+    pages/              HomePage(홈: 연결 전 = 앱 시작, 연결 뒤 6단계 전 = StageHome, 복약 중 = CourseHome)
     NoticeList.tsx      화면 안 알림 카드 목록 ([확인했어요]로 닫기)
     booking/            1단계 예약 (#107 · #108): flow.ts(경로 · ?date&time&change) · BookPage(/book) · BookLinkPage(/book/link)
                         · BookConfirmPage(/book/confirm) · LinkForm(앱 연결 입력) · BookingCard · BookingCards · BookingActions · VisitCheckCard · booking.css
     check/              2단계 상담 전 체크 (#109~#112): CheckPage(/check, 저장 · 옮기기) · QuestionFrame(한 화면 한 질문 틀 — 점검도 씀)
                         · screens · screensLife(화면 본문) · GuardianScreen(보호자 동의) · CheckCard(홈 카드 · '상담 전 체크' 탭 조건 · '다른 분' 예약 안내)
                         · ConsentSettings(내 정보 앱 동의) · check.css · guardian.css
-    course/             6단계 복약 중 홈 (#113 · #117): CourseHome(안전 → 인사 → 진행 고리 · 점검 칩 · 열린 점검 카드 → 오늘 복약 → 컨디션 · 글자 크게 · 질문 · 다음 상담)
+    onboarding/         6단계 전 (#120): StartPages(/start 앱 시작 · /start/link 앱 연결 · /start/consent 앱 동의) · intro.ts(소개 원문 글 + raw 줄 번호)
+                        · IntroScreen(1단계 소개 · 서랍 셋 · 전화 tel:) · Drawer(서랍: 초점 가둠 · Esc) · StageHome(소개 · 예약 확인 중 · 확정 안 됨 · 상담까지 n일) · onboarding.css
+    course/             6단계 복약 중 홈 (#113 · #117): CourseHome(안전 → 인사 → 진행 고리 · 점검 칩 · 열린 점검 카드 → 오늘 복약 → 컨디션 · 글자 크게 · 질문 · 다음 상담, 다음 상담을 예약하면 '확인 중 → 다음 상담까지 n일' 카드)
                         · ContinueCard(이어서 받기) · HoldCard(조제 보류 · 진료 뒤 재방문) · course.css · continue.css
     checkin/            6단계 오늘의 점검(/check-in) · 지금 컨디션(/condition) (#114): CheckInPages · CheckInFlow(QuestionFrame 위 한 화면 한 문항 n/N) · screens · ResultView · signals(안전 신호 · 경보 표시)
     progress/           6단계 내 경과 (/progress, #115): ProgressPage(경과 리포트 · 보류 안내 · 내 기록 막대 불편 합계 0~60) · progress.css
@@ -105,10 +108,12 @@ src/
   test/
     setup.ts            jest-dom · 시험마다 정리 + localStorage 비움
     renderApp.tsx       메모리 가짜 구현을 끼운 앱 전체 그리기
+    onboard.ts          온보딩 도우미 (#120): onboard(앱 시작 → 연결 → 동의를 화면으로) · toBook · linkedMock(연결 · 동의까지 끝낸 가짜 구현)
   structure.test.ts   구조 규칙: mock · demo는 boot.tsx · test · 시험 파일만 가져올 수 있다 (정적 · 동적 import 모두 검사)
 e2e/
   run-e2e.sh          실행기 (선례 consult-app/e2e/run-journey.sh)
-  skeleton.ego.js     휴대폰 390×844 · PC 1440×900 뼈대 여정
+  skeleton.ego.js     휴대폰 390×844 · PC 1440×900 뼈대 여정 (처음 연 사람은 탭 없음 → 수령 완료 뒤 탭 위치 · 탭 사이 8px · 날짜 넘기기)
+  onboarding.ego.js   단계별 온보딩 (#120): 앱 시작 → 연결 → 동의 → 소개(서랍 셋 · tel:) → 확인 중 → 4시간 만료 → 거절 → 상담까지 n일 → 수령 뒤 탭 · 다음 상담 카드
   parts.ego.js        부품 모음 실측 (글자 · 누르는 곳 · 대비 · 글자 크게 · 동작 줄이기)
   mockups.ego.js      시안 9개 실측 + 스크린샷 <화면>-<안>-<mobile|pc>.png
   booking-manage.ego.js  예약 대상 · 바꾸기 · 취소 · 내 정보 · 방문 전 확인 · 글자 크게 보기 (#108)
