@@ -160,14 +160,25 @@ input[type="date"]:focus-within {
   display: none;
 }
 
+/* 탭 칸 높이: 탭 넷 = 56. 탭 다섯이면 390px에서 '상담 전 체크'가 두 줄이라 두 줄 높이로 모두 맞춘다
+   (안 4 + 아이콘 24 + 사이 4 + 글 두 줄 14 × 1.35 × 2 + 안 4, 글자 크게 보기면 글만 1.2배) (#122).
+   본문 아래 여백 · 자동 스크롤 멈춤 · 체크 [다음] 띠 자리가 모두 이 값을 쓴다 */
+:root {
+  --shell-tab-height: calc(var(--tap-min) + var(--space-3));
+}
+
+:root:has(.shell-nav li:nth-child(5)) {
+  --shell-tab-height: calc(var(--space-6) + var(--space-1) * 3 + var(--font-size-small) * 2.7);
+}
+
 /* 아래 탭에 가려지지 않게: 키보드 이동 · 자동 스크롤이 탭 높이만큼 위에 멈춘다 */
 html {
-  scroll-padding-bottom: calc(var(--tap-min) + var(--space-8) + env(safe-area-inset-bottom));
+  scroll-padding-bottom: calc(var(--shell-tab-height) + var(--space-5) + env(safe-area-inset-bottom));
 }
 
 .shell-main {
   padding: var(--space-4);
-  padding-bottom: calc(var(--tap-min) + var(--space-8) + env(safe-area-inset-bottom));
+  padding-bottom: calc(var(--shell-tab-height) + var(--space-5) + env(safe-area-inset-bottom));
   max-width: var(--content-max);
   margin: 0 auto;
 }
@@ -177,9 +188,16 @@ html {
   left: 0;
   right: 0;
   bottom: 0;
+  /* 본문의 체크 칸(z-index 1) · [다음] 띠보다 위, 아래에서 올라오는 판(20)보다 아래 */
+  z-index: 10;
   background: var(--color-bg);
   border-top: var(--border-width) solid var(--color-line);
   padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* 칸마다 높이를 맞춘다 — '상담 전 체크'가 두 줄이면 다른 탭도 같은 높이 */
+.shell-nav li {
+  display: grid;
 }
 
 /* 탭 사이 8px (설계서 #102 '누르는 곳 사이 8px', 시안 선택 #105 '공통으로 고칠 것') */
@@ -201,13 +219,75 @@ html {
   align-items: center;
   justify-content: center;
   gap: var(--space-1);
-  min-height: calc(var(--tap-min) + var(--space-3));
+  min-height: var(--shell-tab-height);
   padding: var(--space-1) 0;
   color: var(--color-text-control);
+  width: 100%;
+  border: 0;
+  background: none;
+  font-family: inherit;
   font-size: var(--font-size-small);
   line-height: var(--line-height-heading);
   text-align: center;
   text-decoration: none;
+  cursor: pointer;
+}
+
+/* 이름은 낱말 안에서 끊지 않는다 — 390px에 탭 다섯이면 '상담 전 / 체크' 두 줄 (원문은 13px 한 줄, 우리는 14 이상이라) */
+.shell-tab-label {
+  word-break: keep-all;
+}
+
+/* 열린 '상담 전 체크' 탭은 금색 글 (원문 A N:58073 .b8tabchk) */
+.shell-tab[data-check] {
+  color: var(--color-accent);
+}
+
+/* 잠긴 '상담 전 체크' 탭 (#122): 옅은 글자 + 아이콘 위 자물쇠(모양) + 까닭 글. 색만으로 알리지 않는다 (원문 N:32222 aria-disabled 옅은 글자) */
+.shell-tab[data-locked] {
+  color: var(--color-text-subtle);
+  cursor: not-allowed;
+}
+
+.shell-tab-icon {
+  position: relative;
+}
+
+.shell-tab-lock {
+  position: absolute;
+  right: var(--space-2);
+  bottom: calc(var(--space-1) * -1);
+  width: var(--space-3);
+  height: var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-bg);
+}
+
+/* 까닭 글: 휴대폰은 읽기 프로그램에만(누르면 탭 줄 위 안내로 보인다), PC는 메뉴에 보인다 */
+.shell-tab-why,
+.shell-told:empty {
+  position: absolute;
+  width: var(--border-width);
+  height: var(--border-width);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* 잠긴 탭을 누른 뒤 안내 — 탭 줄 바로 위 말풍선 */
+.shell-told {
+  position: absolute;
+  left: var(--space-4);
+  right: var(--space-4);
+  bottom: calc(100% + var(--space-2));
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--color-accent);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-body);
+  text-align: center;
 }
 
 .shell-tab-icon {
@@ -310,6 +390,46 @@ html {
 
   .shell-tab-icon {
     width: var(--space-6);
+  }
+
+  /* PC 잠긴 탭: 이름 아래 줄에 까닭 글이 보인다 */
+  .shell-tab[data-locked] {
+    flex-wrap: wrap;
+    align-content: center;
+    column-gap: var(--space-3);
+    row-gap: 0;
+    padding-top: var(--space-2);
+    padding-bottom: var(--space-2);
+    text-align: left;
+  }
+
+  .shell-tab[data-locked] .shell-tab-why {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+    flex-basis: 100%;
+    padding-left: calc(var(--space-6) + var(--space-3));
+    font-size: var(--font-size-small);
+    letter-spacing: normal;
+  }
+
+  .shell-tab-lock {
+    right: calc(var(--space-1) * -1);
+  }
+
+  /* PC는 까닭이 메뉴에 늘 보이므로 누른 뒤 안내는 읽기 프로그램에만 */
+  .shell-told {
+    position: absolute;
+    width: var(--border-width);
+    height: var(--border-width);
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   html {

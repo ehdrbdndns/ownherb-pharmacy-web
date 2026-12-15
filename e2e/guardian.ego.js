@@ -224,8 +224,8 @@ try {
       return await checkDesign("3번 보냄");
     });
     await step(`${S.name}: 기다리다 홈에 갔다 다시 와도 요청은 그대로`, async () => {
-      // 6단계 전엔 탭이 없다 (#120): 머리 줄 'OWNHERB'로 홈 → 체크 카드로 다시 체크
-      await p.click('[data-testid="onboarding-frame"] header a[href="/"]', { label: "오너브 처음 화면" });
+      // 예약 신청 뒤부터 탭 다섯 (#122): '홈' 탭으로 홈 → 체크 카드로 다시 체크
+      await p.click('[data-testid="main-nav"] a[href="/"]', { label: "홈 탭" });
       await p.waitForSelector(tid("stage-approved"), { state: "visible", timeout: 15000 });
       await p.click(`${tid("check-card")} a`, { label: "상담 전 체크" });
       await waitH1("아이가 만 14세 미만인가요?");

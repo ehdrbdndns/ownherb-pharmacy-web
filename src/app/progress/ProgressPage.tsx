@@ -147,8 +147,12 @@ export function ProgressPage() {
     <section className="pg">
       <h1>내 경과</h1>
       {!course ? (
-        <Card>
-          <p>복약이 시작되면 이곳에 복용 전후 기록이 쌓여요.</p>
+        // 수령 전 빈 상태 — 원문 2단계 내 경과 탭 글 그대로 (N:18617)
+        <Card title="아직 쌓인 경과가 없어요" data-testid="progress-empty">
+          <p>
+            <strong>복약을 시작하면 열려요</strong>
+          </p>
+          <p className="pg-note">복용 중 점검 답과 약국이 보낸 경과 리포트가 여기에 모여요.</p>
         </Card>
       ) : (
         <div className="pg-grid">

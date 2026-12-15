@@ -1,9 +1,11 @@
 // /consult — 아래 탭 '상담': 한약사에게 질문 남기기 + 보낸 질문과 답 목록 (답은 읽음으로 표시).
+// 수령 전(예약 신청 뒤 · 탭 다섯, #122)에는 '첫 상담 예약' 카드: 예약 시각 · 확정 전 '확인 중' (원문 2단계 상담 탭 N:18611~18614).
 // 근거: 새 기준 raw/assignment/v3/ownherb-pharmacy-v13.15R.html:6463 (한약사에게 묻기 칸 · 질문 · 답 목록), :46940-47537 (질문 화면).
 import { Link } from "react-router";
 import { formatSlot } from "../../api/clock";
-import { useApi, useApiData } from "../../api/context";
-import type { Question } from "../../api/types";
+import { useApi, useApiData, useNow } from "../../api/context";
+import type { Booking, Question } from "../../api/types";
+import { daysUntil, homeStage } from "../../rules/booking";
 import { categoryLabel } from "../../rules/course/ask";
 import { bookPath } from "../booking/flow";
 import { Button, Card, SkeletonScreen } from "../../ui";
@@ -41,18 +43,43 @@ function QuestionItem({ q, onRead }: { q: Question; onRead: () => void }) {
   );
 }
 
+/** 첫 상담 예약 (수령 전): 머리 오른쪽 표시 = 확정이면 D-n · 오늘, 확정 전이면 '확인 중' (원문 N:18613) */
+function FirstBooking({ booking, now }: { booking: Booking; now: Date }) {
+  const ok = booking.status === "확정";
+  const n = daysUntil(booking, now);
+  return (
+    <>
+      <Card title="첫 상담 예약" className="ask-first" data-testid="first-booking">
+        <p className="ask-first-row">
+          <span>예약 시각</span>
+          <em data-testid="first-booking-state">{ok ? (n <= 0 ? "오늘" : `D-${n}`) : "확인 중"}</em>
+        </p>
+        <p className="ask-first-when">{formatSlot(booking)}</p>
+        <p className="ask-first-where">약국 방문 · 현대백화점 판교점</p>
+      </Card>
+      <p className="ask-first-note">
+        {ok ? "상담 전 체크는 '상담 전 체크' 탭이나 홈에서 할 수 있어요." : "한약사가 확인하면 확정 알림을 드려요. 상담 전 체크는 예약이 확정되면 열려요."} 바꾸기 · 취소는 홈의 예약 카드에서 해요.
+      </p>
+    </>
+  );
+}
+
 export function ConsultPage() {
   const api = useApi();
+  const now = useNow();
   const { data, reload } = useApiData(async (a) => {
-    const [course, questions] = await Promise.all([a.course.current(), a.course.questions()]);
-    return { course, questions };
+    const [course, questions, bookings] = await Promise.all([a.course.current(), a.course.questions(), a.booking.mine()]);
+    return { course, questions, bookings };
   });
+  const stage = data && !data.course ? homeStage(data.bookings, now) : null;
 
   return (
     <section className="ask">
       <h1>상담</h1>
       {!data ? (
         <SkeletonScreen label="상담을 불러오는 중" />
+      ) : stage && (stage.kind === "pending" || stage.kind === "approved") ? (
+        <FirstBooking booking={stage.booking} now={now} />
       ) : !data.course ? (
         <Card title="한약사에게 묻기">
           <p>복약이 시작되면 궁금한 점을 한약사에게 바로 물을 수 있어요.</p>

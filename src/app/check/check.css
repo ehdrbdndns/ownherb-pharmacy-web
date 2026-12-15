@@ -386,10 +386,10 @@
   padding-left: var(--space-5);
 }
 
-/* [다음] 띠: 휴대폰은 아래 탭 바로 위에 붙음 */
+/* [다음] 띠: 휴대폰은 아래 탭 바로 위에 붙음 (탭 칸 높이 --shell-tab-height는 app.css — 탭 다섯이면 두 줄 높이, #122) */
 .check-foot {
   position: sticky;
-  bottom: calc(var(--tap-min) + var(--space-3) + var(--space-2) + env(safe-area-inset-bottom));
+  bottom: calc(var(--shell-tab-height) + var(--space-2) + env(safe-area-inset-bottom));
   z-index: 1;
   display: grid;
   gap: var(--space-2);

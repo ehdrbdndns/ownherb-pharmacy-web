@@ -8,6 +8,7 @@ import { SkeletonScreen } from "../../ui";
 import { CourseHome } from "../course/CourseHome";
 import { StageHome } from "../onboarding/StageHome";
 import { StartScreen } from "../onboarding/StartPages";
+import { useRefreshFrame } from "../Frame";
 
 export function HomePage() {
   const now = useNow();
@@ -25,10 +26,17 @@ export function HomePage() {
     return { link, bookings, notices, course, hold, marketing, checkIns, alerts };
   });
 
+  const refreshFrame = useRefreshFrame();
+  // 예약 취소 · 제안 받기처럼 주소가 그대로인 바뀜 뒤에는 틀(탭 다섯 · 체크 탭 잠김)도 다시 고른다
+  const changed = async () => {
+    await reload();
+    refreshFrame();
+  };
+
   if (!data) return <SkeletonScreen label="홈을 불러오는 중" />;
   if (!data.course) {
     if (!data.link.linked) return <StartScreen />;
-    return <StageHome bookings={data.bookings} notices={data.notices} hold={data.hold} now={now} onChanged={reload} />;
+    return <StageHome bookings={data.bookings} notices={data.notices} hold={data.hold} now={now} onChanged={changed} />;
   }
 
   return (
@@ -45,7 +53,7 @@ export function HomePage() {
         marketing={data.marketing}
         checkIns={data.checkIns}
         alerts={data.alerts}
-        onChanged={reload}
+        onChanged={changed}
       />
     </section>
   );

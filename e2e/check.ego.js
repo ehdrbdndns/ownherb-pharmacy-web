@@ -1,5 +1,5 @@
 // ego-browser e2e: 상담 전 체크 — 두 갈래 (티켓 #109 불편한 곳으로 시작 · #111 고민 분야로 시작). 휴대폰 390×844 · PC 1440×900.
-//   (#120) 앱 시작 → 연결 → 앱 동의 → 소개 → 예약 신청 → 시연 페이지 '예약 확정' → 홈 '상담까지 n일' · 체크 카드 (탭 없음)
+//   (#120 · #122) 앱 시작 → 연결 → 앱 동의 → 소개 → 예약 신청 → 시연 페이지 '예약 확정' → 홈 '상담까지 n일' · 체크 카드 (탭 다섯 · 체크 탭 열림)
 //   휴대폰: (연결 때 필수 동의만) → 생년월일 → 성별 → 키 · 몸무게 → 불편한 곳으로 시작
 //          → 몸 그림(건너뛰기 막힘) → 부위 2곳 → 증상마다 언제부터 · 며칠 · 강도(답해야 다음) → 새로 고침 뒤 이어서 → 1순위 고민 → 확인 → 보내기 → 홈 '체크를 보냈어요'
 //   PC:   (연결 때 필수 동의만) 같은 예약 → 체크 가운데 한 칸 → 동의 화면 없이 성별(동의는 처음 한 번) → '불편한 곳 없어요' → 확인 → 보내기 → 내 정보에서 선택 동의 바꾸기
@@ -141,7 +141,7 @@ const onboard = async (consent = "all", name = "김지수") => {
 
 /** 처음으로 → 앱 시작 · 연결 · 동의(onb: all | required) → 소개 → 내일 첫 빈 시간 신청 → 시연 페이지 '예약 확정' → 홈 체크 카드 */
 async function bookAndApprove(S, onb) {
-  await step(`${S.name}: 처음으로 → 연결 · 동의(${onb}) → 예약 신청(확인 중엔 체크 없음) → 시연 페이지 '예약 확정' → '상담까지 n일' · 체크 카드 · 탭 없음`, async () => {
+  await step(`${S.name}: 처음으로 → 연결 · 동의(${onb}) → 예약 신청(확인 중엔 체크 없음) → 시연 페이지 '예약 확정' → '상담까지 n일' · 체크 카드 · 탭 다섯(체크 탭 열림)`, async () => {
     await p.goto(APP + "/", { timeout: 30000 });
     await p.waitForSelector("main", { state: "visible", timeout: 15000 });
     await d.click(tid("demo-reset"), { label: "처음으로" });
@@ -160,7 +160,10 @@ async function bookAndApprove(S, onb) {
     await p.waitForFunction(() => document.querySelector('[data-testid="check-card"] h2')?.textContent === "상담 전 체크", null, { timeout: 15000 });
     const h = await ev(() => document.querySelector("main h1")?.textContent || "");
     if (h !== "상담까지 1일") throw new Error("h1 " + h);
-    if (await ev(() => !!document.querySelector('[data-testid="main-nav"]'))) throw new Error("6단계 전인데 탭이 보여요");
+    // 신청 뒤부터 탭 다섯, 승인 뒤 '상담 전 체크' 탭이 열린다 (#122)
+    await p.waitForSelector('[data-testid="main-nav"] a[href="/check"]', { state: "visible", timeout: 15000 });
+    const tabs = await ev(() => document.querySelectorAll('[data-testid="main-nav"] li').length);
+    if (tabs !== 5) throw new Error("탭 " + tabs + "개");
     await p.screenshot({ path: `${SHOTS}/check-${S.key}-0-home.png`, fullPage: true });
     return `${h} · ${await checkDesign("홈")}`;
   });
@@ -453,7 +456,7 @@ try {
       return `${dz} · 저장 ${JSON.stringify(draft)}`;
     });
     await step(`${S.name}: 내 정보에서 선택 동의(광고성 정보) 바꾸기`, async () => {
-      await p.goto(APP + "/me", { timeout: 30000 }); // 6단계 전엔 탭도 머리 줄 링크도 없다 (2026-12-15) — 주소로 연다
+      await p.goto(APP + "/me", { timeout: 30000 }); // 주소로 연다 (탭 '내 정보'도 있다, #122)
       await waitH1("내 정보");
       await p.click('loc=role:checkbox[name*="광고성 정보 받기"]', { label: "광고성 정보 받기" });
       await p.waitForSelector("text=광고성 정보 받기: 동의로 바꿨어요", { state: "visible", timeout: 5000 });

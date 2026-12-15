@@ -133,9 +133,11 @@ describe("내 기록 막대", () => {
     expect(await within(screen.getByRole("region", { name: "내 기록" })).findByTestId("bar-latest")).toHaveTextContent("3");
   });
 
-  it("기록이 없으면 그렇다고 보인다", async () => {
+  it("기록이 없으면 원문 빈 상태 글 — '아직 쌓인 경과가 없어요 · 복약을 시작하면 열려요'", async () => {
     const mock = createMemoryMock({ now: NOW });
     renderApp({ now: NOW, mock, path: "/progress" });
-    expect(await screen.findByText(/복약이 시작되면 이곳에 복용 전후 기록이 쌓여요/)).toBeInTheDocument();
+    const empty = await screen.findByRole("region", { name: "아직 쌓인 경과가 없어요" });
+    expect(empty).toHaveTextContent("복약을 시작하면 열려요");
+    expect(empty).toHaveTextContent("복용 중 점검 답과 약국이 보낸 경과 리포트가 여기에 모여요.");
   });
 });

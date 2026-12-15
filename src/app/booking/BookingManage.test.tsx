@@ -1,5 +1,5 @@
 // 예약 대상 · 바꾸기 · 취소 · 내 정보 · 방문 전 확인 · 글자 크게 보기 (티켓 #108) — API 묶음(메모리 가짜 구현) 위에서 화면을 눌러 확인한다.
-import { act, screen, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { setTextSize } from "../../design/textSize";
 import { DEMO_CODE } from "../../mock";
 import { renderApp } from "../../test/renderApp";
@@ -133,8 +133,8 @@ describe("예약 바꾸기 · 취소", () => {
     expect(await screen.findByRole("link", { name: "맞춤 한약 상담 예약" })).toBeInTheDocument();
     expect(await api.booking.mine()).toMatchObject([{ status: "취소", cancelReason: "일정이 생겼어요" }]);
 
-    // 6단계 전 틀에는 탭도 위 띠의 '내 정보'도 없다 (2026-12-15) — 주소 /me로 연다(같은 저장 데이터)
-    expect(screen.queryByRole("navigation", { name: "주 메뉴" })).not.toBeInTheDocument();
+    // 예약이 없어지면 탭 없는 틀로 돌아간다(#122) — 위 띠의 '내 정보'도 없다 (2026-12-15). 주소 /me로 연다(같은 저장 데이터)
+    await waitFor(() => expect(screen.queryByRole("navigation", { name: "주 메뉴" })).not.toBeInTheDocument());
     expect(screen.queryByRole("link", { name: "내 정보" })).not.toBeInTheDocument();
     app.unmount();
     renderApp({ now: MON_1400_KST, path: "/me", mock: app.mock });

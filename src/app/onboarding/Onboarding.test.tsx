@@ -205,7 +205,7 @@ describe("2 · 연결했고 예약 기록이 없는 사람 → 1단계 소개 �
   });
 });
 
-describe("3 · 신청 뒤 승인 전 → '예약 확인 중' (상담 전 체크는 아직 없음)", () => {
+describe("3 · 신청 뒤 승인 전 → '예약 확인 중' + 탭 다섯 (상담 전 체크는 잠김)", () => {
   it("신청한 날짜 · 시간 · 한약사 확인 중 · 4시간 안내 · 바꾸기 · 취소, 체크 카드 · 체크 화면 · 체크 저장은 열리지 않는다", async () => {
     const { user, api } = renderApp({ mock: linkedMock({ now: NOW }) });
     await screen.findByTestId("intro");
@@ -221,7 +221,8 @@ describe("3 · 신청 뒤 승인 전 → '예약 확인 중' (상담 전 체크�
     expect(within(card).getByRole("link", { name: "예약 바꾸기" })).toBeInTheDocument();
     expect(within(card).getByRole("button", { name: "예약 취소" })).toBeInTheDocument();
     expect(screen.queryByTestId("check-card")).toBeNull();
-    expect(nav()).toBeNull();
+    // 신청 뒤부터 탭 다섯 (#122) — '상담 전 체크'는 보이되 잠김
+    expect(within(nav()!).getByRole("button", { name: "상담 전 체크" })).toHaveAttribute("aria-disabled", "true");
 
     // 가짜 구현(서버)도 막는다
     expect(await api.check.status()).toEqual({ state: "no-booking" });
@@ -272,7 +273,7 @@ describe("4 · 한약사 승인 뒤 → 'OOO님 · 상담까지 n일' → 상담
     expect(within(hero).getByRole("heading", { level: 1, name: "상담까지 1일" })).toBeInTheDocument();
     expect(hero).toHaveTextContent("12월 15일 (화) 11:00 · 약국 방문");
     expect(screen.getByText(/숨쉬기 어렵거나 가슴이 아프면 바로 119/)).toBeInTheDocument();
-    expect(nav()).toBeNull();
+    expect(within(nav()!).getByRole("link", { name: "상담 전 체크" })).toHaveAttribute("href", "/check");
 
     const card = await screen.findByTestId("check-card");
     await user.click(within(card).getByRole("link", { name: "체크 시작하기" }));
@@ -301,8 +302,8 @@ describe("4 · 한약사 승인 뒤 → 'OOO님 · 상담까지 n일' → 상담
   });
 });
 
-describe("5 · 수령 완료 뒤 → 6단계, 이때부터 탭", () => {
-  it("수령 완료 → 탭 · 복약 중 홈. 다음 상담을 예약하면 탭은 그대로, 홈 위에 '확인 중 → 다음 상담까지 n일'", async () => {
+describe("5 · 수령 완료 뒤 → 6단계, 탭 넷", () => {
+  it("수령 완료 → 탭 넷 · 복약 중 홈. 다음 상담을 예약하면 탭은 그대로, 홈 위에 '확인 중 → 다음 상담까지 n일'", async () => {
     const { user } = renderApp({ now: NOW });
     await onboard(user);
     await requestTomorrow(user);

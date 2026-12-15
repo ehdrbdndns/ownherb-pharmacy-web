@@ -70,7 +70,14 @@ const measure = () => ev(() => {
       if (t < minTap) { minTap = t; tapWorst = el.textContent.trim().slice(0, 12) || el.tagName; }
     }
   }
-  const tapEls = all.filter((e) => e.matches("button, a[href], input, select, textarea"));
+  // 고정 띠(아래 탭) 밑 · 바로 옆을 지나가는 본문 단추는 사이를 재지 않는다 — check · journey와 같은 잣대 (#122 신청 뒤 탭이 생기며 붙임)
+  const overlays = [...document.querySelectorAll('[data-testid="main-nav"]')];
+  const reachable = (el) => {
+    if (overlays.some((o) => o.contains(el))) return true;
+    const r = el.getBoundingClientRect();
+    return !overlays.some((o) => { const q = o.getBoundingClientRect(), m = 8; return r.left < q.right + m && r.right > q.left - m && r.top < q.bottom + m && r.bottom > q.top - m; });
+  };
+  const tapEls = all.filter((e) => e.matches("button, a[href], input, select, textarea") && reachable(e));
   const taps = tapEls.map((e) => e.getBoundingClientRect());
   let minGap = 999, gapWorst = "";
   for (let i = 0; i < taps.length; i++) for (let j = i + 1; j < taps.length; j++) {
@@ -113,9 +120,9 @@ const clickIn = async (cardText, selector, text, label) => {
   if (!ok) throw new Error(`${label}: ${cardText} 카드에서 '${text}'를 못 찾음`);
   await p.click("[data-e2e-target]", { label });
 };
-// 6단계 전 머리 줄은 로고 한 줄뿐 (2026-12-15) — 내 정보는 주소로 연다(수령 뒤에는 탭). 처음 화면은 로고 링크로 돌아온다
+// 예약 신청 뒤부터 탭 다섯 (#122) — 홈은 '홈' 탭으로 돌아온다 (예약 전 틀 머리는 로고 한 줄뿐, 2026-12-15)
 const goMe = async () => { await p.goto(APP + "/me", { timeout: 30000 }); await waitH1("내 정보"); };
-const goHome = async () => { await p.click('[data-testid="onboarding-frame"] header a[href="/"]', { label: "오너브 처음 화면" }); await p.waitForSelector('[data-testid="stage-pending"], [data-testid="stage-approved"]', { state: "visible", timeout: 15000 }); };
+const goHome = async () => { await p.click('[data-testid="main-nav"] a[href="/"]', { label: "홈 탭" }); await p.waitForSelector('[data-testid="stage-pending"], [data-testid="stage-approved"]', { state: "visible", timeout: 15000 }); };
 /** 2단계 앱 시작 → 앱 연결 → 앱 동의 → 1단계 소개 (#120). consent: all = 전체 동의 · required = 필수만 */
 const onboard = async (consent = "all", name = "김지수") => {
   const h1Has = (t) => p.waitForFunction((t) => (document.querySelector("main h1")?.textContent || "").includes(t), t, { timeout: 15000 });

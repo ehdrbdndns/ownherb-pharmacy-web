@@ -9,6 +9,7 @@ import { bookPath } from "../booking/flow";
 import { ConsentSettings } from "../check/ConsentSettings";
 import "./me.css";
 import { TextSizeToggle } from "./TextSizeToggle";
+import { useRefreshFrame } from "../Frame";
 
 export function MePage() {
   const now = useNow();
@@ -16,6 +17,11 @@ export function MePage() {
     const [link, bookings] = await Promise.all([api.link.status(), api.booking.mine()]);
     return { link, bookings };
   });
+  const refreshFrame = useRefreshFrame();
+  const changed = async () => {
+    await reload();
+    refreshFrame();
+  };
 
   return (
     <section className="me">
@@ -31,7 +37,7 @@ export function MePage() {
                 return next.length ? (
                   <div className="me-next">
                     {next.map((b) => (
-                      <BookingCard key={b.id} booking={b} onChanged={reload} />
+                      <BookingCard key={b.id} booking={b} onChanged={changed} />
                     ))}
                   </div>
                 ) : (

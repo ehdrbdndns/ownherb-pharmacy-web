@@ -71,7 +71,14 @@ const measure = () => ev(() => {
       if (t < minTap) { minTap = t; tapWorst = el.textContent.trim().slice(0, 12) || el.tagName; }
     }
   }
-  const taps = all.filter((e) => e.matches("button, a[href], input, select, textarea")).map((e) => e.getBoundingClientRect());
+  // 고정 띠(아래 탭 · 예약 [다음] 띠) 밑 · 바로 옆을 지나가는 본문 단추는 사이를 재지 않는다 — journey와 같은 잣대 (#122 신청 뒤 탭이 생기며 붙임)
+  const overlays = [...document.querySelectorAll('[data-testid="main-nav"], .book-bar')];
+  const reachable = (el) => {
+    if (overlays.some((o) => o.contains(el))) return true;
+    const r = el.getBoundingClientRect();
+    return !overlays.some((o) => { const q = o.getBoundingClientRect(), m = 8; return r.left < q.right + m && r.right > q.left - m && r.top < q.bottom + m && r.bottom > q.top - m; });
+  };
+  const taps = all.filter((e) => e.matches("button, a[href], input, select, textarea") && reachable(e)).map((e) => e.getBoundingClientRect());
   let minGap = 999;
   for (let i = 0; i < taps.length; i++) for (let j = i + 1; j < taps.length; j++) {
     const a = taps[i], b = taps[j];
@@ -165,14 +172,16 @@ async function requestFirst(S, shot) {
     await waitH1("예약 확인");
     return picked;
   });
-  await step(`${S.name}: 예약 신청 → 홈 '예약 확인 중' · 한약사 승인 대기 · 탭 · 상담 전 체크 없음`, async () => {
+  await step(`${S.name}: 예약 신청 → 홈 '예약 확인 중' · 한약사 승인 대기 · 탭 다섯 · 상담 전 체크는 잠김(링크 없음)`, async () => {
     if (shot) await p.screenshot({ path: `${SHOTS}/booking-${S.key}-4-confirm.png`, fullPage: true });
     const design = await checkDesign("예약 확인");
     await p.click("loc=role:button[name='예약 신청']", { label: "예약 신청" });
     await waitCard("한약사 승인 대기");
     await waitH1("예약 확인 중");
-    const r = await ev(() => ({ nav: !!document.querySelector('[data-testid="main-nav"]'), check: !!document.querySelector('a[href^="/check"]') }));
-    if (r.nav || r.check) throw new Error("승인 전인데 " + JSON.stringify(r));
+    // 신청 뒤부터 탭 다섯 (#122) — 체크로 가는 링크는 어디에도 없고 '상담 전 체크' 탭은 잠긴 단추
+    await p.waitForSelector('[data-testid="main-nav"] button[aria-disabled="true"]', { state: "visible", timeout: 15000 });
+    const r = await ev(() => ({ tabs: document.querySelectorAll('[data-testid="main-nav"] li').length, check: !!document.querySelector('a[href^="/check"]') }));
+    if (r.tabs !== 5 || r.check) throw new Error("승인 전인데 " + JSON.stringify(r));
     if (shot) await p.screenshot({ path: `${SHOTS}/booking-${S.key}-5-pending.png`, fullPage: true });
     return `${design} · 홈 ${await checkDesign("승인 대기 홈")}`;
   });
