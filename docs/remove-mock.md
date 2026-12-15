@@ -60,7 +60,7 @@ export function createHttpApi(): PharmacyApi {
       request: (input) => call("POST", "/booking", input),
       // … 나머지 함수. 빠뜨리면 타입 검사가 알려 준다
     },
-    // link, check, course, notices …
+    // link, check, course …
   } as PharmacyApi; // 완성하면 `as PharmacyApi`를 지우면 빠진 함수를 컴파일러가 모두 알려 준다
 }
 ```

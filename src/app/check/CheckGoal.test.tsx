@@ -1,6 +1,6 @@
 // 상담 전 체크 — 고민 분야로 시작 갈래 (티켓 #111). API 묶음(메모리 가짜 구현) 위에서 화면을 눌러 끝까지 간다.
 // 분야 카드 → 분야 체크 → 고른 증상 자세히 → 그 밖에 불편한 곳(몸 그림) → 추가 안전 확인 → 생리 · 임신 · 수유 → 확인 → 보내기.
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import type { AppConsentInput } from "../../api/types";
 import { createMemoryMock } from "../../mock";
@@ -115,7 +115,7 @@ describe("상담 전 체크 — 고민 분야로 시작", () => {
     expect(await h1("마지막으로 확인해 주세요")).toBeInTheDocument();
     expect(screen.getByText("소화·숙취")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "보내기" }));
-    await within(await screen.findByTestId("check-card")).findByRole("heading", { name: "체크를 보냈어요" });
+    await waitFor(() => expect(screen.getByTestId("check-card")).toHaveTextContent("체크를 보냈어요"));
 
     const st = await api.check.status();
     if (st.state !== "sent") throw new Error("보내지 않았어요");

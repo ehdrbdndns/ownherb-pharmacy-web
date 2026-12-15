@@ -229,7 +229,7 @@ type CourseHold = { kind: "hold"; checkCount: number } | { kind: "defer" };
 | `current` | 없음 | `Course \| null` | 지금 복약 중인 문서. 수령 완료 전이면 null |
 | `ask` | `input: { cat: QuestionCategory; text: string }` | `Question` | 한약사에게 질문 보내기. 분야를 안 골랐거나 내용이 비면 ApiError("invalid-input"), 복약 중이 아니면 ApiError("conflict") |
 | `questions` | 없음 | `Question[]` | 보낸 질문과 답, 새것부터 |
-| `markAnswerRead` | `id: string` | `void` | 한약사의 답을 읽음으로 표시한다 (답이 왔다는 알림 카드도 함께 닫힌다). 답이 없는 질문이면 ApiError("not-found") |
+| `markAnswerRead` | `id: string` | `void` | 한약사의 답을 읽음으로 표시한다. 답이 없는 질문이면 ApiError("not-found") |
 | `continueMarketing` | 없음 | `ContinueMarketing` | 이어서 받기 카드의 광고 수신(선택). 앱 동의 기록(link.consent)의 '광고성 정보 받기'와 같은 값 — 그 기록에서 받겠다고 했으면 'agree' |
 | `setContinueMarketing` | `agree: boolean` | `void` | 받을게요(true) · 괜찮아요(false). 앱 동의 기록이 있으면 그 선택 항목에도 함께 저장하고 고른 때를 남긴다 |
 | `hold` | 없음 | `CourseHold \| null` | 조제 보류 · 진료 뒤 재방문이면 그 안내, 아니면(풀렸으면) null |
@@ -239,27 +239,6 @@ type CourseHold = { kind: "hold"; checkCount: number } | { kind: "defer" };
 | `alerts` | 없음 | `CourseAlert[]` | 경보 목록, 생긴 순서 (#114). 연락 완료는 #115가 더한다 — 연락 필요 경보가 있으면 경과 리포트는 보류 (src/rules/course/checkin.ts reportGate) |
 | `report` | 없음 | `CourseReport \| null` | 경과 리포트 (#115). 다 드신 뒤 점검에 답했고 연락 필요 경보가 하나도 없을 때만, 아니면 null (보류 규칙 src/rules/course/checkin.ts reportGate) |
 
-### `NoticeCard`
-
-화면 안 알림 카드 하나
-
-| 필드 | 타입 | 필수 | 설명 |
-|---|---|---|---|
-| `id` | `string` | 예 | — |
-| `title` | `string` | 예 | 카드 제목 (화면에 그대로 보인다) |
-| `body` | `string` | 아니오 | — |
-| `tone` | `"info" \| "ok" \| "warn" \| "danger"` | 아니오 | 카드 종류 (없으면 info). ui의 Notice tone과 같은 말 |
-| `createdAt` | `string` | 예 | 만든 때 ISO 문자열 |
-
-### `NoticesApi`
-
-알림: 화면 안 알림 카드 목록
-
-| 함수 | 입력 | 출력 | 설명 |
-|---|---|---|---|
-| `list` | 없음 | `NoticeCard[]` | 아직 닫지 않은 카드, 새것부터 |
-| `dismiss` | `id: string` | `void` | [확인했어요]로 닫기 |
-
 ### `PharmacyApi`
 
 | 필드 | 타입 | 필수 | 설명 |
@@ -268,7 +247,6 @@ type CourseHold = { kind: "hold"; checkCount: number } | { kind: "defer" };
 | `link` | `LinkApi` | 예 | — |
 | `check` | `CheckApi` | 예 | — |
 | `course` | `CourseApi` | 예 | — |
-| `notices` | `NoticesApi` | 예 | — |
 
 ## src/api/check.ts
 

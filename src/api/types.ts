@@ -225,7 +225,7 @@ export interface CourseApi {
   ask(input: { cat: QuestionCategory; text: string }): Promise<Question>;
   /** 보낸 질문과 답, 새것부터 */
   questions(): Promise<Question[]>;
-  /** 한약사의 답을 읽음으로 표시한다 (답이 왔다는 알림 카드도 함께 닫힌다). 답이 없는 질문이면 ApiError("not-found") */
+  /** 한약사의 답을 읽음으로 표시한다. 답이 없는 질문이면 ApiError("not-found") */
   markAnswerRead(id: string): Promise<void>;
   /** 이어서 받기 카드의 광고 수신(선택). 앱 동의 기록(link.consent)의 '광고성 정보 받기'와 같은 값 — 그 기록에서 받겠다고 했으면 'agree' */
   continueMarketing(): Promise<ContinueMarketing>;
@@ -248,30 +248,9 @@ export interface CourseApi {
   report(): Promise<CourseReport | null>;
 }
 
-/** 화면 안 알림 카드 하나 */
-export interface NoticeCard {
-  id: string;
-  /** 카드 제목 (화면에 그대로 보인다) */
-  title: string;
-  body?: string;
-  /** 카드 종류 (없으면 info). ui의 Notice tone과 같은 말 */
-  tone?: "info" | "ok" | "warn" | "danger";
-  /** 만든 때 ISO 문자열 */
-  createdAt: string;
-}
-
-/** 알림: 화면 안 알림 카드 목록 */
-export interface NoticesApi {
-  /** 아직 닫지 않은 카드, 새것부터 */
-  list(): Promise<NoticeCard[]>;
-  /** [확인했어요]로 닫기 */
-  dismiss(id: string): Promise<void>;
-}
-
 export interface PharmacyApi {
   booking: BookingApi;
   link: LinkApi;
   check: CheckApi;
   course: CourseApi;
-  notices: NoticesApi;
 }

@@ -47,20 +47,21 @@ async function onAfterDay(withCheck = true) {
   mock.demo.completePickup({ preset: "tang-2", days: 2, receivedOn: "2026-12-06" });
   return mock;
 }
-const titles = async (mock: Mock) => (await mock.api.notices.list()).map((n) => n.title);
+/** 보낸 때 (저장소 course.reportSentAt — 안 보냈으면 null) */
+const sentAt = (mock: Mock) => mock.store.get<string>("course.reportSentAt") ?? null;
 
 describe("경과 리포트 발송", () => {
   it("다 드신 뒤 점검 전에는 리포트가 없다", async () => {
     const mock = await onAfterDay();
     expect(await mock.api.course.report()).toBeNull();
-    expect(await titles(mock)).not.toContain("경과 리포트가 왔어요");
+    expect(sentAt(mock)).toBeNull();
   });
 
-  it("경보 없음: 다 드신 뒤 점검에 답하면 리포트 알림 카드가 오고 리포트를 받는다", async () => {
+  it("경보 없음: 다 드신 뒤 점검에 답하면 리포트를 보내고 받는다", async () => {
     const mock = await onAfterDay();
     const r = await mock.api.course.submitCheckIn(9, afterCheck());
     expect(r.alert).toBeNull();
-    expect(await titles(mock)).toContain("경과 리포트가 왔어요");
+    expect(sentAt(mock)).toBe(MON.toISOString());
     const rep = await mock.api.course.report();
     expect(rep).toMatchObject({ day: 9, from: { label: "복용 전" }, to: { label: "다 드신 뒤 9일째" }, sentAt: MON.toISOString() });
   });
@@ -70,30 +71,33 @@ describe("경과 리포트 발송", () => {
     const r = await mock.api.course.submitCheckIn(9, afterCheck({ loose: true }));
     expect(r.alert?.status).toBe("연락 필요");
     expect(await mock.api.course.report()).toBeNull();
-    expect(await titles(mock)).not.toContain("경과 리포트가 왔어요");
+    expect(sentAt(mock)).toBeNull();
 
     expect(mock.demo.contactAlerts()).toBe("경보 1건 연락 완료 · 경과 리포트를 보냈어요");
     expect((await mock.api.course.alerts()).map((a) => a.status)).toEqual(["연락 완료"]);
     expect((await mock.api.course.alerts())[0].contactedAt).toBe(MON.toISOString());
-    expect(await titles(mock)).toContain("경과 리포트가 왔어요");
+    expect(sentAt(mock)).toBe(MON.toISOString());
     expect(await mock.api.course.report()).not.toBeNull();
   });
 
-  it("다 드신 뒤 점검 전 경보만 연락 완료하면 리포트는 아직이고, 알림도 없다", async () => {
+  it("다 드신 뒤 점검 전 경보만 연락 완료하면 리포트는 아직 보내지 않는다", async () => {
     const mock = createMemoryMock({ now: MON });
     mock.demo.completePickup({ preset: "tang-2", days: 14, receivedOn: "2026-12-12" }); // 3일째 첫 반응
     await mock.api.course.submitCheckIn(3, { ...afterCheck({ loose: true }), take: 0 });
     expect(mock.demo.contactAlerts()).toBe("경보 1건 연락 완료");
     expect(await mock.api.course.report()).toBeNull();
-    expect(await titles(mock)).not.toContain("경과 리포트가 왔어요");
+    expect(sentAt(mock)).toBeNull();
   });
 
-  it("연락할 경보가 없으면 그렇다고 알린다 · 리포트 알림은 한 번만", async () => {
+  it("연락할 경보가 없으면 그렇다고 알린다 · 리포트는 한 번만 보낸다", async () => {
     const mock = await onAfterDay();
     expect(mock.demo.contactAlerts()).toBe("연락할 경보가 없어요");
     await mock.api.course.submitCheckIn(9, afterCheck());
+    const first = sentAt(mock);
+    mock.demo.advanceDays(1);
     mock.demo.contactAlerts();
-    expect((await titles(mock)).filter((t) => t === "경과 리포트가 왔어요")).toHaveLength(1);
+    expect(first).not.toBeNull();
+    expect(sentAt(mock)).toBe(first);
   });
 });
 

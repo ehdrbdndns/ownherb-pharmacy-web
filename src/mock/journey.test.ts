@@ -67,10 +67,9 @@ it("예약 → 승인 → 체크 → 보내기 → 수령 완료 → 점검 → 
 
   // 경보: 연락 완료 전에는 리포트 없음 · 내 경과 막대에도 다 드신 뒤 기록이 없다
   expect(await api.course.report()).toBeNull();
-  expect((await api.notices.list()).map((n) => n.title)).not.toContain("경과 리포트가 왔어요");
   expect(recordBars(course, await api.course.checkIns(), await api.course.alerts())).toMatchObject({ before: { value: 2 }, latest: null, held: true });
 
-  // 연락 완료(상담실) → 경과 리포트 발송 · 알림 카드
+  // 연락 완료(상담실) → 경과 리포트 발송
   expect(demo.contactAlerts()).toBe("경보 1건 연락 완료 · 경과 리포트를 보냈어요");
   expect((await api.course.alerts())[0]).toMatchObject({ status: "연락 완료" });
   const report = await api.course.report();
@@ -81,6 +80,5 @@ it("예약 → 승인 → 체크 → 보내기 → 수령 완료 → 점검 → 
     sum: { from: 2, to: 0 },
     changed: [{ id: "K05", from: 2, to: 0 }],
   });
-  expect((await api.notices.list()).map((n) => n.title)).toContain("경과 리포트가 왔어요");
   expect(recordBars(course, await api.course.checkIns(), await api.course.alerts())).toMatchObject({ latest: { label: "9일째", value: 0 }, held: false });
 });

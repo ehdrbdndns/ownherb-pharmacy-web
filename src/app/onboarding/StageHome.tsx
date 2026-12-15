@@ -1,133 +1,76 @@
-// 6단계 전 홈 (이슈 #120): 앱을 연결한 뒤, 복약 문서가 생기기 전까지. 어느 단계인지는 rules/booking.ts homeStage.
-//   틀(#122): intro · ended는 탭 없는 틀, pending · approved는 탭 다섯(승인 전 '상담 전 체크' 탭 잠김) — Frame · tabs.ts
-//   intro    → 1단계 소개 화면 (IntroScreen)
-//   pending  → '예약 확인 중' — 신청한 날짜 · 시간(예약 카드) · 한약사가 확인 중 · 바꾸기 · 취소. 상담 전 체크 카드는 아직 없다(탭은 잠김)
-//   ended    → 거절 · 4시간 안에 확정 안 됨 + '다른 시간 고르기' → 소개 화면으로 돌아간 상태
-//   approved → 'OOO님 · 상담까지 n일'(당일 '오늘 상담이 있어요') → 상담 전 체크. '다른 분' 예약 · 조제 보류는 안내 카드로
-// 근거: raw/assignment/v3/ownherb-pharmacy-v13.15R.html:18621 (상담 전 홈 ap73-hero: OOO 님 · 상담까지 n일 · 확정 전 '확인 중' · 119 안내)
+// 2단계 홈 (이슈 #120 → #123): 예약을 신청한 뒤, 복약 문서가 생기기 전까지. 어느 단계인지는 rules/booking.ts homeStage.
+//   예약 전 · 거절 · 만료는 홈이 아니라 날짜 · 시간 고르기(/book)로 간다 (HomePage). 틀은 탭 넷(Frame · tabs.ts).
+//   원문 A 2단계 홈 모양 그대로, 가운데 정렬: 작은 OWNHERB(로고 링크) → OOO 님 → 큰 명조 제목 → 아주 큰 시각
+//   → '첫 상담 · 현대백화점 판교점' → 밑줄 링크 '바꾸기 · 취소' → '상담 전 체크하기' 칸 → 맨 아래 작은 안내(119)
+//   approved → '오늘 상담이 있어요' · '상담까지 n일'
+//   pending  → '예약 확인 중' · 신청한 시각 · 잠긴 체크 칸 · 4시간 마감 안내 한 줄 (시간 제안이면 그 안내 한 줄)
+// 근거: raw/assignment/v3/ownherb-pharmacy-v13.15R.html:18621~18625 (ap73 홈) · B-8 모양 :58061~58087 · 문구 :58319~58321
+// 원문과 다른 점: '네이버 예약에서 바꾸기 · 취소' → '바꾸기 · 취소'(내 정보의 예약 카드로). '상담 전' 꼬리표 · 날짜 줄 · 알림 카드 · 머리 로고 줄은 원문 A처럼 뺐다.
+//   우리 앱에만 있는 일시 상태(조제 보류 · 방문 전 확인 4시간 ~ 1시간 전)는 그때만 체크 칸 위에 카드로 보인다.
 import { Link } from "react-router";
-import { formatSlot } from "../../api/clock";
-import type { Booking, CourseHold, NoticeCard } from "../../api/types";
-import { daysUntil, homeStage, nextBookings, PENDING_EXPIRE_MIN } from "../../rules/booking";
+import { formatDay } from "../../api/clock";
+import type { Booking, CourseHold } from "../../api/types";
+import { daysUntil, homeStage, inVisitCheckWindow, nextBookings, PENDING_EXPIRE_MIN } from "../../rules/booking";
 import { kstDate, kstTime } from "../../rules/date";
-import { Notice } from "../../ui";
-import { BookingCards } from "../booking/BookingCards";
-import { bookPath } from "../booking/flow";
-import { CheckCard } from "../check/CheckCard";
+import { VisitCheckCard } from "../booking/VisitCheckCard";
+import { CheckSlot } from "../check/CheckSlot";
 import { HoldCard } from "../course/HoldCard";
 import "../course/continue.css";
-import { NoticeList } from "../NoticeList";
-import { IntroScreen } from "./IntroScreen";
+import { Logo } from "../Logo";
 import "./onboarding.css";
 
-/** 만료 시각 글: 오늘이면 '15:00', 다른 날이면 '12월 15일 09:00' */
+export const STAGE_PLACE = "첫 상담 · 현대백화점 판교점";
+export const SAFETY_NOTE = "진단이 아닌 상담 참고예요. 숨쉬기 어렵거나 가슴이 아프면 바로 119에 연락하세요.";
+/** 바꾸기 · 취소는 내 정보의 '다음 예약' 카드에서 (예약 바꾸기 · 취소 · 제안 받기) */
+export const CHANGE_PATH = "/me";
+
+/** 만료 시각 글: 오늘이면 '오늘 15:00', 다른 날이면 '12월 15일 09:00' */
 function expiryText(iso: string, now: Date) {
   const [, m, d] = kstDate(iso).split("-").map(Number);
   return kstDate(iso) === kstDate(now) ? `오늘 ${kstTime(iso)}` : `${m}월 ${d}일 ${kstTime(iso)}`;
 }
 
-function PendingHero({ booking, now }: { booking: Booking; now: Date }) {
-  const proposed = booking.status === "시간 제안";
-  return (
-    <header className="stage-hero glow" data-testid="stage-pending">
-      <p className="stage-eyebrow">예약 신청</p>
-      <h1>예약 확인 중</h1>
-      <p className="stage-lead">
-        {proposed
-          ? "한약사가 다른 시간을 제안했어요. 아래에서 그 시간으로 확정하거나 다른 시간을 골라 주세요."
-          : "한약사가 신청하신 날짜와 시간을 확인하고 있어요. 확정되면 알림으로 알려 드려요."}
-      </p>
-      {!proposed && booking.expiresAt && (
-        <p className="stage-note">
-          {expiryText(booking.expiresAt, now)}까지 확정되지 않으면 예약이 닫혀요 (신청 뒤 {PENDING_EXPIRE_MIN / 60}시간). 그때는 다른 시간을 골라 주세요.
-        </p>
-      )}
-      <p className="stage-note">상담 전 체크는 예약이 확정되면 열려요.</p>
-    </header>
-  );
-}
-
-function ApprovedHero({ booking, now }: { booking: Booking; now: Date }) {
+function title(booking: Booking, now: Date) {
+  if (booking.status !== "확정") return "예약 확인 중";
   const n = daysUntil(booking, now);
-  return (
-    <header className="stage-hero glow" data-testid="stage-approved">
-      <p className="stage-eyebrow">상담 전</p>
-      <p className="stage-name">{booking.name}님</p>
-      <h1>{n <= 0 ? "오늘 상담이 있어요" : `상담까지 ${n}일`}</h1>
-      {/* 큰 시각 — 원문 A 2단계 홈 '17:30' 금색 명조. 아래 줄에 같은 시각이 글로 있어 읽기 프로그램에는 숨긴다 */}
-      <p className="stage-when" aria-hidden="true">
-        {booking.time}
-      </p>
-      <p className="stage-lead">{formatSlot(booking)} · 약국 방문</p>
-    </header>
-  );
+  return n <= 0 ? "오늘 상담이 있어요" : `상담까지 ${n}일`;
 }
 
-function EndedNotice({ booking }: { booking: Booking }) {
-  const declined = booking.status === "거절";
-  return (
-    <Notice
-      tone="warn"
-      title={declined ? "예약이 어려워요" : "예약이 확정되지 않았어요"}
-      className="stage-ended"
-      action={
-        <Link to={bookPath()} className="ui-btn ui-btn--primary">
-          다른 시간 고르기
-        </Link>
-      }
-    >
-      <p data-testid="stage-ended">
-        {formatSlot(booking)} 예약
-        {declined
-          ? `을 한약사가 받지 못했어요${booking.declineReason ? ` · ${booking.declineReason}` : ""}.`
-          : `이 ${PENDING_EXPIRE_MIN / 60}시간 안에 확정되지 않아 닫혔어요.`}
-      </p>
-    </Notice>
-  );
+/** 승인 전 작은 안내 한 줄: 4시간 마감 · 시간 제안 */
+function pendingNote(booking: Booking, now: Date) {
+  if (booking.status === "시간 제안") return "한약사가 다른 시간을 제안했어요. ‘바꾸기 · 취소’에서 그 시간으로 확정하거나 다른 시간을 골라 주세요.";
+  if (!booking.expiresAt) return null;
+  return `${expiryText(booking.expiresAt, now)}까지 확정되지 않으면 예약이 닫혀요 (신청 뒤 ${PENDING_EXPIRE_MIN / 60}시간).`;
 }
 
-const SAFETY_NOTE = "진단이 아닌 상담 참고예요. 숨쉬기 어렵거나 가슴이 아프면 바로 119에 연락하세요.";
-
-export function StageHome({
-  bookings,
-  notices,
-  hold,
-  now,
-  onChanged,
-}: {
-  bookings: Booking[];
-  notices: NoticeCard[];
-  hold: CourseHold | null;
-  now: Date;
-  onChanged: () => void;
-}) {
+export function StageHome({ bookings, hold, now, onChanged }: { bookings: Booking[]; hold: CourseHold | null; now: Date; onChanged: () => void }) {
   const stage = homeStage(bookings, now);
-  const holdCard = hold && <HoldCard hold={hold} hasBooking={nextBookings(bookings, now).length > 0} />;
-
-  if (stage.kind === "intro" || stage.kind === "ended")
-    return (
-      <div className="stage stage--intro">
-        {holdCard}
-        {stage.kind === "ended" && <EndedNotice booking={stage.booking} />}
-        <IntroScreen showBook={stage.kind === "intro" && !hold} />
-      </div>
-    );
+  if (stage.kind !== "pending" && stage.kind !== "approved") return null;
+  const { booking } = stage;
+  const approved = stage.kind === "approved";
+  const canChange = nextBookings(bookings, now).length > 0; // 상담 시각이 지난 오늘(약 받기 전)에는 바꿀 예약이 없다
+  const note = approved ? null : pendingNote(booking, now);
 
   return (
-    <div className="stage">
-      {stage.kind === "approved" ? <ApprovedHero booking={stage.booking} now={now} /> : <PendingHero booking={stage.booking} now={now} />}
-      <div className="home-grid">
-        <div className="home-notices">
-          <NoticeList notices={notices} onChanged={onChanged} />
-        </div>
-        <div className="home-main">
-          {holdCard}
-          {stage.kind === "approved" && <CheckCard />}
-          {/* 상담 시각이 지난 오늘(약 받기 전)에는 바꿀 예약이 없으니 카드도 없다 */}
-          {nextBookings(bookings, now).length > 0 && <BookingCards bookings={bookings} now={now} onChanged={onChanged} />}
-          {stage.kind === "approved" && <p className="stage-note">{SAFETY_NOTE}</p>}
-        </div>
-      </div>
+    <div className="stage" data-testid="stage-home">
+      <header className="stage-hero glow" data-testid={approved ? "stage-approved" : "stage-pending"}>
+        <Logo short className="stage-wm" />
+        <p className="stage-name">{booking.name} 님</p>
+        <h1>{title(booking, now)}</h1>
+        <p className="stage-when">{booking.time}</p>
+        {/* 확정이면 '상담까지 n일'이 날짜를 말한다. 확인 중에는 날짜를 같은 줄 앞에 둔다 */}
+        <p className="stage-place">{approved ? STAGE_PLACE : `${formatDay(booking.date)} · ${STAGE_PLACE}`}</p>
+        {canChange && (
+          <Link to={CHANGE_PATH} className="stage-change">
+            바꾸기 · 취소
+          </Link>
+        )}
+        {note && <p className="stage-note">{note}</p>}
+      </header>
+      {hold && <HoldCard hold={hold} hasBooking={canChange} />}
+      {approved && inVisitCheckWindow(booking, now) && <VisitCheckCard booking={booking} onChanged={onChanged} />}
+      <CheckSlot where={approved ? "approved" : "pending"} />
+      <p className="stage-note stage-safety">{SAFETY_NOTE}</p>
     </div>
   );
 }

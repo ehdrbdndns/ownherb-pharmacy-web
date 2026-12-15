@@ -1,7 +1,8 @@
 // 예약 대상 · 바꾸기 · 취소 · 내 정보 · 방문 전 확인 · 글자 크게 보기 (티켓 #108) — API 묶음(메모리 가짜 구현) 위에서 화면을 눌러 확인한다.
+// #123: 2단계 홈에는 예약 카드가 없고 '바꾸기 · 취소' 링크가 내 정보의 예약 카드로 보낸다.
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { setTextSize } from "../../design/textSize";
-import { DEMO_CODE } from "../../mock";
+import { linkedMock } from "../../test/onboard";
 import { renderApp } from "../../test/renderApp";
 
 // 2026-12-14 (월) 14:00 KST
@@ -11,15 +12,15 @@ type Rendered = ReturnType<typeof renderApp>;
 
 afterEach(() => setTextSize("normal"));
 
-/** 연결까지 끝내 두고 화면을 다시 불러오게 한다 (가짜 구현에 미리 채우기) */
+/** 연결 · 앱 동의까지 끝낸 가짜 구현으로 그린다 */
 async function linkedApp(path = "/") {
-  const app = renderApp({ now: MON_1400_KST, path });
-  await act(async () => {
-    await app.api.link.requestCode({ name: "김지수", phone: "010-1234-5678" });
-    await app.api.link.confirm({ name: "김지수", phone: "010-1234-5678", code: DEMO_CODE });
-    app.demo.advanceDays(0);
-  });
-  return app;
+  return renderApp({ path, mock: linkedMock({ now: MON_1400_KST }) });
+}
+
+/** 홈의 '바꾸기 · 취소' → 내 정보의 예약 카드 */
+async function toManage(user: Rendered["user"]) {
+  await user.click(await screen.findByRole("link", { name: "바꾸기 · 취소" }));
+  await screen.findByRole("heading", { level: 1, name: "내 정보" });
 }
 
 async function reload(app: Rendered) {
@@ -44,8 +45,9 @@ describe("대상 고르기 (예약 확인 화면)", () => {
     expect(screen.getByText("이민수 · 01099998888")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "예약 신청" }));
 
-    const card = await screen.findByTestId("booking-card");
-    expect(within(card).getByText("이민수 (다른 분)")).toBeInTheDocument();
+    expect(await screen.findByTestId("stage-pending")).toHaveTextContent("이민수 님");
+    await toManage(user);
+    expect(within(await screen.findByTestId("booking-card")).getByText("이민수 (다른 분)")).toBeInTheDocument();
     expect(await api.booking.mine()).toMatchObject([{ target: "다른 분", name: "이민수", phone: "010-9999-8888" }]);
   });
 
@@ -56,6 +58,8 @@ describe("대상 고르기 (예약 확인 화면)", () => {
     await user.type(screen.getByRole("textbox", { name: "아이 이름" }), "김하준");
     await user.click(screen.getByRole("button", { name: "예약 신청" }));
 
+    await screen.findByTestId("stage-pending");
+    await toManage(user);
     expect(within(await screen.findByTestId("booking-card")).getByText("김하준 (아이)")).toBeInTheDocument();
     expect(await api.booking.mine()).toMatchObject([{ target: "아이", name: "김하준", phone: "010-1234-5678", guardianName: "김지수" }]);
   });
@@ -72,9 +76,9 @@ describe("대상 고르기 (예약 확인 화면)", () => {
   });
 });
 
-describe("홈 · 내 정보에 대상별 예약", () => {
-  it("본인과 아이 예약이 따로 카드로 보이고, 예약이 없는 대상은 새로 예약할 수 있다", async () => {
-    const app = await linkedApp();
+describe("내 정보에 대상별 예약", () => {
+  it("본인과 아이 예약이 따로 카드로 보이고, 다른 대상도 새로 예약할 수 있다", async () => {
+    const app = await linkedApp("/me");
     await act(async () => {
       await app.api.booking.request({ date: "2026-12-15", time: "11:00" });
       await app.api.booking.request({ date: "2026-12-15", time: "12:00", target: { kind: "아이", name: "김하준" } });
@@ -85,16 +89,17 @@ describe("홈 · 내 정보에 대상별 예약", () => {
     expect(cards).toHaveLength(2);
     expect(within(cards[0]).getByText("본인")).toBeInTheDocument();
     expect(within(cards[1]).getByText("김하준 (아이)")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "다른 대상 예약 더하기" })).toHaveAttribute("href", "/book");
+    expect(screen.getByRole("link", { name: "상담 예약하기" })).toHaveAttribute("href", "/book");
   });
 });
 
 describe("예약 바꾸기 · 취소", () => {
-  it("[예약 바꾸기]로 시간을 옮기면 홈에 바로 반영되고 다시 승인 대기가 된다", async () => {
+  it("[바꾸기 · 취소] → [예약 바꾸기]로 시간을 옮기면 홈에 바로 반영되고 다시 승인 대기가 된다", async () => {
     const app = await linkedApp();
     const { user, api } = app;
     await act(async () => void (await api.booking.request({ date: "2026-12-15", time: "11:00" })));
     await reload(app);
+    await toManage(user);
     await user.click(within(await screen.findByTestId("booking-card")).getByRole("link", { name: "예약 바꾸기" }));
     expect(await screen.findByRole("heading", { level: 1, name: "예약 시간 바꾸기" })).toBeInTheDocument();
     await user.click(within(screen.getByRole("group", { name: "날짜" })).getByRole("button", { name: /12월 16일/ }));
@@ -102,9 +107,10 @@ describe("예약 바꾸기 · 취소", () => {
     await user.click(screen.getByRole("button", { name: "다음" }));
     await user.click(await screen.findByRole("button", { name: "이 시간으로 바꾸기" }));
 
-    const card = await screen.findByTestId("booking-card");
-    expect(within(card).getByText("12월 16일 (수) 15:00")).toBeInTheDocument();
-    expect(within(card).getByRole("heading", { name: "한약사 승인 대기" })).toBeInTheDocument();
+    const hero = await screen.findByTestId("stage-pending");
+    expect(hero).toHaveTextContent("15:00");
+    expect(hero).toHaveTextContent("12월 16일 (수) · 첫 상담");
+    expect(await api.booking.mine()).toMatchObject([{ date: "2026-12-16", time: "15:00", status: "승인 대기" }]);
   });
 
   it("확정 예약이 4시간 안이면 바꾸기는 막히고 이유가 보인다 (취소는 된다)", async () => {
@@ -113,35 +119,35 @@ describe("예약 바꾸기 · 취소", () => {
     await act(async () => void (await api.booking.request({ date: "2026-12-14", time: "18:00" })));
     await act(async () => void app.demo.approveBooking());
     await reload(app);
+    await toManage(app.user);
     const card = await screen.findByTestId("booking-card");
     expect(within(card).queryByRole("link", { name: "예약 바꾸기" })).not.toBeInTheDocument();
     expect(within(card).getByText("변경은 예약 4시간 전까지만 가능해요")).toBeInTheDocument();
     expect(within(card).getByRole("button", { name: "예약 취소" })).toBeEnabled();
   });
 
-  it("[예약 취소] → 이유 고르기 → 취소하면 홈은 소개 화면(예약 없음), 내 정보 지난 예약에 남는다", async () => {
+  it("[예약 취소] → 이유 고르기 → 취소하면 탭 없는 틀 · 지난 예약에 남고, 홈은 날짜 · 시간 고르기(예약 없음)", async () => {
     const app = await linkedApp();
     const { user, api } = app;
     await act(async () => void (await api.booking.request({ date: "2026-12-15", time: "11:00" })));
     await reload(app);
+    await toManage(user);
     const card = await screen.findByTestId("booking-card");
     await user.click(within(card).getByRole("button", { name: "예약 취소" }));
     const box = within(card).getByRole("group", { name: "취소하는 이유" });
     await user.click(within(box).getByRole("button", { name: "일정이 생겼어요" }));
     await user.click(within(card).getByRole("button", { name: "예약 취소하기" }));
 
-    expect(await screen.findByRole("link", { name: "맞춤 한약 상담 예약" })).toBeInTheDocument();
+    expect(await screen.findByText("다음 예약이 없어요")).toBeInTheDocument();
     expect(await api.booking.mine()).toMatchObject([{ status: "취소", cancelReason: "일정이 생겼어요" }]);
-
-    // 예약이 없어지면 탭 없는 틀로 돌아간다(#122) — 위 띠의 '내 정보'도 없다 (2026-12-15). 주소 /me로 연다(같은 저장 데이터)
-    await waitFor(() => expect(screen.queryByRole("navigation", { name: "주 메뉴" })).not.toBeInTheDocument());
-    expect(screen.queryByRole("link", { name: "내 정보" })).not.toBeInTheDocument();
-    app.unmount();
-    renderApp({ now: MON_1400_KST, path: "/me", mock: app.mock });
     const past = await screen.findByRole("region", { name: "지난 예약" });
     expect(within(past).getByText(/12월 15일 \(화\) 11:00/)).toBeInTheDocument();
     expect(within(past).getByText(/취소/)).toBeInTheDocument();
-    expect(screen.getByText("다음 예약이 없어요")).toBeInTheDocument();
+
+    // 예약이 없어지면 탭 없는 틀로 돌아간다 — 위 띠 로고로 홈에 가면 날짜 · 시간 고르기
+    await waitFor(() => expect(screen.queryByRole("navigation", { name: "주 메뉴" })).not.toBeInTheDocument());
+    await user.click(screen.getByRole("link", { name: "오너브 처음 화면" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "상담 예약" })).toBeInTheDocument();
   });
 });
 
@@ -172,7 +178,7 @@ describe("방문 전 확인 카드 (시계로 시험)", () => {
     await act(async () => void (await api.booking.request({ date: "2026-12-15", time: "11:00" })));
     await act(async () => void app.demo.approveBooking());
     await reload(app);
-    await screen.findByTestId("booking-card");
+    await screen.findByTestId("stage-approved");
     expect(screen.queryByRole("region", { name: "방문 전 확인" })).not.toBeInTheDocument();
 
     await demo(user, "방문 3시간 전으로");

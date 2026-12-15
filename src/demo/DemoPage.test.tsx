@@ -54,8 +54,7 @@ describe("시연 조정 페이지 /demo", () => {
   });
 
   it("'처음으로'는 저장된 데이터를 지우고 시계도 처음으로 돌린다", async () => {
-    const { user, store, api, clock } = renderApp({ mock: inCourse() });
-    store.set("notices", [{ id: "n1", title: "예약이 확정됐어요", createdAt: MON_0900_KST.toISOString() }]);
+    const { user, api, clock } = renderApp({ mock: inCourse() });
     await screen.findByTestId("today");
     await user.click(screen.getByRole("button", { name: "날짜 넘기기" }));
     expect(screen.getByTestId("today")).toHaveTextContent("12월 15일");
@@ -64,7 +63,7 @@ describe("시연 조정 페이지 /demo", () => {
     // 복약 문서도 지워져 앱 시작(탭 없음)으로 돌아가고, 시계는 처음 날
     expect(await screen.findByTestId("start")).toBeInTheDocument();
     expect(clock.now().toISOString()).toBe(MON_0900_KST.toISOString());
-    expect(await api.notices.list()).toEqual([]);
+    expect(await api.course.current()).toBeNull();
   });
 
   it("다른 탭의 '처음으로'를 들으면 고객 탭이 처음 화면(/)으로 옮긴다 — 새로 고침 없이, 시연 페이지 탭은 그대로", () => {

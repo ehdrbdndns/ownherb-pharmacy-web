@@ -1,9 +1,12 @@
-// 2단계 앱 시작 → 연결 → 동의 (이슈 #120): 앱을 처음 연 사람(앱 연결 전)이 지나는 화면. 탭 없음.
-//   /start          앱 시작 — '상담 예약부터 복용 경과까지 한곳에서' · [이름 · 전화번호로 시작]
-//   /start/link     앱 연결 — 이름 · 휴대폰 · 인증번호 (LinkForm). 연결되면 동의를 안 했을 때만 /start/consent, 했으면 홈
-//   /start/consent  앱 동의 — 필수 3 · 선택 5, 여기서 한 번만 (GLOSSARY 앱 동의). '만 14세 이상입니다'도 필수. 14세 미만 아이는 보호자 휴대폰으로 연결하고, 아이 체크는 상담 전 체크에서 보호자 동의와 함께 받는다
-// 근거: raw/assignment/v3/ownherb-pharmacy-v13.15R.html:18601 (ap73 시작 · 연결 · 로그인 · 동의 설정 글)
-// 원문과 다른 점: '아직 예약 전이에요 · 네이버 예약' 단추와 '네이버 예약 때 쓰신 그대로요'는 뺐다 (예약은 연결 뒤 이 앱에서 한다).
+// 2단계 앱 시작 → 연결 → 동의 (이슈 #120 → #123): 앱을 처음 연 사람(앱 연결 전)이 지나는 화면. 탭 없음.
+//   /start          앱 시작 — 작은 OWNHERB(로고 링크, 머리 로고 줄 없음) · '상담 예약부터 복용 경과까지 한곳에서'
+//                   · [아직 예약 전이에요 · 상담 예약] → 날짜 · 시간 고르기(/book) · [이름 · 전화번호로 시작] → 연결
+//   /start/link     앱 연결 — 이름 · 휴대폰 · 인증번호 (LinkForm). 동의를 안 했으면 /start/consent, 했으면 홈
+//   /start/consent  앱 동의 — 필수 3 · 선택 5, 여기서 한 번만 (GLOSSARY 앱 동의). '만 14세 이상입니다'도 필수.
+//   동의 뒤 홈: 진행 중인 예약이 있으면 2단계 홈, 없으면 바로 날짜 · 시간 고르기 (HomePage)
+// 예약 단추로 온 사람은 /book → /book/link → /book/consent → /book/confirm (같은 연결 · 동의 화면, 고른 시각은 주소에 남음 · booking/flow.ts)
+// 근거: raw/assignment/v3/ownherb-pharmacy-v13.15R.html:18590~18592 (ap73 시작 화면 글 · 단추 둘) · :18593~18610 (연결 · 동의 글)
+// 원문과 다른 점: '아직 예약 전이에요 · 네이버 예약' → '아직 예약 전이에요 · 상담 예약'(이 앱의 날짜 · 시간 고르기). '네이버 예약 때 쓰신 그대로요'는 뺐다.
 import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router";
 import { useApi, useApiData } from "../../api/context";
@@ -11,8 +14,10 @@ import { errorMessage } from "../../api/errors";
 import type { AppConsentInput } from "../../api/types";
 import { emptyConsent, reqDone, reqMissText } from "../../rules/check/consent";
 import { Button, SkeletonScreen } from "../../ui";
+import { bookPath } from "../booking/flow";
 import { LinkForm } from "../booking/LinkForm";
 import { ConsentScreen } from "../check/screens";
+import { Logo } from "../Logo";
 import "../check/check.css";
 import "./onboarding.css";
 
@@ -31,22 +36,25 @@ export function StartPage() {
   return <StartScreen />;
 }
 
-/** 앱 시작 화면. 홈(/)이 앱 연결 전이면 이것을 그대로 그린다 */
+/** 앱 시작 화면. 홈(/)이 앱 연결 전이면 이것을 그대로 그린다. 로고는 화면 안 작은 OWNHERB 하나 (틀 머리 없음 · Frame) */
 export function StartScreen() {
   return (
-    <section className="start" data-testid="start">
+    <section className="start start--home" data-testid="start">
       <header className="start-hero glow">
-        <p className="intro-wm" lang="en" aria-hidden="true">
-          OWNHERB
-        </p>
-        <p className="intro-eyebrow">한약국 · 현대백화점 판교점</p>
+        <Logo short className="stage-wm" />
+        <p className="start-eyebrow">한약국 · 현대백화점 판교점</p>
         <h1 className="start-title">상담 예약부터 복용 경과까지 한곳에서</h1>
-        <p className="stage-lead">예약하실 분의 이름과 전화번호로 시작해요.</p>
+        <p className="start-lead">예약하신 이름과 전화번호로 시작해요.</p>
       </header>
-      <p className="stage-note">진단이 아닌 상담 참고용이에요. 불편하면 의료기관을 찾아 주세요.</p>
-      <Link to={START_LINK_PATH} className="ui-btn ui-btn--primary ui-btn--block start-cta">
-        이름 · 전화번호로 시작
-      </Link>
+      <p className="stage-note start-note">진단이 아닌 상담 참고용이에요. 불편하면 의료기관을 찾아 주세요.</p>
+      <div className="start-foot">
+        <Link to={bookPath()} className="ui-btn ui-btn--quiet ui-btn--block start-sub">
+          아직 예약 전이에요 · 상담 예약
+        </Link>
+        <Link to={START_LINK_PATH} className="ui-btn ui-btn--primary ui-btn--block start-cta">
+          이름 · 전화번호로 시작
+        </Link>
+      </div>
     </section>
   );
 }
@@ -75,6 +83,14 @@ export function StartLinkPage() {
 }
 
 export function StartConsentPage() {
+  return <ConsentStep next="/" />;
+}
+
+/**
+ * 앱 동의 화면 (앱 시작 · 예약 단추 두 길이 같이 쓴다). 저장하면 next로.
+ * 연결 전이면 linkPath로, 이미 동의했으면 바로 next로.
+ */
+export function ConsentStep({ next, linkPath = START_LINK_PATH }: { next: string; linkPath?: string }) {
   const api = useApi();
   const navigate = useNavigate();
   const { data } = useApiData(async (a) => {
@@ -86,8 +102,8 @@ export function StartConsentPage() {
   const [error, setError] = useState("");
 
   if (!data) return <SkeletonScreen label="동의 설정을 불러오는 중" />;
-  if (!data.link.linked) return <Navigate to={START_LINK_PATH} replace />;
-  if (reqDone(data.consent)) return <Navigate to="/" replace />;
+  if (!data.link.linked) return <Navigate to={linkPath} replace />;
+  if (reqDone(data.consent)) return <Navigate to={next} replace />;
 
   const ok = reqDone(value);
   const save = async () => {
@@ -96,7 +112,7 @@ export function StartConsentPage() {
     setError("");
     try {
       await api.link.saveConsent(value);
-      navigate("/", { replace: true });
+      navigate(next, { replace: true });
     } catch (e) {
       setError(errorMessage(e));
       setBusy(false);

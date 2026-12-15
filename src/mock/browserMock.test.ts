@@ -7,25 +7,25 @@ describe("브라우저 저장소 가짜 구현 (시연용)", () => {
   it("새로 고침(새 인스턴스) 뒤에도 넘긴 날짜와 데이터가 남는다", async () => {
     const first = createBrowserMock(localStorage);
     first.demo.advanceDays(3);
-    first.store.set("notices", [{ id: "n1", title: "예약이 확정됐어요", createdAt: "2026-12-14T00:00:00Z" }]);
+    first.store.set("link.status", { linked: true, name: "김지수", phone: "010-1234-5678" });
 
     const reloaded = createBrowserMock(localStorage);
     const diff = reloaded.clock.now().getTime() - Date.now();
     expect(Math.round(diff / DAY_MS)).toBe(3);
-    expect(await reloaded.api.notices.list()).toHaveLength(1);
+    expect(await reloaded.api.link.status()).toMatchObject({ linked: true, name: "김지수" });
   });
 
   it("'처음으로'는 이 앱이 넣은 것만 지우고 다른 사이트 데이터는 남긴다", async () => {
     localStorage.setItem("other-app", "keep");
     const mock = createBrowserMock(localStorage);
     mock.demo.advanceDays(5);
-    mock.store.set("notices", [{ id: "n1", title: "x", createdAt: "2026-12-14T00:00:00Z" }]);
+    mock.store.set("link.status", { linked: true, name: "김지수", phone: "010-1234-5678" });
 
     mock.demo.reset();
 
     const reloaded = createBrowserMock(localStorage);
     expect(Math.round((reloaded.clock.now().getTime() - Date.now()) / DAY_MS)).toBe(0);
-    expect(await reloaded.api.notices.list()).toEqual([]);
+    expect((await reloaded.api.link.status()).linked).toBe(false);
     expect(localStorage.getItem("other-app")).toBe("keep");
   });
 
@@ -42,7 +42,7 @@ describe("브라우저 저장소 가짜 구현 (시연용)", () => {
     const heard = vi.fn();
     mock.clock.subscribe(heard);
     // 다른 탭이 바꾼 것: 브라우저는 바꾼 탭이 아닌 다른 탭에만 storage 이벤트를 보낸다
-    for (const key of ["pharmacy-web:course.current", "pharmacy-web:notices"]) window.dispatchEvent(new StorageEvent("storage", { key, storageArea: localStorage }));
+    for (const key of ["pharmacy-web:course.current", "pharmacy-web:booking.list"]) window.dispatchEvent(new StorageEvent("storage", { key, storageArea: localStorage }));
     await waitFor(() => expect(heard).toHaveBeenCalledTimes(1));
     // 이 앱 것이 아닌 키는 듣지 않는다
     window.dispatchEvent(new StorageEvent("storage", { key: "other-app", storageArea: localStorage }));

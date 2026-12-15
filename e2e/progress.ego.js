@@ -1,8 +1,8 @@
 // ego-browser e2e: 경과 리포트 · 연락 완료 · 내 기록 (티켓 #115). 휴대폰 390×844 · PC 1440×900.
 //   처음으로 → (상담 전 체크 보낸 답을 저장소에 심음: 잠들기 2 · 자다 깸 4 · 1순위 고민 '잠들기 어려움' 4)
 //   → 시연 페이지 '수령 완료'(2일치 · 8일 전 = 오늘 9일째 = 다 드신 뒤 점검 날) → 다 드신 뒤 점검을 화면에서 답함
-//   휴대폰(경보 없음): 보내기 → 홈 '경과 리포트가 왔어요' → 내 경과: '가장 불편했던 것 · 잠들기 어려움 0~10' 4 → 1 · 바뀐 문항(불편해진 것 먼저) · 판정 문구 없음 · 내 기록 막대
-//   PC(경보 있음 · 묽은 변 예): 보내기 → 경보 → 내 경과 '약국이 먼저 연락드린 뒤' → 시연 페이지 '연락 완료' → 리포트 → 홈 알림 · 경보 사라짐
+//   휴대폰(경보 없음): 보내기 → 홈에 알림 카드 없음(#123) → 내 경과: '가장 불편했던 것 · 잠들기 어려움 0~10' 4 → 1 · 바뀐 문항(불편해진 것 먼저) · 판정 문구 없음 · 내 기록 막대
+//   PC(경보 있음 · 묽은 변 예): 보내기 → 경보 → 내 경과 '약국이 먼저 연락드린 뒤' → 시연 페이지 '연락 완료' → 리포트 → 홈 경보 사라짐(알림 카드 없음)
 //   화면마다: 가장 작은 글자 ≥ 14 · 누르는 곳 ≥ 44 · 사이 ≥ 8 · 대비 ≥ 4.5 · 가로 넘침 없음
 // 실행: e2e/run-e2e.sh progress   (다른 worktree가 5180을 쓰면 APP=http://localhost:51xx). e2e는 한 번에 하나씩.
 const CFG = globalThis.E2E || {};
@@ -172,13 +172,13 @@ async function journey(S) {
     return `${c1} · 경보 ${alert ? "있음" : "없음"}`;
   });
   if (!S.alert) {
-    await step(`${S.name}: 홈 — 알림 카드 '경과 리포트가 왔어요'`, async () => {
+    await step(`${S.name}: 홈 — 화면 안 알림 카드 없음 (리포트는 내 경과에서 본다, #123)`, async () => {
       await press("홈으로", { kind: "link" });
       await p.waitForSelector(tid("course-home"), { state: "visible", timeout: 15000 });
       const n = await notices();
-      if (!n.some((t) => /경과 리포트가 왔어요/.test(t))) throw new Error(n.join(" / "));
-      await p.screenshot({ path: `${SHOTS}/progress-${S.key}-1-home-notice.png`, fullPage: true });
-      return `${n.join(" / ")} · ${await checkDesign("리포트 알림 홈")}`;
+      if (n.some((t) => /경과 리포트가 왔어요/.test(t)) || (await ev(() => !!document.querySelector('[aria-label="알림"]')))) throw new Error("알림 카드: " + n.join(" / "));
+      await p.screenshot({ path: `${SHOTS}/progress-${S.key}-1-home.png`, fullPage: true });
+      return await checkDesign("리포트 보낸 뒤 홈");
     });
   } else {
     await step(`${S.name}: 경보 있음 — 홈에 리포트 알림 없음 · 내 경과 '약국이 먼저 연락드린 뒤'`, async () => {
@@ -240,14 +240,14 @@ async function journey(S) {
     return `${r.aria} · ${await checkDesign("내 기록")}`;
   });
   if (S.alert) {
-    await step(`${S.name}: 홈 — 리포트 알림 · 경보는 사라짐`, async () => {
+    await step(`${S.name}: 홈 — 경보는 사라짐 · 알림 카드 없음`, async () => {
       await toTab("홈");
       await p.waitForSelector(tid("course-home"), { state: "visible", timeout: 15000 });
+      await p.waitForFunction(() => !document.querySelector('[data-testid="course-home"] [data-testid="alert-notice"]'), null, { timeout: 10000 });
       const n = await notices();
-      const alert = await ev(() => !!document.querySelector('[data-testid="course-home"] [data-testid="alert-notice"]'));
-      if (!n.some((t) => /경과 리포트가 왔어요/.test(t)) || alert) throw new Error(`${n.join(" / ")} · 경보 ${alert}`);
+      if (n.some((t) => /경과 리포트가 왔어요/.test(t))) throw new Error("알림 카드: " + n.join(" / "));
       await p.screenshot({ path: `${SHOTS}/progress-${S.key}-4-home.png`, fullPage: true });
-      return `${n.join(" / ")} · ${await checkDesign("연락 완료 뒤 홈")}`;
+      return await checkDesign("연락 완료 뒤 홈");
     });
   }
 }

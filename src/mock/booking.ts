@@ -200,19 +200,18 @@ export function createBookingMock(ctx: MockContext, { seedDemo = false }: { seed
     },
   };
 
-  /** 상담실 흉내: 가장 최근 '승인 대기' 예약 하나를 고쳐 알림 카드를 남긴다. f가 글자를 돌려주면 바꾸지 않고 그 글을 보인다 */
-  function decide(f: (b: Booking) => { next: Booking; notice: Parameters<MockContext["addNotice"]>[0]; result: string } | string): string {
+  /** 상담실 흉내: 가장 최근 '승인 대기' 예약 하나를 고친다 (고객 알림은 회사가 정함 — 화면 안 알림 카드는 없다). f가 글자를 돌려주면 바꾸지 않고 그 글을 보인다 */
+  function decide(f: (b: Booking) => { next: Booking; result: string } | string): string {
     const target = [...list()].reverse().find((b) => b.status === "승인 대기");
     if (!target) return "승인 대기 예약이 없어요";
     const decided = f(target);
     if (typeof decided === "string") return decided;
-    const { next, notice, result } = decided;
+    const { next, result } = decided;
     // 한약사가 답했으니 만료 시각은 더 쓰지 않는다
     update(target.id, () => {
       const { expiresAt: _e, ...rest } = next;
       return rest;
     });
-    ctx.addNotice(notice);
     ctx.notify();
     return result;
   }
@@ -221,7 +220,6 @@ export function createBookingMock(ctx: MockContext, { seedDemo = false }: { seed
     approveBooking: () =>
       decide((b) => ({
         next: { ...b, status: "확정" },
-        notice: { tone: "ok", title: "예약이 확정됐어요", body: `${formatSlot(b)} · 예약번호 ${b.code}` },
         result: `${formatSlot(b)} 확정`,
       })),
     proposeBookingTime: () =>
@@ -233,7 +231,6 @@ export function createBookingMock(ctx: MockContext, { seedDemo = false }: { seed
         if (!proposed) return "제안할 빈 시간이 없어요";
         return {
           next: { ...b, status: "시간 제안", proposed },
-          notice: { tone: "info", title: "한약사가 다른 시간을 제안했어요", body: `${formatSlot(b)} 대신 ${formatSlot(proposed)}은 어떠세요?` },
           result: `${formatSlot(proposed)} 제안`,
         };
       }),
@@ -250,7 +247,6 @@ export function createBookingMock(ctx: MockContext, { seedDemo = false }: { seed
     declineBooking: () =>
       decide((b) => ({
         next: { ...b, status: "거절", declineReason: DEMO_DECLINE_REASON },
-        notice: { tone: "warn", title: "예약이 어려워요", body: DEMO_DECLINE_REASON },
         result: "거절",
       })),
   };

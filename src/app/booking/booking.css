@@ -33,46 +33,6 @@
   margin-right: var(--space-2);
 }
 
-.home-grid {
-  display: grid;
-  gap: var(--space-4);
-}
-
-.home-notices:empty {
-  display: none;
-}
-
-.notice-list {
-  display: grid;
-  gap: var(--space-3);
-}
-
-.notice-list .ui-notice-text p {
-  margin: 0;
-}
-
-@media (min-width: 1024px) {
-  .home-grid {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    align-items: start;
-    gap: var(--space-6);
-  }
-
-  .home-main {
-    grid-column: 1;
-    grid-row: 1;
-  }
-
-  .home-notices {
-    grid-column: 2;
-    grid-row: 1;
-  }
-
-  .home-notices:empty {
-    display: block;
-  }
-}
-
 /* ── 홈 예약 카드 ── */
 .booking-card {
   display: grid;
@@ -298,16 +258,6 @@
 }
 
 /* ── 예약 대상 · 바꾸기 · 취소 · 방문 전 확인 (#108) ── */
-.booking-cards {
-  display: grid;
-  gap: var(--space-4);
-}
-
-.booking-group {
-  display: grid;
-  gap: var(--space-3);
-}
-
 .booking-who {
   color: var(--color-text);
 }

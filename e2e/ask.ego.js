@@ -1,6 +1,6 @@
 // ego-browser e2e: 6단계 한약사에게 묻기 여정 (티켓 #116). 휴대폰 390×844 · PC 1440×900.
 //   처음으로 → 시연 페이지 '수령 완료' → 아래 탭 '상담' → [질문 남기기] → 분야(1/2) → 질문 쓰기(2/2) → 보냄 화면(답 시각)
-//   → 상담 목록에 '답변 대기' → 시연 페이지 '답 넣기' → 홈 알림 카드 → 상담에서 [답 읽었어요] → 카드 사라짐 → 새로 고침 뒤에도 질문 · 답이 남는다
+//   → 상담 목록에 '답변 대기' → 시연 페이지 '답 넣기' → 홈에 알림 카드 없음(원문은 알림톡, #123) → 상담 목록 '새 답' → [답 읽었어요] → 새로 고침 뒤에도 질문 · 답이 남는다
 //   화면마다: 가장 작은 글자 ≥ 14 · 입력 글자 ≥ 16 · 누르는 곳 ≥ 44 · 사이 ≥ 8 · 대비 ≥ 4.5 · 가로 넘침 없음
 // 실행: e2e/run-e2e.sh ask   (다른 worktree가 5180을 쓰면 APP=http://localhost:51xx)
 const CFG = globalThis.E2E || {};
@@ -183,15 +183,15 @@ async function journey(S) {
     if (!/커피 마셔도 되나요\?/.test(t) || !/생활 · 식사/.test(t)) throw new Error(t.slice(0, 120));
     return await checkDesign("질문 목록(대기)");
   });
-  await step(`${S.name}: 시연 페이지 '답 넣기' → 홈 알림 카드`, async () => {
+  await step(`${S.name}: 시연 페이지 '답 넣기' → 홈에는 화면 안 알림 카드가 없다 (원문은 앱 밖 알림톡)`, async () => {
     await d.click(tid("demo-answer"), { label: "답 넣기" });
     const r = await d.evaluate(() => document.querySelector('[data-testid="demo-result"]')?.textContent || "");
     await nav("홈");
     await waitCourse();
-    for (let i = 0; i < 40; i++) { if (await ev(() => [...document.querySelectorAll("article")].some((a) => /한약사가 질문에 답했어요/.test(a.textContent)))) break; await p.waitForTimeout(250); }
-    if (!(await ev(() => [...document.querySelectorAll("article")].some((a) => /한약사가 질문에 답했어요/.test(a.textContent) && /커피 마셔도 되나요/.test(a.textContent))))) throw new Error("알림 카드가 없어요");
-    await p.screenshot({ path: `${SHOTS}/ask-${S.key}-5-notice.png`, fullPage: true });
-    return r + " · " + (await checkDesign("홈 알림 카드"));
+    await p.waitForTimeout(500);
+    if (await ev(() => /한약사가 질문에 답했어요/.test(document.querySelector("main")?.textContent || "") || !!document.querySelector('[aria-label="알림"]'))) throw new Error("홈에 알림 카드가 있어요");
+    await p.screenshot({ path: `${SHOTS}/ask-${S.key}-5-home.png`, fullPage: true });
+    return r + " · " + (await checkDesign("답 넣은 뒤 홈"));
   });
   await step(`${S.name}: 상담에서 답 보기 → [답 읽었어요] → 읽었어요 · 새 답 사라짐`, async () => {
     await nav("상담");
@@ -206,11 +206,7 @@ async function journey(S) {
     if (/새 답/.test(t2) || /답 읽었어요/.test(t2)) throw new Error(t2.slice(0, 160));
     return d1;
   });
-  await step(`${S.name}: 홈 알림 카드가 사라진다 · 새로 고침 뒤에도 질문 · 답이 남는다`, async () => {
-    await nav("홈");
-    await waitCourse();
-    await p.waitForTimeout(500);
-    if (await ev(() => [...document.querySelectorAll("article")].some((a) => /한약사가 질문에 답했어요/.test(a.textContent)))) throw new Error("읽음 뒤에도 알림 카드가 남아 있어요");
+  await step(`${S.name}: 새로 고침 뒤에도 질문 · 답 · 읽음이 남는다`, async () => {
     await p.goto(APP + "/consult", { timeout: 30000 });
     await waitMain(/답변 완료/, "새로 고침 뒤 목록");
     const t = await mainText();

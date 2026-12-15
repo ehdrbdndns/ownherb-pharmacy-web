@@ -29,7 +29,7 @@ describe("예약 신청 → 승인", () => {
     expect(within(tomorrow).getByRole("button", { name: /10:30/ })).toBeEnabled();
   });
 
-  it("연결 전에 예약 화면(/book)으로 바로 오면: 시간을 고른 뒤 앱 연결 — 틀린 인증번호는 안내하고, 정해 둔 번호로 통과한 뒤 신청하면 홈에 승인 대기가 보인다", async () => {
+  it("연결 전에 예약 화면(/book)으로 바로 오면: 시간을 고른 뒤 앱 연결 — 틀린 인증번호는 안내하고, 정해 둔 번호로 통과한 뒤 동의 · 신청하면 홈에 '예약 확인 중'이 보인다", async () => {
     const { user, api } = renderApp({ now: MON_1400_KST, path: "/book" });
     await pickTomorrow1100(user);
 
@@ -49,14 +49,18 @@ describe("예약 신청 → 승인", () => {
     await user.type(code, DEMO_CODE);
     await user.click(screen.getByRole("button", { name: "확인" }));
 
+    await screen.findByRole("heading", { level: 1, name: /동의 설정을 해 주세요/ });
+    await user.click(screen.getByRole("checkbox", { name: "필수 항목만 모두 동의" }));
+    await user.click(screen.getByRole("button", { name: "동의하고 시작" }));
+
     expect(await screen.findByRole("heading", { level: 1, name: "예약 확인" })).toBeInTheDocument();
     expect(screen.getByText("12월 15일 (화) 11:00")).toBeInTheDocument();
     expect(screen.getByText("김지수 · 010-1234-5678")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "예약 신청" }));
 
-    const card = await screen.findByTestId("booking-card");
-    expect(within(card).getByRole("heading", { name: "한약사 승인 대기" })).toBeInTheDocument();
-    expect(within(card).getByText("12월 15일 (화) 11:00")).toBeInTheDocument();
+    const hero = await screen.findByTestId("stage-pending");
+    expect(within(hero).getByRole("heading", { level: 1, name: "예약 확인 중" })).toBeInTheDocument();
+    expect(hero).toHaveTextContent("12월 15일 (화) · 첫 상담");
     const [b] = await api.booking.mine();
     expect(b).toMatchObject({ date: "2026-12-15", time: "11:00", status: "승인 대기", name: "김지수", phone: "010-1234-5678" });
   });
@@ -67,7 +71,7 @@ describe("예약 확인 화면", () => {
     const { user, store } = renderApp({ now: MON_1400_KST });
     await requestTomorrow1100(user);
     await demo(user, "거절");
-    await user.click(await screen.findByRole("link", { name: "다른 시간 고르기" }));
+    await screen.findByTestId("stage-ended");
     await user.click(within(await screen.findByRole("group", { name: "시간" })).getByRole("button", { name: "16:00" }));
     await user.click(screen.getByRole("button", { name: "다음" }));
     await screen.findByRole("button", { name: "예약 신청" });
@@ -81,42 +85,41 @@ describe("예약 확인 화면", () => {
 });
 
 describe("시연 페이지의 예약 승인 결과", () => {
-  it("확정 → 알림 카드와 홈 '예약이 확정됐어요'", async () => {
+  it("확정 → 홈은 '상담까지 1일'(알림 카드는 두지 않는다), 내 정보 예약 카드는 '예약이 확정됐어요'", async () => {
     const { user } = renderApp({ now: MON_1400_KST });
     await requestTomorrow1100(user);
 
     await demo(user, "예약 확정");
-    const notices = await screen.findByRole("region", { name: "알림" });
-    expect(within(notices).getByRole("heading", { name: /예약이 확정됐어요/ })).toBeInTheDocument();
-    expect(within(notices).getByText(/12월 15일 \(화\) 11:00 · 예약번호/)).toBeInTheDocument();
-    const card = screen.getByTestId("booking-card");
-    expect(within(card).getByRole("heading", { name: "예약이 확정됐어요" })).toBeInTheDocument();
-
-    // 알림 카드는 [확인했어요]로 닫는다
-    await user.click(within(notices).getByRole("button", { name: "확인했어요" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "상담까지 1일" })).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "알림" })).not.toBeInTheDocument();
-    expect(within(screen.getByTestId("booking-card")).getByRole("heading", { name: "예약이 확정됐어요" })).toBeInTheDocument();
+    await user.click(screen.getByRole("link", { name: "바꾸기 · 취소" }));
+    const card = await screen.findByTestId("booking-card");
+    expect(within(card).getByRole("heading", { name: "예약이 확정됐어요" })).toBeInTheDocument();
   });
 
-  it("시간 제안 → 알림 카드와 홈 제안 카드, [제안 시간으로 확정]을 누르면 확정", async () => {
+  it("시간 제안 → 홈에 제안 안내 한 줄, [바꾸기 · 취소] → 제안 카드에서 [제안 시간으로 확정]을 누르면 확정", async () => {
     const { user, api } = renderApp({ now: MON_1400_KST });
     await requestTomorrow1100(user);
 
     await demo(user, "시간 제안");
-    const notices = await screen.findByRole("region", { name: "알림" });
-    expect(within(notices).getByRole("heading", { name: /한약사가 다른 시간을 제안했어요/ })).toBeInTheDocument();
-    const card = screen.getByTestId("booking-card");
+    expect(await within(screen.getByTestId("stage-pending")).findByText(/한약사가 다른 시간을 제안했어요/)).toBeInTheDocument();
+    await user.click(screen.getByRole("link", { name: "바꾸기 · 취소" }));
+    const card = await screen.findByTestId("booking-card");
     expect(within(card).getByRole("heading", { name: "한약사가 다른 시간을 제안했어요" })).toBeInTheDocument();
 
     await user.click(within(card).getByRole("button", { name: "12월 15일 (화) 11:30로 확정" }));
     expect(await within(screen.getByTestId("booking-card")).findByRole("heading", { name: "예약이 확정됐어요" })).toBeInTheDocument();
     expect((await api.booking.mine())[0]).toMatchObject({ date: "2026-12-15", time: "11:30", status: "확정" });
+    await user.click(within(screen.getByRole("navigation", { name: "주 메뉴" })).getByRole("link", { name: "홈" }));
+    const hero = await screen.findByTestId("stage-approved");
+    expect(hero).toHaveTextContent("11:30");
   });
 
   it("시간 제안 → [다른 시간 고르기]로 다른 시간을 고르면 다시 승인 대기", async () => {
     const { user, api } = renderApp({ now: MON_1400_KST });
     await requestTomorrow1100(user);
     await demo(user, "시간 제안");
+    await user.click(await screen.findByRole("link", { name: "바꾸기 · 취소" }));
 
     await user.click(await within(await screen.findByTestId("booking-card")).findByRole("link", { name: "다른 시간 고르기" }));
     expect(await screen.findByRole("heading", { level: 1, name: "예약 시간 바꾸기" })).toBeInTheDocument();
@@ -127,30 +130,29 @@ describe("시연 페이지의 예약 승인 결과", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "바꿀 시간 확인" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "이 시간으로 바꾸기" }));
 
-    const card = await screen.findByTestId("booking-card");
-    expect(within(card).getByRole("heading", { name: "한약사 승인 대기" })).toBeInTheDocument();
-    expect(within(card).getByText("12월 16일 (수) 15:00")).toBeInTheDocument();
+    const hero = await screen.findByTestId("stage-pending");
+    expect(hero).toHaveTextContent("15:00");
+    expect(hero).toHaveTextContent("12월 16일 (수) · 첫 상담");
     const mine = await api.booking.mine();
     expect(mine).toHaveLength(1);
     expect(mine[0]).toMatchObject({ date: "2026-12-16", time: "15:00", status: "승인 대기" });
     expect(mine[0].proposed).toBeUndefined();
   });
 
-  it("거절 → 홈은 '예약이 어려워요'(사유) + 소개 화면, [다른 시간 고르기]로 다시 예약하면 연결 없이 확인으로 간다", async () => {
+  it("거절 → 날짜 · 시간 고르기 위에 '예약이 어려워요'(사유), 다시 고르면 연결 없이 확인으로 간다", async () => {
     const { user, api } = renderApp({ now: MON_1400_KST });
     await requestTomorrow1100(user);
 
     await demo(user, "거절");
     expect(await screen.findByTestId("stage-ended")).toHaveTextContent("12월 15일 (화) 11:00 예약을 한약사가 받지 못했어요 · 그 시간에는 상담이 어려워요.");
     expect(screen.getByRole("heading", { name: /예약이 어려워요/ })).toBeInTheDocument();
-    expect(screen.getByTestId("intro")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "상담 예약" })).toBeInTheDocument();
     expect(screen.queryByTestId("booking-card")).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("link", { name: "다른 시간 고르기" }));
     await user.click(within(await screen.findByRole("group", { name: "시간" })).getByRole("button", { name: "16:00" }));
     await user.click(screen.getByRole("button", { name: "다음" }));
     await user.click(await screen.findByRole("button", { name: "예약 신청" }));
-    expect(within(await screen.findByTestId("booking-card")).getByRole("heading", { name: "한약사 승인 대기" })).toBeInTheDocument();
+    expect(await screen.findByTestId("stage-pending")).toHaveTextContent("16:00");
     expect((await api.booking.mine()).map((b) => b.status)).toEqual(["거절", "승인 대기"]);
   });
 
@@ -169,13 +171,13 @@ async function demo(user: User, label: "예약 확정" | "시간 제안" | "거�
   await user.click(within(screen.getByRole("group", { name: "예약 승인" })).getByRole("button", { name: label }));
 }
 
-/** 앱 시작 → 연결 → 동의 → 소개 → 내일 11:00 신청까지 (홈 '예약 확인 중' · 카드 '한약사 승인 대기') */
+/** 앱 시작 → 연결 → 동의 → 날짜 · 시간 → 내일 11:00 신청까지 (홈 '예약 확인 중') */
 async function requestTomorrow1100(user: User) {
   await onboard(user);
   await toBook(user);
   await pickTomorrow1100(user);
   await user.click(await screen.findByRole("button", { name: "예약 신청" }));
-  await within(await screen.findByTestId("booking-card")).findByRole("heading", { name: "한약사 승인 대기" });
+  await screen.findByTestId("stage-pending");
 }
 
 /** 예약 화면에서 내일 11:00을 고르고 [다음] */

@@ -45,10 +45,10 @@ export function AskedPage() {
           한약사 확인<em>영업시간 {span} 안</em>
         </li>
         <li>
-          답변<em>홈 알림 · 상담</em>
+          답변<em>알림 · 상담</em>
         </li>
       </ol>
-      <p className="ask-lead">답이 오면 홈 알림 카드로 알려 드려요. 질문과 답은 '상담'에 남아요.</p>
+      <p className="ask-lead">답이 오면 알림으로 알려 드려요. 질문과 답은 '상담'에 남아요.</p>
       <Link to={CONSULT_PATH} className="ui-btn ui-btn--primary ui-btn--block">
         질문 목록 보기
       </Link>

@@ -52,12 +52,13 @@ async function submitAfter(mock: Mock, a: CheckInAnswers) {
 }
 
 describe("경과 리포트", () => {
-  it("경보 없음: 다 드신 뒤 점검 답 → 홈 알림 카드 → 내 경과에 리포트 ('가장 불편했던 것 0~10' 비교, 판정 문구 없음)", async () => {
+  it("경보 없음: 다 드신 뒤 점검 답 → 내 경과에 리포트 (홈 알림 카드 없음) ('가장 불편했던 것 0~10' 비교, 판정 문구 없음)", async () => {
     const mock = await onAfterDay();
     // 잠들기 2 → 0 · 자다 깸 4 → 4 · 오후 기력 0 → 1
     await submitAfter(mock, after({}, { K06: { days: 4, intensity: 8 }, K01: { days: 1, intensity: 1 } }));
     const { user } = renderApp({ now: NOW, mock });
-    expect(await screen.findByText("경과 리포트가 왔어요")).toBeInTheDocument();
+    await screen.findByTestId("course-home");
+    expect(screen.queryByText("경과 리포트가 왔어요")).not.toBeInTheDocument();
 
     await toProgress(user);
     const rep = await screen.findByRole("region", { name: "경과 리포트" });
@@ -90,7 +91,7 @@ describe("경과 리포트", () => {
     expect(await screen.findByRole("region", { name: "경과 리포트" })).toBeInTheDocument();
 
     await user.click(within(screen.getByTestId("main-nav")).getByRole("link", { name: "홈" }));
-    expect(await screen.findByText("경과 리포트가 왔어요")).toBeInTheDocument();
+    await screen.findByTestId("course-home");
     expect(screen.queryByTestId("alert-notice")).not.toBeInTheDocument();
   });
 

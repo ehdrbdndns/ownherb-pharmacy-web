@@ -60,11 +60,9 @@ describe("상담 전 체크 — 불편한 곳으로 시작", () => {
   it("생년월일 → 앱 동의 → 기본정보 → 몸 그림 → 증상 자세히 → 1순위 고민 → 확인 → 보내기 → 홈 '체크를 보냈어요'", async () => {
     const { user, api } = renderApp({ now: NOW, mock: withBooking() });
 
-    // 승인 뒤(6단계 전): 탭 다섯(#122) · '김지수님 · 상담까지 1일' 화면에 체크 카드가 보인다 (앱 동의를 아직 안 한 사람 — 체크 안에서 받는다)
+    // 승인 뒤(6단계 전): 탭 넷(#123) · '김지수 님 · 상담까지 1일' 홈에 '상담 전 체크하기' 칸 (앱 동의를 아직 안 한 사람 — 체크 안에서 받는다)
     expect(await screen.findByRole("heading", { level: 1, name: "상담까지 1일" })).toBeInTheDocument();
-    expect(await within(screen.getByTestId("main-nav")).findByRole("link", { name: "상담 전 체크" })).toBeInTheDocument();
-    const card = await screen.findByTestId("check-card");
-    await user.click(within(card).getByRole("link", { name: "체크 시작하기" }));
+    await user.click(await screen.findByRole("link", { name: "상담 전 체크하기" }));
 
     // 생년월일 — 동의 전에는 저장하지 않는다
     expect(await h1("생년월일")).toBeInTheDocument();
@@ -149,7 +147,8 @@ describe("상담 전 체크 — 불편한 곳으로 시작", () => {
     expect(screen.getByText(/잠들기 어려움 · 1년 넘게 · 매일 · 강도 9/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "보내기" }));
 
-    expect(await within(await screen.findByTestId("check-card")).findByRole("heading", { name: "체크를 보냈어요" })).toBeInTheDocument();
+    expect(await screen.findByTestId("check-card")).toHaveTextContent("체크를 보냈어요");
+    expect(screen.getByTestId("check-card")).toHaveAttribute("data-state", "sent");
     const st = await api.check.status();
     expect(st.state).toBe("sent");
     if (st.state !== "sent") return;
@@ -247,15 +246,14 @@ describe("'다른 분' 예약 — 예약자는 그분이라 이 기기에서는 
     return mock;
   }
 
-  it("홈은 '이민수님 · 상담까지 1일', 체크 카드는 '이민수님 휴대폰으로 연결해 체크해요' 안내만, 체크 시작 단추는 없고 체크 탭은 잠김", async () => {
+  it("홈은 '이민수 님 · 상담까지 1일', 체크 칸은 잠김 — '이민수님 휴대폰으로 연결해 체크해요' 안내만, 링크 없음", async () => {
     renderApp({ now: NOW, mock: otherBooking() });
     const card = await screen.findByTestId("check-card");
+    expect(card).toHaveAttribute("data-state", "locked");
     expect(card).toHaveTextContent("이민수님 휴대폰으로 연결해 체크해요");
     expect(within(card).queryByRole("link")).not.toBeInTheDocument();
-    expect(screen.getByTestId("stage-approved")).toHaveTextContent("이민수님");
-    const tab = await within(screen.getByTestId("main-nav")).findByRole("button", { name: "상담 전 체크" });
-    expect(tab).toHaveAttribute("aria-disabled", "true");
-    expect(tab).toHaveAccessibleDescription("잠김 · 이민수님 휴대폰에서 열려요");
+    expect(card.tagName).not.toBe("A");
+    expect(screen.getByTestId("stage-approved")).toHaveTextContent("이민수 님");
   });
 
   it("/check로 와도 질문을 열지 않고 같은 안내, 답 저장도 거절", async () => {

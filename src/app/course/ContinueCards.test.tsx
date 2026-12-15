@@ -99,33 +99,31 @@ describe("조제 보류 · 진료 뒤 재방문 카드", () => {
     await user.click(within(screen.getByRole("group", { name: "조제 보류 · 진료 뒤 재방문" })).getByRole("button", { name }));
   }
 
-  it("조제 보류면 '약을 만들기 전에 확인이 필요해요' 카드가 뜨고 웹 예약으로 간다", async () => {
+  it("예약 전(날짜 · 시간 고르기가 홈)에 조제 보류면 '약을 만들기 전에 확인이 필요해요' 카드가 웹 예약 화면 위에 뜬다 (예약 단추는 그 화면이라 따로 없다)", async () => {
     const { user } = renderApp({ mock: linkedMock({ now: MON_1400_KST }) });
-    await screen.findByTestId("intro");
+    await screen.findByRole("heading", { level: 1, name: "상담 예약" });
     await demoButton(user, "조제 보류");
     const card = await screen.findByTestId("hold-card");
     expect(within(card).getByRole("heading", { name: "약을 만들기 전에 확인이 필요해요" })).toBeInTheDocument();
     expect(within(card).getByText(/확인해야 하는 답이 3건/)).toBeInTheDocument();
     expect(within(card).queryByText(/진료 뒤에 다시 오세요/)).not.toBeInTheDocument();
-    const link = within(card).getByRole("link", { name: "다음 방문 예약하기" });
-    expect(link).toHaveAttribute("href", "/book");
-    await user.click(link);
-    expect(await screen.findByRole("heading", { level: 1, name: "상담 예약" })).toBeInTheDocument();
+    expect(within(card).queryByRole("link")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "상담 예약" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "날짜" })).toBeInTheDocument();
   });
 
   it("진료 뒤 재방문이면 '진료 뒤에 다시 오세요' 카드가 뜬다 (보류 카드와 따로)", async () => {
     const { user } = renderApp({ mock: linkedMock({ now: MON_1400_KST }) });
-    await screen.findByTestId("intro");
+    await screen.findByRole("heading", { level: 1, name: "상담 예약" });
     await demoButton(user, "진료 뒤 재방문");
     const card = await screen.findByTestId("hold-card");
     expect(within(card).getByRole("heading", { name: "진료 뒤에 다시 오세요" })).toBeInTheDocument();
     expect(within(card).queryByText(/확인해야 하는 답/)).not.toBeInTheDocument();
-    expect(within(card).getByRole("link", { name: "다음 방문 예약하기" })).toBeInTheDocument();
   });
 
   it("보류가 풀리면 카드가 사라진다", async () => {
     const { user } = renderApp({ mock: linkedMock({ now: MON_1400_KST }) });
-    await screen.findByTestId("intro");
+    await screen.findByRole("heading", { level: 1, name: "상담 예약" });
     await demoButton(user, "조제 보류");
     await screen.findByTestId("hold-card");
     await demoButton(user, "보류 풀기");

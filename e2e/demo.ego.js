@@ -1,6 +1,6 @@
 // ego-browser e2e: 시연 조정 페이지 /demo (2026-12-15 — 고객 화면 위 시연 판을 별도 페이지로 옮김). 휴대폰 390×844 · PC 1440×900.
 //   시연 페이지(d, 두 번째 탭): 지금 상태(오늘 · 단계 · 예약) · 고객 화면 새 탭 링크 · 조작 단추가 다 있고 글자 ≥ 14 · 가로 넘침 없음
-//   고객 탭(p): 화면 위에 시연 단추가 없고 /demo로 가는 링크도 없다 · 탭 없는 틀 머리는 로고 한 줄
+//   고객 탭(p): 화면 위에 시연 단추가 없고 /demo로 가는 링크도 없다 · 앱 시작은 틀 머리 없이 화면 안 로고 한 번 (#123)
 //   탭 잇기: d '수령 완료' → p가 새로 고침 없이 6단계 홈 → d '날짜 넘기기' → p 날짜가 바뀜 → p가 다른 화면일 때 d '처음으로' → p가 새로 고침 없이 앱 시작(/)
 //   (새로 고침 없음 = p의 window에 심어 둔 표시가 그대로 남는다)
 // 실행: e2e/run-e2e.sh demo
@@ -60,15 +60,16 @@ try {
       await d.screenshot({ path: `${SHOTS}/demo-${S.key}-page.png` }); // 화면 크기만 (결과 줄 · PC 상태 칸이 sticky라 전체 캡처는 자리가 어긋나 보인다)
       return `${await text(d, tid("demo-state-today"))} · ${await text(d, tid("demo-state-stage"))} · ${await text(d, tid("demo-state-booking"))} · 글자 ${m.minFont}`;
     });
-    await step(`${S.name}: 고객 탭 — 화면 위 시연 단추 없음 · /demo 링크 없음 · 머리는 로고 한 줄`, async () => {
+    await step(`${S.name}: 고객 탭 — 화면 위 시연 단추 없음 · /demo 링크 없음 · 로고는 화면 안 한 번 (틀 머리 없음, #123)`, async () => {
       await p.goto(APP + "/", { timeout: 30000 });
       await p.waitForSelector(tid("start"), { state: "visible", timeout: 15000 });
       const r = await p.evaluate(() => ({
         demo: document.querySelectorAll('[data-testid^="demo"], [class^="demo-"], a[href^="/demo"]').length,
-        head: [...document.querySelectorAll('[data-testid="onboarding-frame"] > header *')].filter((e) => e.matches("a, button, input")).map((e) => e.getAttribute("aria-label") || e.textContent.trim()),
+        head: [...document.querySelectorAll('[data-testid="onboarding-frame"] > header *')].filter((e) => e.matches("a, button, input")).length,
+        logos: document.querySelectorAll('a[aria-label="오너브 처음 화면"]').length,
       }));
-      if (r.demo || r.head.length !== 1 || r.head[0] !== "오너브 처음 화면") throw new Error(JSON.stringify(r));
-      return "머리: " + r.head.join(", ");
+      if (r.demo || r.head || r.logos !== 1) throw new Error(JSON.stringify(r));
+      return `틀 머리 단추 ${r.head} · 로고 링크 ${r.logos}`;
     });
     await step(`${S.name}: 탭 잇기 — 시연 페이지 '수령 완료' → 고객 탭이 새로 고침 없이 6단계 홈`, async () => {
       await mark("pickup");

@@ -1,4 +1,4 @@
-// /book/confirm — 고른 시간 · 대상(본인 · 휴대폰 없는 아이 · 다른 분) · 예약자 확인 → [예약 신청] (바꾸기면 [이 시간으로 바꾸기]) → 홈.
+// /book/confirm — (연결 · 동의를 마친 뒤) 고른 시간 · 대상(본인 · 휴대폰 없는 아이 · 다른 분) · 예약자 확인 → [예약 신청] (바꾸기면 [이 시간으로 바꾸기]) → 홈.
 import { useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 import { formatSlot } from "../../api/clock";
@@ -6,7 +6,8 @@ import { useApi, useApiData } from "../../api/context";
 import { ApiError, errorMessage } from "../../api/errors";
 import type { BookingTarget, BookingTargetKind } from "../../api/types";
 import { Button, Card, Chip, SkeletonScreen, TextField } from "../../ui";
-import { bookLinkPath, bookPath, chosenSlot, readBookParams } from "./flow";
+import { reqDone } from "../../rules/check/consent";
+import { bookConsentPath, bookLinkPath, bookPath, chosenSlot, readBookParams } from "./flow";
 
 export function BookConfirmPage() {
   const api = useApi();
@@ -14,7 +15,10 @@ export function BookConfirmPage() {
   const [search] = useSearchParams();
   const params = readBookParams(search);
   const slot = chosenSlot(params);
-  const { data: link } = useApiData((a) => a.link.status());
+  const { data: who } = useApiData(async (a) => {
+    const [link, consent] = await Promise.all([a.link.status(), a.link.consent()]);
+    return { link, consented: reqDone(consent) };
+  });
   const { data: mine } = useApiData((a) => (params.change ? a.booking.mine() : Promise.resolve([])), [params.change]);
   const [kind, setKind] = useState<BookingTargetKind>("본인");
   const [kidName, setKidName] = useState("");
@@ -24,8 +28,11 @@ export function BookConfirmPage() {
   const [error, setError] = useState<{ message: string; retime: boolean }>();
 
   if (!slot) return <Navigate to={bookPath()} replace />;
-  if (!link || !mine) return <SkeletonScreen label="예약 내용을 불러오는 중" />;
+  if (!who || !mine) return <SkeletonScreen label="예약 내용을 불러오는 중" />;
+  const { link } = who;
   if (!link.linked) return <Navigate to={bookLinkPath(params)} replace />;
+  // 앱 동의 전에는 신청하지 않는다 — 연결 · 동의 · 신청 순서 (#123). 바꾸기는 이미 예약한 사람이라 그대로
+  if (!who.consented && !params.change) return <Navigate to={bookConsentPath(params)} replace />;
 
   const changing = params.change ? mine.find((b) => b.id === params.change) : undefined;
   const target: BookingTarget =
@@ -99,7 +106,7 @@ export function BookConfirmPage() {
         </dl>
       </Card>
       <p className="book-lead">
-        {params.change ? "바꾸면 한약사가 새 시간을 다시 확인해요." : "신청하면 한약사가 확인해 확정해 드려요."} 결과는 홈 알림으로 알려 드려요.
+        {params.change ? "바꾸면 한약사가 새 시간을 다시 확인해요." : "신청하면 한약사가 확인해 확정해 드려요."} 결과는 알림으로 알려 드리고 홈에서도 볼 수 있어요.
       </p>
       {error && (
         <p className="booking-error" role="alert">

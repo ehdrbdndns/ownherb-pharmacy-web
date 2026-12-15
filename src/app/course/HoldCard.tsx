@@ -6,7 +6,8 @@ import { Card } from "../../ui";
 import { bookPath } from "../booking/flow";
 import "./continue.css";
 
-export function HoldCard({ hold, hasBooking }: { hold: CourseHold; hasBooking: boolean }) {
+/** onBookPage: 날짜 · 시간 고르기 화면 위에 놓일 때 (예약 단추는 그 화면이라 두지 않는다) */
+export function HoldCard({ hold, hasBooking, onBookPage = false }: { hold: CourseHold; hasBooking: boolean; onBookPage?: boolean }) {
   const defer = hold.kind === "defer";
   return (
     <Card title={defer ? "진료 뒤에 다시 오세요" : "약을 만들기 전에 확인이 필요해요"} className="course-hold" data-testid="hold-card">
@@ -16,8 +17,8 @@ export function HoldCard({ hold, hasBooking }: { hold: CourseHold; hasBooking: b
           : `상담 전 체크에서 몸 상태를 먼저 확인해야 하는 답이 ${hold.checkCount}건 있었어요. 진료를 먼저 받아 보시고 한약사에게 알려 주세요. 쓰신 답은 그대로 남아 있어서 다시 쓰지 않아도 돼요.`}
       </p>
       <p>다시 오실 때: 진료를 받은 곳과 날짜를 알려 주시면 돼요. 한약사가 확인한 뒤 같은 상담으로 이어 가요.</p>
-      {hasBooking ? (
-        <p className="course-muted">예약을 이미 잡아 두셨어요. 예약 카드에서 시간을 확인해 주세요.</p>
+      {onBookPage ? null : hasBooking ? (
+        <p className="course-muted">예약을 이미 잡아 두셨어요.</p>
       ) : (
         <Link to={bookPath()} className="ui-btn ui-btn--primary ui-btn--block">
           다음 방문 예약하기

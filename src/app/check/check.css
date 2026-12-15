@@ -422,30 +422,63 @@ html:has(.check-foot) {
   }
 }
 
-/* 홈 체크 카드: 금색 1px 윤곽 칸 · 넓은 자간 제목 · 금빛 설명 (원문 A 2단계 홈 '상담 전 체크하기' .ap151) */
-.home-main > .check-card {
-  margin-top: var(--space-4);
-}
-
-.check-card > * {
-  margin: 0;
-}
-
-.check-card.ui-card {
+/* 홈 '상담 전 체크하기' 칸 (#123): 금색 1px 테두리 · 넓은 자간 제목 · 금빛 안내 한 줄, 칸 전체가 단추
+   (원문 A 2단계 홈 .ap151 N:58083~58087: 높이 76 · 안 16 22 · 제목 18 자간 .14em · 안내 13 → 14) */
+.home-check {
   display: grid;
-  gap: var(--space-3);
-  padding: var(--space-5);
+  gap: var(--space-2);
+  align-content: center;
+  min-height: calc(var(--tap-min) + var(--space-8));
+  padding: var(--space-4) var(--space-5);
   border: var(--border-width) solid var(--color-accent);
-  box-shadow: none;
+  color: var(--color-text);
+  text-align: left;
+  text-decoration: none;
 }
 
-.check-card .ui-card-title {
-  letter-spacing: var(--tracking-label);
-}
-
-.check-card-desc {
+.home-check > * {
   margin: 0;
+}
+
+.home-check-title {
+  font-size: var(--font-size-h3);
+  font-weight: var(--font-weight-regular);
+  letter-spacing: var(--tracking-label);
+  line-height: var(--line-height-heading);
+}
+
+.home-check-desc {
   color: var(--color-warn);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-body);
+}
+
+a.home-check:hover .home-check-title {
+  color: var(--color-accent-hover);
+}
+
+/* 잠김: 단추가 아님 — 채움 없이 점선 테두리 + 자물쇠 + 까닭 글 (꺼짐은 흐린 색만으로 알리지 않는다) */
+.home-check[data-state="locked"] {
+  border-style: dashed;
+  border-color: var(--color-border);
+}
+
+.home-check[data-state="locked"] .home-check-title {
+  color: var(--color-text-control);
+}
+
+.home-check[data-state="locked"] .home-check-desc {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  color: var(--color-text-muted);
+}
+
+.home-check-lock {
+  flex: none;
+  width: var(--font-size-body);
+  height: var(--font-size-body);
+  margin-top: calc(var(--space-1) / 2);
 }
 
 /* 내 정보 앱 동의 카드 */

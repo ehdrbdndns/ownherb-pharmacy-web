@@ -31,7 +31,7 @@ import {
   type ScreenProps,
 } from "./screens";
 import { ClockScreen, DxScreen, LifeScreen, SafetyScreen } from "./screensLife";
-import { elsewhereText } from "./CheckCard";
+import { elsewhereText } from "./CheckSlot";
 import { GuardianScreen, KidAgeScreen } from "./GuardianScreen";
 import { QuestionFrame } from "./QuestionFrame";
 import "./check.css";

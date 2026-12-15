@@ -33,6 +33,10 @@ describe("복약 중 홈", () => {
 
     const home = await screen.findByTestId("course-home");
     expect(screen.queryByTestId("booking-card")).not.toBeInTheDocument();
+    // 화면 안 알림 카드('복약이 시작됐어요' · [확인했어요])는 없다 — 원문은 앱 밖 알림톡 (#123)
+    expect(screen.queryByText("복약이 시작됐어요")).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "알림" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "확인했어요" })).not.toBeInTheDocument();
     // 수령 완료 뒤(6단계)부터 탭
     expect(await screen.findByTestId("main-nav")).toBeInTheDocument();
     expect(within(home).getByText("김지수님을 위한 맞춤 한약")).toBeInTheDocument();

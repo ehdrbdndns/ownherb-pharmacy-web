@@ -44,24 +44,16 @@ export const pendingExpiresAt = (slot: BookingSlotInput, from: Date): string =>
 export const isPendingExpired = (b: Pick<Booking, "status" | "expiresAt">, now: Date) =>
   b.status === "승인 대기" && !!b.expiresAt && Date.parse(b.expiresAt) <= now.getTime();
 
-/** 홈에 보일 예약: 진행 중이고 아직 안 지난 것(가까운 순). 없으면 가장 나중에 거절 · 만료된 것 하나(다시 예약하게) */
-export function homeBookings(list: Booking[], now: Date): Booking[] {
-  const open = list.filter((b) => isOpenBooking(b) && !isPastBooking(b, now)).sort((a, b) => slotMs(a) - slotMs(b));
-  if (open.length) return open;
-  const last = [...list].reverse().find((b) => b.status !== "취소");
-  return last?.status === "거절" || last?.status === "만료" ? [last] : [];
-}
-
 /**
  * 복약 문서가 생기기 전(6단계 전) 홈이 어느 단계인가 (이슈 #120 · 설계서 #102 후속).
  * - approved: 확정 예약이 오늘이나 뒤에 있음 → 'OOO님 · 상담까지 n일' + 상담 전 체크 (여럿이면 가장 가까운 확정)
  * - pending: 승인 대기 · 시간 제안 → '예약 확인 중' (체크는 열지 않음)
- * - ended: 마지막 예약이 거절 · 만료 → 그 사실 + '다른 시간 고르기' (소개 화면으로 돌아감)
- * - intro: 예약 기록 없음(또는 취소 · 지난 예약뿐) → 1단계 소개 화면
+ * - ended: 마지막 예약이 거절 · 만료 → 날짜 · 시간 고르기(/book) 위에 그 사실 (#123)
+ * - none: 예약 기록 없음(또는 취소 · 지난 예약뿐) → 날짜 · 시간 고르기(/book). 1단계 소개 화면은 없다 (#123)
  * 앱 연결 전(첫 방문)은 이 함수 밖에서 가른다 — 앱 시작 · 연결 · 동의.
  */
 export type HomeStage =
-  | { kind: "intro" }
+  | { kind: "none" }
   | { kind: "pending"; booking: Booking }
   | { kind: "approved"; booking: Booking }
   | { kind: "ended"; booking: Booking };
@@ -77,7 +69,7 @@ export function homeStage(list: Booking[], now: Date): HomeStage {
   if (live.length) return { kind: "pending", booking: live[0] };
   const last = [...list].reverse().find((b) => b.status !== "취소");
   if (last && (last.status === "거절" || last.status === "만료")) return { kind: "ended", booking: last };
-  return { kind: "intro" };
+  return { kind: "none" };
 }
 
 /** 상담까지 남은 날 (오늘 = 0) */

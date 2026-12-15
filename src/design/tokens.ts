@@ -119,6 +119,10 @@ export const fontSize = {
   display: 32,
   hero: 36,
   numeral: 48,
+  /** 2단계 홈 큰 제목 '상담까지 n일' (원문 A N:58077 38px) */
+  headline: 38,
+  /** 2단계 홈 큰 시각 '17:30' (원문 A N:58080 56px) */
+  clock: 56,
 } as const;
 
 /** 글자 크게 보기 배율 */

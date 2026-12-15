@@ -1,5 +1,6 @@
-// 탭 다섯 (이슈 #122): 예약 신청 뒤부터 홈 · 상담 전 체크 · 상담 · 내 경과 · 내 정보 (원문 2단계 홈 N:32261 + N:58333).
-// 승인 전에는 '상담 전 체크'가 보이되 잠김(누름 · 주소 모두 체크가 열리지 않음), 승인 뒤 열림, 수령 뒤 탭 넷, 거절 · 만료 뒤 소개(탭 없음).
+// 메뉴 넷 · 홈의 '상담 전 체크하기' 칸 (이슈 #123, #122 후속): 예약 신청 뒤부터 메뉴는 늘 홈 · 상담 · 내 경과 · 내 정보.
+// 체크는 탭이 아니라 홈 칸 — 승인 전에는 잠김(글로 까닭 · 눌러도 안 열림 · 주소 /check도 안 열림), 승인 뒤 열림,
+// 6단계 다음 상담 확정 때는 홈의 다음 상담 카드 안에 같은 칸. 거절 · 만료 뒤에는 날짜 · 시간 고르기(탭 없음).
 import { act, screen, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { linkedMock } from "../test/onboard";
@@ -10,7 +11,7 @@ const NOW = new Date("2026-12-14T05:00:00Z");
 const HOUR = 3600e3;
 
 const nav = () => screen.getByRole("navigation", { name: "주 메뉴" });
-const tabNames = () => within(nav()).getAllByRole("listitem").map((li) => within(li).getByText(/^(홈|상담 전 체크|상담|내 경과|내 정보)$/).textContent);
+const tabNames = () => within(nav()).getAllByRole("link").map((a) => a.textContent);
 
 /** 연결 · 동의를 마친 사람이 내일 11:00을 신청해 둔 상태 */
 async function pendingMock() {
@@ -23,13 +24,12 @@ async function demo(user: UserEvent, group: string, label: string) {
   await user.click(within(screen.getByRole("group", { name: group })).getByRole("button", { name: label }));
 }
 
-describe("예약 신청 직후 — 탭 다섯", () => {
-  it("화면에서 신청하면 탭 없는 틀에서 탭 다섯(홈 · 상담 전 체크 · 상담 · 내 경과 · 내 정보) 홈으로 바뀐다", async () => {
+describe("메뉴는 예약 뒤부터 늘 넷", () => {
+  it("화면에서 신청하면 탭 없는 틀(날짜 · 시간 고르기)에서 탭 넷(홈 · 상담 · 내 경과 · 내 정보) 홈으로 바뀐다", async () => {
     const { user } = renderApp({ mock: linkedMock({ now: NOW }) });
-    await screen.findByTestId("intro");
+    await screen.findByRole("heading", { level: 1, name: "상담 예약" });
     expect(screen.queryByRole("navigation", { name: "주 메뉴" })).toBeNull();
 
-    await user.click(screen.getByRole("link", { name: "맞춤 한약 상담 예약" }));
     await user.click(within(await screen.findByRole("group", { name: "날짜" })).getByRole("button", { name: /12월 15일/ }));
     await user.click(within(screen.getByRole("group", { name: "시간" })).getByRole("button", { name: "11:00" }));
     await user.click(screen.getByRole("button", { name: "다음" }));
@@ -37,12 +37,13 @@ describe("예약 신청 직후 — 탭 다섯", () => {
 
     expect(await screen.findByTestId("stage-pending")).toBeInTheDocument();
     expect(await screen.findByRole("navigation", { name: "주 메뉴" })).toBeInTheDocument();
-    expect(tabNames()).toEqual(["홈", "상담 전 체크", "상담", "내 경과", "내 정보"]);
+    expect(tabNames()).toEqual(["홈", "상담", "내 경과", "내 정보"]);
     expect(within(nav()).getByRole("link", { name: "홈" })).toHaveAttribute("aria-current", "page");
+    expect(within(nav()).queryByText("상담 전 체크")).toBeNull();
     expect(screen.queryByTestId("onboarding-frame")).toBeNull();
   });
 
-  it("상담 탭은 '첫 상담 예약' 시각과 확정 전 '확인 중', 내 경과 탭은 원문 빈 상태 글", async () => {
+  it("상담 탭은 '첫 상담 예약' 시각과 확정 전 '확인 중', 내 경과 탭은 원문 빈 상태 글 — 다른 탭 화면에서도 넷", async () => {
     const { user } = renderApp({ mock: await pendingMock() });
     await screen.findByTestId("stage-pending");
 
@@ -55,68 +56,69 @@ describe("예약 신청 직후 — 탭 다섯", () => {
     await user.click(within(nav()).getByRole("link", { name: "내 경과" }));
     const empty = await screen.findByRole("region", { name: "아직 쌓인 경과가 없어요" });
     expect(empty).toHaveTextContent("복약을 시작하면 열려요");
-    expect(tabNames()).toHaveLength(5); // 다른 탭 화면에서도 같은 개수
+    expect(tabNames()).toEqual(["홈", "상담", "내 경과", "내 정보"]);
+  });
+
+  it("잠긴 탭 코드는 없다 — 메뉴 안에 aria-disabled · 단추가 없다", async () => {
+    renderApp({ mock: await pendingMock() });
+    await screen.findByTestId("stage-pending");
+    expect(within(nav()).queryAllByRole("button")).toHaveLength(0);
+    expect(nav().querySelector("[aria-disabled]")).toBeNull();
   });
 });
 
-describe("승인 전 — '상담 전 체크' 탭은 보이되 잠김", () => {
-  it("aria-disabled 단추(링크 아님)이고 까닭이 설명으로 붙어 있다", async () => {
+describe("승인 전 — 홈의 '상담 전 체크하기' 칸은 잠김", () => {
+  it("칸은 보이되 단추 · 링크가 아니고, 까닭을 글로 보인다", async () => {
     renderApp({ mock: await pendingMock() });
     await screen.findByTestId("stage-pending");
-    const tab = within(nav()).getByRole("button", { name: "상담 전 체크" });
-    expect(tab).toHaveAttribute("aria-disabled", "true");
-    expect(tab).toHaveAccessibleDescription("잠김 · 예약이 확정되면 열려요");
-    expect(within(nav()).queryByRole("link", { name: "상담 전 체크" })).toBeNull();
+    const slot = await screen.findByTestId("check-card");
+    expect(slot).toHaveAttribute("data-state", "locked");
+    expect(slot).toHaveTextContent("상담 전 체크하기");
+    expect(slot).toHaveTextContent("예약이 확정되면 열려요");
+    expect(slot.tagName).not.toBe("A");
+    expect(within(slot).queryByRole("link")).toBeNull();
+    expect(within(slot).queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("link", { name: /상담 전 체크/ })).toBeNull();
   });
 
-  it("누르면 체크가 열리지 않고 '예약이 확정되면 열려요'를 글로 알린다", async () => {
+  it("눌러도 체크가 열리지 않는다 (홈 그대로)", async () => {
     const { user } = renderApp({ mock: await pendingMock() });
-    await screen.findByTestId("stage-pending");
-    expect(screen.getByTestId("tab-lock-told")).toBeEmptyDOMElement();
-
-    await user.click(within(nav()).getByRole("button", { name: "상담 전 체크" }));
-    const told = screen.getByTestId("tab-lock-told");
-    expect(told).toHaveAttribute("role", "status");
-    expect(told).toHaveTextContent("상담 전 체크는 예약이 확정되면 열려요.");
+    await user.click(await screen.findByTestId("check-card"));
     expect(screen.getByRole("heading", { level: 1, name: "예약 확인 중" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { level: 1, name: "생년월일" })).toBeNull();
-
-    // 다른 탭으로 가면 안내는 거둔다
-    await user.click(within(nav()).getByRole("link", { name: "내 정보" }));
-    expect(await screen.findByRole("heading", { level: 1, name: "내 정보" })).toBeInTheDocument();
-    expect(screen.getByTestId("tab-lock-told")).toBeEmptyDOMElement();
   });
 
-  it("주소로 /check에 바로 와도 체크는 열리지 않는다 (탭은 잠긴 채)", async () => {
+  it("주소로 /check에 바로 와도 체크는 열리지 않는다", async () => {
     renderApp({ mock: await pendingMock(), path: "/check" });
     expect(await screen.findByText(/예약이 확정되면 상담 전 체크를 할 수 있어요/)).toBeInTheDocument();
     expect(screen.queryByRole("heading", { level: 1, name: "생년월일" })).toBeNull();
-    expect(await within(nav()).findByRole("button", { name: "상담 전 체크" })).toHaveAttribute("aria-disabled", "true");
   });
 });
 
-describe("승인 뒤 — 체크 탭이 열린다", () => {
-  it("시연 '예약 확정' → 체크 탭이 링크로 바뀌고, 누르면 체크(생년월일)가 열린다. 상담 탭은 D-1", async () => {
+describe("승인 뒤 — 칸이 열린다", () => {
+  it("시연 '예약 확정' → 칸이 링크로 바뀌고, 누르면 체크(생년월일)가 열린다. 상담 탭은 D-1", async () => {
     const { user } = renderApp({ mock: await pendingMock() });
     await screen.findByTestId("stage-pending");
     await demo(user, "예약 승인", "예약 확정");
 
     expect(await screen.findByTestId("stage-approved")).toBeInTheDocument();
-    const tab = await within(nav()).findByRole("link", { name: "상담 전 체크" });
-    expect(tab).not.toHaveAttribute("aria-disabled");
-    expect(tabNames()).toEqual(["홈", "상담 전 체크", "상담", "내 경과", "내 정보"]);
+    const slot = await screen.findByRole("link", { name: "상담 전 체크하기" });
+    expect(slot).toHaveAttribute("href", "/check");
+    expect(slot).toHaveAttribute("data-state", "open");
+    expect(slot).toHaveAccessibleDescription("미리 작성할 경우 더 좋은 상담 결과를 얻으실 수 있습니다.");
+    expect(tabNames()).toEqual(["홈", "상담", "내 경과", "내 정보"]);
 
     await user.click(within(nav()).getByRole("link", { name: "상담" }));
     expect(await screen.findByTestId("first-booking-state")).toHaveTextContent("D-1");
 
-    await user.click(within(nav()).getByRole("link", { name: "상담 전 체크" }));
+    await user.click(within(nav()).getByRole("link", { name: "홈" }));
+    await user.click(await screen.findByRole("link", { name: "상담 전 체크하기" }));
     expect(await screen.findByRole("heading", { level: 1, name: "생년월일" })).toBeInTheDocument();
-    expect(within(nav()).getByRole("link", { name: "상담 전 체크" })).toHaveAttribute("aria-current", "page");
   });
 });
 
-describe("수령 뒤 — 탭 넷", () => {
-  it("상담 날 수령 완료 → '상담 전 체크'가 빠지고 홈 · 상담 · 내 경과 · 내 정보", async () => {
+describe("수령 뒤 — 탭 넷 그대로 · 다음 상담 확정 때 카드 안의 체크 칸", () => {
+  it("수령 완료 → 복약 중 홈 탭 넷. 다음 상담을 신청하면 칸 없음, 확정되면 '다음 상담' 카드 안에 '상담 전 체크하기' 칸", async () => {
     const mock = await pendingMock();
     const { user } = renderApp({ mock });
     await screen.findByTestId("stage-pending");
@@ -128,23 +130,42 @@ describe("수령 뒤 — 탭 넷", () => {
     await demo(user, "수령 완료", "수령 완료");
     expect(await screen.findByTestId("course-home")).toBeInTheDocument();
     await within(nav()).findByRole("link", { name: "내 정보" });
-    expect(within(nav()).getAllByRole("link").map((a) => a.textContent)).toEqual(["홈", "상담", "내 경과", "내 정보"]);
-    expect(within(nav()).queryByRole("button", { name: "상담 전 체크" })).toBeNull();
+    expect(tabNames()).toEqual(["홈", "상담", "내 경과", "내 정보"]);
+
+    // 다음 상담 신청 → 확인 중에는 칸이 없다
+    await act(async () => {
+      await mock.api.booking.request({ date: "2026-12-18", time: "15:00" });
+      mock.demo.advanceDays(0);
+    });
+    const next = await screen.findByTestId("next-booking");
+    expect(within(next).getByRole("heading", { name: "다음 상담 · 예약 확인 중" })).toBeInTheDocument();
+    expect(within(next).queryByTestId("check-card")).toBeNull();
+
+    // 확정 → 같은 칸이 카드 안에
+    await demo(user, "예약 승인", "예약 확정");
+    const card = await screen.findByTestId("next-booking");
+    expect(await within(card).findByRole("heading", { name: "다음 상담까지 3일" })).toBeInTheDocument();
+    const slot = await within(card).findByRole("link", { name: "상담 전 체크하기" });
+    expect(slot).toHaveAttribute("href", "/check");
+    expect(tabNames()).toEqual(["홈", "상담", "내 경과", "내 정보"]);
   });
 });
 
-describe("거절 · 만료 뒤 — 소개 화면으로 (탭 없음)", () => {
-  it("시연 '거절' → '예약이 어려워요' + 소개, 탭 없는 틀", async () => {
+describe("거절 · 만료 뒤 — 날짜 · 시간 고르기로 (탭 없음)", () => {
+  it("시연 '거절' → 날짜 · 시간 고르기 화면 위에 '예약이 어려워요', 탭 없는 틀", async () => {
     const { user } = renderApp({ mock: await pendingMock() });
     await screen.findByTestId("stage-pending");
     await demo(user, "예약 승인", "거절");
+    expect(await screen.findByRole("heading", { level: 1, name: "상담 예약" })).toBeInTheDocument();
     expect(await screen.findByTestId("stage-ended")).toHaveTextContent("한약사가 받지 못했어요");
-    expect(screen.getByTestId("intro")).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "날짜" })).toBeInTheDocument();
     expect(await screen.findByTestId("onboarding-frame")).toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: "주 메뉴" })).toBeNull();
+    // 돌아갈 홈이 이 화면이라 [그만두기]가 없다
+    expect(screen.queryByRole("link", { name: "그만두기" })).toBeNull();
   });
 
-  it("4시간 안에 확정되지 않으면 '예약이 확정되지 않았어요' + 소개, 탭 없는 틀", async () => {
+  it("4시간 안에 확정되지 않으면 날짜 · 시간 고르기 위에 '예약이 확정되지 않았어요', 탭 없는 틀", async () => {
     const mock = await pendingMock();
     renderApp({ mock });
     await screen.findByTestId("stage-pending");
@@ -153,7 +174,9 @@ describe("거절 · 만료 뒤 — 소개 화면으로 (탭 없음)", () => {
       mock.store.set("clock.offsetMs", 4 * HOUR);
       mock.demo.advanceDays(0);
     });
+    expect(await screen.findByRole("heading", { level: 1, name: "상담 예약" })).toBeInTheDocument();
     expect(await screen.findByTestId("stage-ended")).toHaveTextContent("4시간 안에 확정되지 않아 닫혔어요");
+    expect(screen.getByRole("heading", { name: /예약이 확정되지 않았어요/ })).toBeInTheDocument();
     expect(await screen.findByTestId("onboarding-frame")).toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: "주 메뉴" })).toBeNull();
   });

@@ -49,7 +49,7 @@ describe("질문 보내기 (course.ask)", () => {
 });
 
 describe("시연 페이지 답 → 답 읽음", () => {
-  it("답을 넣으면 알림 카드가 생기고 질문에 답이 붙는다. 읽음 처리하면 알림도 사라진다", async () => {
+  it("답을 넣으면 질문에 답이 붙고, 읽음 처리하면 readAt이 남는다 (화면 안 알림 카드는 없다)", async () => {
     const { api, demo } = started();
     const q = await api.course.ask({ cat: "life", text: "커피 마셔도 되나요?" });
     expect(demo.answerQuestion()).toMatch(/커피/);
@@ -58,12 +58,9 @@ describe("시연 페이지 답 → 답 읽음", () => {
     expect(after.answer?.text).toContain("커피");
     expect(after.answer?.by).toMatch(/한약사/);
     expect(after.readAt).toBeUndefined();
-    const notices = await api.notices.list();
-    expect(notices.map((n) => n.title)).toContain("한약사가 질문에 답했어요");
 
     await api.course.markAnswerRead(q.id);
     expect((await api.course.questions())[0].readAt).toBeDefined();
-    expect((await api.notices.list()).map((n) => n.title)).not.toContain("한약사가 질문에 답했어요");
   });
 
   it("답할 질문이 없으면 이유 글만 돌려준다 · 가장 오래된 것부터 답한다", async () => {

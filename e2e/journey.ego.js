@@ -1,10 +1,10 @@
 // ego-browser e2e: 전체 여정 + 접근성 실측 (티켓 #118). 시연 페이지(두 번째 탭 /demo)로 1 · 2 · 6단계를 끝까지 간다.
-//   (#120) 앱 시작 → 앱 연결 → 앱 동의(본인: 필수 3 · 아이 예약: 전체 동의) → 1단계 소개(서랍 하나 열고 닫기) → 예약 신청 → '예약 확인 중' → 시연 페이지 '예약 확정' → '상담까지 n일'
+//   (#120 · #123) 앱 시작 → 앱 연결 → 앱 동의(본인: 필수 3 · 아이 예약: 전체 동의) → 바로 날짜 · 시간 → 예약 신청 → '예약 확인 중'(체크 칸 잠김) → 시연 페이지 '예약 확정' → '상담까지 n일' · 체크 칸 열림
 //   2단계 상담 전 체크 → 보내기 (불편한 곳으로 시작 · 고민 분야로 시작 두 갈래, 아이 예약이면 '만 14세 미만' → 보호자 동의(휴대폰 요청 → 시연 페이지 동의 · 곁에서 동의))
 //   6단계 시연 페이지 '수령 완료'(14일치) → 2일 넘김 = 3일째 첫 반응 점검: 새 증상 '검은 변' → 안전 신호 119 · 경보 → 시연 페이지 '연락 완료' → 경보 사라짐
 //         → 한약사에게 묻기 → 시연 페이지 '답 넣기' → 답 읽음 → 9일 넘김 = 12일째 '이어서 받기'(받을게요 · 맞춤 한약 이어서 받기 = 웹 예약)
-//         → 9일 넘김 = 21일째 다 드신 뒤 점검 → '경과 리포트가 왔어요' → 내 경과 리포트
-//   실행 5번: 휴대폰 · PC × 글자 보통, 휴대폰 · PC × 글자 크게(앱 연결 뒤 내 정보 '글자 크게 보기' — 앱 시작 · 연결 · 동의 · 소개는 보통 크기로 잼), PC 키보드만(Tab · Shift+Tab · Enter · Space · 글자 입력)
+//         → 9일 넘김 = 21일째 다 드신 뒤 점검 → (홈 알림 카드 없음) → 내 경과 리포트
+//   실행 5번: 휴대폰 · PC × 글자 보통, 휴대폰 · PC × 글자 크게(앱 연결 뒤 내 정보 '글자 크게 보기' — 앱 시작 · 연결 · 동의는 보통 크기로 잼), PC 키보드만(Tab · Shift+Tab · Enter · Space · 글자 입력)
 //   화면이 바뀔 때마다 고객 탭을 잰다: 가장 작은 글자 ≥ 14 · 입력 글자 ≥ 16 · 대비 ≥ 4.5 · 누르는 곳 ≥ 44 · 누르는 곳 사이 ≥ 8 · 가로 넘침 없음 · 끝없이 도는 애니메이션 0
 //   키보드 실행은 멈춘 곳마다 포커스 표시(:focus-visible + 외곽선 2px 이상)와 고정 띠(아래 탭 · [다음] 띠)에 가리지 않는지도 잰다.
 // 실행: e2e/run-e2e.sh journey   (다른 worktree가 5180을 쓰면 APP=http://localhost:51xx)
@@ -292,7 +292,7 @@ async function answerAndNext() {
 
 // ───────────── 1단계: 예약 ─────────────
 async function resetAndBook() {
-  await phase("처음으로 → 앱 시작 → 앱 연결 → 앱 동의 → 1단계 소개" + (R.large ? " → 내 정보 '글자 크게 보기' 켜기" : ""), async () => {
+  await phase("처음으로 → 앱 시작 → 앱 연결 → 앱 동의 → 날짜 · 시간 고르기" + (R.large ? " → 내 정보 '글자 크게 보기' 켜기" : ""), async () => {
     await p.goto(APP + "/", { timeout: 30000 });
     await waitSel("main");
     await ev(() => localStorage.removeItem("pharmacy-web.textSize"));
@@ -319,14 +319,10 @@ async function resetAndBook() {
     else for (const n of ["만 14세 이상입니다", "앱 이용 · 개인정보 수집", "건강 관련 민감정보"]) await tapCheckbox(n);
     await seen("앱 동의 고름");
     await tapText("동의하고 시작");
-    await waitSel(tid("intro"));
-    await seen("1단계 소개");
-    await shot("0-intro");
-    await tapSel("main .intro-row", 0, "서랍 열기");
-    await waitSel('main [role="dialog"]');
-    await seen("1단계 소개 · 서랍");
-    await tapText("닫기");
-    await waitFn(() => !document.querySelector('main [role="dialog"]'), null, 5000);
+    // 예약 없이 연결한 사람은 동의 뒤 바로 날짜 · 시간 고르기 (#123 — 1단계 소개 화면 없음)
+    await waitH1("상담 예약");
+    await seen("상담 예약 (예약 없는 홈)");
+    await shot("0-book");
     if (R.large) {
       // 글자 크게 보기는 내 정보 · 6단계 홈에 있다. 탭 없는 틀 머리는 로고 한 줄뿐(2026-12-15)이라 내 정보는 주소로 열고, 로고로 돌아온다 (4dd592f 전 방식)
       await p.goto(APP + "/me", { timeout: 30000 });
@@ -337,15 +333,12 @@ async function resetAndBook() {
       await seen("내 정보 · 글자 크게");
       await shot("0-me-large");
       await tapSel('[data-testid="onboarding-frame"] header a[href="/"]', 0, "오너브 처음 화면");
-      await waitSel(tid("intro"));
-      await seen("1단계 소개 · 글자 크게");
+      await waitH1("상담 예약");
+      await seen("상담 예약 · 글자 크게");
     }
     return R.large ? "html data-text-size=large · 저장됨" : "";
   });
-  await phase(`1단계 예약 신청(${R.who === "kid" ? "휴대폰 없는 아이" : "본인"}) → '예약 확인 중' → 시연 페이지 '예약 확정' → '상담까지 n일' · 체크 카드`, async () => {
-    await tapSel('main a[href="/book"]', 0, "맞춤 한약 상담 예약");
-    await waitH1("상담 예약");
-    await seen("상담 예약");
+  await phase(`1단계 예약 신청(${R.who === "kid" ? "휴대폰 없는 아이" : "본인"}) → '예약 확인 중' · 체크 칸 잠김 → 시연 페이지 '예약 확정' → '상담까지 n일' · 체크 칸 열림`, async () => {
     await tapSel(".book-days button", 1, "내일");
     await tapSel(".book-slots button:not(:disabled)", 0, "빈 시간");
     await seen("상담 예약 · 시간 고름");
@@ -358,12 +351,15 @@ async function resetAndBook() {
     await seen("예약 확인");
     await shot("1-confirm");
     await tapText("예약 신청");
-    await waitSel(tid("booking-card"));
+    await waitSel(tid("stage-pending"));
     await waitH1("예약 확인 중");
-    if (await ev(() => !!document.querySelector('[data-testid="check-card"]'))) throw new Error("승인 전에 체크 카드가 보여요");
+    // 탭 넷 · 잠긴 탭 없음 · 체크 칸은 잠긴 채 까닭만 (#123)
+    const pend = await ev(() => ({ tabs: [...document.querySelectorAll('[data-testid="main-nav"] a')].map((a) => a.textContent.trim()).join(","), locked: document.querySelectorAll('[data-testid="main-nav"] [aria-disabled]').length, slot: document.querySelector('[data-testid="check-card"]')?.dataset.state, link: !!document.querySelector('a[href^="/check"]') }));
+    if (pend.tabs !== "홈,상담,내 경과,내 정보" || pend.locked || pend.slot !== "locked" || pend.link) throw new Error("승인 전 " + JSON.stringify(pend));
     await seen("예약 확인 중 홈");
+    await shot("1-home-pending");
     const r = await demo("demo-approve");
-    await waitFn(() => document.querySelector('[data-testid="check-card"] h2')?.textContent === "상담 전 체크", null);
+    await waitFn(() => document.querySelector('[data-testid="check-card"]')?.dataset.state === "open", null);
     await waitH1("상담까지 1일");
     await seen("상담까지 n일 홈");
     await shot("2-home-booked");
@@ -393,12 +389,12 @@ async function guardianScreen() {
 }
 const BIRTH_KID = `${new Date(Date.now() + 9 * 3600e3).getUTCFullYear() - 10}0301`;
 async function runCheck() {
-  await tapSel(`${tid("check-card")} a`, 0, "체크 시작하기");
+  await tapSel(`a${tid("check-card")}`, 0, "체크 시작하기");
   await waitFn(() => !!document.querySelector("main h1.check-title"), null);
   const path = [];
   let stuck = 0, prev = "";
   for (let i = 0; i < 120; i++) {
-    if (await ev(() => document.querySelector('[data-testid="check-card"] h2')?.textContent === "체크를 보냈어요")) return path;
+    if (await ev(() => document.querySelector('[data-testid="check-card"]')?.dataset.state === "sent")) return path;
     const t = await title();
     const k = await screenKey();
     if (k === prev) { if (++stuck > 3) throw new Error("같은 화면에서 못 넘어가요: " + k); } else { stuck = 0; prev = k; }
@@ -426,7 +422,7 @@ async function runCheck() {
     else if (t === "가장 불편한 것 하나") { await tapSel("main .check-choice", 0, "첫 고민"); await seen("체크 · 1순위 고름"); await next(); }
     else if (t === "하루 시계") { await tapText("이대로 맞아요"); await next(); }
     else if (t === "진단받은 질환이 있나요?") { await tapText("없음"); await next(); }
-    else if (t === "마지막으로 확인해 주세요") { await shot("4-review"); await next(); await waitFn(() => document.querySelector('[data-testid="check-card"] h2')?.textContent === "체크를 보냈어요", null); }
+    else if (t === "마지막으로 확인해 주세요") { await shot("4-review"); await next(); await waitFn(() => document.querySelector('[data-testid="check-card"]')?.dataset.state === "sent", null); }
     else if (await ev(() => !!document.querySelector("main details.check-group"))) {
       // 부위 화면: 첫 묶음을 펼쳐 첫 증상을 고른다
       if (await ev(() => !document.querySelector("main details.check-group").open)) await tapSel("main details.check-group summary", 0, "묶음 펼치기");
@@ -517,7 +513,7 @@ async function journey() {
     await seen("연락 완료 뒤 홈");
     return r;
   });
-  await phase("한약사에게 묻기 → 시연 페이지 '답 넣기' → 홈 알림 → 답 읽었어요", async () => {
+  await phase("한약사에게 묻기 → 시연 페이지 '답 넣기' → 상담 '답변 완료' → 답 읽었어요 (홈 알림 카드 없음)", async () => {
     await tapTab("상담");
     await waitH1("상담");
     await waitText("질문 남기기");
@@ -538,8 +534,8 @@ async function journey() {
     await demo("demo-answer");
     await tapTab("홈");
     await waitSel(tid("course-home"));
-    await waitFn(() => [...document.querySelectorAll("main article")].some((a) => /한약사가 질문에 답했어요/.test(a.textContent)), null, 10000);
-    await seen("답 알림 홈");
+    if (await ev(() => /한약사가 질문에 답했어요/.test(document.querySelector("main").textContent) || !!document.querySelector('[aria-label="알림"]'))) throw new Error("홈에 알림 카드가 있어요 (#123: 원문은 알림톡)");
+    await seen("답 넣은 뒤 홈");
     await tapTab("상담");
     await waitText("답변 완료");
     await seen("답 도착 상담");
@@ -569,7 +565,7 @@ async function journey() {
     await waitSel(tid("course-home"));
     return (already ? "알림 동의로 이미 켜짐 · " : "받을게요 · ") + (await ev(() => location.pathname));
   });
-  await phase("9일 넘김 = 21일째 다 드신 뒤 점검 → '경과 리포트가 왔어요' → 내 경과 리포트", async () => {
+  await phase("9일 넘김 = 21일째 다 드신 뒤 점검 → 내 경과 리포트 (홈 알림 카드 없음)", async () => {
     await advance(9);
     await waitSel(tid("today-check"));
     const t = await ev(() => document.querySelector('[data-testid="today-check"]').textContent);
@@ -581,8 +577,8 @@ async function journey() {
     await tapText("홈으로", { kind: "link" });
     await waitSel(tid("course-home"));
     const ns = await notices();
-    if (!ns.some((x) => /경과 리포트가 왔어요/.test(x))) throw new Error("알림: " + ns.join(" / "));
-    await seen("리포트 알림 홈");
+    if (ns.some((x) => /경과 리포트가 왔어요/.test(x))) throw new Error("홈에 알림 카드가 있어요: " + ns.join(" / "));
+    await seen("리포트 보낸 뒤 홈");
     await tapTab("내 경과");
     await waitH1("내 경과");
     await waitSel(".pg-report");

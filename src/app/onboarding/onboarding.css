@@ -1,4 +1,4 @@
-/* 6단계 전 온보딩 틀 · 앱 시작 · 연결 · 동의 · 1단계 소개 · 단계 홈 (이슈 #120). 값은 tokens.css 변수만 (styles.test.ts가 지킨다). */
+/* 6단계 전 온보딩 틀 · 앱 시작 · 연결 · 동의 · 2단계 홈 (이슈 #120 → #123). 값은 tokens.css 변수만 (styles.test.ts가 지킨다). */
 
 /* ── 탭 없는 틀: 위 띠(로고 한 줄) + 가운데 한 칸 ── */
 .onb {
@@ -43,12 +43,31 @@
   margin: 0;
 }
 
+/* 앱 시작 (#123): 틀 머리 없이 화면 안 작은 OWNHERB 하나 · 머리와 안내는 가운데, 단추 둘은 아래 (원문 A ap73 시작 N:18590 · N:46646~46658).
+   틀 위아래 안 여백(onb-main 16 · 48)을 뺀 화면 높이를 채운다 */
+.start--home {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - var(--space-4) - var(--space-12));
+  /* 원문은 비어 있는 머리 띠 아래에서 가운데 — 머리를 뺀 만큼 위를 띄워 같은 높이에 둔다 (s2-start-on) */
+  padding-top: var(--space-12);
+}
+
+.start--home > .start-hero {
+  margin-top: auto;
+}
+
+.start--home > .start-note {
+  margin-bottom: auto;
+  text-align: center;
+}
+
 /* 앱 시작 머리: 바탕 없이 가운데 정렬 · 큰 가는 명조 + 금빛 번짐 (원문 A ap73 머리 N:58065~58078) */
 .start-hero {
   display: grid;
   justify-items: center;
   gap: var(--space-3);
-  padding: var(--space-12) var(--space-2) var(--space-10);
+  padding: var(--space-8) var(--space-2);
   text-align: center;
 }
 
@@ -56,9 +75,39 @@
   margin: 0;
 }
 
+/* 원문 12.5px → 보조 14 */
+.start-eyebrow {
+  font-size: var(--font-size-small);
+}
+
+/* 원문 30px 세 줄 (N:46647) → 32 */
 .start-title {
   max-width: 7em;
-  font-size: var(--font-size-hero);
+  font-size: var(--font-size-display);
+  word-break: keep-all;
+}
+
+.start-lead {
+  font-size: var(--font-size-body);
+}
+
+/* 머리 안 보조 글: 번짐 가장 밝은 곳에서도 4.5 넘는 단추 글자색 (tokens.ts textOnGlow) */
+.start-hero .start-eyebrow,
+.start-hero .start-lead {
+  color: var(--color-text-control);
+}
+
+.start-foot {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-8);
+}
+
+/* '아직 예약 전이에요 · 상담 예약': 글자 + 아래 헤어라인 (원문 .ap73-sub 보조 줄, 높이 44) */
+.start-sub.ui-btn--quiet {
+  color: var(--color-text-body);
+  font-size: var(--font-size-body);
+  letter-spacing: normal;
 }
 
 .start--form .stage-lead {
@@ -66,14 +115,11 @@
   font-size: var(--font-size-body);
 }
 
-/* 머리 안 보조 글: 번짐 가장 밝은 곳에서도 4.5 넘는 단추 글자색 (tokens.ts textOnGlow) */
-.start-hero .intro-eyebrow,
-.start-hero .stage-lead {
-  color: var(--color-text-control);
-}
-
 /* 앱 시작 큰 단추: 원문 A 예외 — 옅은 금 판 + 금 1px + 둥근 모서리 + 그림자 */
 .start-cta.ui-btn--primary {
+  /* 원문 큰 단추는 위 헤어라인보다 양옆이 16 더 들어가 있다 (s2-start-on) */
+  width: auto;
+  margin-inline: var(--space-4);
   min-height: calc(var(--control-height) + var(--space-2));
   border-radius: var(--radius-cta);
   background: var(--color-accent-soft);
@@ -90,374 +136,128 @@
   gap: var(--space-2);
 }
 
-/* ── 단계 홈 머리 (예약 확인 중 · 상담까지 n일) ── */
+/* ── 2단계 홈 (#123): 원문 A 모양, 가운데 정렬 — 머리 · 체크 칸 · 119 안내를 한 묶음으로 화면 높이 가운데에 ──
+   탭 틀 본문(shell-main) 위 16 · 아래 탭 높이 + 20을 뺀 화면 높이를 채운다 (원문 N:60172 ph-main:has(.ap73-hero) 가운데 · 체크 칸 위 26) */
 .stage {
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   gap: var(--space-4);
+  max-width: var(--column-max);
+  min-height: calc(100dvh - var(--space-4) - var(--shell-tab-height) - var(--space-5) - env(safe-area-inset-bottom));
+  margin: 0 auto;
 }
 
-/* 단계 홈 머리: 가운데 · 이름 → 큰 명조 제목 → 금색 명조 시각 (원문 A 2단계 홈 '오늘 상담이 있어요 · 17:30') */
+/* 머리: 작은 OWNHERB → OOO 님 → 큰 명조 제목 → 아주 큰 시각 → 장소 → 밑줄 링크 (원문 B-8 N:58075~58081) */
 .stage-hero {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-2);
-  padding: var(--space-10) var(--space-2) var(--space-8);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-6) var(--space-2) var(--space-2);
   text-align: center;
-  box-shadow: var(--shadow-hairline);
+}
+
+/* 체크 칸은 머리와 24 띄운다 (원문 .ap151 margin-top 26) */
+.stage-hero + * {
+  margin-top: var(--space-2);
 }
 
 .stage-hero > * {
   margin: 0;
 }
 
-.stage-hero h1 {
-  font-size: var(--font-size-hero);
-}
-
-.stage-eyebrow {
-  color: var(--color-warn);
-  font-size: var(--font-size-small);
-  letter-spacing: var(--tracking-label);
-}
-
+/* 원문 19px → 20 (N:58076, 위 26) */
 .stage-name {
+  margin-top: var(--space-6);
   color: var(--color-text);
   font-family: var(--font-family-serif);
   font-size: var(--font-size-h2);
   font-weight: var(--font-weight-light);
 }
 
-.stage-lead {
-  font-size: var(--font-size-lead);
-  color: var(--color-text-body);
+/* 원문 38px 명조 (N:58077) */
+.stage-hero h1 {
+  margin-top: var(--space-2);
+  font-size: var(--font-size-headline);
+  line-height: var(--line-height-heading);
+  word-break: keep-all;
 }
 
-/* 큰 시각: 금색 가는 명조 (원문 A 26px 이상 숫자 N:58281) */
+/* 아주 큰 시각: 가는 명조 56px, 색은 제목과 같은 크림 (원문 N:58080은 색을 정하지 않아 물려받음 · s2-home-on 화면 #F2E9D8, 위 18 · 아래 8) */
 .stage-when {
-  color: var(--color-accent-hover);
+  margin-top: var(--space-5);
+  color: var(--color-text);
   font-family: var(--font-family-serif);
-  font-size: var(--font-size-numeral);
+  font-size: var(--font-size-clock);
   font-weight: var(--font-weight-light);
-  line-height: var(--line-height-heading);
+  line-height: 1.1;
+  letter-spacing: var(--tracking-title);
+}
+
+/* 원문 15px → 본문 16 (N:58081) */
+.stage-place {
+  margin-top: var(--space-2);
+  color: var(--color-text-control);
+  font-size: var(--font-size-body);
+}
+
+/* '바꾸기 · 취소': 글자 + 아래 헤어라인 (원문 .ap73-lt 13px → 14, 위 14 · 높이 44) */
+.stage-change {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  margin-top: var(--space-3);
+  padding: 0 var(--space-4);
+  color: var(--color-text-control);
+  font-size: var(--font-size-small);
+  text-decoration: none;
+  box-shadow: inset 0 calc(var(--border-width) * -1) 0 var(--color-line-strong);
+}
+
+.stage-change:hover {
+  color: var(--color-text);
 }
 
 .stage-hero .stage-note {
+  margin-top: var(--space-3);
   color: var(--color-text-control);
 }
 
+/* 작은 안내 (원문 .ap73-m 12px → 보조 14) */
 .stage-note {
   margin: 0;
   color: var(--color-text-muted);
   font-size: var(--font-size-small);
 }
 
-.stage-ended {
-  margin: 0;
-}
-
-.stage-ended .ui-notice-text p {
-  margin: 0;
-}
-
-/* ── 1단계 소개: 휴대폰 한 줄, PC 두 칸 ── */
-.intro {
-  display: grid;
-  gap: var(--space-4);
-}
-
-.intro-col {
-  display: grid;
-  gap: var(--space-4);
-  align-content: start;
-  min-width: 0;
-}
-
-/* 1단계 소개 머리: 바탕 없이 · 넓은 자간 금색 로고 + 한 줄 설명 (원문 A g1hero 투명 N:58287) */
-.intro-hero {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-3);
-  padding: var(--space-8) var(--space-2) var(--space-6);
+.stage-safety {
   text-align: center;
 }
 
-.intro-hero > * {
+.book-ended {
   margin: 0;
 }
 
-.intro-eyebrow {
-  margin: 0;
-  color: var(--color-text-control);
-  font-size: var(--font-size-small);
-}
-
-.intro-title {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-2);
-  margin: 0;
-  font-size: var(--font-size-display);
-}
-
-.intro-wm {
-  margin: 0;
-  padding-left: var(--tracking-logo);
-  color: var(--color-accent-hover);
-  font-family: var(--font-family);
-  font-size: var(--font-size-small);
-  font-weight: var(--font-weight-medium);
-  letter-spacing: var(--tracking-logo);
-}
-
-/* 약 17분: 칸 없이 위아래 헤어라인 · 금색 큰 명조 (원문 A N:58281) */
-.intro-fig {
-  display: grid;
-  gap: var(--space-1);
-  padding: var(--space-4) 0;
-  box-shadow: inset 0 var(--border-width) 0 var(--color-line), var(--shadow-hairline);
-}
-
-.intro-fig-top {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: var(--space-2);
-  margin: 0;
-  color: var(--color-text-control);
-  font-size: var(--font-size-small);
-}
-
-.intro-fig-top > [aria-hidden] {
-  display: none;
-}
-
-.intro-fig-big {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-1);
-  margin: 0;
-  color: var(--color-accent);
-}
-
-.intro-fig-big strong {
-  color: var(--color-accent);
-  font-family: var(--font-family-serif);
-  font-size: var(--font-size-hero);
-  font-weight: var(--font-weight-light);
-}
-
-.intro-info {
-  display: grid;
-  gap: var(--space-3);
+.book-ended .ui-notice-text p {
   margin: 0;
 }
 
-.intro-info div {
-  display: grid;
-  grid-template-columns: calc(var(--space-12) + var(--space-8)) minmax(0, 1fr);
-  gap: var(--space-2);
-}
-
-.intro-info dt {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-small);
-  line-height: var(--line-height-body);
-  padding-top: var(--space-1);
-}
-
-.intro-info dd {
-  margin: 0;
-}
-
-.intro-muted {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-small);
-}
-
-p.intro-muted {
-  margin: 0;
-}
-
-.intro-rows {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* 서랍 여는 줄: 바탕 · 윤곽 없이 아래 헤어라인 (원문 A 목록 줄). 줄 전체가 누르는 곳 (≥ 44px) */
-.intro-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  width: 100%;
-  min-height: var(--control-height);
-  padding: var(--space-2) var(--space-1);
-  border: 0;
-  border-radius: var(--radius-md);
-  background: transparent;
-  box-shadow: var(--shadow-hairline);
-  color: var(--color-text-body);
-  font-size: var(--font-size-body);
-  text-align: left;
-}
-
-.intro-row > [aria-hidden] {
-  color: var(--color-accent);
-}
-
-.intro-row:hover {
-  box-shadow: inset 0 calc(-1 * var(--border-width)) 0 var(--color-accent);
-}
-
-.intro-note {
-  margin: 0;
-  padding: var(--space-3) 0;
-  color: var(--color-text-body);
-  font-size: var(--font-size-body);
-}
-
-.intro-revisit {
-  margin: 0;
-  color: var(--color-text-control);
-}
-
-.intro-actions {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--space-2);
-}
-
-.intro-actions .intro-call:only-child {
-  grid-column: 1 / -1;
+/* 작은 OWNHERB (로고 링크): 금색 · 넓은 자간 · 높이 44 (원문 N:58071 13px → 14) */
+.stage-wm {
+  justify-self: center;
 }
 
 @media (min-width: 1024px) {
-  .intro {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: var(--space-6);
-    align-items: start;
+  /* PC: 왼쪽 메뉴 틀 본문(위아래 안 32)의 높이를 채운다 */
+  .stage {
+    min-height: calc(100dvh - var(--space-8) * 2);
   }
 }
 
-/* 서랍 안 */
-.intro-list,
-.intro-dex {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.intro-list li,
-.intro-dex li {
-  display: grid;
-  gap: var(--space-1);
-  padding: var(--space-3) 0;
-  box-shadow: var(--shadow-hairline);
-}
-
-.intro-list span,
-.intro-dex span {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-small);
-}
-
-.intro-dex strong span {
-  color: var(--color-text-muted);
-  font-weight: var(--font-weight-regular);
-}
-
-.intro-sub-h {
-  margin: var(--space-2) 0 0;
-  font-size: var(--font-size-h3);
-}
-
-.intro-trust {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-}
-
-.intro-trust div {
-  display: grid;
-  grid-template-columns: var(--space-12) minmax(0, 1fr);
-  gap: var(--space-2);
-  padding: var(--space-3) 0;
-  box-shadow: var(--shadow-hairline);
-}
-
-.intro-trust dt {
-  color: var(--color-accent);
-  font-weight: var(--font-weight-bold);
-}
-
-.intro-trust dd {
-  margin: 0;
-}
-
-.intro-flow {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding-left: var(--space-6);
-}
-
-/* ── 서랍: 휴대폰 아래 판 · PC 오른쪽 판 ── */
-.drawer-layer {
-  position: fixed;
-  inset: 0;
-  z-index: 20;
-}
-
-.drawer-scrim {
-  position: absolute;
-  inset: 0;
-  background: var(--color-surface);
-  opacity: 0.8;
-}
-
-.drawer {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-  gap: var(--space-4);
-  max-height: 88dvh;
-  padding: var(--space-5) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-  border-top: var(--border-width) solid var(--color-accent);
-  background: var(--color-bg);
-}
-
-.drawer-title {
-  margin: 0;
-}
-
-.drawer-body {
-  display: grid;
-  gap: var(--space-3);
-  align-content: start;
-  overflow-y: auto;
-  min-height: 0;
-}
-
-@media (min-width: 1024px) {
-  .drawer {
-    left: auto;
-    top: 0;
-    width: calc(var(--column-max) - var(--space-12));
-    max-height: none;
-    padding: var(--space-8) var(--space-6);
-    border-radius: 0;
-    border-top: 0;
-    border-left: var(--border-width) solid var(--color-accent);
-  }
+/* ── 탭 없는 틀 안의 날짜 · 시간 고르기 (#123 — 예약 전 홈): 아래 탭이 없으니 [다음] 띠를 화면 맨 아래에 붙인다 (booking.css는 탭 위 자리) ── */
+.onb .book-bar {
+  bottom: env(safe-area-inset-bottom);
 }
 
 /* ── 탭 없는 틀 안의 상담 전 체크: 아래 탭이 없으니 [다음] 띠를 화면 맨 아래에 붙인다 (check.css는 탭 위 자리) ── */

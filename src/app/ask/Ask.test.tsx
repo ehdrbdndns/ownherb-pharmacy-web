@@ -1,4 +1,4 @@
-// 한약사에게 묻기 여정 (티켓 #116) — 질문 보내기 → 보냄 화면 → 시연 페이지 답 → 알림 카드 → 답 읽음, 목록이 남는다.
+// 한약사에게 묻기 여정 (티켓 #116) — 질문 보내기 → 보냄 화면 → 시연 페이지 답 → 상담 목록 '새 답' → 답 읽음, 목록이 남는다.
 import { fireEvent, screen, within } from "@testing-library/react";
 import { renderApp } from "../../test/renderApp";
 
@@ -85,7 +85,7 @@ describe("한약사에게 묻기", () => {
     expect(within(item).getByText("답변 대기")).toBeInTheDocument();
   });
 
-  it("시연 페이지에서 답을 넣으면 홈에 알림 카드가 뜨고, 상담에서 답을 읽음으로 표시하면 카드가 사라진다", async () => {
+  it("시연 페이지에서 답을 넣으면 상담 목록에 '새 답'이 붙고, 읽음으로 표시하면 '읽었어요' (홈에 알림 카드는 없다 — 원문은 알림톡)", async () => {
     const { user, api } = renderApp({ now: MON_1400_KST });
     await completePickup(user);
     await sendQuestion(user, "생활 · 식사", "커피 마셔도 되나요?");
@@ -93,8 +93,8 @@ describe("한약사에게 묻기", () => {
 
     await demoAnswer(user);
     await user.click(within(screen.getByTestId("main-nav")).getByRole("link", { name: "홈" }));
-    const card = await screen.findByRole("article", { name: /한약사가 질문에 답했어요/ });
-    expect(card).toHaveTextContent("커피 마셔도 되나요?");
+    await screen.findByTestId("course-home");
+    expect(screen.queryByText(/한약사가 질문에 답했어요/)).not.toBeInTheDocument();
 
     await user.click(within(screen.getByTestId("main-nav")).getByRole("link", { name: "상담" }));
     const item = within(await screen.findByRole("list", { name: "보낸 질문" })).getByRole("listitem");
@@ -106,10 +106,6 @@ describe("한약사에게 묻기", () => {
     expect(await within(item).findByText("읽었어요")).toBeInTheDocument();
     expect(within(item).queryByText("새 답")).not.toBeInTheDocument();
     expect((await api.course.questions())[0].readAt).toBeDefined();
-
-    await user.click(within(screen.getByTestId("main-nav")).getByRole("link", { name: "홈" }));
-    await screen.findByTestId("course-home");
-    expect(screen.queryByRole("article", { name: /한약사가 질문에 답했어요/ })).not.toBeInTheDocument();
   });
 
   it("홈의 [한약사에게 질문]으로도 들어간다", async () => {

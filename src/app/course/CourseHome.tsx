@@ -1,6 +1,6 @@
 // 복약 중 홈 (티켓 #113). 정보 순서는 시안 선택(노트 06 ②)을 따른다:
 //  안전 안내 → 인사 · 맞춤 한약 → 진행 고리 + 다음 점검 + 점검 날 칩 → 날짜 띠 → 오늘 복약(시간 크게) → 지금 컨디션 → 글자 크게 → 작은 칸(질문 · 다음 상담)
-// 휴대폰은 한 줄, PC(1024px~)는 두 칸: 왼쪽(알림 · 인사 · 진행 · 오늘 복약) / 오른쪽(컨디션 · 글자 크게 · 질문 · 다음 상담).
+// 휴대폰은 한 줄, PC(1024px~)는 두 칸: 왼쪽(경보 · 인사 · 진행 · 오늘 복약) / 오른쪽(컨디션 · 글자 크게 · 질문 · 다음 상담).
 // 근거: 새 기준 raw/assignment/v3/ownherb-pharmacy-v13.15R.html:46855-46906 (홈) · :52266 (오늘 복약은 시간표만).
 // 뒤 티켓 자리: 지금 컨디션 #114 · 한약사 질문 #116 (아래 'SLOT' 표시).
 // #117: 이어서 받기 · 보류 카드는 진행(3 · 4) 바로 아래, 오늘 복약(5) 위 — 정보 순서 안. 복약이 끝나면 오늘 복약 대신 '복약이 끝났어요'. 아이 계정은 인사 위에 자녀 띠.
@@ -8,7 +8,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { formatDay, formatSlot } from "../../api/clock";
 import { useNow } from "../../api/context";
-import type { Booking, CheckInRecord, ContinueMarketing, Course, CourseAlert, CourseCheck, CourseHold, NoticeCard } from "../../api/types";
+import type { Booking, CheckInRecord, ContinueMarketing, Course, CourseAlert, CourseCheck, CourseHold } from "../../api/types";
 import { openAlerts, openCheckIn } from "../../rules/course/checkin";
 import { continueWindow } from "../../rules/course/continueRules";
 import { dayNumber, nextCheck } from "../../rules/course/schedule";
@@ -18,8 +18,8 @@ import { getTextSize } from "../../design/textSize";
 import { saveTextSize } from "../me/textSizePref";
 import { Button, Card, Notice } from "../../ui";
 import { BookingCard } from "../booking/BookingCard";
+import { CheckSlot } from "../check/CheckSlot";
 import { bookPath } from "../booking/flow";
-import { NoticeList } from "../NoticeList";
 import { AlertNotice } from "../checkin/signals";
 import { ContinueCard } from "./ContinueCard";
 import { HoldCard } from "./HoldCard";
@@ -28,7 +28,6 @@ import "./course.css";
 
 export interface CourseHomeProps {
   course: Course;
-  notices: NoticeCard[];
   /** 다음 상담으로 볼 예약 (없으면 [다음 상담 예약] 단추) */
   booking: Booking | null;
   /** 조제 보류 · 진료 뒤 재방문 안내 (없으면 null) */
@@ -193,7 +192,8 @@ function TodayCheck({ check, day }: { check: CourseCheck; day: number }) {
   );
 }
 
-/** 다음 상담 예약 띠 (이슈 #120): 6단계에서 다음 상담을 예약하면 탭은 그대로, 홈 위에 '확인 중 → 상담까지 n일' */
+/** 다음 상담 예약 띠 (이슈 #120 · #123): 6단계에서 다음 상담을 예약하면 탭은 그대로, 홈 위에 '확인 중 → 상담까지 n일'.
+ *  확정되면 카드 안에 2단계 홈과 같은 '상담 전 체크하기' 칸 (탭은 없다) */
 function NextBooking({ booking, now }: { booking: Booking; now: Date }) {
   const n = daysUntil(booking, now);
   const title = booking.status === "확정" ? (n <= 0 ? "오늘 다음 상담이 있어요" : `다음 상담까지 ${n}일`) : "다음 상담 · 예약 확인 중";
@@ -204,6 +204,7 @@ function NextBooking({ booking, now }: { booking: Booking; now: Date }) {
         {booking.target !== "본인" && ` · ${targetLabel(booking)}`}
       </p>
       {booking.status !== "확정" && <p className="course-muted">한약사가 확인하고 있어요. 확정되면 알림으로 알려 드려요.</p>}
+      {booking.status === "확정" && <CheckSlot where="next" />}
     </Card>
   );
 }
@@ -214,7 +215,7 @@ function lastConditionText(records: CheckInRecord[]) {
   return last ? `마지막 기록: ${formatDay(kstDate(last.at))} · ${last.day}일째` : "아직 남긴 기록이 없어요";
 }
 
-export function CourseHome({ course, notices, booking, hold, marketing, checkIns, alerts, onChanged }: CourseHomeProps) {
+export function CourseHome({ course, booking, hold, marketing, checkIns, alerts, onChanged }: CourseHomeProps) {
   const now = useNow();
   const today = kstDate(now);
   const day = dayNumber(course.startDate, today);
@@ -233,7 +234,6 @@ export function CourseHome({ course, notices, booking, hold, marketing, checkIns
       <div className="course-grid">
         <div className="course-col">
           {contact && <AlertNotice compact />}
-          <NoticeList notices={notices} onChanged={onChanged} />
           <header className="course-greeting glow">
             {course.forChild && (
               <p className="course-kid" role="note">

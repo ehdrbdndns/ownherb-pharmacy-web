@@ -1,6 +1,6 @@
 // 가짜 구현 (Mock) — 전달 때 이 폴더를 통째로 지운다. src/boot.tsx와 시험 도구(src/test)만 이 폴더를 가져온다.
 import type { Clock } from "../api/clock";
-import type { Course, NoticeCard, PharmacyApi } from "../api/types";
+import type { Course, PharmacyApi } from "../api/types";
 import { nextCheckInDate } from "../rules/course/checkin";
 import { daysBetween, kstDate } from "../rules/date";
 import { createAskMock, type AskDemo } from "./ask";
@@ -55,15 +55,12 @@ export function createMock(store: MockStore, base: () => Date, { seedDemo = fals
     },
   };
 
-  type StoredNotice = NoticeCard & { dismissed?: boolean };
-  const notices = () => store.get<StoredNotice[]>("notices") ?? [];
   let seq = 0;
   const ctx: MockContext = {
     store,
     now: clock.now,
     notify,
     newId: (prefix) => `${prefix}-${clock.now().getTime().toString(36)}-${(++seq).toString(36)}${Math.random().toString(36).slice(2, 6)}`,
-    addNotice: (card) => store.set("notices", [...notices(), { ...card, id: ctx.newId("n"), createdAt: clock.now().toISOString() }]),
   };
 
   const bookingMock = createBookingMock(ctx, { seedDemo });
@@ -79,14 +76,6 @@ export function createMock(store: MockStore, base: () => Date, { seedDemo = fals
     link: { ...bookingMock.api.link, ...checkMock.api.link },
     check: checkMock.api.check,
     course: { ...courseMock.api.course, ...askMock.api, ...continueMock.api, ...checkInMock.api, ...reportMock.api },
-    notices: {
-      list: async () =>
-        notices()
-          .filter((n) => !n.dismissed)
-          .reverse()
-          .map(({ dismissed: _d, ...n }) => n),
-      dismiss: async (id) => store.set("notices", notices().map((n) => (n.id === id ? { ...n, dismissed: true } : n))),
-    },
   };
 
   const demo: DemoControls = {

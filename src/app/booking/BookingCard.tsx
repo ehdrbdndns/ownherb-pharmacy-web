@@ -1,4 +1,4 @@
-// 홈의 예약 상태 카드: 예약 없음 · 한약사 승인 대기 · 확정 · 시간 제안(받기 / 다른 시간 고르기) · 거절 · 만료(4시간 안에 확정 안 됨).
+// 예약 상태 카드 (내 정보 · 6단계 홈의 다음 상담): 예약 없음 · 한약사 승인 대기 · 확정 · 시간 제안(받기 / 다른 시간 고르기) · 거절 · 만료(4시간 안에 확정 안 됨).
 import { useState } from "react";
 import { Link } from "react-router";
 import { formatSlot } from "../../api/clock";

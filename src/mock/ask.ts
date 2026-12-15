@@ -1,8 +1,8 @@
 // 가짜 구현 — 한약사에게 묻기 (티켓 #116) + 시연 페이지 '질문 답'. 전달 때 src/mock과 함께 지운다.
-// 저장 키: course.questions (보낸 순서대로), course.questionNotices (질문 id → 답 알림 카드 id)
+// 저장 키: course.questions (보낸 순서대로)
 // 시연 답 문장 원천: 새 기준 raw/assignment/v3/ownherb-pharmacy-v13.15R.html:6168 (QANS)
 import { ApiError } from "../api/errors";
-import type { Course, CourseApi, NoticeCard, Question, QuestionCategory } from "../api/types";
+import type { Course, CourseApi, Question, QuestionCategory } from "../api/types";
 import { answerBy, answerMinutes, categoryLabel, QUESTION_CATEGORIES } from "../rules/course/ask";
 import { kstDate, kstTime } from "../rules/date";
 import { type MockContext } from "./context";
@@ -37,17 +37,10 @@ export interface AskDemo {
   answerQuestion(): string;
 }
 
-const ANSWERED_TITLE = "한약사가 질문에 답했어요";
 
 export function createAskMock(ctx: MockContext) {
   const { store } = ctx;
   const list = () => store.get<Question[]>("course.questions") ?? [];
-  const noticeOf = () => store.get<Record<string, string>>("course.questionNotices") ?? {};
-
-  const dismissNotice = (id: string) => {
-    const all = store.get<(NoticeCard & { dismissed?: boolean })[]>("notices") ?? [];
-    store.set("notices", all.map((n) => (n.id === id ? { ...n, dismissed: true } : n)));
-  };
 
   const api: Pick<CourseApi, "ask" | "questions" | "markAnswerRead"> = {
     ask: async ({ cat, text }) => {
@@ -73,13 +66,11 @@ export function createAskMock(ctx: MockContext) {
       if (!q?.answer) throw new ApiError("not-found", "읽을 답이 없어요");
       if (q.readAt) return;
       store.set("course.questions", list().map((x) => (x.id === id ? { ...x, readAt: ctx.now().toISOString() } : x)));
-      const nid = noticeOf()[id];
-      if (nid) dismissNotice(nid);
     },
   };
 
   const demo: AskDemo = {
-    /** 시연 페이지 '질문 답': 답 없는 질문 가운데 가장 오래된 것에 한약사 답을 붙이고 알림 카드를 남긴다 */
+    /** 시연 페이지 '질문 답': 답 없는 질문 가운데 가장 오래된 것에 한약사 답을 붙인다 */
     answerQuestion: (): string => {
       const target = list().find((q) => !q.answer);
       if (!target) return "답할 질문이 없어요";
@@ -87,9 +78,6 @@ export function createAskMock(ctx: MockContext) {
       const pool = DEMO_ANSWERS[target.cat];
       const text = pool[done % pool.length];
       store.set("course.questions", list().map((q) => (q.id === target.id ? { ...q, answer: { text, by: "박 한약사", answeredAt: ctx.now().toISOString() } } : q)));
-      ctx.addNotice({ tone: "info", title: ANSWERED_TITLE, body: `“${target.text}” 질문에 답이 왔어요. '상담'에서 읽어 보세요.` });
-      const latest = (store.get<NoticeCard[]>("notices") ?? []).at(-1);
-      if (latest) store.set("course.questionNotices", { ...noticeOf(), [target.id]: latest.id });
       ctx.notify();
       return `“${target.text}” (${categoryLabel(target.cat)}) 에 답했어요`;
     },
