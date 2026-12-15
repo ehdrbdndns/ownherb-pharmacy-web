@@ -1,6 +1,6 @@
 // ego-browser e2e: 상담 전 체크 — 두 갈래 (티켓 #109 불편한 곳으로 시작 · #111 고민 분야로 시작). 휴대폰 390×844 · PC 1440×900.
-//   (#120) 앱 시작 → 연결 → 앱 동의(또는 '만 14세 미만이에요'로 건너뜀) → 소개 → 예약 신청 → 시연 판 '예약 확정' → 홈 '상담까지 n일' · 체크 카드 (탭 없음)
-//   휴대폰: (앱 동의 건너뜀) → 생년월일 → 체크 안에서 앱 동의 → 성별 → 키 · 몸무게 → 불편한 곳으로 시작
+//   (#120) 앱 시작 → 연결 → 앱 동의 → 소개 → 예약 신청 → 시연 판 '예약 확정' → 홈 '상담까지 n일' · 체크 카드 (탭 없음)
+//   휴대폰: (연결 때 필수 동의만) → 생년월일 → 성별 → 키 · 몸무게 → 불편한 곳으로 시작
 //          → 몸 그림(건너뛰기 막힘) → 부위 2곳 → 증상마다 언제부터 · 며칠 · 강도(답해야 다음) → 새로 고침 뒤 이어서 → 1순위 고민 → 확인 → 보내기 → 홈 '체크를 보냈어요'
 //   PC:   (연결 때 필수 동의만) 같은 예약 → 체크 가운데 한 칸 → 동의 화면 없이 성별(동의는 처음 한 번) → '불편한 곳 없어요' → 확인 → 보내기 → 내 정보에서 선택 동의 바꾸기
 //   #110 확장: 부위 화면의 '바로 진료가 먼저인 증상'(안내) · '그 밖에 · 직접 쓰기' → 1순위 고민 뒤 하루 시계 → 생활 4화면(해당 없으면 한 번에) → 건강 · 질병 → 안전 7문항 → 확인 → 보냄(핵심 18문항 · 불편 합계 · 안전 답 확인)
@@ -119,7 +119,7 @@ const checkDesign = async (label) => {
   return `글자 ${m.minFont} · 누르는 곳 ${m.minTap} · 사이 ${m.minGap} · 대비 ${m.minContrast}`;
 };
 
-/** 2단계 앱 시작 → 앱 연결 → 앱 동의 → 1단계 소개 (#120). consent: all = 전체 동의 · required = 필수만 · minor = '만 14세 미만이에요'(동의는 체크에서) */
+/** 2단계 앱 시작 → 앱 연결 → 앱 동의 → 1단계 소개 (#120). consent: all = 전체 동의 · required = 필수만 */
 const onboard = async (consent = "all", name = "김지수") => {
   const h1Has = (t) => p.waitForFunction((t) => (document.querySelector("main h1")?.textContent || "").includes(t), t, { timeout: 15000 });
   await p.waitForSelector('[data-testid="start"]', { state: "visible", timeout: 15000 });
@@ -132,16 +132,13 @@ const onboard = async (consent = "all", name = "김지수") => {
   await p.fill('input[autocomplete="one-time-code"]', "123456"); // src/mock/booking.ts DEMO_CODE
   await p.click("loc=role:button[name='확인']", { label: "확인" });
   await h1Has("동의 설정을 해 주세요");
-  if (consent === "minor") await p.click("loc=role:link[name*='만 14세 미만이에요']", { label: "만 14세 미만이에요" });
-  else {
-    if (consent === "all") await p.click("loc=role:checkbox[name='전체 동의 (선택 포함)']", { label: "전체 동의" });
-    else for (const t of ["만 14세 이상입니다", "앱 이용 · 개인정보 수집", "건강 관련 민감정보"]) await p.click(`loc=role:checkbox[name*="${t}"]`, { label: t });
-    await p.click("loc=role:button[name='동의하고 시작']", { label: "동의하고 시작" });
-  }
+  if (consent === "all") await p.click("loc=role:checkbox[name='전체 동의 (선택 포함)']", { label: "전체 동의" });
+  else for (const t of ["만 14세 이상입니다", "앱 이용 · 개인정보 수집", "건강 관련 민감정보"]) await p.click(`loc=role:checkbox[name*="${t}"]`, { label: t });
+  await p.click("loc=role:button[name='동의하고 시작']", { label: "동의하고 시작" });
   await p.waitForSelector('[data-testid="intro"]', { state: "visible", timeout: 15000 });
 };
 
-/** 처음으로 → 앱 시작 · 연결 · 동의(onb: all | required | minor) → 소개 → 내일 첫 빈 시간 신청 → 시연 판 '예약 확정' → 홈 체크 카드 */
+/** 처음으로 → 앱 시작 · 연결 · 동의(onb: all | required) → 소개 → 내일 첫 빈 시간 신청 → 시연 판 '예약 확정' → 홈 체크 카드 */
 async function bookAndApprove(S, onb) {
   await step(`${S.name}: 처음으로 → 연결 · 동의(${onb}) → 예약 신청(확인 중엔 체크 없음) → 시연 판 '예약 확정' → '상담까지 n일' · 체크 카드 · 탭 없음`, async () => {
     await p.goto(APP + "/", { timeout: 30000 });
@@ -330,8 +327,8 @@ try {
   {
     const S = SIZES[0];
     await device(S.w, S.h, S.mobile);
-    await bookAndApprove(S, "minor");
-    await basics(S, { consent: true });
+    await bookAndApprove(S, "required");
+    await basics(S, { consent: false });
     await step(`${S.name}: 몸 그림 — 건너뛸 수 없고, 부위 2곳 고름`, async () => {
       const b = await nextBtn();
       if (!b.disabled || !b.hint.includes("불편한 곳 없어요")) throw new Error(JSON.stringify(b));
@@ -523,8 +520,8 @@ try {
   {
     const S = SIZES[1];
     await device(S.w, S.h, S.mobile);
-    await bookAndApprove(S, "minor");
-    await basics(S, { consent: true, sex: "여자", start: "고민 분야로 시작" });
+    await bookAndApprove(S, "required");
+    await basics(S, { consent: false, sex: "여자", start: "고민 분야로 시작" });
     await step(`${S.name}(분야): 다이어트 → 분야 체크(체크만 하는 칸 포함) → 자세히 → 그 밖에`, async () => {
       await press("다이어트", { exact: false });
       await next();

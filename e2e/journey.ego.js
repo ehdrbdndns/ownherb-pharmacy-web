@@ -4,7 +4,7 @@
 //   6단계 시연 판 '수령 완료'(14일치) → 2일 넘김 = 3일째 첫 반응 점검: 새 증상 '검은 변' → 안전 신호 119 · 경보 → 시연 판 '연락 완료' → 경보 사라짐
 //         → 한약사에게 묻기 → 시연 판 '답 넣기' → 답 읽음 → 9일 넘김 = 12일째 '이어서 받기'(받을게요 · 맞춤 한약 이어서 받기 = 웹 예약)
 //         → 9일 넘김 = 21일째 다 드신 뒤 점검 → '경과 리포트가 왔어요' → 내 경과 리포트
-//   실행 5번: 휴대폰 · PC × 글자 보통, 휴대폰 · PC × 글자 크게(앱 연결 뒤 내 정보 '글자 크게 보기' — 앱 시작 · 연결 · 동의 · 소개는 보통 크기로 잼), PC 키보드만(Tab · Shift+Tab · Enter · Space · 글자 입력)
+//   실행 5번: 휴대폰 · PC × 글자 보통, 휴대폰 · PC × 글자 크게(앱 시작 화면 위쪽 '글자 크게 보기'를 켠 뒤 처음 화면부터 크게 잼), PC 키보드만(Tab · Shift+Tab · Enter · Space · 글자 입력)
 //   화면이 바뀔 때마다 잰다 (시연 판은 뺌): 가장 작은 글자 ≥ 14 · 입력 글자 ≥ 16 · 대비 ≥ 4.5 · 누르는 곳 ≥ 44 · 누르는 곳 사이 ≥ 8 · 가로 넘침 없음 · 끝없이 도는 애니메이션 0
 //   키보드 실행은 멈춘 곳마다 포커스 표시(:focus-visible + 외곽선 2px 이상)와 고정 띠(아래 탭 · [다음] 띠)에 가리지 않는지도 잰다.
 // 실행: e2e/run-e2e.sh journey   (다른 worktree가 5180을 쓰면 APP=http://localhost:51xx)
@@ -132,7 +132,7 @@ const tapText = async (text, { exact = true, kind = "button", scope = "main" } =
 /** CSS로 고른 n번째 요소 */
 const tapSel = async (css, n = 0, label) => activate(await markBy(`return [...document.querySelectorAll(arg.css)][arg.n] || null;`, { css, n }), label || css);
 /** 이름(label 글)에 글이 든 체크 칸 */
-const tapCheckbox = async (name) => activate(await markBy(`return [...document.querySelectorAll("main input[type=checkbox]")].find((i)=>[...(i.labels||[])].some((l)=>l.textContent.includes(arg))) || null;`, name), name);
+const tapCheckbox = async (name) => activate(await markBy(`return [...document.querySelectorAll("main input[type=checkbox], header input[type=checkbox]")].find((i)=>[...(i.labels||[])].some((l)=>l.textContent.includes(arg))) || null;`, name), name);
 const tapTab = (t) => tapText(t, { scope: '[data-testid="main-nav"]', kind: "link" });
 
 /** 입력 칸에 글쓰기. 키보드는 Tab으로 가서 지우고 친다 */
@@ -236,7 +236,7 @@ async function checkDesign(label) {
   if (m.minContrast < 4.5) bad.push(`대비 ${m.minContrast} ${m.worst}`);
   if (m.overflowX) bad.push("가로 넘침");
   if (m.infinite) bad.push(`끝없는 애니메이션 ${m.infinite}`);
-  // 글자 크게 보기는 내 정보에 있어 앱 연결 뒤에야 켤 수 있다 (#120) — 크게 실행은 켠 뒤부터 잰다 (R.preLarge 동안은 보통 크기)
+  // 글자 크게 보기는 탭 없는 틀 위쪽에 있어 앱 시작 화면에서 켠다 (#120) — 켜기 전(R.preLarge)은 보통 크기, 켠 뒤 모든 화면을 크게 잰다
   if (!!R.large && !R.preLarge !== m.large) bad.push(`글자 크게 ${m.large ? "켜짐" : "꺼짐"}`);
   if (bad.length) R.violations.push(`${label}: ${bad.join(" · ")}`);
 }
@@ -293,8 +293,7 @@ async function answerAndNext() {
 
 // ───────────── 1단계: 예약 ─────────────
 async function resetAndBook() {
-  const frameLink = (href, label) => tapSel(`[data-testid="onboarding-frame"] header a[href="${href}"]`, 0, label); // 6단계 전엔 탭 대신 머리 줄 (#120)
-  await phase("처음으로 → 앱 시작 → 앱 연결 → 앱 동의 → 1단계 소개" + (R.large ? " → 내 정보 '글자 크게 보기' 켜기" : ""), async () => {
+  await phase("처음으로 → 앱 시작 → 앱 연결 → 앱 동의 → 1단계 소개" + (R.large ? " (앱 시작에서 '글자 크게 보기' 켜기)" : ""), async () => {
     await p.goto(APP + "/", { timeout: 30000 });
     await waitSel(tid("demo-toggle"));
     await ev(() => localStorage.removeItem("pharmacy-web.textSize"));
@@ -306,6 +305,11 @@ async function resetAndBook() {
     await tapSel(tid("demo-reset"), 0, "처음으로");
     await panel(false);
     await waitSel(tid("start"));
+    if (R.large) {
+      await tapCheckbox("글자 크게 보기"); // 앱 연결 전 화면에서도 켠다: 탭 없는 틀 위쪽 (src/app/Frame.tsx)
+      await waitFn(() => document.documentElement.getAttribute("data-text-size") === "large", null, 5000);
+      R.preLarge = false;
+    }
     await seen("앱 시작");
     await shot("0-start");
     await tapText("이름 · 전화번호로 시작", { kind: "link" });
@@ -331,18 +335,6 @@ async function resetAndBook() {
     await seen("1단계 소개 · 서랍");
     await tapText("닫기");
     await waitFn(() => !document.querySelector('main [role="dialog"]'), null, 5000);
-    if (R.large) {
-      await frameLink("/me", "내 정보");
-      await waitH1("내 정보");
-      await tapCheckbox("글자 크게 보기");
-      await waitFn(() => document.documentElement.getAttribute("data-text-size") === "large", null, 5000);
-      R.preLarge = false;
-      await seen("내 정보 · 글자 크게");
-      await shot("0-me-large");
-      await frameLink("/", "오너브 처음 화면");
-      await waitSel(tid("intro"));
-      await seen("1단계 소개 · 글자 크게");
-    }
     return R.large ? "html data-text-size=large · 저장됨" : "";
   });
   await phase(`1단계 예약 신청(${R.who === "kid" ? "휴대폰 없는 아이" : "본인"}) → '예약 확인 중' → 시연 판 '예약 확정' → '상담까지 n일' · 체크 카드`, async () => {

@@ -26,6 +26,19 @@
   text-decoration: none;
 }
 
+.onb-tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* 위쪽 글자 크게 보기: 한 줄(높이 ≥ 44). 줄 사이 여백 규칙이 닿지 않게 한다 */
+.onb-text-size {
+  margin: 0;
+}
+
 .onb-main {
   max-width: var(--content-max);
   margin: 0 auto;

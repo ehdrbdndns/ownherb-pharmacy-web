@@ -84,10 +84,40 @@ describe("1 · 앱 처음 연 사람 → 앱 시작 → 연결 → 동의 (탭 �
     expect(screen.queryByRole("heading", { name: /동의 설정/ })).toBeNull();
   });
 
-  it("만 14세 미만 본인은 동의를 건너뛰고 상담 전 체크에서 보호자 동의와 함께 받는다", async () => {
+  it("앱 동의에 '만 14세 이상입니다'가 필수로 있고, 14세 미만을 건너뛰는 링크는 없다 (원문 ap73 동의 설정)", async () => {
     const { user, api } = renderApp({ now: NOW });
-    await onboard(user, { consent: "minor" });
+    await user.click(await screen.findByRole("link", { name: "이름 · 전화번호로 시작" }));
+    await user.type(await screen.findByRole("textbox", { name: "이름" }), "김지수");
+    await user.type(screen.getByRole("textbox", { name: "휴대폰 번호" }), "01012345678");
+    await user.click(screen.getByRole("button", { name: "인증번호 받기" }));
+    await user.type(await screen.findByRole("textbox", { name: "인증번호 6자리" }), "123456");
+    await user.click(screen.getByRole("button", { name: "확인" }));
+    await screen.findByRole("heading", { level: 1, name: /동의 설정을 해 주세요/ });
+    expect(screen.queryByRole("link", { name: /만 14세 미만/ })).toBeNull();
+    expect(screen.getByRole("checkbox", { name: /\[필수\] 만 14세 이상입니다/ })).toBeInTheDocument();
+    // '만 14세 이상입니다'만 빼고 둘을 켜면 시작할 수 없다
+    await user.click(screen.getByRole("checkbox", { name: /앱 이용 · 개인정보 수집/ }));
+    await user.click(screen.getByRole("checkbox", { name: /건강 관련 민감정보/ }));
+    expect(screen.getByRole("button", { name: "동의하고 시작" })).toBeDisabled();
     expect(await api.link.consent()).toBeNull();
+    // 자세히 보기에 보호자 휴대폰 안내 (원문 그대로)
+    expect(screen.getByText("보호자 휴대폰으로 앱을 연결하고, 아이 체크 전에 보호자 동의를 따로 받아요")).toBeInTheDocument();
+  });
+
+  it("글자 크게 보기를 앱 연결 전(앱 시작 · 연결 · 동의) 화면 위쪽에서도 켜고 끌 수 있고, 같은 저장 값을 쓴다", async () => {
+    const { user } = renderApp({ now: NOW });
+    const toggle = () => screen.getByRole("checkbox", { name: "글자 크게 보기" });
+    expect(await screen.findByTestId("start")).toBeInTheDocument();
+    expect(toggle()).not.toBeChecked();
+    await user.click(toggle());
+    expect(document.documentElement.getAttribute("data-text-size")).toBe("large");
+    expect(localStorage.getItem("pharmacy-web.textSize")).toBe("large");
+    await user.click(screen.getByRole("link", { name: "이름 · 전화번호로 시작" }));
+    await screen.findByRole("heading", { level: 1, name: "앱 연결" });
+    expect(toggle()).toBeChecked(); // 다른 화면에서도 같은 값
+    await user.click(toggle());
+    expect(document.documentElement.getAttribute("data-text-size")).not.toBe("large");
+    expect(localStorage.getItem("pharmacy-web.textSize")).toBe("normal");
   });
 });
 

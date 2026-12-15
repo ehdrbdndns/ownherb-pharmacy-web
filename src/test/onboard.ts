@@ -5,8 +5,8 @@ import type { UserEvent } from "@testing-library/user-event";
 import { createMemoryMock, DEMO_CODE, type Mock } from "../mock";
 import { APP_CONS_VERSION } from "../rules/check/consent";
 
-/** consent: all = 전체 동의 · required = 필수만 · minor = '만 14세 미만이에요'(동의는 체크에서) */
-export async function onboard(user: UserEvent, { name = "김지수", phone = "010-1234-5678", consent = "all" }: { name?: string; phone?: string; consent?: "all" | "required" | "minor" } = {}) {
+/** consent: all = 전체 동의 · required = 필수만 */
+export async function onboard(user: UserEvent, { name = "김지수", phone = "010-1234-5678", consent = "all" }: { name?: string; phone?: string; consent?: "all" | "required" } = {}) {
   await user.click(await screen.findByRole("link", { name: "이름 · 전화번호로 시작" }));
   await user.type(await screen.findByRole("textbox", { name: "이름" }), name);
   await user.type(screen.getByRole("textbox", { name: "휴대폰 번호" }), phone);
@@ -14,13 +14,9 @@ export async function onboard(user: UserEvent, { name = "김지수", phone = "01
   await user.type(await screen.findByRole("textbox", { name: "인증번호 6자리" }), DEMO_CODE);
   await user.click(screen.getByRole("button", { name: "확인" }));
   await screen.findByRole("heading", { level: 1, name: /동의 설정을 해 주세요/ });
-  if (consent === "minor") {
-    await user.click(screen.getByRole("link", { name: /만 14세 미만이에요/ }));
-  } else {
-    if (consent === "all") await user.click(screen.getByRole("checkbox", { name: "전체 동의 (선택 포함)" }));
-    else for (const n of [/만 14세 이상입니다/, /앱 이용 · 개인정보 수집/, /건강 관련 민감정보/]) await user.click(screen.getByRole("checkbox", { name: n }));
-    await user.click(screen.getByRole("button", { name: "동의하고 시작" }));
-  }
+  if (consent === "all") await user.click(screen.getByRole("checkbox", { name: "전체 동의 (선택 포함)" }));
+  else for (const n of [/만 14세 이상입니다/, /앱 이용 · 개인정보 수집/, /건강 관련 민감정보/]) await user.click(screen.getByRole("checkbox", { name: n }));
+  await user.click(screen.getByRole("button", { name: "동의하고 시작" }));
   await screen.findByTestId("intro");
 }
 

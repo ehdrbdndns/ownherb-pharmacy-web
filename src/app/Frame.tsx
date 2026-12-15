@@ -4,6 +4,7 @@ import { Link, Outlet, useLocation } from "react-router";
 import { useApiData } from "../api/context";
 import { SkeletonScreen } from "../ui";
 import { AppShell } from "./AppShell";
+import { TextSizeToggle } from "./me/TextSizeToggle";
 import "./onboarding/onboarding.css";
 
 export function Frame() {
@@ -22,7 +23,7 @@ export function Frame() {
   return data.inCourse ? <AppShell /> : <OnboardingShell linked={data.linked} />;
 }
 
-/** 탭 없는 틀: 위에 오너브 이름과 (연결한 뒤) '내 정보' 하나 — 글자 크게 보기 · 예약 · 동의를 거기서 바꾼다 */
+/** 탭 없는 틀: 위에 오너브 이름 · 글자 크게 보기(연결 전 화면에서도 켠다) · (연결한 뒤) '내 정보'. 내 정보 화면에는 같은 토글이 이미 있어 위쪽 것은 뺀다 */
 function OnboardingShell({ linked }: { linked: boolean }) {
   const { pathname } = useLocation();
   return (
@@ -31,11 +32,14 @@ function OnboardingShell({ linked }: { linked: boolean }) {
         <Link to="/" className="onb-brand" aria-label="오너브 처음 화면">
           OWNHERB
         </Link>
-        {linked && pathname !== "/me" && (
-          <Link to="/me" className="ui-btn ui-btn--quiet onb-me">
-            내 정보
-          </Link>
-        )}
+        <div className="onb-tools">
+          {pathname !== "/me" && <TextSizeToggle compact className="onb-text-size" />}
+          {linked && pathname !== "/me" && (
+            <Link to="/me" className="ui-btn ui-btn--quiet onb-me">
+              내 정보
+            </Link>
+          )}
+        </div>
       </header>
       <main className="onb-main" id="main">
         <Outlet />

@@ -1,7 +1,7 @@
 // 2단계 앱 시작 → 연결 → 동의 (이슈 #120): 앱을 처음 연 사람(앱 연결 전)이 지나는 화면. 탭 없음.
 //   /start          앱 시작 — '상담 예약부터 복용 경과까지 한곳에서' · [이름 · 전화번호로 시작]
 //   /start/link     앱 연결 — 이름 · 휴대폰 · 인증번호 (LinkForm). 연결되면 동의를 안 했을 때만 /start/consent, 했으면 홈
-//   /start/consent  앱 동의 — 필수 3 · 선택 5, 여기서 한 번만 (GLOSSARY 앱 동의). 만 14세 미만 본인은 체크에서 보호자 동의와 함께 받는다
+//   /start/consent  앱 동의 — 필수 3 · 선택 5, 여기서 한 번만 (GLOSSARY 앱 동의). '만 14세 이상입니다'도 필수. 14세 미만 아이는 보호자 휴대폰으로 연결하고, 아이 체크는 상담 전 체크에서 보호자 동의와 함께 받는다
 // 근거: raw/assignment/v3/ownherb-pharmacy-v13.15R.html:18601 (ap73 시작 · 연결 · 로그인 · 동의 설정 글)
 // 원문과 다른 점: '아직 예약 전이에요 · 네이버 예약' 단추와 '네이버 예약 때 쓰신 그대로요'는 뺐다 (예약은 연결 뒤 이 앱에서 한다).
 import { useState } from "react";
@@ -122,10 +122,6 @@ export function StartConsentPage() {
         <Button block disabled={!ok || busy} aria-describedby={ok ? undefined : "start-consent-hint"} onClick={save}>
           동의하고 시작
         </Button>
-        {/* 만 14세 미만 본인: '만 14세 이상' 대신 보호자 동의를 근거로 — 생년월일을 받는 상담 전 체크에서 보호자 동의와 함께 받는다 (rules/check/consent reqDone) */}
-        <Link to="/" className="ui-btn ui-btn--quiet ui-btn--block">
-          만 14세 미만이에요 · 상담 전 체크에서 보호자와 함께 할게요
-        </Link>
       </div>
     </section>
   );

@@ -72,7 +72,7 @@ const reset = async () => {
   await waitSel("start"); // 처음 연 사람: 탭 없는 앱 시작 (#120)
 };
 
-/** 2단계 앱 시작 → 앱 연결 → 앱 동의 → 1단계 소개 (#120). consent: all = 전체 동의 · required = 필수만 · minor = '만 14세 미만이에요'(동의는 체크에서) */
+/** 2단계 앱 시작 → 앱 연결 → 앱 동의 → 1단계 소개 (#120). consent: all = 전체 동의 · required = 필수만 */
 const onboard = async (consent = "all", name = "김지수") => {
   const h1Has = (t) => p.waitForFunction((t) => (document.querySelector("main h1")?.textContent || "").includes(t), t, { timeout: 15000 });
   await p.waitForSelector('[data-testid="start"]', { state: "visible", timeout: 15000 });
@@ -85,12 +85,9 @@ const onboard = async (consent = "all", name = "김지수") => {
   await p.fill('input[autocomplete="one-time-code"]', "123456"); // src/mock/booking.ts DEMO_CODE
   await p.click("loc=role:button[name='확인']", { label: "확인" });
   await h1Has("동의 설정을 해 주세요");
-  if (consent === "minor") await p.click("loc=role:link[name*='만 14세 미만이에요']", { label: "만 14세 미만이에요" });
-  else {
-    if (consent === "all") await p.click("loc=role:checkbox[name='전체 동의 (선택 포함)']", { label: "전체 동의" });
-    else for (const t of ["만 14세 이상입니다", "앱 이용 · 개인정보 수집", "건강 관련 민감정보"]) await p.click(`loc=role:checkbox[name*="${t}"]`, { label: t });
-    await p.click("loc=role:button[name='동의하고 시작']", { label: "동의하고 시작" });
-  }
+  if (consent === "all") await p.click("loc=role:checkbox[name='전체 동의 (선택 포함)']", { label: "전체 동의" });
+  else for (const t of ["만 14세 이상입니다", "앱 이용 · 개인정보 수집", "건강 관련 민감정보"]) await p.click(`loc=role:checkbox[name*="${t}"]`, { label: t });
+  await p.click("loc=role:button[name='동의하고 시작']", { label: "동의하고 시작" });
   await p.waitForSelector('[data-testid="intro"]', { state: "visible", timeout: 15000 });
 };
 
