@@ -1,10 +1,10 @@
 // ego-browser e2e: 전체 여정 + 접근성 실측 (티켓 #118). 시연 판으로 1 · 2 · 6단계를 끝까지 간다.
-//   1단계 예약 신청 → 시연 판 '예약 확정'
+//   (#120) 앱 시작 → 앱 연결 → 앱 동의(본인: 필수 3 · 아이 예약: 전체 동의) → 1단계 소개(서랍 하나 열고 닫기) → 예약 신청 → '예약 확인 중' → 시연 판 '예약 확정' → '상담까지 n일'
 //   2단계 상담 전 체크 → 보내기 (불편한 곳으로 시작 · 고민 분야로 시작 두 갈래, 아이 예약이면 '만 14세 미만' → 보호자 동의(휴대폰 요청 → 시연 판 동의 · 곁에서 동의))
 //   6단계 시연 판 '수령 완료'(14일치) → 2일 넘김 = 3일째 첫 반응 점검: 새 증상 '검은 변' → 안전 신호 119 · 경보 → 시연 판 '연락 완료' → 경보 사라짐
 //         → 한약사에게 묻기 → 시연 판 '답 넣기' → 답 읽음 → 9일 넘김 = 12일째 '이어서 받기'(받을게요 · 맞춤 한약 이어서 받기 = 웹 예약)
 //         → 9일 넘김 = 21일째 다 드신 뒤 점검 → '경과 리포트가 왔어요' → 내 경과 리포트
-//   실행 5번: 휴대폰 · PC × 글자 보통, 휴대폰 · PC × 글자 크게(내 정보 '글자 크게 보기'), PC 키보드만(Tab · Shift+Tab · Enter · Space · 글자 입력)
+//   실행 5번: 휴대폰 · PC × 글자 보통, 휴대폰 · PC × 글자 크게(앱 연결 뒤 내 정보 '글자 크게 보기' — 앱 시작 · 연결 · 동의 · 소개는 보통 크기로 잼), PC 키보드만(Tab · Shift+Tab · Enter · Space · 글자 입력)
 //   화면이 바뀔 때마다 잰다 (시연 판은 뺌): 가장 작은 글자 ≥ 14 · 입력 글자 ≥ 16 · 대비 ≥ 4.5 · 누르는 곳 ≥ 44 · 누르는 곳 사이 ≥ 8 · 가로 넘침 없음 · 끝없이 도는 애니메이션 0
 //   키보드 실행은 멈춘 곳마다 포커스 표시(:focus-visible + 외곽선 2px 이상)와 고정 띠(아래 탭 · [다음] 띠)에 가리지 않는지도 잰다.
 // 실행: e2e/run-e2e.sh journey   (다른 worktree가 5180을 쓰면 APP=http://localhost:51xx)
@@ -236,7 +236,8 @@ async function checkDesign(label) {
   if (m.minContrast < 4.5) bad.push(`대비 ${m.minContrast} ${m.worst}`);
   if (m.overflowX) bad.push("가로 넘침");
   if (m.infinite) bad.push(`끝없는 애니메이션 ${m.infinite}`);
-  if (!!R.large !== m.large) bad.push(`글자 크게 ${m.large ? "켜짐" : "꺼짐"}`);
+  // 글자 크게 보기는 내 정보에 있어 앱 연결 뒤에야 켤 수 있다 (#120) — 크게 실행은 켠 뒤부터 잰다 (R.preLarge 동안은 보통 크기)
+  if (!!R.large && !R.preLarge !== m.large) bad.push(`글자 크게 ${m.large ? "켜짐" : "꺼짐"}`);
   if (bad.length) R.violations.push(`${label}: ${bad.join(" · ")}`);
 }
 let lastKey = "";
@@ -292,38 +293,22 @@ async function answerAndNext() {
 
 // ───────────── 1단계: 예약 ─────────────
 async function resetAndBook() {
-  await phase("처음으로" + (R.large ? " → 내 정보 '글자 크게 보기' 켜기" : ""), async () => {
+  const frameLink = (href, label) => tapSel(`[data-testid="onboarding-frame"] header a[href="${href}"]`, 0, label); // 6단계 전엔 탭 대신 머리 줄 (#120)
+  await phase("처음으로 → 앱 시작 → 앱 연결 → 앱 동의 → 1단계 소개" + (R.large ? " → 내 정보 '글자 크게 보기' 켜기" : ""), async () => {
     await p.goto(APP + "/", { timeout: 30000 });
-    await waitH1("홈");
+    await waitSel(tid("demo-toggle"));
     await ev(() => localStorage.removeItem("pharmacy-web.textSize"));
     await p.reload({ timeout: 30000 });
-    await waitH1("홈");
+    await waitSel(tid("demo-toggle"));
     lastKey = "";
+    R.preLarge = !!R.large;
     await panel(true);
     await tapSel(tid("demo-reset"), 0, "처음으로");
     await panel(false);
-    await waitSel('main a[href="/book"]');
-    if (R.large) {
-      await tapTab("내 정보");
-      await waitH1("내 정보");
-      await tapCheckbox("글자 크게 보기");
-      await waitFn(() => document.documentElement.getAttribute("data-text-size") === "large", null, 5000);
-      await seen("내 정보 · 글자 크게");
-      await shot("0-me-large");
-      await tapTab("홈");
-      await waitH1("홈");
-    }
-    await seen("방문 전 홈");
-    return R.large ? "html data-text-size=large · 저장됨" : "";
-  });
-  await phase(`1단계 예약 신청(${R.who === "kid" ? "휴대폰 없는 아이" : "본인"}) → 시연 판 '예약 확정' → 홈 체크 카드`, async () => {
-    await tapSel('main a[href="/book"]', 0, "상담 예약하기");
-    await waitH1("상담 예약");
-    await seen("상담 예약");
-    await tapSel(".book-days button", 1, "내일");
-    await tapSel(".book-slots button:not(:disabled)", 0, "빈 시간");
-    await seen("상담 예약 · 시간 고름");
-    await tapText("다음");
+    await waitSel(tid("start"));
+    await seen("앱 시작");
+    await shot("0-start");
+    await tapText("이름 · 전화번호로 시작", { kind: "link" });
     await waitH1("앱 연결");
     await typeInto('input[autocomplete="name"]', "김지수");
     await typeInto('input[type="tel"]', "010-1234-5678");
@@ -332,7 +317,43 @@ async function resetAndBook() {
     await typeInto('input[autocomplete="one-time-code"]', CODE);
     await seen("앱 연결");
     await tapText("확인");
-    await waitH1("예약 확인");
+    await waitFn(() => /동의 설정을 해 주세요/.test(document.querySelector("main h1")?.textContent || ""), null);
+    await seen("앱 동의");
+    if (R.who === "kid") await tapCheckbox("전체 동의 (선택 포함)");
+    else for (const n of ["만 14세 이상입니다", "앱 이용 · 개인정보 수집", "건강 관련 민감정보"]) await tapCheckbox(n);
+    await seen("앱 동의 고름");
+    await tapText("동의하고 시작");
+    await waitSel(tid("intro"));
+    await seen("1단계 소개");
+    await shot("0-intro");
+    await tapSel("main .intro-row", 0, "서랍 열기");
+    await waitSel('main [role="dialog"]');
+    await seen("1단계 소개 · 서랍");
+    await tapText("닫기");
+    await waitFn(() => !document.querySelector('main [role="dialog"]'), null, 5000);
+    if (R.large) {
+      await frameLink("/me", "내 정보");
+      await waitH1("내 정보");
+      await tapCheckbox("글자 크게 보기");
+      await waitFn(() => document.documentElement.getAttribute("data-text-size") === "large", null, 5000);
+      R.preLarge = false;
+      await seen("내 정보 · 글자 크게");
+      await shot("0-me-large");
+      await frameLink("/", "오너브 처음 화면");
+      await waitSel(tid("intro"));
+      await seen("1단계 소개 · 글자 크게");
+    }
+    return R.large ? "html data-text-size=large · 저장됨" : "";
+  });
+  await phase(`1단계 예약 신청(${R.who === "kid" ? "휴대폰 없는 아이" : "본인"}) → '예약 확인 중' → 시연 판 '예약 확정' → '상담까지 n일' · 체크 카드`, async () => {
+    await tapSel('main a[href="/book"]', 0, "맞춤 한약 상담 예약");
+    await waitH1("상담 예약");
+    await seen("상담 예약");
+    await tapSel(".book-days button", 1, "내일");
+    await tapSel(".book-slots button:not(:disabled)", 0, "빈 시간");
+    await seen("상담 예약 · 시간 고름");
+    await tapText("다음");
+    await waitH1("예약 확인"); // 연결은 앱 시작에서 끝냈다
     if (R.who === "kid") {
       await tapText("휴대폰 없는 아이");
       await typeInto('input[placeholder="예: 김하준"]', "김하준");
@@ -341,10 +362,13 @@ async function resetAndBook() {
     await shot("1-confirm");
     await tapText("예약 신청");
     await waitSel(tid("booking-card"));
-    await seen("예약 신청한 홈");
+    await waitH1("예약 확인 중");
+    if (await ev(() => !!document.querySelector('[data-testid="check-card"]'))) throw new Error("승인 전에 체크 카드가 보여요");
+    await seen("예약 확인 중 홈");
     const r = await demo("demo-approve");
     await waitFn(() => document.querySelector('[data-testid="check-card"] h2')?.textContent === "상담 전 체크", null);
-    await seen("예약 확정 홈");
+    await waitH1("상담까지 1일");
+    await seen("상담까지 n일 홈");
     await shot("2-home-booked");
     return r;
   });
@@ -392,7 +416,7 @@ async function runCheck() {
       await waitText("만 ", 5000);
       await seen("체크 · 생년월일 넣음");
       await next();
-    } else if (t === "동의 설정을 해 주세요") {
+    } else if (t.endsWith("동의 설정을 해 주세요")) { // 앱 동의는 앱 시작에서 받으니 보통은 안 나온다 (#120)
       for (const n of ["만 14세 이상입니다", "앱 이용 · 개인정보 수집", "건강 관련 민감정보"]) await tapCheckbox(n);
       await seen("체크 · 앱 동의 고름");
       await next();
@@ -536,14 +560,17 @@ async function journey() {
     await waitFn(() => /약이 2일 뒤에 끝나요/.test(document.querySelector('[data-testid="continue-card"]').textContent), null, 10000);
     await seen("이어서 받기 홈");
     await shot("9-continue");
-    await tapText("받을게요", { scope: tid("continue-card") });
+    // 앱 동의에서 '전체 동의'(알림 선택 동의 포함)를 한 실행은 이어 받기 알림이 이미 켜져 있다 (#120)
+    const already = await ev(() => /언제든 끌 수 있어요/.test(document.querySelector('[data-testid="continue-card"]').textContent));
+    if (!already) await tapText("받을게요", { scope: tid("continue-card") });
+    else if (R.who !== "kid") throw new Error("필수 동의만 했는데 알림이 켜져 있어요");
     await waitFn(() => /언제든 끌 수 있어요/.test(document.querySelector('[data-testid="continue-card"]').textContent), null, 10000);
     await tapText("맞춤 한약 이어서 받기", { scope: tid("continue-card"), kind: "link" });
     await waitH1("상담 예약");
     await seen("이어서 받기 → 상담 예약");
     await tapTab("홈");
     await waitSel(tid("course-home"));
-    return await ev(() => location.pathname);
+    return (already ? "알림 동의로 이미 켜짐 · " : "받을게요 · ") + (await ev(() => location.pathname));
   });
   await phase("9일 넘김 = 21일째 다 드신 뒤 점검 → '경과 리포트가 왔어요' → 내 경과 리포트", async () => {
     await advance(9);

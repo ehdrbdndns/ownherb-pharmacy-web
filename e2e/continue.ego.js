@@ -65,11 +65,33 @@ const pickup = async ({ days = "14", ago, child = "" }) => {
 };
 const reset = async () => {
   await p.goto(APP + "/", { timeout: 30000 });
-  await waitH1("홈");
+  await p.waitForSelector(tid("demo-toggle"), { state: "visible", timeout: 15000 }); // 홈은 단계마다 다르다 (#120)
   await panel(true);
   await p.click(tid("demo-reset"), { label: "처음으로" });
   await panel(false);
-  await waitSel("booking-card");
+  await waitSel("start"); // 처음 연 사람: 탭 없는 앱 시작 (#120)
+};
+
+/** 2단계 앱 시작 → 앱 연결 → 앱 동의 → 1단계 소개 (#120). consent: all = 전체 동의 · required = 필수만 · minor = '만 14세 미만이에요'(동의는 체크에서) */
+const onboard = async (consent = "all", name = "김지수") => {
+  const h1Has = (t) => p.waitForFunction((t) => (document.querySelector("main h1")?.textContent || "").includes(t), t, { timeout: 15000 });
+  await p.waitForSelector('[data-testid="start"]', { state: "visible", timeout: 15000 });
+  await p.click("loc=role:link[name='이름 · 전화번호로 시작']", { label: "이름 · 전화번호로 시작" });
+  await h1Has("앱 연결");
+  await p.fill('input[autocomplete="name"]', name);
+  await p.fill('input[type="tel"]', "010-1234-5678");
+  await p.click("loc=role:button[name='인증번호 받기']", { label: "인증번호 받기" });
+  await p.waitForSelector('input[autocomplete="one-time-code"]', { state: "visible", timeout: 5000 });
+  await p.fill('input[autocomplete="one-time-code"]', "123456"); // src/mock/booking.ts DEMO_CODE
+  await p.click("loc=role:button[name='확인']", { label: "확인" });
+  await h1Has("동의 설정을 해 주세요");
+  if (consent === "minor") await p.click("loc=role:link[name*='만 14세 미만이에요']", { label: "만 14세 미만이에요" });
+  else {
+    if (consent === "all") await p.click("loc=role:checkbox[name='전체 동의 (선택 포함)']", { label: "전체 동의" });
+    else for (const t of ["만 14세 이상입니다", "앱 이용 · 개인정보 수집", "건강 관련 민감정보"]) await p.click(`loc=role:checkbox[name*="${t}"]`, { label: t });
+    await p.click("loc=role:button[name='동의하고 시작']", { label: "동의하고 시작" });
+  }
+  await p.waitForSelector('[data-testid="intro"]', { state: "visible", timeout: 15000 });
 };
 
 // 디자인 기준 잣대 (course.ego.js와 같다: 시연 판은 뺀다)
@@ -217,13 +239,15 @@ async function journey(S) {
     await gone("hold-card");
     return d1;
   });
-  await step(`${S.name}: 방문 전 홈에서 조제 보류 카드 → [다음 방문 예약하기] = 웹 예약`, async () => {
+  await step(`${S.name}: 방문 전 홈(연결 뒤 소개)에서 조제 보류 카드 → [다음 방문 예약하기] = 웹 예약`, async () => {
     await reset();
+    await onboard();
     await demoClick("demo-hold-on", "조제 보류");
     await waitSel("hold-card");
-    // 카드가 예약 카드보다 위
-    const above = await ev(() => document.querySelector('[data-testid="hold-card"]').getBoundingClientRect().top <= document.querySelector('[data-testid="booking-card"]').getBoundingClientRect().top);
-    if (!above) throw new Error("보류 카드가 예약 카드 아래");
+    // 카드가 소개 화면보다 위 · 보류 중엔 소개의 [상담 예약]을 감춘다 (#120)
+    const r = await ev(() => ({ above: document.querySelector('[data-testid="hold-card"]').getBoundingClientRect().top <= document.querySelector('[data-testid="intro"]').getBoundingClientRect().top, book: document.querySelectorAll('main a[href="/book"]').length }));
+    if (!r.above) throw new Error("보류 카드가 소개 아래");
+    if (r.book !== 1) throw new Error(`예약 링크 ${r.book}개 (보류 카드 하나여야)`);
     const d = await checkDesign("방문 전 홈 보류 카드");
     await p.click('[data-testid="hold-card"] a', { label: "다음 방문 예약하기" });
     await waitH1("상담 예약");

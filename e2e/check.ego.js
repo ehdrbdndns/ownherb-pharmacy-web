@@ -1,10 +1,11 @@
 // ego-browser e2e: 상담 전 체크 — 두 갈래 (티켓 #109 불편한 곳으로 시작 · #111 고민 분야로 시작). 휴대폰 390×844 · PC 1440×900.
-//   휴대폰: 예약 신청 → 시연 판 '예약 확정' → 홈 체크 카드 · 탭 5개 → 생년월일 → 앱 동의 → 성별 → 키 · 몸무게 → 불편한 곳으로 시작
+//   (#120) 앱 시작 → 연결 → 앱 동의(또는 '만 14세 미만이에요'로 건너뜀) → 소개 → 예약 신청 → 시연 판 '예약 확정' → 홈 '상담까지 n일' · 체크 카드 (탭 없음)
+//   휴대폰: (앱 동의 건너뜀) → 생년월일 → 체크 안에서 앱 동의 → 성별 → 키 · 몸무게 → 불편한 곳으로 시작
 //          → 몸 그림(건너뛰기 막힘) → 부위 2곳 → 증상마다 언제부터 · 며칠 · 강도(답해야 다음) → 새로 고침 뒤 이어서 → 1순위 고민 → 확인 → 보내기 → 홈 '체크를 보냈어요'
-//   PC:   같은 예약 → 체크 가운데 한 칸 → (동의는 처음 한 번) → '불편한 곳 없어요' → 확인 → 보내기 → 내 정보에서 선택 동의 바꾸기
+//   PC:   (연결 때 필수 동의만) 같은 예약 → 체크 가운데 한 칸 → 동의 화면 없이 성별(동의는 처음 한 번) → '불편한 곳 없어요' → 확인 → 보내기 → 내 정보에서 선택 동의 바꾸기
 //   #110 확장: 부위 화면의 '바로 진료가 먼저인 증상'(안내) · '그 밖에 · 직접 쓰기' → 1순위 고민 뒤 하루 시계 → 생활 4화면(해당 없으면 한 번에) → 건강 · 질병 → 안전 7문항 → 확인 → 보냄(핵심 18문항 · 불편 합계 · 안전 답 확인)
-//   고민 분야로 시작(#111) 휴대폰: 여자 만 36세 · 소화 — 분야 카드 6칸 → 분야 체크(칸 · '어느 쪽') → 고른 증상 자세히 → 그 밖에 불편한 곳(분야 체크 증상 표시) → 1순위 → (#110 하루 시계 · 생활 · 건강 · 안전) → 생리 양 → 임신 5문항 → 확인 → 보내기
-//                         PC: 여자 만 36세 · 다이어트 — 분야 카드 → 분야 체크 → 자세히 → 그 밖에 → (#110 하루 시계 · 생활 · 건강 · 안전) → 추가 안전 확인(먹고 토함) → 생리 · 임신 → 보내기
+//   고민 분야로 시작(#111) 휴대폰(연결 때 필수 동의): 여자 만 36세 · 소화 — 분야 카드 6칸 → 분야 체크(칸 · '어느 쪽') → 고른 증상 자세히 → 그 밖에 불편한 곳(분야 체크 증상 표시) → 1순위 → (#110 하루 시계 · 생활 · 건강 · 안전) → 생리 양 → 임신 5문항 → 확인 → 보내기
+//                         PC(앱 동의 건너뜀 → 체크 안에서): 여자 만 36세 · 다이어트 — 분야 카드 → 분야 체크 → 자세히 → 그 밖에 → (#110 하루 시계 · 생활 · 건강 · 안전) → 추가 안전 확인(먹고 토함) → 생리 · 임신 → 보내기
 //   (#109 길은 남자로 간다: 여자 만 15~55세는 확인 앞에 생리 · 임신 화면이 붙어서)
 //   화면마다: 가장 작은 글자 ≥ 14 · 입력 글자 ≥ 16 · 누르는 곳 ≥ 44 · 누르는 곳 사이 ≥ 8 · 대비 ≥ 4.5 · 가로 넘침 없음
 // 실행: e2e/run-e2e.sh check   (다른 worktree가 5180을 쓰면 APP=http://localhost:51xx)
@@ -118,42 +119,54 @@ const checkDesign = async (label) => {
   return `글자 ${m.minFont} · 누르는 곳 ${m.minTap} · 사이 ${m.minGap} · 대비 ${m.minContrast}`;
 };
 
-/** 처음으로 → 내일 첫 빈 시간 예약 → 앱 연결 → 신청 → 시연 판 '예약 확정' → 홈 체크 카드 */
-async function bookAndApprove(S) {
-  await step(`${S.name}: 처음으로 → 예약 신청 → 시연 판 '예약 확정' → 홈에 체크 카드 · 탭 5개`, async () => {
+/** 2단계 앱 시작 → 앱 연결 → 앱 동의 → 1단계 소개 (#120). consent: all = 전체 동의 · required = 필수만 · minor = '만 14세 미만이에요'(동의는 체크에서) */
+const onboard = async (consent = "all", name = "김지수") => {
+  const h1Has = (t) => p.waitForFunction((t) => (document.querySelector("main h1")?.textContent || "").includes(t), t, { timeout: 15000 });
+  await p.waitForSelector('[data-testid="start"]', { state: "visible", timeout: 15000 });
+  await p.click("loc=role:link[name='이름 · 전화번호로 시작']", { label: "이름 · 전화번호로 시작" });
+  await h1Has("앱 연결");
+  await p.fill('input[autocomplete="name"]', name);
+  await p.fill('input[type="tel"]', "010-1234-5678");
+  await p.click("loc=role:button[name='인증번호 받기']", { label: "인증번호 받기" });
+  await p.waitForSelector('input[autocomplete="one-time-code"]', { state: "visible", timeout: 5000 });
+  await p.fill('input[autocomplete="one-time-code"]', "123456"); // src/mock/booking.ts DEMO_CODE
+  await p.click("loc=role:button[name='확인']", { label: "확인" });
+  await h1Has("동의 설정을 해 주세요");
+  if (consent === "minor") await p.click("loc=role:link[name*='만 14세 미만이에요']", { label: "만 14세 미만이에요" });
+  else {
+    if (consent === "all") await p.click("loc=role:checkbox[name='전체 동의 (선택 포함)']", { label: "전체 동의" });
+    else for (const t of ["만 14세 이상입니다", "앱 이용 · 개인정보 수집", "건강 관련 민감정보"]) await p.click(`loc=role:checkbox[name*="${t}"]`, { label: t });
+    await p.click("loc=role:button[name='동의하고 시작']", { label: "동의하고 시작" });
+  }
+  await p.waitForSelector('[data-testid="intro"]', { state: "visible", timeout: 15000 });
+};
+
+/** 처음으로 → 앱 시작 · 연결 · 동의(onb: all | required | minor) → 소개 → 내일 첫 빈 시간 신청 → 시연 판 '예약 확정' → 홈 체크 카드 */
+async function bookAndApprove(S, onb) {
+  await step(`${S.name}: 처음으로 → 연결 · 동의(${onb}) → 예약 신청(확인 중엔 체크 없음) → 시연 판 '예약 확정' → '상담까지 n일' · 체크 카드 · 탭 없음`, async () => {
     await p.goto(APP + "/", { timeout: 30000 });
-    await waitH1("홈");
+    await p.waitForSelector(tid("demo-toggle"), { state: "visible", timeout: 15000 });
     await p.click(tid("demo-toggle"), { label: "시연 판 펼치기" });
     await p.click(tid("demo-reset"), { label: "처음으로" });
     await p.click(tid("demo-toggle"), { label: "시연 판 접기" });
-    await p.waitForSelector('a[href="/book"]', { state: "visible", timeout: 15000 });
-    await p.click('a[href="/book"]', { label: "상담 예약하기" });
+    await onboard(onb);
+    await p.click('a[href="/book"]', { label: "맞춤 한약 상담 예약" });
     await waitH1("상담 예약");
     await p.click(".book-days button >> nth=1", { label: "내일" });
     await p.click(".book-slots button:not(:disabled) >> nth=0", { label: "빈 시간" });
     await p.click("loc=role:button[name='다음']", { label: "다음" });
-    await waitH1("앱 연결");
-    await p.fill('input[autocomplete="name"]', "김지수");
-    await p.fill('input[type="tel"]', "010-1234-5678");
-    await p.click("loc=role:button[name='인증번호 받기']", { label: "인증번호 받기" });
-    await p.waitForSelector('input[autocomplete="one-time-code"]', { state: "visible", timeout: 5000 });
-    await p.fill('input[autocomplete="one-time-code"]', CODE);
-    await p.click("loc=role:button[name='확인']", { label: "확인" });
     await waitH1("예약 확인");
     await p.click("loc=role:button[name='예약 신청']", { label: "예약 신청" });
     await p.waitForSelector(tid("booking-card"), { state: "visible", timeout: 15000 });
+    await waitH1("예약 확인 중");
+    if (await ev(() => !!document.querySelector('[data-testid="check-card"]'))) throw new Error("승인 전에 체크 카드가 보여요");
     await demo("demo-approve");
     await p.waitForFunction(() => document.querySelector('[data-testid="check-card"] h2')?.textContent === "상담 전 체크", null, { timeout: 15000 });
-    const tabs = await ev(() => [...document.querySelectorAll('[data-testid="main-nav"] a')].map((a) => a.textContent));
-    if (tabs.join(",") !== "홈,상담 전 체크,상담,내 경과,내 정보") throw new Error(tabs.join(","));
+    const h = await ev(() => document.querySelector("main h1")?.textContent || "");
+    if (h !== "상담까지 1일") throw new Error("h1 " + h);
+    if (await ev(() => !!document.querySelector('[data-testid="main-nav"]'))) throw new Error("6단계 전인데 탭이 보여요");
     await p.screenshot({ path: `${SHOTS}/check-${S.key}-0-home.png`, fullPage: true });
-    let gaps = "";
-    if (S.mobile) {
-      const g = await ev(() => { const r = [...document.querySelectorAll('[data-testid="main-nav"] a')].map((a) => a.getBoundingClientRect()); return r.slice(1).map((b, i) => Math.round(b.left - r[i].right)); });
-      if (g.some((x) => x < 8)) throw new Error("탭 사이 " + g.join(","));
-      gaps = ` · 사이 ${g.join(",")}`;
-    }
-    return `탭 ${tabs.length}개${gaps} · ${await checkDesign("홈")}`;
+    return `${h} · ${await checkDesign("홈")}`;
   });
 }
 
@@ -317,7 +330,7 @@ try {
   {
     const S = SIZES[0];
     await device(S.w, S.h, S.mobile);
-    await bookAndApprove(S);
+    await bookAndApprove(S, "minor");
     await basics(S, { consent: true });
     await step(`${S.name}: 몸 그림 — 건너뛸 수 없고, 부위 2곳 고름`, async () => {
       const b = await nextBtn();
@@ -415,8 +428,8 @@ try {
   {
     const S = SIZES[1];
     await device(S.w, S.h, S.mobile);
-    await bookAndApprove(S);
-    await basics(S, { consent: true });
+    await bookAndApprove(S, "required");
+    await basics(S, { consent: false });
     await step(`${S.name}: 체크는 가운데 한 칸`, async () => {
       const r = await ev(() => {
         const c = document.querySelector("main .check").getBoundingClientRect(), m = document.querySelector("main").getBoundingClientRect();
@@ -444,7 +457,7 @@ try {
       return `${d} · 저장 ${JSON.stringify(draft)}`;
     });
     await step(`${S.name}: 내 정보에서 선택 동의(광고성 정보) 바꾸기`, async () => {
-      await p.click('[data-testid="main-nav"] a[href="/me"]', { label: "내 정보 탭" });
+      await p.click('[data-testid="onboarding-frame"] header a[href="/me"]', { label: "내 정보" }); // 6단계 전엔 탭 대신 머리 줄 링크 (#120)
       await waitH1("내 정보");
       await p.click('loc=role:checkbox[name*="광고성 정보 받기"]', { label: "광고성 정보 받기" });
       await p.waitForSelector("text=광고성 정보 받기: 동의로 바꿨어요", { state: "visible", timeout: 5000 });
@@ -458,8 +471,8 @@ try {
   {
     const S = SIZES[0];
     await device(S.w, S.h, S.mobile);
-    await bookAndApprove(S);
-    await basics(S, { consent: true, sex: "여자", start: "고민 분야로 시작" });
+    await bookAndApprove(S, "required");
+    await basics(S, { consent: false, sex: "여자", start: "고민 분야로 시작" });
     await step(`${S.name}(분야): 분야 카드 6칸 · 대표 증상 3개 → 소화·숙취`, async () => {
       const b = await nextBtn();
       if (!b.disabled) throw new Error("분야를 안 골랐는데 다음이 열려 있어요");
@@ -510,7 +523,7 @@ try {
   {
     const S = SIZES[1];
     await device(S.w, S.h, S.mobile);
-    await bookAndApprove(S);
+    await bookAndApprove(S, "minor");
     await basics(S, { consent: true, sex: "여자", start: "고민 분야로 시작" });
     await step(`${S.name}(분야): 다이어트 → 분야 체크(체크만 하는 칸 포함) → 자세히 → 그 밖에`, async () => {
       await press("다이어트", { exact: false });

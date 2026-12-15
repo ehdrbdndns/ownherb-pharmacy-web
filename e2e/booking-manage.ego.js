@@ -1,6 +1,6 @@
 // ego-browser e2e: 예약 대상 · 바꾸기 · 취소 · 내 정보 · 방문 전 확인 · 글자 크게 보기 (티켓 #108). 휴대폰 390×844 · PC 1440×900.
-//   처음으로 → 아이 예약(대상 고르기 · 아이 이름) → [다른 대상 예약 더하기] → 다른 분 예약(이름 · 휴대폰) → 카드 둘(대상 표시)
-//   → 같은 대상 또 예약 안내 → 시연 판 예약 확정 → [예약 바꾸기] → [예약 취소](이유 고르기) → 내 정보(다음 예약 · 지난 예약)
+//   처음으로 → 앱 시작 · 연결 · 동의 → 소개(#120) → 아이 예약(대상 고르기 · 아이 이름) → [다른 대상 예약 더하기] → 다른 분 예약(이름 · 휴대폰) → 카드 둘(대상 표시)
+//   → 같은 대상 또 예약 안내 → 시연 판 예약 확정 → [예약 바꾸기] → [예약 취소](이유 고르기) → 내 정보(머리 줄 링크 · 다음 예약 · 지난 예약)
 //   → 글자 크게 보기 켜기 · 새로 고침 뒤에도 남음 · 화면 재기 → 끄기 → 시연 판 '방문 3시간 전으로' → 방문 전 확인 카드 → [그대로 갈게요]
 //   화면마다: 가장 작은 글자 ≥ 14 · 입력 글자 ≥ 16 · 누르는 곳 ≥ 44 · 누르는 곳 사이 ≥ 8 · 대비 ≥ 4.5 · 가로 넘침 없음
 // 실행: e2e/run-e2e.sh booking-manage   (다른 worktree가 5180을 쓰면 APP=http://localhost:51xx)
@@ -112,29 +112,47 @@ const clickIn = async (cardText, selector, text, label) => {
   if (!ok) throw new Error(`${label}: ${cardText} 카드에서 '${text}'를 못 찾음`);
   await p.click("[data-e2e-target]", { label });
 };
-const goTab = async (path, h1) => { await p.click(`[data-testid="main-nav"] a[href="${path}"]`, { label: path + " 탭" }); await waitH1(h1); };
-const toggleLarge = () => p.click(".ui-check-input", { label: "글자 크게 보기" });
+// 6단계 전에는 탭이 없다 (#120): 머리 줄의 '내 정보' 링크 · 'OWNHERB'(오너브 처음 화면) 링크로 오간다
+const goMe = async () => { await p.click('[data-testid="onboarding-frame"] header a[href="/me"]', { label: "내 정보" }); await waitH1("내 정보"); };
+const goHome = async () => { await p.click('[data-testid="onboarding-frame"] header a[href="/"]', { label: "오너브 처음 화면" }); await p.waitForSelector('[data-testid="stage-pending"], [data-testid="stage-approved"]', { state: "visible", timeout: 15000 }); };
+/** 2단계 앱 시작 → 앱 연결 → 앱 동의 → 1단계 소개 (#120). consent: all = 전체 동의 · required = 필수만 · minor = '만 14세 미만이에요'(동의는 체크에서) */
+const onboard = async (consent = "all", name = "김지수") => {
+  const h1Has = (t) => p.waitForFunction((t) => (document.querySelector("main h1")?.textContent || "").includes(t), t, { timeout: 15000 });
+  await p.waitForSelector('[data-testid="start"]', { state: "visible", timeout: 15000 });
+  await p.click("loc=role:link[name='이름 · 전화번호로 시작']", { label: "이름 · 전화번호로 시작" });
+  await h1Has("앱 연결");
+  await p.fill('input[autocomplete="name"]', name);
+  await p.fill('input[type="tel"]', "010-1234-5678");
+  await p.click("loc=role:button[name='인증번호 받기']", { label: "인증번호 받기" });
+  await p.waitForSelector('input[autocomplete="one-time-code"]', { state: "visible", timeout: 5000 });
+  await p.fill('input[autocomplete="one-time-code"]', "123456"); // src/mock/booking.ts DEMO_CODE
+  await p.click("loc=role:button[name='확인']", { label: "확인" });
+  await h1Has("동의 설정을 해 주세요");
+  if (consent === "minor") await p.click("loc=role:link[name*='만 14세 미만이에요']", { label: "만 14세 미만이에요" });
+  else {
+    if (consent === "all") await p.click("loc=role:checkbox[name='전체 동의 (선택 포함)']", { label: "전체 동의" });
+    else for (const t of ["만 14세 이상입니다", "앱 이용 · 개인정보 수집", "건강 관련 민감정보"]) await p.click(`loc=role:checkbox[name*="${t}"]`, { label: t });
+    await p.click("loc=role:button[name='동의하고 시작']", { label: "동의하고 시작" });
+  }
+  await p.waitForSelector('[data-testid="intro"]', { state: "visible", timeout: 15000 });
+};
+
+const toggleLarge = () => p.click("loc=role:checkbox[name='글자 크게 보기']", { label: "글자 크게 보기" }); // 내 정보에 앱 동의 칸도 있다 (#120: 동의는 연결 때 받음)
 
 async function journey(S) {
   const shot = (n) => p.screenshot({ path: `${SHOTS}/booking-manage-${S.key}-${n}.png`, fullPage: true });
   await device(S.w, S.h, S.mobile);
 
-  await step(`${S.name}: 처음으로 → 상담 예약하기 → 내일 시간 → 앱 연결`, async () => {
+  await step(`${S.name}: 처음으로 → 앱 시작 · 연결 · 동의 → 소개 [맞춤 한약 상담 예약] → 내일 시간 → 예약 확인`, async () => {
     await p.goto(APP + "/", { timeout: 30000 });
-    await waitH1("홈");
+    await p.waitForSelector(tid("demo-toggle"), { state: "visible", timeout: 15000 });
     await p.click(tid("demo-toggle"), { label: "시연 판 펼치기" });
     await p.click(tid("demo-reset"), { label: "처음으로" });
     await p.click(tid("demo-toggle"), { label: "시연 판 접기" });
-    await p.click('a[href="/book"]', { label: "상담 예약하기" });
+    await onboard();
+    await p.click('a[href="/book"]', { label: "맞춤 한약 상담 예약" });
     await waitH1("상담 예약");
     await pickSlot(1);
-    await waitH1("앱 연결");
-    await p.fill('input[autocomplete="name"]', "김지수");
-    await p.fill('input[type="tel"]', "010-1234-5678");
-    await p.click("loc=role:button[name='인증번호 받기']", { label: "인증번호 받기" });
-    await p.waitForSelector('input[autocomplete="one-time-code"]', { state: "visible", timeout: 5000 });
-    await p.fill('input[autocomplete="one-time-code"]', CODE);
-    await p.click("loc=role:button[name='확인']", { label: "확인" });
     await waitH1("예약 확인");
   });
 
@@ -218,7 +236,7 @@ async function journey(S) {
   });
 
   await step(`${S.name}: 내 정보 — 다음 예약 · 지난 예약 · 연결`, async () => {
-    await goTab("/me", "내 정보");
+    await goMe();
     await p.waitForSelector('[data-testid="past-booking"]', { state: "visible", timeout: 15000 });
     const r = await ev(() => ({
       next: document.querySelectorAll('[data-testid="booking-card"]').length,
@@ -240,22 +258,22 @@ async function journey(S) {
     await waitH1("내 정보");
     await p.waitForTimeout(300);
     if ((await textSize()) !== "large") throw new Error("새로 고침 뒤 large 아님");
-    const checked = await ev(() => document.querySelector('input[type="checkbox"]').checked);
+    const checked = await ev(() => [...document.querySelectorAll('input[type="checkbox"]')].find((c) => c.labels?.[0]?.textContent.includes("글자 크게 보기"))?.checked);
     if (!checked) throw new Error("체크 칸이 꺼져 있음");
     const scale = await ev(() => getComputedStyle(document.documentElement).getPropertyValue("--font-scale").trim());
     await shot("6-me-large");
     const design = await checkDesign("내 정보 · 글자 크게");
-    await goTab("/", "홈");
+    await goHome();
     await waitCards(1);
     const home = await checkDesign("홈 · 글자 크게");
-    await goTab("/me", "내 정보");
+    await goMe();
     await toggleLarge();
     if ((await textSize()) !== "normal") throw new Error("꺼도 normal 아님");
     return `배율 ${scale} · ${design} · 홈 ${home}`;
   });
 
   await step(`${S.name}: 방문 전 확인 카드 — 확정 → 시연 판 '방문 3시간 전으로' → 뜸 → [그대로 갈게요]`, async () => {
-    await goTab("/", "홈");
+    await goHome();
     await waitCards(1);
     if (await ev(() => !!document.querySelector('[data-testid="visit-check"]'))) throw new Error("너무 일찍 떠 있음");
     await demo("demo-approve"); // 승인 대기 = 김하준 (바꾼 뒤)

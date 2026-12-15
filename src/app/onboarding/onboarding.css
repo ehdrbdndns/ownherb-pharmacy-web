@@ -416,3 +416,12 @@ p.intro-muted {
     border-left: var(--border-width) solid var(--color-border);
   }
 }
+
+/* ── 탭 없는 틀 안의 상담 전 체크: 아래 탭이 없으니 [다음] 띠를 화면 맨 아래에 붙인다 (check.css는 탭 위 자리) ── */
+.onb .check-foot {
+  bottom: env(safe-area-inset-bottom);
+}
+
+html:has(.onb .check-foot) {
+  scroll-padding-bottom: calc(var(--space-12) * 3 + env(safe-area-inset-bottom));
+}

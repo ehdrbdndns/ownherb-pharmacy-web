@@ -1,7 +1,8 @@
 // ego-browser e2e: 아이 체크 · 보호자 동의 (티켓 #112). 휴대폰 390×844 · PC 1440×900.
+//   (#120) 앱 시작 → 연결 → 앱 동의 → 소개 → 예약. 휴대폰은 연결 때 전체 동의(체크 안 앱 동의는 건너뜀), PC는 '만 14세 미만이에요'로 건너뛰고 체크 안에서 보호자와
 //   휴대폰: 아이 예약 → 시연 판 '예약 확정' → 체크 → '아이가 만 14세 미만인가요?' 예 → 보호자 동의(다음 막힘) → 보호자 없이 → 이름 · 번호 → 요청
 //          → 기다림(1/3) · 답 저장 안 됨 → 다시 보내기 2번(3/3, 단추 꺼짐) → 홈에 갔다 다시 와도 요청 그대로 → 시연 판 '보호자 동의함' → 완료
-//          → 그 자리에서 아이 생년월일 → 앱 동의 → '아이: 성별' · 저장된 답 대상 kid
+//          → 그 자리에서 아이 생년월일 → (앱 동의는 연결 때 받음) '아이: 성별' · 저장된 답 대상 kid
 //   PC:   본인 예약인데 생년월일이 만 10세 → 생년월일 아래 안내 → 보호자 동의 → '보호자가 함께 있어요' → 보호자로서 동의 → 앱 동의('만 14세 이상' 칸 없이 보호자 동의로 대신) → 성별 · 가운데 한 칸
 //   화면마다: 가장 작은 글자 ≥ 14 · 입력 글자 ≥ 16 · 누르는 곳 ≥ 44 · 누르는 곳 사이 ≥ 8 · 대비 ≥ 4.5 · 가로 넘침 없음
 //   링크 만료(10분)는 시연 판이 분 단위로 시계를 못 넘겨 단위 · 화면 시험(src/mock/guardian.test.ts · Guardian.test.tsx)이 맡는다.
@@ -122,27 +123,42 @@ const drafts = () => ev(() => Object.values(JSON.parse(localStorage.getItem("pha
 const waitText = (t) => p.waitForFunction((t) => document.querySelector("main")?.textContent.includes(t), t, { timeout: 15000 });
 const mainText = () => ev(() => document.querySelector("main")?.textContent.replace(/\s+/g, " ") || "");
 
-/** 처음으로 → 내일 첫 빈 시간 예약(대상) → 앱 연결 → 신청 → 시연 판 '예약 확정' → 홈 체크 카드 → 체크 시작 */
-async function bookAndStart(S, kid) {
+/** 2단계 앱 시작 → 앱 연결 → 앱 동의 → 1단계 소개 (#120). consent: all = 전체 동의 · required = 필수만 · minor = '만 14세 미만이에요'(동의는 체크에서) */
+const onboard = async (consent = "all", name = "김지수") => {
+  const h1Has = (t) => p.waitForFunction((t) => (document.querySelector("main h1")?.textContent || "").includes(t), t, { timeout: 15000 });
+  await p.waitForSelector('[data-testid="start"]', { state: "visible", timeout: 15000 });
+  await p.click("loc=role:link[name='이름 · 전화번호로 시작']", { label: "이름 · 전화번호로 시작" });
+  await h1Has("앱 연결");
+  await p.fill('input[autocomplete="name"]', name);
+  await p.fill('input[type="tel"]', "010-1234-5678");
+  await p.click("loc=role:button[name='인증번호 받기']", { label: "인증번호 받기" });
+  await p.waitForSelector('input[autocomplete="one-time-code"]', { state: "visible", timeout: 5000 });
+  await p.fill('input[autocomplete="one-time-code"]', "123456"); // src/mock/booking.ts DEMO_CODE
+  await p.click("loc=role:button[name='확인']", { label: "확인" });
+  await h1Has("동의 설정을 해 주세요");
+  if (consent === "minor") await p.click("loc=role:link[name*='만 14세 미만이에요']", { label: "만 14세 미만이에요" });
+  else {
+    if (consent === "all") await p.click("loc=role:checkbox[name='전체 동의 (선택 포함)']", { label: "전체 동의" });
+    else for (const t of ["만 14세 이상입니다", "앱 이용 · 개인정보 수집", "건강 관련 민감정보"]) await p.click(`loc=role:checkbox[name*="${t}"]`, { label: t });
+    await p.click("loc=role:button[name='동의하고 시작']", { label: "동의하고 시작" });
+  }
+  await p.waitForSelector('[data-testid="intro"]', { state: "visible", timeout: 15000 });
+};
+
+/** 처음으로 → 앱 시작 · 연결 · 동의(onb) → 소개 → 내일 첫 빈 시간 예약(대상) → 신청 → 시연 판 '예약 확정' → 홈 체크 카드 → 체크 시작 */
+async function bookAndStart(S, kid, onb) {
   await step(`${S.name}: 처음으로 → ${kid ? "휴대폰 없는 아이(김하준)" : "본인"} 예약 → 시연 판 '예약 확정' → 체크 시작`, async () => {
     await p.goto(APP + "/", { timeout: 30000 });
-    await waitH1("홈");
+    await p.waitForSelector(tid("demo-toggle"), { state: "visible", timeout: 15000 });
     await p.click(tid("demo-toggle"), { label: "시연 판 펼치기" });
     await p.click(tid("demo-reset"), { label: "처음으로" });
     await p.click(tid("demo-toggle"), { label: "시연 판 접기" });
-    await p.waitForSelector('a[href="/book"]', { state: "visible", timeout: 15000 });
-    await p.click('a[href="/book"]', { label: "상담 예약하기" });
+    await onboard(onb, "김민지");
+    await p.click('a[href="/book"]', { label: "맞춤 한약 상담 예약" });
     await waitH1("상담 예약");
     await p.click(".book-days button >> nth=1", { label: "내일" });
     await p.click(".book-slots button:not(:disabled) >> nth=0", { label: "빈 시간" });
     await p.click("loc=role:button[name='다음']", { label: "다음" });
-    await waitH1("앱 연결");
-    await p.fill('input[autocomplete="name"]', "김민지");
-    await p.fill('input[type="tel"]', "010-1234-5678");
-    await p.click("loc=role:button[name='인증번호 받기']", { label: "인증번호 받기" });
-    await p.waitForSelector('input[autocomplete="one-time-code"]', { state: "visible", timeout: 5000 });
-    await p.fill('input[autocomplete="one-time-code"]', CODE);
-    await p.click("loc=role:button[name='확인']", { label: "확인" });
     await waitH1("예약 확인");
     if (kid) {
       await p.click("loc=role:button[name='휴대폰 없는 아이']", { label: "휴대폰 없는 아이" });
@@ -181,7 +197,7 @@ try {
   {
     const S = SIZES[0];
     await device(S.w, S.h, S.mobile);
-    await bookAndStart(S, true);
+    await bookAndStart(S, true, "all");
     await step(`${S.name}: '아이가 만 14세 미만인가요?' → 예 → 보호자 동의 (동의 전 다음 막힘)`, async () => {
       await waitH1("아이가 만 14세 미만인가요?");
       if (!(await nextBtn()).disabled) throw new Error("고르지 않고 다음이 열려 있어요");
@@ -225,9 +241,10 @@ try {
       return await checkDesign("3번 보냄");
     });
     await step(`${S.name}: 기다리다 홈에 갔다 다시 와도 요청은 그대로`, async () => {
-      await p.click('[data-testid="main-nav"] a[href="/"]', { label: "홈 탭" });
-      await waitH1("홈");
-      await p.click('[data-testid="main-nav"] a[href="/check"]', { label: "상담 전 체크 탭" });
+      // 6단계 전엔 탭이 없다 (#120): 머리 줄 'OWNHERB'로 홈 → 체크 카드로 다시 체크
+      await p.click('[data-testid="onboarding-frame"] header a[href="/"]', { label: "오너브 처음 화면" });
+      await p.waitForSelector(tid("stage-approved"), { state: "visible", timeout: 15000 });
+      await p.click(`${tid("check-card")} a`, { label: "상담 전 체크" });
       await waitH1("아이가 만 14세 미만인가요?");
       await press("예 · 만 14세 미만", { exact: false });
       await next();
@@ -246,8 +263,7 @@ try {
       await p.fill('main input[inputmode="numeric"]', "20150301");
       await waitText("만 11세");
       await next();
-      await consentApp(true);
-      await waitH1("아이: 성별");
+      await waitH1("아이: 성별"); // 앱 동의는 연결 때 받았으니 체크에서 다시 묻지 않는다 (#120)
       const ds = await drafts();
       if (!ds.some((a) => a.target === "kid" && a.birth === "20150301" && a.under14 === true)) throw new Error(JSON.stringify(ds));
       await p.screenshot({ path: `${SHOTS}/guardian-${S.key}-7-sex.png`, fullPage: true });
@@ -259,7 +275,7 @@ try {
   {
     const S = SIZES[1];
     await device(S.w, S.h, S.mobile);
-    await bookAndStart(S, false);
+    await bookAndStart(S, false, "minor");
     await step(`${S.name}: 본인이어도 생년월일이 만 14세 미만이면 안내 → 보호자 동의`, async () => {
       await waitH1("생년월일");
       const birth = await ev(() => { const d = new Date(Date.now() + 9 * 3600e3); return `${d.getUTCFullYear() - 10}0101`; });

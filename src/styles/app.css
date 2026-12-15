@@ -265,6 +265,13 @@ html {
   font-size: var(--font-size-input);
 }
 
+@media (max-width: 1023.98px) {
+  /* 휴대폰: 오른쪽 위 시연 판 단추가 탭 없는 틀(#120) 머리 줄의 '내 정보' 링크를 덮지 않게 비켜 둔다 */
+  html[data-demo] .onb-head {
+    padding-right: calc(var(--tap-min) * 2 + var(--space-4));
+  }
+}
+
 @media (min-width: 1024px) {
   /* 시연 판 단추가 화면 끝 내용을 가리지 않게 아래 여백을 더 둔다 (DemoPanel이 html에 data-demo를 단다) */
   html[data-demo] .shell-main,

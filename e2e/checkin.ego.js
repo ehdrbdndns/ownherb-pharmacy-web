@@ -130,10 +130,10 @@ async function journey(S) {
   await device(S.w, S.h, S.mobile);
   await step(`${S.name}: 처음으로 → 수령 완료(14일치 · 2일 전) → 홈 '오늘의 점검 · 3일째 · 첫 반응'`, async () => {
     await p.goto(APP + "/", { timeout: 30000 });
-    await waitH1("홈");
+    await p.waitForSelector(tid("demo-toggle"), { state: "visible", timeout: 15000 }); // 홈은 단계마다 다르다 (#120)
     await panel(true);
     await p.click(tid("demo-reset"), { label: "처음으로" });
-    await p.waitForSelector(tid("booking-card"), { state: "visible", timeout: 15000 });
+    await p.waitForSelector(tid("start"), { state: "visible", timeout: 15000 }); // 처음 연 사람: 탭 없는 앱 시작 (#120)
     await panel(true);
     await p.fill(tid("demo-pickup-days"), "14");
     await setValue(tid("demo-pickup-date"), daysAgo(2));
