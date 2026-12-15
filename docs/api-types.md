@@ -8,10 +8,10 @@
 
 ### `BookingStatus`
 
-예약 상태. 승인 대기 → 확정 · 시간 제안 · 거절 (예약 승인 = 상담실 한약사). 취소 = 고객이 취소
+예약 상태. 승인 대기 → 확정 · 시간 제안 · 거절 (예약 승인 = 상담실 한약사). 취소 = 고객이 취소. 만료 = 승인 대기인 채로 expiresAt(신청 · 바꾸기 때부터 4시간, 예약 시각이 먼저면 그때)이 지남 — 서버가 바꾼다 (rules/booking PENDING_EXPIRE_MIN)
 
 ```ts
-type BookingStatus = "승인 대기" | "확정" | "시간 제안" | "거절" | "취소";
+type BookingStatus = "승인 대기" | "확정" | "시간 제안" | "거절" | "취소" | "만료";
 ```
 
 ### `Slot`
@@ -66,6 +66,7 @@ type BookingTarget = { kind: "본인" } | { kind: "아이"; name: string } | { k
 | `cancelReason` | `string` | 아니오 | 취소 이유 (상태 '취소'이고 고객이 골랐을 때만. 목록은 rules/booking의 CANCEL_REASONS) |
 | `visitConfirmed` | `boolean` | 아니오 | 방문 전 확인 카드에서 '그대로 갈게요'를 눌렀다 |
 | `requestedAt` | `string` | 예 | 신청한 때 ISO 문자열 |
+| `expiresAt` | `string` | 아니오 | 승인 대기일 때만: 이때까지 확정되지 않으면 '만료' (ISO). 신청 · 바꾸기 때 4시간 뒤로(예약 시각이 먼저면 예약 시각) |
 
 ### `BookingSlotInput`
 
@@ -89,9 +90,9 @@ type BookingTarget = { kind: "본인" } | { kind: "아이"; name: string } | { k
 | 함수 | 입력 | 출력 | 설명 |
 |---|---|---|---|
 | `days` | `opts?: { changing?: string }` | `BookingDay[]` | 오늘부터 고를 수 있는 날과 시간 칸. changing = 바꾸려는 내 예약 id (그 예약이 잡은 시간은 비어 있는 것으로 본다) |
-| `mine` | 없음 | `Booking[]` | 내 예약 전부, 신청한 순서 (앞이 먼저) |
-| `request` | `input: BookingRequestInput` | `Booking` | 예약 신청 → '승인 대기'. 앱 연결이 먼저 돼 있어야 한다. 찬 시간이면 ApiError("slot-taken") |
-| `change` | `id: string, input: BookingSlotInput` | `Booking` | 시간 바꾸기 → 다시 '승인 대기' (한약사가 새로 승인). 시간 제안에서 '다른 시간 고르기'도 이것. 확정은 예약 4시간 전까지만(conflict) |
+| `mine` | 없음 | `Booking[]` | 내 예약 전부, 신청한 순서 (앞이 먼저). expiresAt이 지난 승인 대기는 '만료'로 돌려준다 |
+| `request` | `input: BookingRequestInput` | `Booking` | 예약 신청 → '승인 대기' (expiresAt = 4시간 뒤). 앱 연결이 먼저 돼 있어야 한다. 찬 시간이면 ApiError("slot-taken") |
+| `change` | `id: string, input: BookingSlotInput` | `Booking` | 시간 바꾸기 → 다시 '승인 대기' (한약사가 새로 승인, expiresAt 새로). 시간 제안에서 '다른 시간 고르기'도 이것. 확정은 예약 4시간 전까지만(conflict) |
 | `cancel` | `id: string, reason?: string` | `Booking` | 취소 → '취소'. 진행 중 예약만(아니면 conflict). reason은 생략하거나 CANCEL_REASONS 중 하나(아니면 invalid-input) |
 | `changeTarget` | `id: string, target: BookingTarget` | `Booking` | 대상 바꾸기 (예약자 이름 · 휴대폰도 따라 바뀐다). 시간 · 상태는 그대로. 진행 중 예약만, 이미 진행 중 예약이 있는 대상으로는 conflict |
 | `confirmVisit` | `id: string` | `Booking` | 방문 전 확인 '그대로 갈게요'. 카드가 뜨는 때(시작 4시간 전 ~ 1시간 전, 확정)가 아니면 conflict |

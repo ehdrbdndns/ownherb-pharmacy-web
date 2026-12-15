@@ -2,7 +2,7 @@
 // 규칙 원천: consult-app/src/domain/booking.ts (SLOT_TIMES · BOOK_DAYS · daySlots · proposeTime · acceptProposal · DECLINE_REASONS)를 복사해 고침.
 // 저장 키: booking.list(내 예약) · booking.others(다른 고객이 잡은 시간) · link.status · link.pending
 import { formatSlot } from "../api/clock";
-import { canChangeBooking, CANCEL_REASONS, CHANGE_LATE, isOpenBooking as isOpen, showVisitCheck, slotMs } from "../rules/booking";
+import { canChangeBooking, CANCEL_REASONS, CHANGE_LATE, isOpenBooking as isOpen, isPastBooking, isPendingExpired, pendingExpiresAt, showVisitCheck, slotMs } from "../rules/booking";
 import { ApiError } from "../api/errors";
 import type { Booking, BookingApi, BookingDay, BookingSlotInput, BookingTarget, LinkApi, LinkStatus, Slot } from "../api/types";
 import { addDays, kstDate, kstTime } from "../rules/date";
@@ -69,8 +69,16 @@ export interface BookingDemo {
 
 export function createBookingMock(ctx: MockContext, { seedDemo = false }: { seedDemo?: boolean } = {}) {
   const { store } = ctx;
-  const list = () => store.get<Booking[]>("booking.list") ?? [];
   const save = (bs: Booking[]) => store.set("booking.list", bs);
+  /** 내 예약. 승인 대기인 채로 만료 시각이 지난 것은 '만료'로 바꿔 저장한다 (서버가 시각을 보고 닫는 일 흉내) */
+  const list = (): Booking[] => {
+    const bs = store.get<Booking[]>("booking.list") ?? [];
+    const now = ctx.now();
+    if (!bs.some((b) => isPendingExpired(b, now))) return bs;
+    const next = bs.map((b): Booking => (isPendingExpired(b, now) ? { ...b, status: "만료" } : b));
+    save(next);
+    return next;
+  };
   const others = (): Taken[] => {
     const saved = store.get<Taken[]>("booking.others");
     if (saved) return saved;
@@ -118,7 +126,8 @@ export function createBookingMock(ctx: MockContext, { seedDemo = false }: { seed
       const who = linked();
       if (!who.linked) throw new ApiError("not-linked", "먼저 앱 연결을 해 주세요");
       const who2 = resolveTarget(input.target, who);
-      if (list().some((b) => isOpen(b) && targetKey(b) === targetKey(who2))) throw new ApiError("conflict", "이 분은 이미 진행 중인 예약이 있어요");
+      // 진행 중 = 아직 시각이 지나지 않은 예약 (상담을 마친 확정 예약은 다음 상담을 막지 않는다 — 6단계 '다음 상담 예약')
+      if (list().some((b) => isOpen(b) && !isPastBooking(b, ctx.now()) && targetKey(b) === targetKey(who2))) throw new ApiError("conflict", "이 분은 이미 진행 중인 예약이 있어요");
       mustBeFree(input);
       const bs = list();
       const b: Booking = {
@@ -129,6 +138,7 @@ export function createBookingMock(ctx: MockContext, { seedDemo = false }: { seed
         status: "승인 대기",
         ...who2,
         requestedAt: ctx.now().toISOString(),
+        expiresAt: pendingExpiresAt(input, ctx.now()),
       };
       save([...bs, b]);
       return b;
@@ -139,14 +149,14 @@ export function createBookingMock(ctx: MockContext, { seedDemo = false }: { seed
       if (!isOpen(b)) throw new ApiError("conflict", `${b.status} 예약은 바꿀 수 없어요`);
       if (!canChangeBooking(b, ctx.now())) throw new ApiError("conflict", CHANGE_LATE);
       mustBeFree(input, id);
-      return update(id, ({ proposed: _p, ...rest }) => ({ ...rest, date: input.date, time: input.time, status: "승인 대기" }));
+      return update(id, ({ proposed: _p, ...rest }) => ({ ...rest, date: input.date, time: input.time, status: "승인 대기", expiresAt: pendingExpiresAt(input, ctx.now()) }));
     },
     cancel: async (id, reason) => {
       const b = list().find((x) => x.id === id);
       if (!b) throw new ApiError("not-found", "예약을 찾을 수 없어요");
       if (reason && !CANCEL_REASONS.includes(reason)) throw new ApiError("invalid-input", "취소 이유는 목록에서 골라 주세요");
       if (!isOpen(b)) throw new ApiError("conflict", `${b.status} 예약은 취소할 수 없어요`);
-      return update(id, ({ proposed: _p, ...rest }) => ({ ...rest, status: "취소", ...(reason ? { cancelReason: reason } : {}) }));
+      return update(id, ({ proposed: _p, expiresAt: _e, ...rest }) => ({ ...rest, status: "취소", ...(reason ? { cancelReason: reason } : {}) }));
     },
     changeTarget: async (id, target) => {
       const b = list().find((x) => x.id === id);
@@ -156,7 +166,7 @@ export function createBookingMock(ctx: MockContext, { seedDemo = false }: { seed
       if (!who.linked) throw new ApiError("not-linked", "먼저 앱 연결을 해 주세요");
       const { guardianName: _g, ...rest } = b;
       const next = { ...rest, ...resolveTarget(target, who) };
-      if (list().some((x) => x.id !== id && isOpen(x) && targetKey(x) === targetKey(next))) throw new ApiError("conflict", "이 분은 이미 진행 중인 예약이 있어요");
+      if (list().some((x) => x.id !== id && isOpen(x) && !isPastBooking(x, ctx.now()) && targetKey(x) === targetKey(next))) throw new ApiError("conflict", "이 분은 이미 진행 중인 예약이 있어요");
       return update(id, () => next);
     },
     confirmVisit: async (id) => {
@@ -168,7 +178,7 @@ export function createBookingMock(ctx: MockContext, { seedDemo = false }: { seed
     acceptProposal: async (id) =>
       update(id, (b) => {
         if (b.status !== "시간 제안" || !b.proposed) throw new ApiError("conflict", "제안받은 시간이 없는 예약이에요");
-        const { proposed, ...rest } = b;
+        const { proposed, expiresAt: _e, ...rest } = b;
         return { ...rest, ...proposed, status: "확정" };
       }),
   };
@@ -197,7 +207,11 @@ export function createBookingMock(ctx: MockContext, { seedDemo = false }: { seed
     const decided = f(target);
     if (typeof decided === "string") return decided;
     const { next, notice, result } = decided;
-    update(target.id, () => next);
+    // 한약사가 답했으니 만료 시각은 더 쓰지 않는다
+    update(target.id, () => {
+      const { expiresAt: _e, ...rest } = next;
+      return rest;
+    });
     ctx.addNotice(notice);
     ctx.notify();
     return result;
