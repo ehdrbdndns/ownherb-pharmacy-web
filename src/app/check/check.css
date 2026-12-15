@@ -440,6 +440,12 @@ html:has(.check-foot) {
   margin: 0;
 }
 
+/* 글자 하나뿐인 칸('상담 예약하기')은 단추라서 가운데 (2026-12-15 사용자) */
+.home-check--center {
+  justify-items: center;
+  text-align: center;
+}
+
 .home-check-title {
   font-size: var(--font-size-h3);
   font-weight: var(--font-weight-regular);

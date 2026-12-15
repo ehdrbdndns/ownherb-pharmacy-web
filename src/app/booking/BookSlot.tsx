@@ -6,7 +6,7 @@ import "../check/check.css";
 
 export function BookSlot() {
   return (
-    <Link to={bookPath()} className="home-check glow-box" data-testid="book-slot">
+    <Link to={bookPath()} className="home-check home-check--center glow-box" data-testid="book-slot">
       <span className="home-check-title">상담 예약하기</span>
     </Link>
   );
