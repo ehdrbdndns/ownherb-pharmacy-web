@@ -283,7 +283,9 @@ describe("5 · 수령 완료 뒤 → 6단계, 탭 넷", () => {
     const nextCard = screen.getByRole("region", { name: "다음 상담" });
     expect(nextCard).toHaveTextContent("경과 상담");
     expect(nextCard).toHaveTextContent("다 드시기 전에 다음 상담을 예약해 주세요. 예약 · 바꾸기 · 취소는 네이버 예약에서 받아요.");
-    expectNaver(within(nextCard).getByRole("link", { name: "네이버 예약 열기" }));
+    const open = within(nextCard).getByRole("link", { name: "네이버 예약 열기" });
+    expectNaver(open);
+    expect(open).toHaveClass("ui-btn--primary"); // 원문 kq-big = 꽉 찬 단추
 
     // 고객이 네이버로 다음 상담을 예약 → 약국이 확인 (12월 18일 15:00)
     await act(async () => {
@@ -298,6 +300,7 @@ describe("5 · 수령 완료 뒤 → 6단계, 탭 넷", () => {
     expect(card).toHaveTextContent("12월 18일 (금) 15:00");
     expectNaver(within(card).getByRole("link", { name: "네이버 예약에서 바꾸기 · 취소" }));
     expect(within(card).queryByRole("button")).toBeNull();
-    expect(screen.queryByRole("link", { name: "네이버 예약 열기" })).toBeNull();
+    // 원문 :18755처럼 다음 상담 카드는 예약이 있어도 늘 있고, [네이버 예약 열기]는 꽉 찬 단추
+    expectNaver(within(screen.getByRole("region", { name: "다음 상담" })).getByRole("link", { name: "네이버 예약 열기" }));
   });
 });

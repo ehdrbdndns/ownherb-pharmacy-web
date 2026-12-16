@@ -28,7 +28,7 @@ import "./course.css";
 
 export interface CourseHomeProps {
   course: Course;
-  /** 다음 상담으로 볼 확정 예약 (없으면 다음 상담 카드 [네이버 예약 열기] → 네이버 예약) */
+  /** 다음 상담으로 볼 확정 예약 (다음 상담 카드 [네이버 예약 열기]는 늘 있다) */
   booking: Booking | null;
   /** 조제 보류 · 진료 뒤 재방문 안내 (없으면 null) */
   hold: CourseHold | null;
@@ -233,13 +233,13 @@ function UpcomingBooking({ booking }: { booking: Booking }) {
   );
 }
 
-/** 다음 상담 카드 (원문 :18755 ap73-next — 홈 맨 아래): 다음 상담 · 경과 상담 + 안내 + [네이버 예약 열기]. 확정 예약이 있으면 위 예약 카드가 대신한다 */
+/** 다음 상담 카드 (원문 :18755 ap73-next — 홈 맨 아래, 늘 보임): 다음 상담 · 경과 상담 + 안내 + [네이버 예약 열기](원문 kq-big = 꽉 찬 단추) */
 function NextConsult() {
   return (
     <Card title="다음 상담" className="course-next-consult" data-testid="next-consult">
       <p className="course-muted">경과 상담</p>
       <p>다 드시기 전에 다음 상담을 예약해 주세요. 예약 · 바꾸기 · 취소는 네이버 예약에서 받아요.</p>
-      <NaverLink className="ui-btn ui-btn--secondary ui-btn--block">네이버 예약 열기</NaverLink>
+      <NaverLink className="ui-btn ui-btn--primary ui-btn--block">네이버 예약 열기</NaverLink>
     </Card>
   );
 }
@@ -255,7 +255,7 @@ export function CourseHome({ course, booking, hold, marketing, checkIns, alerts,
   const today = kstDate(now);
   const day = dayNumber(course.startDate, today);
   const taking = day <= course.days;
-  // 다음 상담: 오늘 이후의 예약이 있으면 그 카드, 없으면 다음 상담 카드(네이버 예약 열기)
+  // 다음 상담: 오늘 이후의 예약이 있으면 띠 · 예약 카드도. 다음 상담 카드(네이버 예약 열기)는 원문처럼 늘
   const upcoming = booking && booking.date >= today ? booking : null;
   const offer = continueWindow(course.days, day);
   const done = checkIns.filter((r) => r.kind === "check-in").map((r) => r.day);
@@ -307,7 +307,7 @@ export function CourseHome({ course, booking, hold, marketing, checkIns, alerts,
               한약사에게 질문
             </Link>
           </div>
-          {!upcoming && <NextConsult />}
+          <NextConsult />
         </div>
       </div>
     </div>
