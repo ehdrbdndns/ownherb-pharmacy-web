@@ -81,11 +81,11 @@ export function endedText(booking: Booking) {
 
 /**
  * 예약 없는 홈 (#124): 연결 · 동의 뒤 예약이 없을 때 · 예약을 취소한 뒤 · 거절 · 만료 뒤.
- * 2단계 홈과 같은 틀: 작은 OWNHERB → OOO 님 → 큰 명조 '아직 예약이 없어요' → (거절 · 만료 까닭 한 줄) → '상담 예약하기' 칸 → 119 안내.
+ * 2단계 홈과 같은 틀(단, 묶음을 화면 가운데에 — 2026-12-16 사용자 '전처럼 중간이 이쁘다'): 작은 OWNHERB → OOO 님 → 큰 명조 '아직 예약이 없어요' → (거절 · 만료 까닭 한 줄) → '상담 예약하기' 칸 → 119 안내.
  */
 export function NoBookingHome({ name, ended }: { name: string; ended: Booking | null }) {
   return (
-    <div className="stage" data-testid="stage-home">
+    <div className="stage stage--center" data-testid="stage-home">
       <header className="stage-hero glow-host" data-testid="stage-none">
         <Logo short className="stage-wm" />
         <p className="stage-name">{name} 님</p>

@@ -159,6 +159,15 @@
   margin-top: auto;
 }
 
+/* 예약 없는 홈: 머리 · '상담 예약하기' 칸 · 119 안내를 한 묶음으로 화면 가운데에 (2026-12-16 사용자 — 예약 있는 홈만 원문처럼 칸을 아래로) */
+.stage--center {
+  justify-content: center;
+}
+
+.stage--center .stage-hero + * {
+  margin-top: var(--space-2);
+}
+
 .stage-hero > * {
   margin: 0;
 }
