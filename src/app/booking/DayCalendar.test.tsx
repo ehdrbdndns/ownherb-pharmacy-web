@@ -21,13 +21,18 @@ async function book(now = MON_1400_KST, others: { date: string; time: string }[]
 }
 
 describe("월 달력", () => {
-  it("위에 'YYYY년 M월', 일~토 7열 칸, 오늘 표시 · 고른 날 ✓ — 처음에는 오늘(빈 시간이 있는 첫 날)이 골라져 있다", async () => {
-    await book();
+  it("위에 'YYYY년 M월', 일~토 7열 칸, 오늘 표시 · 고른 날 ✓ — 처음에는 아무 날도 골라져 있지 않다", async () => {
+    const { user } = await book();
     expect(dates().getByText("2026년 12월")).toBeInTheDocument();
     const week = screen.getByRole("group", { name: "날짜" }).querySelector(".book-cal-week")!;
     expect([...week.children].map((c) => c.textContent)).toEqual(["일", "월", "화", "수", "목", "금", "토"]);
 
     const today = day("오늘 12월 14일 (월)");
+    expect(today).toHaveAttribute("aria-pressed", "false");
+    expect(today).not.toHaveTextContent("✓");
+    expect(screen.queryByRole("group", { name: "시간" })).not.toBeInTheDocument();
+    expect(screen.getByText("날짜를 골라 주세요")).toBeInTheDocument();
+    await user.click(today);
     expect(today).toHaveAttribute("aria-pressed", "true");
     expect(today).toHaveTextContent("✓");
     expect(day(/12월 15일/)).toHaveAttribute("aria-pressed", "false");
@@ -55,6 +60,7 @@ describe("월 달력", () => {
   it("날짜를 고르면 그날 시간 칸이 아래에 나오고 시간은 지금 규칙(지남 · 마감)대로다", async () => {
     const { user } = await book(MON_1400_KST, [{ date: "2026-12-15", time: "11:00" }]);
     const times = () => within(screen.getByRole("group", { name: "시간" }));
+    await user.click(day(/12월 14일/));
     expect(times().getByRole("button", { name: /14:00/ })).toBeDisabled(); // 오늘: 지남
     await user.click(day(/12월 15일/));
     expect(day(/12월 15일/)).toHaveAttribute("aria-pressed", "true");

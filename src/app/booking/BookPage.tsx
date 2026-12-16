@@ -1,4 +1,4 @@
-// /book — 날짜 · 시간 고르기 (1단계 예약 첫 화면). 날짜는 월 달력(DayCalendar), 고른 날의 시간은 3열 칸. 예약할 수 없는 날 · 찬 시간(마감) · 지난 시간은 누를 수 없다.
+// /book — 날짜 · 시간 고르기 (1단계 예약 첫 화면). 날짜는 월 달력(DayCalendar) — 처음엔 비어 있고, 날짜를 누르면 그날의 시간이 3열 칸으로 나온다. 예약할 수 없는 날 · 찬 시간(마감) · 지난 시간은 누를 수 없다.
 // 들어오는 곳: 예약 없는 홈 · 상담 탭의 '상담 예약하기' 칸(#124), 앱 시작의 예약 단추(연결 전), 6단계 다음 상담 예약 · 보류 카드 · 바꾸기(?change).
 // [그만두기]는 늘 홈(/)으로 — 연결 뒤면 예약 없는 홈, 연결 전이면 앱 시작. 거절 · 만료 까닭 · 보류 카드는 홈에 있다 (onboarding/StageHome NoBookingHome).
 import { useState } from "react";
@@ -25,7 +25,8 @@ export function BookPage() {
   if (!data) return <SkeletonScreen label="예약할 수 있는 시간을 불러오는 중" />;
   const { days } = data;
 
-  const shownDate = date ?? days.find((d) => d.slots.some((s) => s.state === "free"))?.date ?? days[0]?.date;
+  // 처음에는 아무 날도 고르지 않는다 — 날짜를 누르면 그날 시간이 나온다 (2026-12-16 사용자). 바꾸기 · 돌아오기로 날짜를 받아 오면 그날을 보인다
+  const shownDate = date;
   const day = days.find((d) => d.date === shownDate);
   const picked = day?.slots.find((s) => s.time === time && s.state === "free") ? time : undefined;
 
@@ -82,7 +83,7 @@ export function BookPage() {
 
       <div className="book-bar">
         <p className="book-picked" aria-live="polite">
-          {picked && shownDate ? `${formatDay(shownDate)} ${picked}` : "시간을 골라 주세요"}
+          {picked && shownDate ? `${formatDay(shownDate)} ${picked}` : shownDate ? "시간을 골라 주세요" : "날짜를 골라 주세요"}
         </p>
         <div className="ui-row">
           <Link to="/" className="ui-btn ui-btn--quiet">

@@ -15,7 +15,12 @@ describe("예약 신청 → 승인", () => {
     await onboard(user);
     await toBook(user);
 
+    // 처음에는 날짜가 골라져 있지 않아 시간 칸이 없다
+    const dateGroup = await screen.findByRole("group", { name: "날짜" });
+    expect(screen.queryByRole("group", { name: "시간" })).not.toBeInTheDocument();
+
     // 오늘: 지금(14:00)부터 20분 안 · 지난 시간은 막힘
+    await user.click(within(dateGroup).getByRole("button", { name: /12월 14일/ }));
     const times = await screen.findByRole("group", { name: "시간" });
     expect(within(times).getByRole("button", { name: /13:30/ })).toBeDisabled();
     expect(within(times).getByRole("button", { name: /14:00/ })).toBeDisabled();
@@ -73,6 +78,7 @@ describe("예약 확인 화면", () => {
     await demo(user, "거절");
     await screen.findByTestId("stage-ended");
     await toBook(user);
+    await user.click(within(await screen.findByRole("group", { name: "날짜" })).getByRole("button", { name: /12월 14일/ }));
     await user.click(within(await screen.findByRole("group", { name: "시간" })).getByRole("button", { name: "16:00" }));
     await user.click(screen.getByRole("button", { name: "다음" }));
     await screen.findByRole("button", { name: "예약 신청" });
@@ -81,6 +87,7 @@ describe("예약 확인 화면", () => {
     await user.click(screen.getByRole("button", { name: "예약 신청" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("그 시간은 이미 마감됐어요");
     await user.click(screen.getByRole("link", { name: "시간 다시 고르기" }));
+    await user.click(within(await screen.findByRole("group", { name: "날짜" })).getByRole("button", { name: /12월 14일/ })); // 시간이 찬 경우엔 날짜를 다시 고른다
     expect(within(await screen.findByRole("group", { name: "시간" })).getByRole("button", { name: /16:00/ })).toBeDisabled();
   });
 });
@@ -145,11 +152,12 @@ describe("시연 페이지의 예약 승인 결과", () => {
     await requestTomorrow1100(user);
 
     await demo(user, "거절");
-    expect(await screen.findByTestId("stage-ended")).toHaveTextContent("12월 15일 (화) 11:00 예약은 상담이 어려워요 · 그 시간에는 상담이 어려워요.");
+    expect(await screen.findByTestId("stage-ended")).toHaveTextContent("12월 15일 (화) 11:00 예약은 상담이 어려워요 · 그날은 예약이 꽉 찼어요.");
     expect(screen.getByRole("heading", { level: 1, name: "아직 예약이 없어요" })).toBeInTheDocument();
     expect(screen.queryByTestId("booking-card")).not.toBeInTheDocument();
     await toBook(user);
 
+    await user.click(within(await screen.findByRole("group", { name: "날짜" })).getByRole("button", { name: /12월 14일/ }));
     await user.click(within(await screen.findByRole("group", { name: "시간" })).getByRole("button", { name: "16:00" }));
     await user.click(screen.getByRole("button", { name: "다음" }));
     await user.click(await screen.findByRole("button", { name: "예약 신청" }));

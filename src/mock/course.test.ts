@@ -1,5 +1,6 @@
 // 복약 중 API 이음매 (티켓 #113) — 시연 페이지 '수령 완료'가 복약 문서를 만들고, API가 그것을 돌려준다.
 import { createMemoryMock } from ".";
+import { linked, NOW } from "./testKit";
 
 // 2026-12-14 (월) 14:00 KST
 const MON = new Date("2026-12-14T05:00:00Z");
@@ -61,5 +62,16 @@ describe("복약 문서 (course.current)", () => {
     demo.completePickup({ preset: "tang-2", days: 14, receivedOn: "2026-12-14" });
     demo.reset();
     expect(await api.course.current()).toBeNull();
+  });
+});
+
+describe("수령 완료 → 그 상담 예약은 '완료'", () => {
+  it("상담 시각 전에 수령을 마쳐도 그날 예약은 '완료'가 되고, 다음 상담을 바로 신청할 수 있다", async () => {
+    const { api, demo } = createMemoryMock({ now: NOW }); // 12월 14일 14:00
+    await linked(api);
+    const today = await api.booking.request({ date: "2026-12-14", time: "18:30" });
+    demo.completePickup({ preset: "tang-2", days: 14, receivedOn: "2026-12-14" });
+    expect((await api.booking.mine()).find((b) => b.id === today.id)?.status).toBe("완료");
+    await expect(api.booking.request({ date: "2026-12-16", time: "11:00" })).resolves.toMatchObject({ status: "승인 대기" });
   });
 });

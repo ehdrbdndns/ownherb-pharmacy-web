@@ -39,8 +39,8 @@ export function HomePage() {
     if (!data.link.linked) return <StartScreen />;
     const stage = homeStage(data.bookings, now);
     if (stage.kind === "none" || stage.kind === "ended")
-      return <NoBookingHome name={data.link.name} ended={stage.kind === "ended" ? stage.booking : null} hold={data.hold} />;
-    return <StageHome bookings={data.bookings} hold={data.hold} now={now} onChanged={changed} />;
+      return <NoBookingHome name={data.link.name} ended={stage.kind === "ended" ? stage.booking : null} />;
+    return <StageHome bookings={data.bookings} now={now} />;
   }
 
   return (

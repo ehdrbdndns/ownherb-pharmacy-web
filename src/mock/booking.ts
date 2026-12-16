@@ -20,7 +20,7 @@ const LEAD_MIN = 20;
 /** 가짜 구현이 통과시키는 인증번호 (문자는 보내지 않는다) */
 export const DEMO_CODE = "123456";
 /** 시연 페이지 '거절' 사유 (옛 DECLINE_REASONS 가운데) */
-export const DEMO_DECLINE_REASON = "그 시간에는 상담이 어려워요";
+export const DEMO_DECLINE_REASON = "그날은 예약이 꽉 찼어요";
 
 type Taken = BookingSlotInput;
 

@@ -236,21 +236,19 @@ async function journey(S) {
     await gone("hold-card");
     return d1;
   });
-  await step(`${S.name}: 예약 없는 홈에서 조제 보류 카드가 '상담 예약하기' 칸 위 · 카드 안 예약 링크 없음`, async () => {
+  await step(`${S.name}: 예약 없는 홈은 조제 보류여도 그대로 — 보류 카드는 6단계 홈에만 (원문 2단계 홈에 없음, 2026-12-16)`, async () => {
     await reset();
     await onboard();
     // onboard()는 날짜 · 시간까지 간다 — [그만두기]로 예약 없는 홈에 돌아온다
     await p.click('main a[href="/"].ui-btn--quiet', { label: "그만두기" });
     await p.waitForFunction(() => document.querySelector("main h1")?.textContent === "아직 예약이 없어요", null, { timeout: 15000 });
     await demoClick("demo-hold-on", "조제 보류");
-    await waitSel("hold-card");
-    // 바로 아래 '상담 예약하기' 칸이 있어 카드에 [다음 방문 예약하기]를 두지 않는다 (#124)
-    const r = await ev(() => ({ path: location.pathname, above: document.querySelector('[data-testid="hold-card"]').getBoundingClientRect().top <= document.querySelector('[data-testid="book-slot"]').getBoundingClientRect().top, link: !!document.querySelector('[data-testid="hold-card"] a') }));
+    await waitSel("book-slot");
+    const r = await ev(() => ({ path: location.pathname, hold: !!document.querySelector('[data-testid="hold-card"]') }));
     if (r.path !== "/") throw new Error(r.path);
-    if (!r.above) throw new Error("보류 카드가 칸 아래");
-    if (r.link) throw new Error("보류 카드에 예약 링크가 있어요");
+    if (r.hold) throw new Error("예약 없는 홈에 보류 카드가 있어요");
     await p.screenshot({ path: `${SHOTS}/continue-${S.key}-4b-hold-book.png`, fullPage: true });
-    return (await checkDesign("방문 전 홈 보류 카드")) + " · " + r.path;
+    return (await checkDesign("방문 전 홈 (보류 중)")) + " · " + r.path;
   });
   await step(`${S.name}: 아이 계정 → '자녀 서연 님의 기록이에요' 띠`, async () => {
     await reset();

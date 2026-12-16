@@ -45,7 +45,7 @@ PharmacyApi = { booking, link, check, course }   // src/api/types.ts
 | 함수 | 입력 | 출력 | 오류 | 서버가 하는 일 |
 |---|---|---|---|---|
 | `booking.days` | `opts?: { changing?: string }` | `BookingDay[]` | — | 오늘부터 7일, 하루 19칸(10:30~19:30, 30분 간격). 칸 상태: `taken`(다른 예약이 잡음) · `past`(오늘 지금부터 20분 안). `changing`을 주면 그 예약이 잡은 칸은 비어 있는 것으로 본다. 모든 고객의 예약을 보고 정해야 하므로 서버가 계산 |
-| `booking.mine` | 없음 | `Booking[]` | — | 로그인(앱 연결)한 휴대폰의 예약 전부, 신청 순서(앞이 먼저). 취소 · 거절 · 만료 포함. `승인 대기`인 채로 `expiresAt`이 지난 예약은 `만료`로 바꿔 돌려준다(서버 시각) |
+| `booking.mine` | 없음 | `Booking[]` | — | 로그인(앱 연결)한 휴대폰의 예약 전부, 신청 순서(앞이 먼저). 취소 · 거절 · 만료 · 완료 포함. `완료` = 그 상담 뒤 약을 받음(수령 완료) — 상담 시각 전에 수령을 마쳐도 진행 중 예약으로 남지 않는다. `승인 대기`인 채로 `expiresAt`이 지난 예약은 `만료`로 바꿔 돌려준다(서버 시각) |
 | `booking.request` | `input: BookingRequestInput` | `Booking` | `not-linked` `conflict` `invalid-input` `slot-taken` | 상태 `승인 대기`로 만든다. 4자리 예약번호(`code`) 발급. `expiresAt` = 지금부터 4시간 뒤(예약 시각이 먼저면 예약 시각, `PENDING_EXPIRE_MIN` · `src/rules/booking.ts`) — 그때까지 확정 · 시간 제안 · 거절이 없으면 `만료`. 같은 대상에 진행 중 예약(시각이 아직 지나지 않은 승인 대기 · 확정 · 시간 제안)이 있으면 `conflict`. 날짜 · 시간이 범위 밖이면 `invalid-input`, 찬 칸이면 `slot-taken`(동시에 두 명이 눌러도 한 명만 되게 서버가 잠근다). 대상 `아이` · `다른 분` 이름은 2자 이상, `다른 분` 휴대폰은 010 번호이고 예약자와 달라야 `invalid-input` |
 | `booking.change` | `id: string, input: BookingSlotInput` | `Booking` | `not-found` `conflict` `invalid-input` `slot-taken` | 시간을 바꾸면 다시 `승인 대기`(한약사가 새로 승인), `proposed` 지운다. `expiresAt`은 바꾼 때부터 다시 4시간. 진행 중 예약만, 확정은 시작 4시간 전까지만(`conflict`) |
 | `booking.cancel` | `id: string, reason?: string` | `Booking` | `not-found` `conflict` `invalid-input` | 상태 `취소`. 진행 중 예약만(아니면 `conflict`). `reason`은 없거나 취소 이유 목록(`CANCEL_REASONS`, `src/rules/booking.ts`) 중 하나(아니면 `invalid-input`) |

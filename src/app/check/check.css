@@ -440,7 +440,7 @@ html:has(.check-foot) {
   margin: 0;
 }
 
-/* 글자 하나뿐인 칸('상담 예약하기')은 단추라서 가운데 (2026-12-15 사용자) */
+/* 홈 칸 글자는 가운데 — '상담 예약하기'(2026-12-15) · '상담 전 체크하기'(2026-12-16 사용자) */
 .home-check--center {
   justify-items: center;
   text-align: center;
@@ -475,6 +475,7 @@ a.home-check:hover .home-check-title {
 
 .home-check[data-state="locked"] .home-check-desc {
   display: flex;
+  justify-content: center;
   gap: var(--space-2);
   align-items: flex-start;
   color: var(--color-text-muted);

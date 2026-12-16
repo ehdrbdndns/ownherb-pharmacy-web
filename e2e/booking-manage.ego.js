@@ -2,7 +2,7 @@
 //   처음으로 → 앱 시작 · 연결 · 동의 → 바로 날짜 · 시간(#123) → 아이 예약(대상 고르기 · 아이 이름) → 홈 [바꾸기 · 취소] = 내 정보 카드
 //   → 내 정보 [상담 예약하기] → 다른 분 예약(이름 · 휴대폰) → 내 정보 카드 둘(대상 표시)
 //   → 같은 대상 또 예약 안내 → 시연 페이지 예약 확정 → [예약 바꾸기] → [예약 취소](이유 고르기) → 내 정보(주소 /me · 다음 예약 · 지난 예약)
-//   → 글자 크게 보기 켜기 · 새로 고침 뒤에도 남음 · 화면 재기 → 끄기 → 시연 페이지 '방문 3시간 전으로' → 방문 전 확인 카드 → [그대로 갈게요]
+//   → 글자 크게 보기 켜기 · 새로 고침 뒤에도 남음 · 화면 재기 → 끄기 → 시연 페이지 '방문 3시간 전으로' → (방문 전 확인 카드 없음) → 내 정보에서 바꾸기 막힘
 //   화면마다: 가장 작은 글자 ≥ 14 · 입력 글자 ≥ 16 · 누르는 곳 ≥ 44 · 누르는 곳 사이 ≥ 8 · 대비 ≥ 4.5 · 가로 넘침 없음
 // 실행: e2e/run-e2e.sh booking-manage   (다른 worktree가 5180을 쓰면 APP=http://localhost:51xx)
 const CFG = globalThis.E2E || {};
@@ -296,18 +296,15 @@ async function journey(S) {
     return `배율 ${scale} · ${design} · 홈 ${home}`;
   });
 
-  await step(`${S.name}: 방문 전 확인 카드 — 확정 → 시연 페이지 '방문 3시간 전으로' → 홈에 뜸 → [그대로 갈게요]`, async () => {
+  await step(`${S.name}: 4시간 안 — 확정 → 시연 페이지 '방문 3시간 전으로' → 2단계 홈에 방문 전 확인 카드 없음(원문에 없음, 2026-12-16) → 내 정보에서 바꾸기 막힘`, async () => {
     await goHome();
-    if (await ev(() => !!document.querySelector('[data-testid="visit-check"]'))) throw new Error("너무 일찍 떠 있음");
     await demo("demo-approve"); // 승인 대기 = 김하준 (바꾼 뒤)
     await p.waitForSelector('[data-testid="stage-approved"]', { state: "visible", timeout: 15000 });
     const r = await demo("demo-visit-soon");
-    await p.waitForSelector('[data-testid="visit-check"]', { state: "visible", timeout: 15000 });
-    await shot("7-visit-check");
-    const design = await checkDesign("방문 전 확인");
-    await p.click("loc=role:button[name='그대로 갈게요']", { label: "그대로 갈게요" });
-    await p.waitForFunction(() => document.querySelector('[data-testid="visit-check"]')?.textContent.includes("확인했어요"), null, { timeout: 15000 });
-    // 확정 예약이 4시간 안이면 바꾸기는 막힌다 (내 정보 카드)
+    await p.waitForSelector('[data-testid="stage-approved"]', { state: "visible", timeout: 15000 });
+    if (await ev(() => !!document.querySelector('[data-testid="visit-check"]'))) throw new Error("2단계 홈에 방문 전 확인 카드가 있어요");
+    await shot("7-visit-soon");
+    const design = await checkDesign("방문 3시간 전 홈");
     await homeToMe();
     await waitCard("예약이 확정됐어요");
     const locked = await ev(() => { const c = document.querySelector('[data-testid="booking-card"]'); return { link: !!c.querySelector("a.ui-btn--secondary"), note: c.textContent.includes("예약 4시간 전까지만 바꿀 수 있어요") }; });

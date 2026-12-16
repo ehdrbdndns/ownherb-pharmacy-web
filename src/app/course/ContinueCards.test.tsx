@@ -99,31 +99,41 @@ describe("조제 보류 · 진료 뒤 재방문 카드", () => {
     await user.click(within(screen.getByRole("group", { name: "조제 보류 · 진료 뒤 재방문" })).getByRole("button", { name }));
   }
 
-  it("예약 없는 홈에서 조제 보류면 '약을 만들기 전에 확인이 필요해요' 카드가 '상담 예약하기' 칸 위에 뜬다 (카드 안 예약 단추는 칸과 겹쳐 없다)", async () => {
+  it("예약 없는 홈(복약 문서 전)에는 보류 카드가 뜨지 않는다 — 조제 보류 · 진료 뒤 재방문 모두", async () => {
     const { user } = renderApp({ mock: linkedMock({ now: MON_1400_KST }) });
     await screen.findByRole("heading", { level: 1, name: "아직 예약이 없어요" });
     await demoButton(user, "조제 보류");
-    const card = await screen.findByTestId("hold-card");
-    expect(within(card).getByRole("heading", { name: "약을 만들기 전에 확인이 필요해요" })).toBeInTheDocument();
-    expect(within(card).getByText(/확인해야 하는 답이 3건/)).toBeInTheDocument();
-    expect(within(card).queryByText(/진료 뒤에 다시 오세요/)).not.toBeInTheDocument();
-    expect(within(card).queryByRole("link")).not.toBeInTheDocument();
+    await act(async () => {});
+    expect(screen.queryByTestId("hold-card")).not.toBeInTheDocument();
+    await demoButton(user, "진료 뒤 재방문");
+    await act(async () => {});
+    expect(screen.queryByTestId("hold-card")).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: "아직 예약이 없어요" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "상담 예약하기" })).toHaveAttribute("href", "/book");
   });
 
-  it("진료 뒤 재방문이면 '진료 뒤에 다시 오세요' 카드가 뜬다 (보류 카드와 따로)", async () => {
-    const { user } = renderApp({ mock: linkedMock({ now: MON_1400_KST }) });
-    await screen.findByRole("heading", { level: 1, name: "아직 예약이 없어요" });
+  it("복약 중 홈: 조제 보류면 '약을 만들기 전에 확인이 필요해요' 카드가 뜬다", async () => {
+    const { user } = renderApp({ now: MON_1400_KST });
+    await pickup(user, { receivedOn: "2026-12-07" });
+    await demoButton(user, "조제 보류");
+    const card = await within(await screen.findByTestId("course-home")).findByTestId("hold-card");
+    expect(within(card).getByRole("heading", { name: "약을 만들기 전에 확인이 필요해요" })).toBeInTheDocument();
+    expect(within(card).getByText(/확인해야 하는 답이 3건/)).toBeInTheDocument();
+    expect(within(card).queryByText(/진료 뒤에 다시 오세요/)).not.toBeInTheDocument();
+  });
+
+  it("복약 중 홈: 진료 뒤 재방문이면 '진료 뒤에 다시 오세요' 카드가 뜬다 (보류 카드와 따로)", async () => {
+    const { user } = renderApp({ now: MON_1400_KST });
+    await pickup(user, { receivedOn: "2026-12-07" });
     await demoButton(user, "진료 뒤 재방문");
-    const card = await screen.findByTestId("hold-card");
+    const card = await within(await screen.findByTestId("course-home")).findByTestId("hold-card");
     expect(within(card).getByRole("heading", { name: "진료 뒤에 다시 오세요" })).toBeInTheDocument();
     expect(within(card).queryByText(/확인해야 하는 답/)).not.toBeInTheDocument();
   });
 
-  it("보류가 풀리면 카드가 사라진다", async () => {
-    const { user } = renderApp({ mock: linkedMock({ now: MON_1400_KST }) });
-    await screen.findByRole("heading", { level: 1, name: "아직 예약이 없어요" });
+  it("복약 중 홈: 보류가 풀리면 카드가 사라진다", async () => {
+    const { user } = renderApp({ now: MON_1400_KST });
+    await pickup(user, { receivedOn: "2026-12-07" });
     await demoButton(user, "조제 보류");
     await screen.findByTestId("hold-card");
     await demoButton(user, "보류 풀기");

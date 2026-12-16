@@ -312,6 +312,7 @@ describe("3 · 신청 뒤 승인 전 → 원문 A 모양 '예약 확인 중' + �
     expect(await screen.findByText("승인 대기 예약이 없어요")).toBeInTheDocument();
 
     await toBook(user);
+    await user.click(within(screen.getByRole("group", { name: "날짜" })).getByRole("button", { name: /12월 15일/ }));
     await user.click(within(screen.getByRole("group", { name: "시간" })).getByRole("button", { name: "18:30" }));
     await user.click(screen.getByRole("button", { name: "다음" }));
     await user.click(await screen.findByRole("button", { name: "예약 신청" }));
@@ -357,13 +358,14 @@ describe("4 · 한약사 승인 뒤 → 'OOO 님 · 상담까지 n일' → 상�
     expect(await screen.findByRole("heading", { level: 1, name: "오늘 상담이 있어요" })).toBeInTheDocument();
   });
 
-  it("조제 보류처럼 멈춘 상태는 같은 화면의 안내 카드로", async () => {
+  it("조제 보류여도 2단계 홈은 그대로 — 보류 카드는 6단계 홈에만 있다", async () => {
     const mock = linkedMock({ now: NOW });
     mock.store.set("booking.list", [{ id: "b1", code: "1234", date: "2026-12-15", time: "11:00", status: "확정", target: "본인", name: "김지수", phone: "010-1234-5678", requestedAt: NOW.toISOString() }]);
     const { user } = renderApp({ mock });
     await screen.findByTestId("stage-approved");
     await user.click(within(screen.getByRole("group", { name: "조제 보류 · 진료 뒤 재방문" })).getByRole("button", { name: "조제 보류" }));
-    expect(await screen.findByTestId("hold-card")).toBeInTheDocument();
+    await act(async () => {});
+    expect(screen.queryByTestId("hold-card")).not.toBeInTheDocument();
     expect(screen.getByTestId("stage-approved")).toBeInTheDocument();
   });
 });

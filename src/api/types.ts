@@ -18,7 +18,8 @@ export type * from "./report";
  * 예약 상태. 승인 대기 → 확정 · 시간 제안 · 거절 (예약 승인 = 상담실 한약사). 취소 = 고객이 취소.
  * 만료 = 승인 대기인 채로 expiresAt(신청 · 바꾸기 때부터 4시간, 예약 시각이 먼저면 그때)이 지남 — 서버가 바꾼다 (rules/booking PENDING_EXPIRE_MIN)
  */
-export type BookingStatus = "승인 대기" | "확정" | "시간 제안" | "거절" | "취소" | "만료";
+/** 완료 = 상담을 받고 약을 받았다(수령 완료) — 상담 시각 전에 수령을 마쳐도 더는 진행 중 예약이 아니다 */
+export type BookingStatus = "승인 대기" | "확정" | "시간 제안" | "거절" | "취소" | "만료" | "완료";
 
 /** 시간 칸 하나. taken = 다른 예약이 있음(마감), past = 지났거나 곧(20분 안) */
 export interface Slot {
