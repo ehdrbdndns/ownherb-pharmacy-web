@@ -40,7 +40,7 @@ const SIZES = [
   { name: "휴대폰", key: "mobile", w: 390, h: 844, mobile: true },
   { name: "PC", key: "pc", w: 1440, h: 900, mobile: false },
 ];
-const ACTIONS = ["demo-approve", "demo-propose", "demo-decline", "demo-guardian-agree", "demo-answer", "demo-contact", "demo-hold-on", "demo-hold-defer", "demo-hold-clear", "demo-pickup-done", "demo-advance", "demo-next-check-in", "demo-reset"];
+const ACTIONS = ["demo-naver-booking", "demo-guardian-agree", "demo-answer", "demo-contact", "demo-hold-on", "demo-hold-defer", "demo-hold-clear", "demo-pickup-done", "demo-advance", "demo-next-check-in", "demo-reset"];
 
 try {
   for (const S of SIZES) {
@@ -53,6 +53,9 @@ try {
       await waitText(d, tid("demo-state-stage"), "앱 연결 전");
       const missing = await d.evaluate((ids) => ids.filter((id) => !document.querySelector(`[data-testid="${id}"]`)), ACTIONS);
       if (missing.length) throw new Error("없는 단추: " + missing.join(", "));
+      // 예약은 네이버로만 받는다 — 승인 · 시간 제안 · 거절 단추는 없다 (ADR 0003)
+      const old = await d.evaluate(() => ["demo-approve", "demo-propose", "demo-decline"].filter((id) => document.querySelector(`[data-testid="${id}"]`)));
+      if (old.length) throw new Error("남은 단추: " + old.join(", "));
       const link = await d.evaluate(() => { const a = document.querySelector('[data-testid="demo-open-customer"]'); return a && { href: a.getAttribute("href"), target: a.target }; });
       if (!link || link.href !== "/" || link.target !== "_blank") throw new Error("고객 화면 링크: " + JSON.stringify(link));
       const m = await measure(d);

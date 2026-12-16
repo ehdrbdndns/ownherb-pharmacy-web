@@ -292,6 +292,13 @@
   line-height: var(--line-height-heading);
 }
 
+/* 카드 안 '네이버 예약에서 바꾸기 · 취소' (원문 .ap73-lt — 홈의 밑줄 링크와 같은 모양, 왼쪽 맞춤) */
+.ask-first .stage-change {
+  justify-self: start;
+  margin-top: 0;
+  padding: 0;
+}
+
 .ask-first-where,
 .ask-first-note {
   color: var(--color-text-muted);

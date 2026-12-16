@@ -1,5 +1,5 @@
 // 앱 연결 입력: 이름 · 휴대폰 → [인증번호 받기] → 문자로 받은 6자리 → [확인].
-// 예약 흐름(/book/link)이 쓰고, 다른 화면(체크 등)에서 연결이 필요하면 이 부품을 그대로 쓴다.
+// 앱 연결 화면(/start/link)이 쓴다. 인증번호 연결은 알림톡 링크 · 이름 · 번호 연결로 바뀔 자리다 (#127).
 import { useState, type FormEvent } from "react";
 import { useApi } from "../../api/context";
 import { ApiError, errorMessage } from "../../api/errors";

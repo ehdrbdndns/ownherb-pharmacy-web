@@ -1,5 +1,5 @@
 // ego-browser e2e: 상담 전 체크 — 두 갈래 (티켓 #109 불편한 곳으로 시작 · #111 고민 분야로 시작). 휴대폰 390×844 · PC 1440×900.
-//   (#123) 앱 시작 → 연결 → 앱 동의 → 바로 날짜 · 시간 → 예약 신청(체크 칸 잠김) → 시연 페이지 '예약 확정' → 홈 '상담까지 n일' · 체크 칸 열림 (탭 넷)
+//   (#123 · #126) 앱 시작 → 연결 → 앱 동의 → 예약 없는 홈 → 시연 페이지 '네이버 예약 들어옴' → 홈 '상담까지 n일' · 체크 칸 열림 (탭 넷)
 //   휴대폰: (연결 때 필수 동의만) → 생년월일 → 성별 → 키 · 몸무게 → 불편한 곳으로 시작
 //          → 몸 그림(건너뛰기 막힘) → 부위 2곳 → 증상마다 언제부터 · 며칠 · 강도(답해야 다음) → 새로 고침 뒤 이어서 → 1순위 고민 → 확인 → 보내기 → 홈 '체크를 보냈어요'
 //   PC:   (연결 때 필수 동의만) 같은 예약 → 체크 가운데 한 칸 → 동의 화면 없이 성별(동의는 처음 한 번) → '불편한 곳 없어요' → 확인 → 보내기 → 내 정보에서 선택 동의 바꾸기
@@ -120,15 +120,7 @@ const checkDesign = async (label) => {
   return `글자 ${m.minFont} · 누르는 곳 ${m.minTap} · 사이 ${m.minGap} · 대비 ${m.minContrast}`;
 };
 
-/** 달력에서 '오늘 + offset일' 칸을 누른다 (오늘 칸의 data-date 기준, 그 날이 다음 달이면 먼저 '다음 달') — 예약 날짜 범위는 오늘부터 7일 */
-const pickDay = async (offset, label = "날짜 고르기") => {
-  const date = await ev((o) => { const t = document.querySelector(".book-days [data-today]")?.dataset.date; return t ? new Date(Date.parse(t + "T00:00:00Z") + o * 86400e3).toISOString().slice(0, 10) : null; }, offset);
-  if (!date) throw new Error("달력에 오늘 칸이 없어요");
-  const sel = `.book-days [data-date="${date}"]`;
-  if (!(await ev((s) => !!document.querySelector(s), sel))) await p.click("loc=role:button[name='다음 달']", { label: "다음 달" });
-  await p.click(sel, { label });
-};
-/** 2단계 앱 시작 → 앱 연결 → 앱 동의 → 바로 날짜 · 시간 고르기 (#123). consent: all = 전체 동의 · required = 필수만 */
+/** 2단계 앱 시작 → 앱 연결 → 앱 동의 → 예약 없는 홈 (#123 · #124). consent: all = 전체 동의 · required = 필수만 */
 const onboard = async (consent = "all", name = "김지수") => {
   const h1Has = (t) => p.waitForFunction((t) => (document.querySelector("main h1")?.textContent || "").includes(t), t, { timeout: 15000 });
   await p.waitForSelector('[data-testid="start"]', { state: "visible", timeout: 15000 });
@@ -144,34 +136,23 @@ const onboard = async (consent = "all", name = "김지수") => {
   if (consent === "all") await p.click("loc=role:checkbox[name='전체 동의 (선택 포함)']", { label: "전체 동의" });
   else for (const t of ["만 14세 이상입니다", "앱 이용 · 개인정보 수집", "건강 관련 민감정보"]) await p.click(`loc=role:checkbox[name*="${t}"]`, { label: t });
   await p.click("loc=role:button[name='동의하고 시작']", { label: "동의하고 시작" });
-  // 동의 뒤는 예약 없는 홈 — '상담 예약하기' 칸을 눌러 날짜 · 시간으로 (#124)
+  // 동의 뒤는 예약 없는 홈 (#124) — 예약은 네이버로만 들어온다 (ADR 0003)
   await h1Has("아직 예약이 없어요");
-  await p.click('[data-testid="book-slot"]', { label: "상담 예약하기" });
-  await h1Has("상담 예약");
 };
 
-/** 처음으로 → 앱 시작 · 연결 · 동의(onb: all | required) → 날짜 · 시간 → 내일 첫 빈 시간 신청 → 시연 페이지 '예약 확정' → 홈 체크 칸 */
+/** 처음으로 → 앱 시작 · 연결 · 동의(onb: all | required) → 예약 없는 홈 → 시연 페이지 '네이버 예약 들어옴'(내일 11:00) → 홈 체크 칸 */
 async function bookAndApprove(S, onb) {
-  await step(`${S.name}: 처음으로 → 연결 · 동의(${onb}) → 예약 신청(확인 중엔 체크 칸 잠김) → 시연 페이지 '예약 확정' → '상담까지 n일' · 체크 칸 열림 · 탭 넷`, async () => {
+  await step(`${S.name}: 처음으로 → 연결 · 동의(${onb}) → 시연 페이지 '네이버 예약 들어옴' → '상담까지 n일' · 체크 칸 열림 · 탭 넷`, async () => {
     await p.goto(APP + "/", { timeout: 30000 });
     await p.waitForSelector("main", { state: "visible", timeout: 15000 });
     await d.click(tid("demo-reset"), { label: "처음으로" });
     await onboard(onb);
-    await pickDay(1, "내일");
-    await p.click(".book-slots button:not(:disabled) >> nth=0", { label: "빈 시간" });
-    await p.click("loc=role:button[name='다음']", { label: "다음" });
-    await waitH1("예약 확인");
-    await p.click("loc=role:button[name='예약 신청']", { label: "예약 신청" });
-    await waitH1("예약 확인 중");
-    // 승인 전: 체크 칸은 잠긴 채 까닭만 보이고 누를 수 없다 (#123)
-    await p.waitForSelector(tid("check-card"), { state: "visible", timeout: 15000 });
-    const lock = await ev(() => ({ state: document.querySelector('[data-testid="check-card"]').dataset.state, link: !!document.querySelector('a[href^="/check"]') }));
-    if (lock.state !== "locked" || lock.link) throw new Error("승인 전 체크 칸 " + JSON.stringify(lock));
-    await demo("demo-approve");
+    const r = await demo("demo-naver-booking");
+    if (!/확정/.test(r)) throw new Error("네이버 예약 " + r);
     await p.waitForFunction(() => document.querySelector('[data-testid="check-card"]')?.dataset.state === "open", null, { timeout: 15000 });
     const h = await ev(() => document.querySelector("main h1")?.textContent || "");
     if (h !== "상담까지 1일") throw new Error("h1 " + h);
-    // 신청 뒤부터 탭 넷 — 체크는 탭이 아니라 홈의 칸 (#123)
+    // 연결 · 동의 뒤부터 탭 넷 — 체크는 탭이 아니라 홈의 칸 (#123)
     const tabs = await ev(() => [...document.querySelectorAll('[data-testid="main-nav"] a')].map((a) => a.textContent.trim()).join(","));
     if (tabs !== "홈,상담,내 경과,내 정보") throw new Error("탭 " + tabs);
     await p.screenshot({ path: `${SHOTS}/check-${S.key}-0-home.png`, fullPage: true });

@@ -19,7 +19,7 @@ export interface NoticeProps {
   className?: string;
 }
 
-/** 안내 칸 — 그 화면의 사실 하나(거절 · 만료 까닭 · 경보 …). 왼쪽 굵은 선 + 아이콘 + 종류 글 + 제목. 서버가 보내는 '알림 카드 목록'은 없다 (#123). */
+/** 안내 칸 — 그 화면의 사실 하나(경보 …). 왼쪽 굵은 선 + 아이콘 + 종류 글 + 제목. 서버가 보내는 '알림 카드 목록'은 없다 (#123). */
 export function Notice({ tone = "info", title, children, action, className }: NoticeProps) {
   const id = useId();
   const t = TONE[tone];

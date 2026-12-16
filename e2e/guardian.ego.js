@@ -1,6 +1,6 @@
 // ego-browser e2e: 아이 체크 · 보호자 동의 (티켓 #112). 휴대폰 390×844 · PC 1440×900.
-//   (#120 · #123) 앱 시작 → 연결 → 앱 동의('만 14세 이상입니다' 필수 — 14세 미만 건너뛰기 없음) → 바로 날짜 · 시간(#123) → 예약. 휴대폰은 전체 동의, PC는 필수만. 앱 동의는 연결 때 한 번이라 체크 안에서 다시 묻지 않는다
-//   휴대폰: 아이 예약 → 시연 페이지 '예약 확정' → 체크 → '아이가 만 14세 미만인가요?' 예 → 보호자 동의(다음 막힘) → 보호자 없이 → 이름 · 번호 → 요청
+//   (#120 · #123 · #126) 앱 시작 → 연결 → 앱 동의('만 14세 이상입니다' 필수 — 14세 미만 건너뛰기 없음) → 예약 없는 홈 → 시연 페이지 '네이버 예약 들어옴'. 휴대폰은 전체 동의, PC는 필수만. 앱 동의는 연결 때 한 번이라 체크 안에서 다시 묻지 않는다
+//   휴대폰: 아이 예약(네이버 예약의 대상을 아이로 — 체크 안 대상 고르기는 #130) → 체크 → '아이가 만 14세 미만인가요?' 예 → 보호자 동의(다음 막힘) → 보호자 없이 → 이름 · 번호 → 요청
 //          → 기다림(1/3) · 답 저장 안 됨 → 다시 보내기 2번(3/3, 단추 꺼짐) → 홈에 갔다 다시 와도 요청 그대로 → 시연 페이지 '보호자 동의함' → 완료
 //          → 그 자리에서 아이 생년월일 → (앱 동의는 연결 때 받음) '아이: 성별' · 저장된 답 대상 kid
 //   PC:   본인 예약인데 생년월일이 만 10세 → 생년월일 아래 안내 → 보호자 동의 → '보호자가 함께 있어요' → 보호자로서 동의 → 성별(앱 동의는 연결 때 받음) · 가운데 한 칸
@@ -124,15 +124,7 @@ const drafts = () => ev(() => Object.values(JSON.parse(localStorage.getItem("pha
 const waitText = (t) => p.waitForFunction((t) => document.querySelector("main")?.textContent.includes(t), t, { timeout: 15000 });
 const mainText = () => ev(() => document.querySelector("main")?.textContent.replace(/\s+/g, " ") || "");
 
-/** 달력에서 '오늘 + offset일' 칸을 누른다 (오늘 칸의 data-date 기준, 그 날이 다음 달이면 먼저 '다음 달') — 예약 날짜 범위는 오늘부터 7일 */
-const pickDay = async (offset, label = "날짜 고르기") => {
-  const date = await ev((o) => { const t = document.querySelector(".book-days [data-today]")?.dataset.date; return t ? new Date(Date.parse(t + "T00:00:00Z") + o * 86400e3).toISOString().slice(0, 10) : null; }, offset);
-  if (!date) throw new Error("달력에 오늘 칸이 없어요");
-  const sel = `.book-days [data-date="${date}"]`;
-  if (!(await ev((s) => !!document.querySelector(s), sel))) await p.click("loc=role:button[name='다음 달']", { label: "다음 달" });
-  await p.click(sel, { label });
-};
-/** 2단계 앱 시작 → 앱 연결 → 앱 동의 → 바로 날짜 · 시간 고르기 (#123). consent: all = 전체 동의 · required = 필수만 */
+/** 2단계 앱 시작 → 앱 연결 → 앱 동의 → 예약 없는 홈 (#123 · #124). consent: all = 전체 동의 · required = 필수만 */
 const onboard = async (consent = "all", name = "김지수") => {
   const h1Has = (t) => p.waitForFunction((t) => (document.querySelector("main h1")?.textContent || "").includes(t), t, { timeout: 15000 });
   await p.waitForSelector('[data-testid="start"]', { state: "visible", timeout: 15000 });
@@ -148,30 +140,26 @@ const onboard = async (consent = "all", name = "김지수") => {
   if (consent === "all") await p.click("loc=role:checkbox[name='전체 동의 (선택 포함)']", { label: "전체 동의" });
   else for (const t of ["만 14세 이상입니다", "앱 이용 · 개인정보 수집", "건강 관련 민감정보"]) await p.click(`loc=role:checkbox[name*="${t}"]`, { label: t });
   await p.click("loc=role:button[name='동의하고 시작']", { label: "동의하고 시작" });
-  // 동의 뒤는 예약 없는 홈 — '상담 예약하기' 칸을 눌러 날짜 · 시간으로 (#124)
+  // 동의 뒤는 예약 없는 홈 (#124) — 예약은 네이버로만 들어온다 (ADR 0003)
   await h1Has("아직 예약이 없어요");
-  await p.click('[data-testid="book-slot"]', { label: "상담 예약하기" });
-  await h1Has("상담 예약");
 };
 
-/** 처음으로 → 앱 시작 · 연결 · 동의(onb) → 날짜 · 시간 → 내일 첫 빈 시간 예약(대상) → 신청 → 시연 페이지 '예약 확정' → 홈 체크 칸 → 체크 시작 */
+/** 처음으로 → 앱 시작 · 연결 · 동의(onb) → 시연 페이지 '네이버 예약 들어옴'(내일 11:00, 아이면 대상을 아이로) → 홈 체크 칸 → 체크 시작 */
 async function bookAndStart(S, kid, onb) {
-  await step(`${S.name}: 처음으로 → ${kid ? "휴대폰 없는 아이(김하준)" : "본인"} 예약 → 시연 페이지 '예약 확정' → 체크 시작`, async () => {
+  await step(`${S.name}: 처음으로 → ${kid ? "휴대폰 없는 아이(김하준)" : "본인"} 네이버 예약 → 체크 시작`, async () => {
     await p.goto(APP + "/", { timeout: 30000 });
     await p.waitForSelector("main", { state: "visible", timeout: 15000 });
     await d.click(tid("demo-reset"), { label: "처음으로" });
     await onboard(onb, "김민지");
-    await pickDay(1, "내일");
-    await p.click(".book-slots button:not(:disabled) >> nth=0", { label: "빈 시간" });
-    await p.click("loc=role:button[name='다음']", { label: "다음" });
-    await waitH1("예약 확인");
-    if (kid) {
-      await p.click("loc=role:button[name='휴대폰 없는 아이']", { label: "휴대폰 없는 아이" });
-      await p.fill('input[placeholder="예: 김하준"]', "김하준");
-    }
-    await p.click("loc=role:button[name='예약 신청']", { label: "예약 신청" });
-    await p.waitForSelector(tid("stage-pending"), { state: "visible", timeout: 15000 });
-    await demo("demo-approve");
+    const r = await demo("demo-naver-booking");
+    if (!/확정/.test(r)) throw new Error("네이버 예약 " + r);
+    // 아이 예약: 네이버 예약에 아이 이름이 올라온 것처럼 대상을 바꾼다 (체크 안 '누가 오시나요?'는 #130에서 되살린다). 시연 탭에서 바꾸면 고객 탭은 storage 이벤트로 다시 불러온다
+    if (kid)
+      await d.evaluate(() => {
+        const k = "pharmacy-web:booking.list";
+        const list = JSON.parse(localStorage.getItem(k) || "[]");
+        localStorage.setItem(k, JSON.stringify(list.map((b) => ({ ...b, target: "아이", guardianName: b.name, name: "김하준" }))));
+      });
     await p.waitForFunction(() => document.querySelector('[data-testid="check-card"]')?.dataset.state === "open", null, { timeout: 15000 });
     await p.click(`a${tid("check-card")}`, { label: "체크 시작하기" });
     await p.waitForFunction(() => !!document.querySelector("main h1.check-title"), null, { timeout: 15000 });

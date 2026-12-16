@@ -2,6 +2,7 @@
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { NAVER_BOOKING_URL } from "../../config";
 import { renderApp } from "../../test/renderApp";
 
 // 2026-12-14 (월) 14:00 KST
@@ -102,7 +103,9 @@ describe("복약 중 홈", () => {
     const home = await screen.findByTestId("course-home");
     expect(within(home).getByRole("link", { name: /지금 컨디션 남기기/ })).toHaveAttribute("href", "/condition");
     expect(within(home).getByRole("link", { name: /한약사에게 질문/ })).toHaveAttribute("href", "/consult");
-    expect(within(home).getByRole("link", { name: /다음 상담 예약/ })).toHaveAttribute("href", "/book");
+    const next = within(home).getByRole("link", { name: /다음 상담 예약/ });
+    expect(next).toHaveAttribute("href", NAVER_BOOKING_URL); // 다음 상담도 네이버 예약에서 (ADR 0003)
+    expect(next).toHaveAttribute("target", "_blank");
     // 수령일 = 오늘 = 1일째
     expect(within(home).getByText("1일째")).toBeInTheDocument();
   });

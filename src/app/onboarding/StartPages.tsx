@@ -1,12 +1,11 @@
-// 2단계 앱 시작 → 연결 → 동의 (이슈 #120 → #123): 앱을 처음 연 사람(앱 연결 전)이 지나는 화면. 탭 없음.
+// 2단계 앱 시작 → 연결 → 동의 (이슈 #120 → #123 → #126): 앱을 처음 연 사람(앱 연결 전)이 지나는 화면. 탭 없음.
 //   /start          앱 시작 — 작은 OWNHERB(로고 링크, 머리 로고 줄 없음) · '상담 예약부터 복용 경과까지 한곳에서'
-//                   · [아직 예약 전이에요 · 상담 예약하기] → 바로 날짜 · 시간 고르기(/book) · [이름 · 전화번호로 시작] → 연결
+//                   · [아직 예약 전이에요 · 네이버 예약] → 네이버 예약(새 탭 · ADR 0003) · [이름 · 전화번호로 시작] → 연결
 //   /start/link     앱 연결 — 이름 · 휴대폰 · 인증번호 (LinkForm). 동의를 안 했으면 /start/consent, 했으면 홈
 //   /start/consent  앱 동의 — 필수 3 · 선택 5, 여기서 한 번만 (GLOSSARY 앱 동의). '만 14세 이상입니다'도 필수.
-//   동의 뒤 홈: 진행 중인 예약이 있으면 2단계 홈, 없으면 예약 없는 홈 — 탭 넷 · '상담 예약하기' 칸 (HomePage · #124)
-// 예약 단추로 온 사람은 /book → /book/link → /book/consent → /book/confirm (같은 연결 · 동의 화면, 고른 시각은 주소에 남음 · booking/flow.ts)
+//   동의 뒤 홈: 확정된 예약이 있으면 2단계 홈('상담까지 n일'), 없으면 예약 없는 홈 — 탭 넷 · '상담 예약하기' 칸 (HomePage · #124)
 // 근거: raw/assignment/v3/ownherb-pharmacy-v13.15R.html:18590~18592 (ap73 시작 화면 글 · 단추 둘) · :18593~18610 (연결 · 동의 글)
-// 원문과 다른 점: '아직 예약 전이에요 · 네이버 예약' → '아직 예약 전이에요 · 상담 예약하기'(이 앱의 날짜 · 시간 고르기). '네이버 예약 때 쓰신 그대로요'와 단추와 같은 말인 '예약하신 이름과 전화번호로 시작해요'(#124 C13)는 뺐다.
+// 원문과 다른 점: '네이버 예약 때 쓰신 그대로요'와 단추와 같은 말인 '예약하신 이름과 전화번호로 시작해요'(#124 C13)는 뺐다.
 import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router";
 import { useApi, useApiData } from "../../api/context";
@@ -14,10 +13,10 @@ import { errorMessage } from "../../api/errors";
 import type { AppConsentInput } from "../../api/types";
 import { emptyConsent, reqDone, reqMissText } from "../../rules/check/consent";
 import { Button, SkeletonScreen } from "../../ui";
-import { bookPath } from "../booking/flow";
 import { LinkForm } from "../booking/LinkForm";
 import { ConsentScreen } from "../check/screens";
 import { Logo } from "../Logo";
+import { NaverLink } from "../NaverLink";
 import { SAFETY_NOTE } from "./StageHome";
 import "../check/check.css";
 import "./onboarding.css";
@@ -49,9 +48,7 @@ export function StartScreen() {
       {/* 홈과 같은 안내 한 줄 (StageHome SAFETY_NOTE) */}
       <p className="stage-note start-note">{SAFETY_NOTE}</p>
       <div className="start-foot">
-        <Link to={bookPath()} className="ui-btn ui-btn--quiet ui-btn--block start-sub">
-          아직 예약 전이에요 · 상담 예약하기
-        </Link>
+        <NaverLink className="ui-btn ui-btn--quiet ui-btn--block start-sub">아직 예약 전이에요 · 네이버 예약</NaverLink>
         <Link to={START_LINK_PATH} className="ui-btn ui-btn--primary ui-btn--block start-cta">
           이름 · 전화번호로 시작
         </Link>
@@ -95,10 +92,10 @@ export function StartConsentPage() {
 }
 
 /**
- * 앱 동의 화면 (앱 시작 · 예약 단추 두 길이 같이 쓴다). 저장하면 next로.
- * 연결 전이면 linkPath로, 이미 동의했으면 바로 next로.
+ * 앱 동의 화면. 저장하면 next로.
+ * 연결 전이면 앱 연결로, 이미 동의했으면 바로 next로.
  */
-export function ConsentStep({ next, linkPath = START_LINK_PATH }: { next: string; linkPath?: string }) {
+export function ConsentStep({ next }: { next: string }) {
   const api = useApi();
   const navigate = useNavigate();
   const { data } = useApiData(async (a) => {
@@ -110,7 +107,7 @@ export function ConsentStep({ next, linkPath = START_LINK_PATH }: { next: string
   const [error, setError] = useState("");
 
   if (!data) return <SkeletonScreen label="동의 설정을 불러오는 중" />;
-  if (!data.link.linked) return <Navigate to={linkPath} replace />;
+  if (!data.link.linked) return <Navigate to={START_LINK_PATH} replace />;
   if (reqDone(data.consent)) return <Navigate to={next} replace />;
 
   const ok = reqDone(value);

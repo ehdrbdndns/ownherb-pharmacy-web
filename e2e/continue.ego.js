@@ -1,8 +1,8 @@
 // ego-browser e2e: 이어서 받기 · 보류 카드 · 복약 끝난 홈 · 자녀 띠 (티켓 #117). 휴대폰 390×844 · PC 1440×900.
 //   처음으로 → 시연 페이지 '수령 완료'(14일치 · 11일 전 수령 = 12일째) → '약이 2일 뒤에 끝나요' 카드(진행 아래 · 오늘 복약 위)
-//   → [받을게요](새로 고침 뒤에도 안 묻는다) → [맞춤 한약 이어서 받기] = 웹 예약 /book
+//   → [받을게요](새로 고침 뒤에도 안 묻는다) → [맞춤 한약 이어서 받기] = 네이버 예약(새 탭, ADR 0003)
 //   → 날짜 넘기기 3일: '다 드신 뒤 1일' + '복약이 끝났어요' 홈 → 14일 더: 카드 사라짐
-//   → 시연 페이지 조제 보류 · 진료 뒤 재방문(복약 중 홈) → 보류 풀기 → 처음으로 뒤 예약 없는 홈(#124)에도 보류 카드('상담 예약하기' 칸 위)
+//   → 시연 페이지 조제 보류 · 진료 뒤 재방문(복약 중 홈) → 보류 풀기 → 처음으로 뒤 예약 없는 홈(#124)에는 보류 카드가 없다
 //   → 아이 이름을 넣고 수령 완료하면 '자녀 ○○ 님의 기록이에요' 띠
 //   화면마다: 가장 작은 글자 ≥ 14 · 누르는 곳 ≥ 44 · 사이 ≥ 8 · 대비 ≥ 4.5 · 가로 넘침 없음
 // 실행: e2e/run-e2e.sh continue   (다른 worktree가 5180을 쓰면 APP=http://localhost:51xx)
@@ -69,7 +69,7 @@ const reset = async () => {
   await waitSel("start"); // 처음 연 사람: 탭 없는 앱 시작 (#120)
 };
 
-/** 2단계 앱 시작 → 앱 연결 → 앱 동의 → 바로 날짜 · 시간 고르기 (#123). consent: all = 전체 동의 · required = 필수만 */
+/** 2단계 앱 시작 → 앱 연결 → 앱 동의 → 예약 없는 홈 (#123 · #124). consent: all = 전체 동의 · required = 필수만 */
 const onboard = async (consent = "all", name = "김지수") => {
   const h1Has = (t) => p.waitForFunction((t) => (document.querySelector("main h1")?.textContent || "").includes(t), t, { timeout: 15000 });
   await p.waitForSelector('[data-testid="start"]', { state: "visible", timeout: 15000 });
@@ -85,10 +85,8 @@ const onboard = async (consent = "all", name = "김지수") => {
   if (consent === "all") await p.click("loc=role:checkbox[name='전체 동의 (선택 포함)']", { label: "전체 동의" });
   else for (const t of ["만 14세 이상입니다", "앱 이용 · 개인정보 수집", "건강 관련 민감정보"]) await p.click(`loc=role:checkbox[name*="${t}"]`, { label: t });
   await p.click("loc=role:button[name='동의하고 시작']", { label: "동의하고 시작" });
-  // 동의 뒤는 예약 없는 홈 — '상담 예약하기' 칸을 눌러 날짜 · 시간으로 (#124)
+  // 동의 뒤는 예약 없는 홈 (#124) — 예약은 네이버로만 들어온다 (ADR 0003)
   await h1Has("아직 예약이 없어요");
-  await p.click('[data-testid="book-slot"]', { label: "상담 예약하기" });
-  await h1Has("상담 예약");
 };
 
 // 디자인 기준 잣대 (course.ego.js와 같다: 고객 화면만 잰다)
@@ -195,13 +193,10 @@ async function journey(S) {
     if (/받을게요|괜찮아요/.test(t) || !/언제든 끌 수 있어요/.test(t)) throw new Error("다시 물음: " + t);
     return "agree 유지";
   });
-  await step(`${S.name}: [맞춤 한약 이어서 받기] → 웹 예약 화면 (/book)`, async () => {
-    await p.click('[data-testid="continue-card"] a', { label: "맞춤 한약 이어서 받기" });
-    await waitH1("상담 예약");
-    const path = await ev(() => location.pathname);
-    if (path !== "/book") throw new Error(path);
-    await p.screenshot({ path: `${SHOTS}/continue-${S.key}-2-book.png`, fullPage: true });
-    return path;
+  await step(`${S.name}: [맞춤 한약 이어서 받기] → 네이버 예약을 새 탭으로 연다`, async () => {
+    const a = await ev(() => { const el = document.querySelector('[data-testid="continue-card"] a'); return el && { text: el.textContent.trim(), href: el.getAttribute("href"), target: el.target, rel: el.rel }; });
+    if (!a || a.text !== "맞춤 한약 이어서 받기" || !/^https:\/\/booking\.naver\.com\//.test(a.href) || a.target !== "_blank" || a.rel !== "noopener noreferrer") throw new Error(JSON.stringify(a));
+    return `${a.href} · ${a.target}`;
   });
   await step(`${S.name}: 날짜 3일 넘기기 → '다 드신 뒤 1일' · '복약이 끝났어요' 홈`, async () => {
     await p.goto(APP + "/", { timeout: 30000 });
@@ -239,9 +234,6 @@ async function journey(S) {
   await step(`${S.name}: 예약 없는 홈은 조제 보류여도 그대로 — 보류 카드는 6단계 홈에만 (원문 2단계 홈에 없음, 2026-12-16)`, async () => {
     await reset();
     await onboard();
-    // onboard()는 날짜 · 시간까지 간다 — [그만두기]로 예약 없는 홈에 돌아온다
-    await p.click('main a[href="/"].ui-btn--quiet', { label: "그만두기" });
-    await p.waitForFunction(() => document.querySelector("main h1")?.textContent === "아직 예약이 없어요", null, { timeout: 15000 });
     await demoClick("demo-hold-on", "조제 보류");
     await waitSel("book-slot");
     const r = await ev(() => ({ path: location.pathname, hold: !!document.querySelector('[data-testid="hold-card"]') }));

@@ -93,7 +93,7 @@ export function createCourseMock(ctx: MockContext) {
       // 앞 복약의 점검 · 경보 · 리포트 · 보류는 새 복약으로 넘기지 않는다 (새 복약의 1일째에 앞 점검이 '답함'으로 보이지 않게)
       for (const key of ["course.checkIns", "course.alerts", "course.reportSentAt", "course.hold"]) store.set(key, null);
       // 약을 받았으면 그 상담은 끝났다 — 수령 때 있던 진행 중 예약을 모두 '완료'로 (예약 날짜가 수령일 뒤여도 이 수령으로 이어진 상담이다).
-      // 수령 뒤에 새로 신청한 예약([다음 상담 예약])만 진짜 다음 상담으로 남는다
+      // 수령 뒤에 들어온 네이버 예약만 진짜 다음 상담으로 남는다
       const bookings = store.get<Booking[]>("booking.list") ?? [];
       store.set("booking.list", bookings.map((b) => (isOpenBooking(b) ? { ...b, status: "완료" as const } : b)));
       ctx.notify();

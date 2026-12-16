@@ -1,4 +1,5 @@
 // 한약사에게 묻기 여정 (티켓 #116) — 질문 보내기 → 보냄 화면 → 시연 페이지 답 → 상담 목록 '새 답' → 답 읽음, 목록이 남는다.
+import { NAVER_BOOKING_URL } from "../../config";
 import { fireEvent, screen, within } from "@testing-library/react";
 import { renderApp } from "../../test/renderApp";
 
@@ -33,7 +34,7 @@ describe("한약사에게 묻기", () => {
     renderApp({ now: MON_1400_KST, path: "/consult" });
     expect(await screen.findByRole("heading", { name: "상담" })).toBeInTheDocument();
     expect(await screen.findByTestId("first-booking-none")).toHaveTextContent("아직 예약이 없어요");
-    expect(screen.getByRole("link", { name: "상담 예약하기" })).toHaveAttribute("href", "/book");
+    expect(screen.getByRole("link", { name: "상담 예약하기" })).toHaveAttribute("href", NAVER_BOOKING_URL);
     expect(screen.queryByTestId("main-nav")).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "질문 남기기" })).not.toBeInTheDocument();
   });

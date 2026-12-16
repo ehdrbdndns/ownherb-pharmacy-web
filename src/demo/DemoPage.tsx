@@ -1,4 +1,4 @@
-// 시연 조정 페이지 (/demo) — 상담실이 하던 일(예약 승인 · 수령 완료 · 답 넣기 …)을 고객 화면 밖 별도 탭에서 누른다 (설계서 #102 '시연 판', 2026-12-15 고객 화면 위 판에서 옮김).
+// 시연 조정 페이지 (/demo) — 약국이 하던 일(네이버 예약 들어옴 · 수령 완료 · 답 넣기 …)을 고객 화면 밖 별도 탭에서 누른다 (설계서 #102 '시연 판', 2026-12-15 고객 화면 위 판에서 옮김).
 // 가짜 구현(src/mock) 위에서만 동작하고, src/boot.tsx가 routes로 끼운다. 전달 때 src/mock과 함께 이 폴더를 지운다.
 // 고객 화면 어디에도 이리 오는 단추가 없다 — 주소로만 들어온다. 같은 브라우저의 고객 탭은 storage 이벤트로 새로 고침 없이 바뀐다.
 // 상담실 동작 단추는 각 티켓이 DemoControls에 함수를 더하고 아래 SECTIONS에 한 묶음을 더한다. 동작은 결과 글을 돌려주고, 페이지가 그 글을 한 줄로 보인다(role=status).
@@ -11,21 +11,13 @@ import { dayNumber } from "../rules/course/schedule";
 import { kstDate } from "../rules/date";
 import { Button } from "../ui";
 import { DEMO_CODE, type DemoControls } from "../mock";
+import { NaverBookingDemo } from "./NaverBookingDemo";
 import { PickupDemo } from "./PickupDemo";
 import { announceReset } from "./sync";
 import "./demo.css";
 
 /** 상담실 흉내 단추 묶음. 다음 티켓은 여기에 { title, testid, actions } 하나를 더한다 */
 const SECTIONS: { title: string; testid: string; actions: { label: string; testid: string; run: (c: DemoControls) => string }[] }[] = [
-  {
-    title: "예약 승인",
-    testid: "demo-booking",
-    actions: [
-      { label: "예약 확정", testid: "demo-approve", run: (c) => c.approveBooking() },
-      { label: "시간 제안", testid: "demo-propose", run: (c) => c.proposeBookingTime() },
-      { label: "거절", testid: "demo-decline", run: (c) => c.declineBooking() },
-    ],
-  },
   {
     title: "보호자 동의",
     testid: "demo-guardian",
@@ -53,13 +45,15 @@ const SECTIONS: { title: string; testid: string; actions: { label: string; testi
 ];
 
 /**
- * 조작 묶음 전부 (예약 승인 · 수령 완료 · 날짜 넘기기 · 처음으로 …). 시연 페이지 본문이고,
+ * 조작 묶음 전부 (네이버 예약 들어옴 · 수령 완료 · 날짜 넘기기 · 처음으로 …). 시연 페이지 본문이고,
  * 화면 시험(src/test/renderApp.tsx)은 이것을 고객 화면 옆에 두고 '다른 탭'처럼 누른다.
  */
 export function DemoActions({ controls }: { controls: DemoControls }) {
   useNow(); // 날짜를 넘기면 수령일 기본값(오늘)을 다시 읽는다
   const [days, setDays] = useState("1");
   const [result, setResult] = useState("");
+  // '처음으로' 뒤에는 고른 날짜 · 시간도 처음 값(내일 11:00)으로 — 칸을 새로 그린다
+  const [resets, setResets] = useState(0);
   const dayCount = Math.min(60, Math.max(1, Math.trunc(Number(days)) || 1));
   const daysId = useId();
 
@@ -68,6 +62,7 @@ export function DemoActions({ controls }: { controls: DemoControls }) {
       <p className="demo-result" role="status" data-testid="demo-result">
         {result}
       </p>
+      <NaverBookingDemo key={resets} controls={controls} onResult={setResult} />
       {SECTIONS.map((sec) => (
         <div key={sec.title} role="group" aria-label={sec.title} className="demo-section" data-testid={sec.testid}>
           <p className="demo-title">{sec.title}</p>
@@ -109,6 +104,7 @@ export function DemoActions({ controls }: { controls: DemoControls }) {
               controls.reset();
               announceReset();
               setDays("1");
+              setResets((n) => n + 1);
               setResult("처음으로 돌렸어요");
             }}
             data-testid="demo-reset"
@@ -140,7 +136,7 @@ function DemoState() {
     : data.course
       ? `6단계 복약 중 · ${dayNumber(data.course.startDate, today)}일째 / ${data.course.days}일치`
       : data.link.linked
-        ? "1 · 2단계 (앱 연결됨 · 수령 전)"
+        ? "2단계 (앱 연결됨 · 수령 전)"
         : "앱 연결 전";
   const recent = data ? [...data.bookings].sort((a, b) => b.requestedAt.localeCompare(a.requestedAt)).slice(0, 3) : [];
   const checkLabel = !data ? "" : { "no-booking": "확정 예약 없음", elsewhere: "다른 분 휴대폰에서", ready: "시작 전", "in-progress": "하는 중", sent: "보냄" }[data.check.state];

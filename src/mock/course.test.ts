@@ -66,13 +66,14 @@ describe("복약 문서 (course.current)", () => {
 });
 
 describe("수령 완료 → 그 상담 예약은 '완료'", () => {
-  it("상담 시각 전에 수령을 마쳐도 그날 예약은 '완료'가 되고, 다음 상담을 바로 신청할 수 있다", async () => {
+  it("상담 시각 전에 수령을 마쳐도 그날 예약은 '완료'가 되고, 다음 네이버 예약이 바로 들어올 수 있다", async () => {
     const { api, demo } = createMemoryMock({ now: NOW }); // 12월 14일 14:00
     await linked(api);
-    const today = await api.booking.request({ date: "2026-12-14", time: "18:30" });
+    demo.naverBooking({ date: "2026-12-14", time: "18:30" });
+    const [today] = await api.booking.mine();
     demo.completePickup({ preset: "tang-2", days: 14, receivedOn: "2026-12-14" });
     expect((await api.booking.mine()).find((b) => b.id === today.id)?.status).toBe("완료");
-    await expect(api.booking.request({ date: "2026-12-16", time: "11:00" })).resolves.toMatchObject({ status: "승인 대기" });
+    expect(demo.naverBooking({ date: "2026-12-16", time: "11:00" })).toMatch(/확정/);
   });
 });
 
@@ -112,17 +113,17 @@ describe("새로 수령하면 앞 복약의 기록을 넘기지 않는다", () =
 });
 
 describe("수령 완료 → 그때 진행 중이던 예약은 날짜와 상관없이 '완료'", () => {
-  it("수령일 뒤 날짜로 잡힌 확정 예약(이 수령으로 이어진 상담)도 '완료'가 되고, 수령 뒤에 새로 신청한 예약만 다음 상담으로 남는다", async () => {
+  it("수령일 뒤 날짜로 잡힌 확정 예약(이 수령으로 이어진 상담)도 '완료'가 되고, 수령 뒤에 들어온 예약만 다음 상담으로 남는다", async () => {
     const { api, demo } = createMemoryMock({ now: NOW }); // 12월 14일 14:00
     await linked(api);
-    const later = await api.booking.request({ date: "2026-12-17", time: "11:00" });
-    demo.approveBooking();
-    expect((await api.booking.mine()).find((b) => b.id === later.id)?.status).toBe("확정");
+    demo.naverBooking({ date: "2026-12-17", time: "11:00" });
+    const [later] = await api.booking.mine();
+    expect(later.status).toBe("확정");
 
     demo.completePickup({ preset: "tang-2", days: 14, receivedOn: "2026-12-14" });
     expect((await api.booking.mine()).find((b) => b.id === later.id)?.status).toBe("완료");
 
-    const next = await api.booking.request({ date: "2026-12-18", time: "11:00" });
-    expect((await api.booking.mine()).find((b) => b.id === next.id)?.status).toBe("승인 대기");
+    demo.naverBooking({ date: "2026-12-18", time: "11:00" });
+    expect((await api.booking.mine()).at(-1)).toMatchObject({ date: "2026-12-18", status: "확정" });
   });
 });

@@ -32,7 +32,7 @@ cd "$TMP"
 npx tsc -p tsconfig.json --noEmit
 npx vite build --logLevel warn
 # 고객 화면에 남으면 안 되는 흔적: 가짜 구현 · 시연 페이지 · 부품 모음 · 시안의 이름 · 문구 · 단추 · 클래스
-TRACES='createBrowserMock|다음 점검 날로|createMemoryMock|DemoPage|DemoActions|demo-page|demo-actions|demo-reset|pharmacy-web-demo|data-demo|시연|부품 모음|날짜 넘기기|넘길 날수|보호자 동의함|답 넣기|방문 3시간 전으로|보류 풀기|PartsGallery|MockupGallery'
+TRACES='createBrowserMock|다음 점검 날로|createMemoryMock|DemoPage|DemoActions|demo-page|demo-actions|demo-reset|pharmacy-web-demo|data-demo|시연|부품 모음|날짜 넘기기|넘길 날수|보호자 동의함|답 넣기|방문 3시간 전으로|보류 풀기|네이버 예약 들어옴|PartsGallery|MockupGallery'
 if grep -rqE "$TRACES" "$TMP/dist"; then
   echo "FAIL 빌드 결과에 가짜 구현 · 시연 흔적이 남음:"
   grep -rhoE "$TRACES" "$TMP/dist" | sort | uniq -c

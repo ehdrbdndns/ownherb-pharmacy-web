@@ -252,11 +252,6 @@
   }
 }
 
-/* ── 탭 없는 틀 안의 날짜 · 시간 고르기 (연결 전 앱 시작의 예약 단추로 들어옴): 아래 탭이 없으니 [다음] 띠를 화면 맨 아래에 붙인다 (booking.css는 탭 위 자리) ── */
-.onb .book-bar {
-  bottom: env(safe-area-inset-bottom);
-}
-
 /* ── 탭 없는 틀 안의 상담 전 체크: 아래 탭이 없으니 [다음] 띠를 화면 맨 아래에 붙인다 (check.css는 탭 위 자리) ── */
 .onb .check-foot {
   bottom: env(safe-area-inset-bottom);

@@ -1,4 +1,4 @@
-import { act, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, within } from "@testing-library/react";
 import { createMemoryMock } from "../mock";
 import { renderApp } from "../test/renderApp";
 import { announceReset, followDemoReset } from "./sync";
@@ -22,13 +22,41 @@ describe("시연 조정 페이지 /demo", () => {
     const open = screen.getByRole("link", { name: "고객 화면 새 탭으로 열기" });
     expect(open).toHaveAttribute("href", "/");
     expect(open).toHaveAttribute("target", "_blank");
-    for (const name of ["예약 확정", "시간 제안", "거절", "보호자 동의함", "답 넣기", "연락 완료", "조제 보류", "수령 완료", "날짜 넘기기", "다음 점검 날로", "처음으로"])
+    for (const name of ["네이버 예약 들어옴", "보호자 동의함", "답 넣기", "연락 완료", "조제 보류", "수령 완료", "날짜 넘기기", "다음 점검 날로", "처음으로"])
       expect(screen.getByRole("button", { name }), name).toBeInTheDocument();
     // 방문 전 확인 카드가 이제 어디에도 없어 '방문 3시간 전으로'는 뺐다 (2026-12-16 사용자)
     expect(screen.queryByRole("button", { name: "방문 3시간 전으로" })).toBeNull();
+    // 예약은 네이버로만 받아 승인 · 시간 제안 · 거절은 우리 일이 아니다 (ADR 0003)
+    for (const name of ["예약 확정", "시간 제안", "거절"]) expect(screen.queryByRole("button", { name }), name).toBeNull();
     // 고객 화면 틀(로고 · 탭)은 없다
     expect(screen.queryByTestId("onboarding-frame")).toBeNull();
     expect(screen.queryByTestId("main-nav")).toBeNull();
+  });
+
+  it("[네이버 예약 들어옴] — 연결 전이면 안내만, 연결 뒤에는 고른 날짜 · 시간의 확정 예약이 지금 상태에 보인다 (기본 내일 11:00)", async () => {
+    const mock = createMemoryMock({ now: MON_0900_KST });
+    const { user } = renderApp({ path: "/demo", mock });
+    await screen.findByText("앱 연결 전");
+    const group = screen.getByRole("group", { name: "네이버 예약" });
+    expect(within(group).getByLabelText("날짜")).toHaveValue("2026-12-15");
+    expect(within(group).getByLabelText("시간")).toHaveValue("11:00");
+    await user.click(within(group).getByRole("button", { name: "네이버 예약 들어옴" }));
+    expect(screen.getByTestId("demo-result")).toHaveTextContent("먼저 앱을 연결해 주세요");
+
+    await act(async () => {
+      mock.store.set("link.status", { linked: true, name: "김지수", phone: "010-1234-5678" });
+      mock.notify();
+    });
+    await screen.findByText("2단계 (앱 연결됨 · 수령 전)");
+    fireEvent.change(within(group).getByLabelText("날짜"), { target: { value: "2026-12-17" } });
+    fireEvent.change(within(group).getByLabelText("시간"), { target: { value: "15:30" } });
+    await user.click(within(group).getByRole("button", { name: "네이버 예약 들어옴" }));
+    expect(screen.getByTestId("demo-result")).toHaveTextContent("12월 17일 (목) 15:30 확정");
+    expect(await screen.findByText("확정 · 12월 17일 (목) 15:30 · 김지수")).toBeInTheDocument();
+    // '처음으로' 뒤에는 날짜 · 시간도 처음 값으로
+    await user.click(screen.getByRole("button", { name: "처음으로" }));
+    expect(within(screen.getByRole("group", { name: "네이버 예약" })).getByLabelText("날짜")).toHaveValue("2026-12-15");
+    expect(within(screen.getByRole("group", { name: "네이버 예약" })).getByLabelText("시간")).toHaveValue("11:00");
   });
 
   it("조작하면 지금 상태가 바뀐다: 수령 완료 → 6단계 1일째 → 날짜 넘기기 → 2일째", async () => {

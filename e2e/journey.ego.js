@@ -1,8 +1,8 @@
-// ego-browser e2e: 전체 여정 + 접근성 실측 (티켓 #118). 시연 페이지(두 번째 탭 /demo)로 1 · 2 · 6단계를 끝까지 간다.
-//   (#120 · #123 · #124) 앱 시작 → 앱 연결 → 앱 동의(본인: 필수 3 · 아이 예약: 전체 동의) → 예약 없는 홈(탭 넷) → '상담 예약하기' 칸 → 날짜 · 시간 → 예약 신청 → '예약 확인 중'(체크 칸 잠김) → 시연 페이지 '예약 확정' → '상담까지 n일' · 체크 칸 열림
+// ego-browser e2e: 전체 여정 + 접근성 실측 (티켓 #118). 시연 페이지(두 번째 탭 /demo)로 2 · 6단계를 끝까지 간다.
+//   (#120 · #123 · #124 · #126) 앱 시작 → 앱 연결 → 앱 동의(본인: 필수 3 · 아이 예약: 전체 동의) → 예약 없는 홈(탭 넷 · '상담 예약하기' 칸 = 네이버 예약) → 시연 페이지 '네이버 예약 들어옴' → '상담까지 n일' · 체크 칸 열림
 //   2단계 상담 전 체크 → 보내기 (불편한 곳으로 시작 · 고민 분야로 시작 두 갈래, 아이 예약이면 '만 14세 미만' → 보호자 동의(휴대폰 요청 → 시연 페이지 동의 · 곁에서 동의))
 //   6단계 시연 페이지 '수령 완료'(14일치) → 2일 넘김 = 3일째 첫 반응 점검: 새 증상 '검은 변' → 안전 신호 119 · 경보 → 시연 페이지 '연락 완료' → 경보 사라짐
-//         → 한약사에게 묻기 → 시연 페이지 '답 넣기' → 답 읽음 → 9일 넘김 = 12일째 '이어서 받기'(받을게요 · 맞춤 한약 이어서 받기 = 웹 예약)
+//         → 한약사에게 묻기 → 시연 페이지 '답 넣기' → 답 읽음 → 9일 넘김 = 12일째 '이어서 받기'(받을게요 · 맞춤 한약 이어서 받기 = 네이버 예약 새 탭)
 //         → 9일 넘김 = 21일째 다 드신 뒤 점검 → (홈 알림 카드 없음) → 내 경과 리포트
 //   실행 5번: 휴대폰 · PC × 글자 보통, 휴대폰 · PC × 글자 크게(앱 연결 뒤 내 정보 '글자 크게 보기' — 앱 시작 · 연결 · 동의는 보통 크기로 잼), PC 키보드만(Tab · Shift+Tab · Enter · Space · 글자 입력)
 //   화면이 바뀔 때마다 고객 탭을 잰다: 가장 작은 글자 ≥ 14 · 입력 글자 ≥ 16 · 대비 ≥ 4.5 · 누르는 곳 ≥ 44 · 누르는 곳 사이 ≥ 8 · 가로 넘침 없음 · 끝없이 도는 애니메이션 0
@@ -94,7 +94,7 @@ async function kbFocus(id) {
         if (!visible && a.matches(".ui-check-input") && a.nextElementSibling) { const b = getComputedStyle(a.nextElementSibling); visible = ring(b) || b.boxShadow !== "none"; }
         const r = a.getBoundingClientRect();
         const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-        const obscured = !!hit && !a.contains(hit) && !hit.contains(a) && !!hit.closest('[data-testid="main-nav"], .check-foot, .book-bar') && !a.closest('[data-testid="main-nav"], .check-foot, .book-bar');
+        const obscured = !!hit && !a.contains(hit) && !hit.contains(a) && !!hit.closest('[data-testid="main-nav"], .check-foot') && !a.closest('[data-testid="main-nav"], .check-foot');
         const named = (a.textContent.trim() || a.getAttribute("aria-label") || [...(a.labels || [])].map((l) => l.textContent).join(" ") || `${a.tagName}.${a.className}[${a.type || ""}]`).replace(/\s+/g, " ").slice(0, 24);
         stop = { visible, obscured, name: visible ? named : `${named} (${st.outlineStyle} ${st.outlineWidth}${a.matches(":focus-visible") ? "" : " · focus-visible 아님"})` };
       }
@@ -135,15 +135,6 @@ const tapText = async (text, { exact = true, kind = "button", scope = "main" } =
     return els.find((e)=>{const t=label(e);return arg.exact?t===arg.text:t.startsWith(arg.text);});`, { text, exact, kind, scope }), text);
 /** CSS로 고른 n번째 요소 */
 const tapSel = async (css, n = 0, label) => activate(await markBy(`return [...document.querySelectorAll(arg.css)][arg.n] || null;`, { css, n }), label || css);
-/** 달력에서 오늘 + offset일 칸 (오늘 칸의 data-date 기준). 다음 달에 있으면 먼저 '다음 달'을 누른다 */
-const tapDay = async (offset, label) => {
-  const pickDay = `const t=document.querySelector(".book-days [data-today]"); if(!t) return null;
-    const d=new Date(Date.parse(t.dataset.date+"T00:00:00Z")+arg*86400e3).toISOString().slice(0,10);
-    return document.querySelector('.book-days [data-date="'+d+'"]');`;
-  let m = await markBy(pickDay, offset);
-  if (!m) { await tapText("다음 달"); m = await markBy(pickDay, offset); }
-  return activate(m, label);
-};
 /** 이름(label 글)에 글이 든 체크 칸 */
 const tapCheckbox = async (name) => activate(await markBy(`return [...document.querySelectorAll("main input[type=checkbox], header input[type=checkbox]")].find((i)=>[...(i.labels||[])].some((l)=>l.textContent.includes(arg))) || null;`, name), name);
 const tapTab = (t) => tapText(t, { scope: '[data-testid="main-nav"]', kind: "link" });
@@ -200,7 +191,7 @@ const measure = () => ev(() => {
       if (t < minTap) { minTap = t; tapWorst = el.textContent.trim().slice(0, 12) || el.getAttribute("aria-label") || el.tagName; }
     }
   }
-  const overlays = [...document.querySelectorAll('[data-testid="main-nav"], .check-foot, .book-bar')];
+  const overlays = [...document.querySelectorAll('[data-testid="main-nav"], .check-foot')];
   const reachable = (el) => {
     if (overlays.some((o) => o.contains(el))) return true;
     const r = el.getBoundingClientRect();
@@ -299,9 +290,9 @@ async function answerAndNext() {
   throw new Error(`[다음]이 안 열려요 (화면: ${await h1()})`);
 }
 
-// ───────────── 1단계: 예약 ─────────────
+// ───────────── 2단계: 앱 연결 · 네이버 예약 들어옴 ─────────────
 async function resetAndBook() {
-  await phase("처음으로 → 앱 시작 → 앱 연결 → 앱 동의 → 예약 없는 홈" + (R.large ? " → 내 정보 '글자 크게 보기' 켜기" : "") + " → 상담 예약하기 → 날짜 · 시간", async () => {
+  await phase("처음으로 → 앱 시작 → 앱 연결 → 앱 동의 → 예약 없는 홈" + (R.large ? " → 내 정보 '글자 크게 보기' 켜기" : "") + " → '상담 예약하기' 칸 = 네이버 예약", async () => {
     await p.goto(APP + "/", { timeout: 30000 });
     await waitSel("main");
     await ev(() => localStorage.removeItem("pharmacy-web.textSize"));
@@ -368,35 +359,26 @@ async function resetAndBook() {
     await waitH1("내 정보");
     await tapTab("홈");
     await waitH1("아직 예약이 없어요");
-    await tapSel(tid("book-slot"), 0, "상담 예약하기");
-    await waitH1("상담 예약");
-    await seen("상담 예약 (날짜 · 시간)");
-    await shot("0-book");
+    // '상담 예약하기' 칸은 네이버 예약을 새 탭으로 연다 (ADR 0003) — 누르지 않고 주소만 본다
+    const slot = await ev(() => { const a = document.querySelector('[data-testid="book-slot"]'); return a && { href: a.getAttribute("href"), target: a.target, rel: a.rel }; });
+    if (!slot || !/^https:\/\/booking\.naver\.com\//.test(slot.href) || slot.target !== "_blank" || slot.rel !== "noopener noreferrer") throw new Error("상담 예약하기 칸 " + JSON.stringify(slot));
     return R.large ? "html data-text-size=large · 저장됨" : "";
   });
-  await phase(`1단계 예약 신청(${R.who === "kid" ? "휴대폰 없는 아이" : "본인"}) → '예약 확인 중' · 체크 칸 잠김 → 시연 페이지 '예약 확정' → '상담까지 n일' · 체크 칸 열림`, async () => {
-    await tapDay(1, "내일");
-    await tapSel(".book-slots button:not(:disabled)", 0, "빈 시간");
-    await seen("상담 예약 · 시간 고름");
-    await tapText("다음");
-    await waitH1("예약 확인"); // 연결은 앱 시작에서 끝냈다
-    if (R.who === "kid") {
-      await tapText("휴대폰 없는 아이");
-      await typeInto('input[placeholder="예: 김하준"]', "김하준");
-    }
-    await seen("예약 확인");
-    await shot("1-confirm");
-    await tapText("예약 신청");
-    await waitSel(tid("stage-pending"));
-    await waitH1("예약 확인 중");
-    // 탭 넷 · 잠긴 탭 없음 · 체크 칸은 잠긴 채 까닭만 (#123)
-    const pend = await ev(() => ({ tabs: [...document.querySelectorAll('[data-testid="main-nav"] a')].map((a) => a.textContent.trim()).join(","), locked: document.querySelectorAll('[data-testid="main-nav"] [aria-disabled]').length, slot: document.querySelector('[data-testid="check-card"]')?.dataset.state, link: !!document.querySelector('a[href^="/check"]') }));
-    if (pend.tabs !== "홈,상담,내 경과,내 정보" || pend.locked || pend.slot !== "locked" || pend.link) throw new Error("승인 전 " + JSON.stringify(pend));
-    await seen("예약 확인 중 홈");
-    await shot("1-home-pending");
-    const r = await demo("demo-approve");
+  await phase(`시연 페이지 '네이버 예약 들어옴'(${R.who === "kid" ? "휴대폰 없는 아이" : "본인"}) → '상담까지 n일' · 체크 칸 열림`, async () => {
+    const r = await demo("demo-naver-booking");
+    if (!/확정/.test(r)) throw new Error("네이버 예약 " + r);
+    // 아이 예약: 네이버 예약에 아이 이름이 올라온 것처럼 대상을 바꾼다 (체크 안 '누가 오시나요?'는 #130에서 되살린다). 시연 탭에서 바꾸면 고객 탭은 storage 이벤트로 다시 불러온다
+    if (R.who === "kid")
+      await d.evaluate(() => {
+        const k = "pharmacy-web:booking.list";
+        const list = JSON.parse(localStorage.getItem(k) || "[]");
+        localStorage.setItem(k, JSON.stringify(list.map((b) => ({ ...b, target: "아이", guardianName: b.name, name: "김하준" }))));
+      });
     await waitFn(() => document.querySelector('[data-testid="check-card"]')?.dataset.state === "open", null);
     await waitH1("상담까지 1일");
+    // 탭 넷 · 잠긴 탭 없음 · 바꾸기 · 취소는 네이버 예약으로 (원문 :18624)
+    const home = await ev(() => { const a = document.querySelector('[data-testid="stage-approved"] .stage-change'); return { tabs: [...document.querySelectorAll('[data-testid="main-nav"] a')].map((a) => a.textContent.trim()).join(","), locked: document.querySelectorAll('[data-testid="main-nav"] [aria-disabled]').length, change: a && a.textContent.trim(), target: a?.target }; });
+    if (home.tabs !== "홈,상담,내 경과,내 정보" || home.locked || home.change !== "네이버 예약에서 바꾸기 · 취소" || home.target !== "_blank") throw new Error("상담까지 n일 홈 " + JSON.stringify(home));
     await seen("상담까지 n일 홈");
     await shot("2-home-booked");
     return r;
@@ -581,7 +563,7 @@ async function journey() {
     await seen("답 읽음");
     return "질문 → 답 → 읽음";
   });
-  await phase("9일 넘김 = 12일째 '이어서 받기' → 받을게요 → 맞춤 한약 이어서 받기 = 웹 예약", async () => {
+  await phase("9일 넘김 = 12일째 '이어서 받기' → 받을게요 → 맞춤 한약 이어서 받기 = 네이버 예약", async () => {
     await tapTab("홈");
     await waitSel(tid("course-home"));
     await advance(9);
@@ -594,12 +576,10 @@ async function journey() {
     if (!already) await tapText("받을게요", { scope: tid("continue-card") });
     else if (R.who !== "kid") throw new Error("필수 동의만 했는데 알림이 켜져 있어요");
     await waitFn(() => /언제든 끌 수 있어요/.test(document.querySelector('[data-testid="continue-card"]').textContent), null, 10000);
-    await tapText("맞춤 한약 이어서 받기", { scope: tid("continue-card"), kind: "link" });
-    await waitH1("상담 예약");
-    await seen("이어서 받기 → 상담 예약");
-    await tapTab("홈");
-    await waitSel(tid("course-home"));
-    return (already ? "알림 동의로 이미 켜짐 · " : "받을게요 · ") + (await ev(() => location.pathname));
+    // 네이버 예약을 새 탭으로 연다 — 누르지 않고 주소만 본다 (ADR 0003)
+    const link = await ev(() => { const a = [...document.querySelectorAll('[data-testid="continue-card"] a')].find((e) => e.textContent.trim() === "맞춤 한약 이어서 받기"); return a && { href: a.getAttribute("href"), target: a.target }; });
+    if (!link || !/^https:\/\/booking\.naver\.com\//.test(link.href) || link.target !== "_blank") throw new Error("맞춤 한약 이어서 받기 " + JSON.stringify(link));
+    return (already ? "알림 동의로 이미 켜짐 · " : "받을게요 · ") + link.href;
   });
   await phase("9일 넘김 = 21일째 다 드신 뒤 점검 → 내 경과 리포트 (홈 알림 카드 없음)", async () => {
     await advance(9);

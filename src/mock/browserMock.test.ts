@@ -29,14 +29,6 @@ describe("브라우저 저장소 가짜 구현 (시연용)", () => {
     expect(localStorage.getItem("other-app")).toBe("keep");
   });
 
-  it("시연용은 날마다 마감 칸이 미리 있고, '처음으로' 뒤에도 다시 생긴다", async () => {
-    const mock = createBrowserMock(localStorage);
-    const taken = async () => (await mock.api.booking.days()).flatMap((d) => d.slots).filter((s) => s.state === "taken").length;
-    expect(await taken()).toBeGreaterThan(0);
-    mock.demo.reset();
-    expect(await taken()).toBeGreaterThan(0);
-  });
-
   it("다른 탭(시연 페이지)이 저장소를 바꾸면 storage 이벤트로 화면을 다시 불러오게 알린다 — 여러 키는 한 번으로", async () => {
     const mock = createBrowserMock(localStorage);
     const heard = vi.fn();

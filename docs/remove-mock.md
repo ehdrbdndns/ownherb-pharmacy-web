@@ -44,7 +44,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (!res.ok) {
-    // 서버 오류를 ApiError로 바꿔 던진다 (code는 api-bundle.md '오류 코드' 7개 중 하나, message는 고객이 읽는 한국어)
+    // 서버 오류를 ApiError로 바꿔 던진다 (code는 api-bundle.md '오류 코드' 6개 중 하나, message는 고객이 읽는 한국어)
     const e = (await res.json().catch(() => null)) as { code?: ApiErrorCode; message?: string } | null;
     if (e?.code && e.message) throw new ApiError(e.code, e.message);
     throw new Error(`요청 실패 ${res.status}`);
@@ -55,9 +55,8 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
 export function createHttpApi(): PharmacyApi {
   return {
     booking: {
-      days: (opts) => call("GET", `/booking/days${opts?.changing ? `?changing=${opts.changing}` : ""}`),
       mine: () => call("GET", "/booking"),
-      request: (input) => call("POST", "/booking", input),
+      changeTarget: (id, target) => call("PATCH", `/booking/${id}/target`, target),
       // … 나머지 함수. 빠뜨리면 타입 검사가 알려 준다
     },
     // link, check, course …
@@ -68,7 +67,7 @@ export function createHttpApi(): PharmacyApi {
 - 함수마다 입력 · 출력 · 오류 · 서버가 할 일은 [api-bundle.md §3~4](api-bundle.md). 주고받는 모든 필드는 [api-types.md](api-types.md).
 - **타입이 계약이다.** 구현이 `PharmacyApi`와 어긋나면 `npm run typecheck`가 실패한다. 반환값의 모양(필드 이름 · 선택 필드)은 서버 응답이 타입과 같아야 한다 — 다르면 이 파일에서 바꿔 준다(화면은 건드리지 않는다).
 - 시계는 `systemClock`(`src/api/clock.ts`)을 쓴다. 서버 시각과 어긋나도 화면은 표시에만 쓰고 판정은 서버가 한다.
-- 서버가 바꾼 것(예약 확정 · 답 도착)을 바로 보이려면 `Clock`을 감싸 `subscribe` 리스너를 필요할 때 부르면 된다(주기 새로 고침 · 푸시). 안 해도 창으로 돌아오면 다시 불러온다.
+- 서버가 바꾼 것(네이버 예약 들어옴 · 답 도착)을 바로 보이려면 `Clock`을 감싸 `subscribe` 리스너를 필요할 때 부르면 된다(주기 새로 고침 · 푸시). 안 해도 창으로 돌아오면 다시 불러온다.
 
 ### 2. `src/boot.tsx`를 실제 구현으로 바꾸기
 

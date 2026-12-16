@@ -18,18 +18,18 @@ import { kstDate, kstTime } from "../../rules/date";
 import { getTextSize } from "../../design/textSize";
 import { saveTextSize } from "../me/textSizePref";
 import { Button, Card, Notice } from "../../ui";
-import { BookingCard } from "../booking/BookingCard";
 import { CheckSlot } from "../check/CheckSlot";
-import { bookPath } from "../booking/flow";
 import { AlertNotice, SafetySignal } from "../checkin/signals";
 import { ContinueCard } from "./ContinueCard";
 import { HoldCard } from "./HoldCard";
+import { NaverLink } from "../NaverLink";
+import { NAVER_CHANGE_TEXT } from "../onboarding/StageHome";
 import "./continue.css";
 import "./course.css";
 
 export interface CourseHomeProps {
   course: Course;
-  /** 다음 상담으로 볼 예약 (없으면 [다음 상담 예약] 단추) */
+  /** 다음 상담으로 볼 확정 예약 (없으면 [다음 상담 예약] → 네이버 예약) */
   booking: Booking | null;
   /** 조제 보류 · 진료 뒤 재방문 안내 (없으면 null) */
   hold: CourseHold | null;
@@ -202,19 +202,34 @@ function TodayCheck({ check, day }: { check: CourseCheck; day: number }) {
   );
 }
 
-/** 다음 상담 예약 띠 (이슈 #120 · #123): 6단계에서 다음 상담을 예약하면 탭은 그대로, 홈 위에 '확인 중 → 상담까지 n일'.
- *  확정되면 카드 안에 2단계 홈과 같은 '상담 전 체크하기' 칸 (탭은 없다) */
+/** 다음 상담 띠 (이슈 #120 · #123): 6단계에서 네이버로 다음 상담을 예약하면(확정) 탭은 그대로, 홈 위에 '다음 상담까지 n일'
+ *  + 2단계 홈과 같은 '상담 전 체크하기' 칸 (탭은 없다) */
 function NextBooking({ booking, now }: { booking: Booking; now: Date }) {
   const n = daysUntil(booking, now);
-  const title = booking.status === "확정" ? (n <= 0 ? "오늘 다음 상담이 있어요" : `다음 상담까지 ${n}일`) : "다음 상담 · 예약 확인 중";
   return (
-    <Card title={title} className="course-next" data-testid="next-booking">
+    <Card title={n <= 0 ? "오늘 다음 상담이 있어요" : `다음 상담까지 ${n}일`} className="course-next" data-testid="next-booking">
       <p>
         {formatSlot(booking)}
         {booking.target !== "본인" && ` · ${targetLabel(booking)}`}
       </p>
-      {booking.status !== "확정" && <p className="course-muted">한약사가 확인하고 있어요. 확정되면 알림으로 알려 드려요.</p>}
-      {booking.status === "확정" && <CheckSlot where="next" />}
+      <CheckSlot where="next" />
+    </Card>
+  );
+}
+
+/** 다음 상담 예약 카드 (읽기만): 시각 · 상담받는 분 · 예약번호 · 방문 등록 안내, 바꾸기 · 취소는 네이버 예약에서 (ADR 0003) */
+function UpcomingBooking({ booking }: { booking: Booking }) {
+  return (
+    <Card title="예약이 확정됐어요" className="booking-card" data-testid="booking-card">
+      <p className="booking-slot">{formatSlot(booking)}</p>
+      <p className="booking-who">
+        <span className="booking-label">상담받는 분</span> {targetLabel(booking)}
+      </p>
+      <p className="booking-code">
+        예약번호 <strong>{booking.code}</strong>
+      </p>
+      <p className="booking-desc">도착하면 매장 태블릿에서 예약번호로 방문 등록만 하면 돼요.</p>
+      <NaverLink className="ui-btn ui-btn--secondary ui-btn--block">{NAVER_CHANGE_TEXT}</NaverLink>
     </Card>
   );
 }
@@ -275,16 +290,14 @@ export function CourseHome({ course, booking, hold, marketing, checkIns, alerts,
             <p className="course-muted">{lastConditionText(checkIns)}</p>
           </section>
           <TextSizeToggle />
-          {upcoming && <BookingCard booking={upcoming} onChanged={onChanged} />}
+          {upcoming && <UpcomingBooking booking={upcoming} />}
           <div className="course-pair">
             {/* SLOT #116: 한약사에게 질문 — 질문은 '상담' 탭에 들어간다 */}
             <Link to="/consult" className="ui-btn ui-btn--secondary ui-btn--block">
               한약사에게 질문
             </Link>
             {!upcoming && (
-              <Link to={bookPath()} className="ui-btn ui-btn--secondary ui-btn--block">
-                다음 상담 예약
-              </Link>
+              <NaverLink className="ui-btn ui-btn--secondary ui-btn--block">다음 상담 예약</NaverLink>
             )}
           </div>
         </div>

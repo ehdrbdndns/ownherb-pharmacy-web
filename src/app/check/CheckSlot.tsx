@@ -1,7 +1,7 @@
 // 홈의 '상담 전 체크하기' 칸 (이슈 #123): 금색 테두리 칸 + 금색 안내 한 줄, 칸 전체가 단추 · 글자는 가운데(2026-12-16 사용자, 원문은 왼쪽) (원문 A 2단계 홈 .ap151
 // raw/assignment/v3/ownherb-pharmacy-v13.15R.html:18624 · B-8 모양 :58083~58087 · 안내 글은 원문이 덮어쓰기 전 문구 :18624를 해요체로 — #124 C1).
-// 2단계 홈(예약 확인 중 · 상담까지 n일)과 6단계 '다음 상담' 카드(확정 뒤)가 같은 칸을 쓴다. 메뉴의 '상담 전 체크' 탭은 없다.
-// 잠김(승인 전 · '다른 분' 예약 · 상담 시각 지남): 칸은 보이되 단추가 아니다 — 까닭을 글로 보이고, 눌러도 체크가 열리지 않는다.
+// 2단계 홈(상담까지 n일)과 6단계 '다음 상담' 카드(확정 뒤)가 같은 칸을 쓴다. 메뉴의 '상담 전 체크' 탭은 없다.
+// 잠김('다른 분' 예약 · 상담 시각 지남): 칸은 보이되 단추가 아니다 — 까닭을 글로 보이고, 눌러도 체크가 열리지 않는다.
 // 주소로 /check에 바로 와도 체크는 열리지 않는다(CheckPage가 api.check.status로 막는다).
 import { createContext, useContext, useId } from "react";
 import { Link } from "react-router";
@@ -17,7 +17,6 @@ export const elsewhereText = (name: string) => `예약 확정 문자를 받은 $
 
 /** 잠긴 까닭 (칸 안 글에 그대로 쓴다) */
 export const LOCK_WHY = {
-  pending: "예약이 확정되면 열려요",
   passed: "상담 시각이 지나 닫혔어요",
 } as const;
 
@@ -30,12 +29,10 @@ export type CheckSlotState =
 
 /**
  * 칸을 어떻게 보일지.
- * - pending(2단계 승인 전): 늘 잠김 '예약이 확정되면 열려요'
  * - approved(2단계 확정): 체크 상태대로, 체크할 예약이 없으면(상담 시각이 지난 오늘) 잠김 '상담 시각이 지나 닫혔어요'
  * - next(6단계 다음 상담 확정): 체크 상태대로, 체크할 예약이 없으면 칸 없음
  */
-export function checkSlotState(where: "pending" | "approved" | "next", check: CheckStatus | null): CheckSlotState {
-  if (where === "pending") return { kind: "locked", why: LOCK_WHY.pending };
+export function checkSlotState(where: "approved" | "next", check: CheckStatus | null): CheckSlotState {
   if (!check) return { kind: "none" };
   switch (check.state) {
     case "ready":
@@ -62,13 +59,7 @@ const sentText = (iso: string) => {
 export const CheckStatusPreload = createContext<CheckStatus | undefined>(undefined);
 
 /** 체크 상태를 불러와 칸을 그린다 */
-export function CheckSlot({ where }: { where: "pending" | "approved" | "next" }) {
-  // 확인 중에는 체크 상태와 상관없이 잠김 — 불러오지 않고 바로 그린다 (칸이 늦게 나타나 화면이 밀리지 않게)
-  if (where === "pending") return <CheckSlotView state={checkSlotState("pending", null)} />;
-  return <LoadedCheckSlot where={where} />;
-}
-
-function LoadedCheckSlot({ where }: { where: "approved" | "next" }) {
+export function CheckSlot({ where }: { where: "approved" | "next" }) {
   const preloaded = useContext(CheckStatusPreload);
   if (preloaded !== undefined) return <CheckSlotView state={checkSlotState(where, preloaded)} />;
   return <FetchedCheckSlot where={where} />;

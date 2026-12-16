@@ -4,9 +4,6 @@ import { Frame } from "./Frame";
 import { AskedPage } from "./ask/AskedPage";
 import { AskPage } from "./ask/AskPage";
 import { ConsultPage } from "./ask/ConsultPage";
-import { BookConfirmPage } from "./booking/BookConfirmPage";
-import { BookConsentPage, BookLinkPage } from "./booking/BookLinkPage";
-import { BookPage } from "./booking/BookPage";
 import { CheckPage } from "./check/CheckPage";
 import { CheckInPage, ConditionPage } from "./checkin/CheckInPages";
 import { ConsentPage } from "./me/ConsentPage";
@@ -28,9 +25,9 @@ export function App({ routes = [] }: { routes?: ExtraRoute[] }) {
   useEffect(applySavedTextSize, []);
   return (
     <Routes>
-      {/* 틀: 앱 시작 · 연결 · 동의 · 예약 전(날짜 · 시간 고르기)은 탭 없는 온보딩 틀, 예약 신청 뒤부터 탭 틀 (Frame.tsx · tabs.ts · 이슈 #120 · #123) */}
+      {/* 틀: 앱 시작 · 연결 · 동의는 탭 없는 온보딩 틀, 연결 · 동의 뒤부터 탭 틀 (Frame.tsx · tabs.ts · 이슈 #120 · #123). 예약은 네이버 예약에서만 (ADR 0003) */}
       <Route element={<Frame />}>
-        {/* 홈 = 단계마다 다른 화면: 앱 연결 전 → 앱 시작, 예약 전 → /book, 예약 확인 중 · 상담까지 n일, 수령 뒤 복약 중 홈 */}
+        {/* 홈 = 단계마다 다른 화면: 앱 연결 전 → 앱 시작, 예약 없음 → 예약 없는 홈, 확정 → 상담까지 n일, 수령 뒤 복약 중 홈 */}
         <Route index element={<HomePage />} />
         {/* 2단계 앱 시작 → 연결 → 동의 */}
         <Route path="start" element={<StartPage />} />
@@ -47,11 +44,6 @@ export function App({ routes = [] }: { routes?: ExtraRoute[] }) {
         {/* 6단계 오늘의 점검 · 지금 컨디션 (#114) — 규칙은 rules/course/checkin.ts · rules/course/safety.ts */}
         <Route path="check-in" element={<CheckInPage />} />
         <Route path="condition" element={<ConditionPage />} />
-        {/* 1단계 예약 흐름 (날짜 · 시간 → 연결 → 동의 → 신청) — 이동 규칙은 booking/flow.ts */}
-        <Route path="book" element={<BookPage />} />
-        <Route path="book/link" element={<BookLinkPage />} />
-        <Route path="book/consent" element={<BookConsentPage />} />
-        <Route path="book/confirm" element={<BookConfirmPage />} />
         {/* 2단계 상담 전 체크 — 순서 규칙은 rules/check/order.ts */}
         <Route path="check" element={<CheckPage />} />
       </Route>

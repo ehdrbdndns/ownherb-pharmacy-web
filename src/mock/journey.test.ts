@@ -1,5 +1,5 @@
-// 전체 여정 하나 — API 묶음(메모리 가짜 구현) 위에서 1 → 2 → 6단계를 끝까지 (리뷰 지적, 2026-12-14).
-// 예약 → 예약 승인 → 상담 전 체크 → 보내기 → 수령 완료 → 점검 → 경보 → 연락 완료 → 경과 리포트.
+// 전체 여정 하나 — API 묶음(메모리 가짜 구현) 위에서 2 → 6단계를 끝까지 (리뷰 지적, 2026-12-14 · ADR 0003).
+// 앱 연결 → 네이버 예약 들어옴(시연) → 상담 전 체크 → 보내기 → 수령 완료 → 점검 → 경보 → 연락 완료 → 경과 리포트.
 // 화면은 보지 않는다 — 고객 화면이 부르는 API와 상담실이 하는 시연 동작만 쓴다 (화면 여정은 e2e journey.ego.js).
 import type { CheckAnswers, CheckInAnswers } from "../api/types";
 import { createMemoryMock, DEMO_CODE } from ".";
@@ -12,18 +12,15 @@ const NOW = new Date("2026-12-14T05:00:00Z");
 const ME = { name: "김민지", phone: "010-1234-5678" };
 const K = ["K01", "K02", "K03", "K04", "K05", "K06", "K07", "K08", "K09", "K10", "K11", "K12", "K13", "K14", "K15"];
 
-it("예약 → 승인 → 체크 → 보내기 → 수령 완료 → 점검 → 경보 → 연락 완료 → 경과 리포트", async () => {
+it("연결 → 네이버 예약 → 동의 → 체크 → 보내기 → 수령 완료 → 점검 → 경보 → 연락 완료 → 경과 리포트", async () => {
   const { api, demo } = createMemoryMock({ now: NOW });
 
-  // 1단계 예약: 앱 연결(인증번호) → 내일 첫 빈 시간 신청 → 상담실 '예약 확정'
+  // 앱 연결(인증번호) → 네이버 예약이 들어와 약국이 확인함(시연 '네이버 예약 들어옴') → 확정 예약
   await api.link.requestCode(ME);
   await api.link.confirm({ ...ME, code: DEMO_CODE });
-  const tomorrow = (await api.booking.days()).find((d) => d.date === "2026-12-15")!;
-  const slot = tomorrow.slots.find((s) => s.state === "free")!;
-  const booking = await api.booking.request({ date: tomorrow.date, time: slot.time });
-  expect(booking.status).toBe("승인 대기");
-  expect(demo.approveBooking()).toMatch(/확정/);
-  expect((await api.booking.mine())[0].status).toBe("확정");
+  expect(await api.check.status()).toMatchObject({ state: "no-booking" });
+  expect(demo.naverBooking({ date: "2026-12-15", time: "11:00" })).toMatch(/확정/);
+  expect(await api.booking.mine()).toMatchObject([{ date: "2026-12-15", time: "11:00", status: "확정", target: "본인", name: ME.name }]);
 
   // 2단계 상담 전 체크: 앱 동의 → 이어서 하기 저장 → 보내기 (잠들기 2 · 1순위 고민 '잠들기 어려움' 4)
   expect(await api.check.status()).toMatchObject({ state: "ready", target: "self" });

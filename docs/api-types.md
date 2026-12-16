@@ -8,29 +8,11 @@
 
 ### `BookingStatus`
 
-완료 = 상담을 받고 약을 받았다(수령 완료) — 수령 때 진행 중이던 예약은 날짜가 수령일 뒤여도 모두 완료. 수령 뒤에 신청한 예약만 다음 상담
+예약 상태 — 네이버 예약을 읽은 결과 (ADR 0003). 고객 웹 안에서는 예약하지 않는다: 신청 · 바꾸기 · 취소는 모두 네이버 예약에서 한다. 확정 = 약국(백오피스)이 확인한 예약. 취소 = 네이버에서 취소됨. 완료 = 상담을 받고 약을 받았다(수령 완료) — 수령 때 진행 중이던 예약은 날짜가 수령일 뒤여도 모두 완료. 수령 뒤에 들어온 예약만 다음 상담
 
 ```ts
-type BookingStatus = "승인 대기" | "확정" | "시간 제안" | "거절" | "취소" | "만료" | "완료";
+type BookingStatus = "확정" | "취소" | "완료";
 ```
-
-### `Slot`
-
-시간 칸 하나. taken = 다른 예약이 있음(마감), past = 지났거나 곧(20분 안)
-
-| 필드 | 타입 | 필수 | 설명 |
-|---|---|---|---|
-| `time` | `string` | 예 | — |
-| `state` | `"free" \| "taken" \| "past"` | 예 | — |
-
-### `BookingDay`
-
-예약할 수 있는 날 하나와 그날 시간 칸
-
-| 필드 | 타입 | 필수 | 설명 |
-|---|---|---|---|
-| `date` | `string` | 예 | — |
-| `slots` | `Slot[]` | 예 | — |
 
 ### `BookingTargetKind`
 
@@ -42,7 +24,7 @@ type BookingTargetKind = "본인" | "아이" | "다른 분";
 
 ### `BookingTarget`
 
-예약 신청 때 고르는 대상. 아이 = 이름만(휴대폰은 보호자 번호 그대로), 다른 분 = 그분 이름 · 휴대폰(그분이 예약자가 된다)
+예약자 바꾸기 때 고르는 대상. 아이 = 이름만(휴대폰은 보호자 번호 그대로), 다른 분 = 그분 이름 · 휴대폰(그분이 예약자가 된다)
 
 ```ts
 type BookingTarget = { kind: "본인" } | { kind: "아이"; name: string } | { kind: "다른 분"; name: string; phone: string };
@@ -61,12 +43,7 @@ type BookingTarget = { kind: "본인" } | { kind: "아이"; name: string } | { k
 | `name` | `string` | 예 | 예약에 올라 있는 이름 · 휴대폰 (예약자). 본인 = 연결한 이름 · 휴대폰, 아이 = 아이 이름 + 보호자(연결한) 휴대폰, 다른 분 = 그분 이름 · 휴대폰 |
 | `phone` | `string` | 예 | — |
 | `guardianName` | `string` | 아니오 | 대상이 아이일 때 보호자 (연결한 사람) 이름 |
-| `proposed` | `BookingSlotInput` | 아니오 | 한약사가 제안한 시간 (상태 '시간 제안'일 때만) |
-| `declineReason` | `string` | 아니오 | 거절 사유 (상태 '거절'일 때만) |
-| `cancelReason` | `string` | 아니오 | 취소 이유 (상태 '취소'이고 고객이 골랐을 때만. 목록은 rules/booking의 CANCEL_REASONS) |
-| `visitConfirmed` | `boolean` | 아니오 | 방문 전 확인 카드에서 '그대로 갈게요'를 눌렀다 |
-| `requestedAt` | `string` | 예 | 신청한 때 ISO 문자열 |
-| `expiresAt` | `string` | 아니오 | 승인 대기일 때만: 이때까지 확정되지 않으면 '만료' (ISO). 신청 · 바꾸기 때 4시간 뒤로(예약 시각이 먼저면 예약 시각) |
+| `requestedAt` | `string` | 예 | 예약이 들어온 때 ISO 문자열 (목록 순서) |
 
 ### `BookingSlotInput`
 
@@ -75,28 +52,14 @@ type BookingTarget = { kind: "본인" } | { kind: "아이"; name: string } | { k
 | `date` | `string` | 예 | — |
 | `time` | `string` | 예 | — |
 
-### `BookingRequestInput` (`BookingSlotInput` 포함)
-
-신청 입력: 날짜 · 시간 + 대상 (안 고르면 본인)
-
-| 필드 | 타입 | 필수 | 설명 |
-|---|---|---|---|
-| `target` | `BookingTarget` | 아니오 | — |
-
 ### `BookingApi`
 
-1단계 예약: 빈 시간 조회 · 신청 · 바꾸기 · 취소 · 내 예약
+예약: 네이버 예약을 읽기만 한다 (ADR 0003). 남은 쓰기는 상담 전 체크의 '다른 분이 방문'(예약자 바꾸기) 하나
 
 | 함수 | 입력 | 출력 | 설명 |
 |---|---|---|---|
-| `days` | `opts?: { changing?: string }` | `BookingDay[]` | 오늘부터 고를 수 있는 날과 시간 칸. changing = 바꾸려는 내 예약 id (그 예약이 잡은 시간은 비어 있는 것으로 본다) |
-| `mine` | 없음 | `Booking[]` | 내 예약 전부, 신청한 순서 (앞이 먼저). expiresAt이 지난 승인 대기는 '만료'로 돌려준다 |
-| `request` | `input: BookingRequestInput` | `Booking` | 예약 신청 → '승인 대기' (expiresAt = 4시간 뒤). 앱 연결이 먼저 돼 있어야 한다. 찬 시간이면 ApiError("slot-taken") |
-| `change` | `id: string, input: BookingSlotInput` | `Booking` | 시간 바꾸기 → 다시 '승인 대기' (한약사가 새로 승인, expiresAt 새로). 시간 제안에서 '다른 시간 고르기'도 이것. 확정은 예약 4시간 전까지만(conflict) |
-| `cancel` | `id: string, reason?: string` | `Booking` | 취소 → '취소'. 진행 중 예약만(아니면 conflict). reason은 생략하거나 CANCEL_REASONS 중 하나(아니면 invalid-input) |
+| `mine` | 없음 | `Booking[]` | 내 예약 전부, 들어온 순서 (앞이 먼저) |
 | `changeTarget` | `id: string, target: BookingTarget` | `Booking` | 대상 바꾸기 (예약자 이름 · 휴대폰도 따라 바뀐다). 시간 · 상태는 그대로. 진행 중 예약만, 이미 진행 중 예약이 있는 대상으로는 conflict |
-| `confirmVisit` | `id: string` | `Booking` | 방문 전 확인 '그대로 갈게요'. 카드가 뜨는 때(시작 4시간 전 ~ 1시간 전, 확정)가 아니면 conflict |
-| `acceptProposal` | `id: string` | `Booking` | 한약사가 제안한 시간 받기 → '확정' |
 
 ### `LinkStatus`
 

@@ -1,4 +1,4 @@
-// 예약 규칙 — 홈 단계(homeStage) 고르기 (QA 버그 1: 취소 뒤 옛 거절 까닭이 다시 보이던 것)
+// 예약 규칙 — 홈 단계(homeStage): 네이버 예약을 읽은 결과로 approved(상담까지 n일) · none(예약 없는 홈) 둘만 (ADR 0003)
 import type { Booking, BookingStatus } from "../api/types";
 import { homeStage } from "./booking";
 
@@ -18,23 +18,22 @@ const bk = (status: BookingStatus, date = "2026-12-15", time = "11:00"): Booking
   requestedAt: NOW.toISOString(),
 });
 
-describe("homeStage — 거절 · 만료 까닭(ended)", () => {
-  it("가장 최근에 신청한 예약이 거절이면 ended", () => {
-    const declined = bk("거절");
-    expect(homeStage([bk("취소"), declined], NOW)).toEqual({ kind: "ended", booking: declined });
+describe("homeStage", () => {
+  it("예약이 없으면 none", () => {
+    expect(homeStage([], NOW)).toEqual({ kind: "none" });
   });
 
-  it("가장 최근에 신청한 예약이 만료여도 ended", () => {
-    const expired = bk("만료");
-    expect(homeStage([expired], NOW)).toEqual({ kind: "ended", booking: expired });
+  it("확정 예약이 오늘이나 뒤에 있으면 approved — 여럿이면 가장 가까운 것", () => {
+    const near = bk("확정", "2026-12-15");
+    expect(homeStage([bk("확정", "2026-12-17"), near], NOW)).toEqual({ kind: "approved", booking: near });
   });
 
-  it("거절 뒤에 새로 신청한 예약을 취소하면 옛 거절 까닭은 보이지 않는다 (none)", () => {
-    expect(homeStage([bk("거절"), bk("취소", "2026-12-16")], NOW)).toEqual({ kind: "none" });
+  it("확정 예약은 상담 시각이 지나도 그날 하루는 approved", () => {
+    const today = bk("확정", "2026-12-14", "11:00");
+    expect(homeStage([today], NOW)).toEqual({ kind: "approved", booking: today });
   });
 
-  it("만료 뒤에 새로 신청한 예약이 있으면 그 예약 단계다", () => {
-    const pending = bk("승인 대기", "2026-12-16");
-    expect(homeStage([bk("만료"), pending], NOW)).toEqual({ kind: "pending", booking: pending });
+  it("취소 · 완료 · 지난 날짜의 확정만 있으면 none", () => {
+    expect(homeStage([bk("취소"), bk("완료"), bk("확정", "2026-12-13")], NOW)).toEqual({ kind: "none" });
   });
 });

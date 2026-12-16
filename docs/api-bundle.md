@@ -11,7 +11,7 @@ PharmacyApi = { booking, link, check, course }   // src/api/types.ts
 
 | 영역 | 맡은 일 | 타입 | 함수 |
 |---|---|---|---|
-| `booking` | 1단계 예약 — 예약 시간 조회 · 신청 · 바꾸기 · 취소 · 방문 전 확인 · 제안 받기 | `BookingApi` | 8개 |
+| `booking` | 예약 — 네이버 예약을 읽기만 함 · 예약자 바꾸기(상담 전 체크의 '다른 분이 방문') | `BookingApi` | 2개 |
 | `link` | 2단계 앱 연결 · 앱 동의 — 문자 인증 · 앱 동의(필수 3 · 선택 5) | `LinkApi` | 6개 |
 | `check` | 2단계 상담 전 체크 · 보호자 동의 — 이어서 하기 · 보내기 · 보호자 동의 | `CheckApi` | 8개 |
 | `course` | 6단계 복약 중 — 복약 문서 · 한약사에게 묻기 · 이어서 받기 · 보류 · 점검 · 지금 컨디션 · 경보 · 경과 리포트 | `CourseApi` | 12개 |
@@ -19,20 +19,19 @@ PharmacyApi = { booking, link, check, course }   // src/api/types.ts
 공통 약속
 
 - 모든 함수는 `Promise`를 돌려준다. 오류는 **`ApiError`를 던진다**(`src/api/errors.ts`): `code`(아래 표) + `message`(한국어, 화면에 그대로 보인다). 서버 오류를 이 모양으로 바꿔 던지고, 네트워크 · 알 수 없는 오류는 그냥 던져도 된다(화면이 "잠시 문제가 생겼어요"를 보인다).
-- `message`는 고객이 읽는 글이다. 가짜 구현이 쓰는 글(예: "그 시간은 이미 마감됐어요. 다른 시간을 골라 주세요")을 그대로 써도 된다.
+- `message`는 고객이 읽는 글이다. 가짜 구현이 쓰는 글(예: "인증번호가 맞지 않아요. 문자로 받은 6자리를 다시 확인해 주세요")을 그대로 써도 된다.
 - 날짜는 한국 날짜 `YYYY-MM-DD`, 시간은 `HH:MM`(한국 시각), 때(`...At`)는 ISO 8601 글자. `Date` 객체를 넘기지 않는다.
-- 화면은 **불러온 데이터를 창으로 돌아올 때 · 시계 알림(`clock.subscribe`) 때 다시 불러온다**(`useApiData`, `src/api/context.tsx`). 서버가 바꾼 것(예약 확정 · 답 도착)을 바로 보이려면 실제 구현의 `Clock.subscribe`에서 새로 고침 신호를 보내거나 주기적으로 알리면 된다. 하지 않아도 창으로 돌아오면 반영된다.
-- 고객 한 명 = 앱 연결한 휴대폰 하나. 모든 함수는 그 고객의 데이터만 다룬다(예약 칸 계산만 모든 고객을 본다). 로그인 세션 방식은 서버가 정한다.
+- 화면은 **불러온 데이터를 창으로 돌아올 때 · 시계 알림(`clock.subscribe`) 때 다시 불러온다**(`useApiData`, `src/api/context.tsx`). 서버가 바꾼 것(네이버 예약 들어옴 · 답 도착)을 바로 보이려면 실제 구현의 `Clock.subscribe`에서 새로 고침 신호를 보내거나 주기적으로 알리면 된다. 하지 않아도 창으로 돌아오면 반영된다.
+- 고객 한 명 = 앱 연결한 휴대폰 하나. 모든 함수는 그 고객의 데이터만 다룬다. 로그인 세션 방식은 서버가 정한다.
 
 ## 2. 오류 코드
 
 | 코드 | 뜻 |
 |---|---|
-| `invalid-input` | 입력 모양이 틀림 (이름 · 휴대폰 · 날짜 · 빠진 답 …) |
+| `invalid-input` | 입력 모양이 틀림 (이름 · 휴대폰 · 빠진 답 …) |
 | `wrong-code` | 인증번호가 틀림 |
 | `no-code` | 인증번호를 요청하지 않음 |
 | `not-linked` | 앱 연결(문자 인증)이 먼저 필요함 |
-| `slot-taken` | 그 시간이 이미 찼거나 지남 |
 | `conflict` | 지금 상태에서는 할 수 없음 (이미 진행 중인 예약 · 때가 아님 · 이미 보냄 · 동의 전 …) |
 | `not-found` | 찾는 것이 없음 |
 
@@ -40,18 +39,14 @@ PharmacyApi = { booking, link, check, course }   // src/api/types.ts
 
 표의 오른쪽 칸 '서버가 하는 일'은 가짜 구현(`src/mock/`)이 하는 일을 그대로 옮긴 것이다. 같은 일을 서버가 하면 화면은 바뀌지 않는다.
 
-### 1단계 예약 — `booking`
+### 예약 — `booking`
+
+예약은 **네이버 예약으로만** 받는다(ADR 0003). 신청 · 바꾸기 · 취소 · 다음 상담은 모두 네이버에서 하고, 화면은 그 자리에서 네이버 예약 주소(`src/config.ts` `NAVER_BOOKING_URL`)를 새 탭으로 연다. 백오피스가 네이버 예약을 확인하면 서버에 `확정` 예약이 생긴다.
 
 | 함수 | 입력 | 출력 | 오류 | 서버가 하는 일 |
 |---|---|---|---|---|
-| `booking.days` | `opts?: { changing?: string }` | `BookingDay[]` | — | 오늘부터 7일, 하루 19칸(10:30~19:30, 30분 간격). 칸 상태: `taken`(다른 예약이 잡음) · `past`(오늘 지금부터 20분 안). `changing`을 주면 그 예약이 잡은 칸은 비어 있는 것으로 본다. 모든 고객의 예약을 보고 정해야 하므로 서버가 계산 |
-| `booking.mine` | 없음 | `Booking[]` | — | 로그인(앱 연결)한 휴대폰의 예약 전부, 신청 순서(앞이 먼저). 취소 · 거절 · 만료 · 완료 포함. `완료` = 그 상담 뒤 약을 받음(수령 완료) — 수령 때 진행 중이던 예약은 예약 날짜가 수령일 뒤여도 모두 `완료`가 된다. 수령 뒤에 새로 신청한 예약만 다음 상담으로 남는다. `승인 대기`인 채로 `expiresAt`이 지난 예약은 `만료`로 바꿔 돌려준다(서버 시각) |
-| `booking.request` | `input: BookingRequestInput` | `Booking` | `not-linked` `conflict` `invalid-input` `slot-taken` | 상태 `승인 대기`로 만든다. 4자리 예약번호(`code`) 발급. `expiresAt` = 지금부터 4시간 뒤(예약 시각이 먼저면 예약 시각, `PENDING_EXPIRE_MIN` · `src/rules/booking.ts`) — 그때까지 확정 · 시간 제안 · 거절이 없으면 `만료`. 같은 대상에 진행 중 예약(시각이 아직 지나지 않은 승인 대기 · 확정 · 시간 제안)이 있으면 `conflict`. 날짜 · 시간이 범위 밖이면 `invalid-input`, 찬 칸이면 `slot-taken`(동시에 두 명이 눌러도 한 명만 되게 서버가 잠근다). 대상 `아이` · `다른 분` 이름은 2자 이상, `다른 분` 휴대폰은 010 번호이고 예약자와 달라야 `invalid-input` |
-| `booking.change` | `id: string, input: BookingSlotInput` | `Booking` | `not-found` `conflict` `invalid-input` `slot-taken` | 시간을 바꾸면 다시 `승인 대기`(한약사가 새로 승인), `proposed` 지운다. `expiresAt`은 바꾼 때부터 다시 4시간. 진행 중 예약만, 확정은 시작 4시간 전까지만(`conflict`) |
-| `booking.cancel` | `id: string, reason?: string` | `Booking` | `not-found` `conflict` `invalid-input` | 상태 `취소`. 진행 중 예약만(아니면 `conflict`). `reason`은 없거나 취소 이유 목록(`CANCEL_REASONS`, `src/rules/booking.ts`) 중 하나(아니면 `invalid-input`) |
+| `booking.mine` | 없음 | `Booking[]` | — | 로그인(앱 연결)한 휴대폰의 예약 전부, 들어온 순서(앞이 먼저). 네이버 예약을 읽은 결과라 상태는 `확정` · `취소` · `완료`뿐이다. `완료` = 그 상담 뒤 약을 받음(수령 완료) — 수령 때 진행 중이던 예약은 예약 날짜가 수령일 뒤여도 모두 `완료`가 된다. 수령 뒤에 들어온 예약만 다음 상담으로 남는다 |
 | `booking.changeTarget` | `id: string, target: BookingTarget` | `Booking` | `not-found` `not-linked` `conflict` `invalid-input` | 대상(본인 · 아이 · 다른 분)과 예약자 이름 · 휴대폰을 바꾼다. 시간 · 상태는 그대로. 진행 중 예약만, 이미 진행 중 예약이 있는 대상이면 `conflict` |
-| `booking.confirmVisit` | `id: string` | `Booking` | `not-found` `conflict` | `visitConfirmed`를 참으로. 확정 예약의 시작 4시간 전 ~ 1시간 전(서버 시각)에만, 아니면 `conflict` |
-| `booking.acceptProposal` | `id: string` | `Booking` | `not-found` `conflict` | `시간 제안` 상태의 `proposed` 시간을 예약 시간으로 하고 `확정`. 제안이 없으면 `conflict` |
 
 ### 2단계 앱 연결 · 앱 동의 — `link`
 
@@ -106,16 +101,13 @@ PharmacyApi = { booking, link, check, course }   // src/api/types.ts
 | 알림(문자 · 푸시) — 회사가 정함 | (함수 없음) | **보내지 않는다.** 화면 안 알림 카드도 없다(원문 앱 화면에 없음 — 원문은 이런 소식을 앱 밖 카카오 알림톡으로 보낸다, 2026-12-15 결정). 바뀐 사실은 각 화면이 데이터로 보인다(아래 표 '화면에서 보이는 곳') | 아래 표의 때에 고객에게 알릴지 · 무엇으로(문자 · 알림톡 · 푸시) 보낼지는 회사가 정한다 |
 | 점검 알림 시각 | (함수 없음) | **보내지 않는다.** 화면이 시계로 '오늘 점검'을 센다 | 점검 날(`Course.checks[].date` = 수령일 + (N−1)일)에 알림을 보낼지 · **몇 시에 보낼지는 정해지지 않았다**(원문은 점검 알림톡 `raw/assignment/v3/ownherb-pharmacy-v13.15R.html:2300` · `:4706`, 알림 동의를 안 한 고객에게는 보내지 않음 `:1781`). 보낸다면 `AppConsent.opt.noti`가 켜진 고객에게만. 참고로 복약 시각표는 아침 08:00 · 점심 12:30 · 저녁 18:30 · 자기 전 22:00(`src/mock/course.ts`) |
 | 판정 · 계산 | `check.submit` · `course.submitCheckIn` · `course.submitCondition` · `course.ask` · `course.report` | 가짜 구현이 규칙 모듈(`src/rules/check/*`, `src/rules/course/*`)을 불러 계산 | 서버가 같은 결과를 내야 한다. 아래 '규칙을 서버도 맞춰야 하는 곳' |
-| 승인 대기 만료 | `booking.mine` (그리고 상담 전 체크 · 홈 단계) | 읽을 때 `expiresAt`이 지났으면 `만료`로 바꿈(홈 = 날짜 · 시간 고르기 위에 '예약이 확정되지 않았어요') | 신청 · 바꾸기 뒤 4시간 안에 한약사가 답하지 않으면 `만료`로 닫기. 한약사 화면에서도 그 예약을 닫기. 고객에게 문자 등으로 알릴지는 회사가 정한다 |
-| 시계 | 모든 함수 | 브라우저 시각 + 시연 페이지 '날짜 넘기기' | **서버 시각 하나**로 판정(예약 4시간 전 · 승인 대기 4시간 만료 · 방문 확인 때 · 점검 날 · 보호자 링크 만료 · 질문 답 시각). 화면의 `systemClock`은 표시용 |
+| 시계 | 모든 함수 | 브라우저 시각 + 시연 페이지 '날짜 넘기기' | **서버 시각 하나**로 판정(점검 날 · 보호자 링크 만료 · 질문 답 시각). 화면의 `systemClock`은 표시용 |
 
 ### 알림을 보낼 만한 때 (보낼지 · 수단은 회사가 정함)
 
 | 때 | 알림 예시 문구 | 화면에서 보이는 곳 |
 |---|---|---|
-| 한약사가 예약을 확정 | 예약이 확정됐어요 (`예약 시간 · 예약번호`) | 2단계 홈 '상담까지 n일' · '상담 전 체크하기' 칸이 열림 |
-| 한약사가 다른 시간을 제안 | 한약사가 다른 시간을 제안했어요 | 2단계 홈 안내 한 줄 · 내 정보 예약 카드(제안 시간으로 확정 · 다른 시간 고르기) |
-| 한약사가 예약을 거절 | 예약이 어려워요 (사유) | 날짜 · 시간 고르기 위 '예약이 어려워요' |
+| 백오피스가 네이버 예약을 확인 | 예약 확정 알림톡 (`예약 시간` · 그 예약의 링크) | 2단계 홈 '상담까지 n일' · '상담 전 체크하기' 칸이 열림 |
 | 수령 완료(복약 문서 생김) | 복약이 시작됐어요 | 6단계 복약 중 홈 |
 | 한약사가 질문에 답함 | 한약사가 질문에 답했어요 | 상담 목록의 '새 답'(`course.markAnswerRead`로 읽음) |
 | 경과 리포트가 보내짐 | 경과 리포트가 왔어요 | 내 경과 '경과 리포트' |
@@ -133,7 +125,7 @@ PharmacyApi = { booking, link, check, course }   // src/api/types.ts
 | 점검 · 지금 컨디션의 점수 · 안전 신호 3단계 · 경보 까닭 | `src/rules/course/checkin.ts` · `safety.ts` |
 | 경과 리포트 발송 조건(다 드신 뒤 점검 + `연락 필요` 경보 없음)과 내용 | `src/rules/course/checkin.ts`(`reportGate`) · `report.ts` |
 | 질문 답 기한(영업시간 · 분야별 30분 / 2시간) | `src/rules/course/ask.ts` |
-| 예약 규칙(4시간 전 변경 · 방문 확인 때 · 취소 이유 · 홈 단계) | `src/rules/booking.ts` |
+| 예약 규칙(홈 단계 · 진행 중 예약) | `src/rules/booking.ts` |
 
 ## 5. 상담실이 하던 일 (시연 페이지 → 실제)
 
@@ -141,7 +133,7 @@ PharmacyApi = { booking, link, check, course }   // src/api/types.ts
 
 | 시연 페이지 단추 | 실제로 누가 | 바뀌는 것 |
 |---|---|---|
-| 예약 확정 · 시간 제안 · 거절 | 상담실 한약사(예약 승인) | `booking.mine`의 `status` · `proposed` · `declineReason` |
+| 네이버 예약 들어옴(날짜 · 시간) | 고객(네이버 예약) + 백오피스(확인 · 알림톡) | `booking.mine`에 연결한 사람(본인)의 `확정` 예약이 생김 |
 | 보호자 동의함 | 보호자(문자 링크 페이지) | `check.guardian` → `agreed` |
 | 수령 완료(드릴 것 · 일수 · 수령일) | 매장(5단계 수령) | `course.current`가 생김: 복약 문서 + 점검 일정 + 복용 전 기준 |
 | 답 넣기 | 상담실 한약사 | `course.questions`의 `answer` |
@@ -155,5 +147,6 @@ PharmacyApi = { booking, link, check, course }   // src/api/types.ts
 - 알림(문자 · 알림톡 · 푸시)을 보낼지 · 수단과 비용, 점검 알림을 보낼지 · 보낸다면 시각 (화면 안 알림 카드는 없다)
 - 규칙 모듈을 서버와 공유할지(공유 패키지) 서버에서 다시 구현할지
 - 보호자 동의 링크 페이지의 주소 · 디자인(이 앱 밖)
+- 약국의 실제 네이버 예약 주소(지금은 `src/config.ts`의 임시 주소)
 - 서버가 바꾼 것을 화면에 바로 보일 방법(창으로 돌아올 때 새로 고침만 / 주기적 새로 고침 / 실시간 신호)
 

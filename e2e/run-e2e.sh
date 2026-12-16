@@ -22,8 +22,8 @@ if ! curl -sf -o /dev/null "$APP"; then
   curl -sf -o /dev/null "$APP" || { echo "개발 서버가 뜨지 않아요 — $SHOTS/vite.log"; exit 1; }
 fi
 
-# 이름 없이 부르면 정해진 순서로 전부 (뼈대 → 부품 → 온보딩 → 1단계 → 2단계 → 6단계 → 전체 여정). 목록에 없는 새 파일은 뒤에 붙는다.
-ORDER="skeleton demo parts mockups onboarding booking booking-manage check guardian course checkin progress ask continue journey"
+# 이름 없이 부르면 정해진 순서로 전부 (뼈대 → 부품 → 온보딩 → 2단계 → 6단계 → 전체 여정). 목록에 없는 새 파일은 뒤에 붙는다.
+ORDER="skeleton demo parts mockups onboarding check guardian course checkin progress ask continue journey"
 if [ $# -eq 0 ]; then
   rest=$(ls e2e/*.ego.js | xargs -n1 basename | sed 's/\.ego\.js$//' | grep -vxF -f <(tr ' ' '\n' <<<"$ORDER") || true)
   set -- $ORDER $rest

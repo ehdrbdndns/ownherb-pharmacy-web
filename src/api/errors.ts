@@ -2,7 +2,7 @@
 // 실제 API를 끼울 때도 서버 오류를 이 모양으로 바꿔 던진다.
 
 export type ApiErrorCode =
-  /** 입력 모양이 틀림 (이름 · 휴대폰 · 날짜 …) */
+  /** 입력 모양이 틀림 (이름 · 휴대폰 …) */
   | "invalid-input"
   /** 인증번호가 틀림 */
   | "wrong-code"
@@ -10,8 +10,6 @@ export type ApiErrorCode =
   | "no-code"
   /** 앱 연결이 필요함 */
   | "not-linked"
-  /** 그 시간이 이미 참 · 지남 */
-  | "slot-taken"
   /** 지금 상태에서는 할 수 없음 (예: 이미 진행 중인 예약이 있음) */
   | "conflict"
   /** 찾는 것이 없음 */

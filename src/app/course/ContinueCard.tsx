@@ -1,12 +1,11 @@
 // 이어서 받기 카드 (티켓 #117) — 약이 끝나기 3일 전 ~ 다 드신 뒤 14일 (규칙: src/rules/course/continueRules.ts).
 // 근거: raw/assignment/v3/ownherb-pharmacy-v13.15R.html:1724-1725 (카드 · 수신 의사) · :59775-59810 (카드 글 · 받을게요 / 괜찮아요).
-// 원문 단추 '맞춤 한약 이어서 받기'는 옛 다시 받기 흐름으로 가지만, 우리는 '맞춤 한약 이어서 받기'(GLOSSARY 맞춤 한약)로 웹 예약에 간다 (설계서 #102).
-import { Link } from "react-router";
+// 원문 단추 '같은 처방 이어서 받기'는 옛 다시 받기 흐름으로 가지만, 우리는 '맞춤 한약 이어서 받기'(GLOSSARY 맞춤 한약)로 네이버 예약에 보낸다 (설계서 #102 · ADR 0003).
 import { useApi } from "../../api/context";
 import type { ContinueMarketing } from "../../api/types";
 import type { ContinueWindow } from "../../rules/course/continueRules";
 import { Button, Card } from "../../ui";
-import { bookPath } from "../booking/flow";
+import { NaverLink } from "../NaverLink";
 
 function headline(w: ContinueWindow): string {
   if (w.kind === "after") return `다 드신 뒤 ${w.days}일`; // 홈 고리 · '복약이 끝났어요'와 같은 말 (원문 '다 드신 지 n일째'를 맞춤)
@@ -64,9 +63,7 @@ export function ContinueCard({
       {hasBooking ? (
         <p className="course-muted">다음 상담 예약이 있어요. 예약 카드에서 시간을 확인해 주세요.</p>
       ) : (
-        <Link to={bookPath()} className="ui-btn ui-btn--primary ui-btn--block">
-          맞춤 한약 이어서 받기
-        </Link>
+        <NaverLink className="ui-btn ui-btn--primary ui-btn--block">맞춤 한약 이어서 받기</NaverLink>
       )}
       <MarketingAsk marketing={marketing} after={window.kind === "after"} onChanged={onChanged} />
     </Card>

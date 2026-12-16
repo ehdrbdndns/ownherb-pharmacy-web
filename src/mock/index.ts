@@ -41,8 +41,8 @@ export interface Mock {
   notify(): void;
 }
 
-/** 저장소 위에 가짜 API · 시계 · 시연 동작을 만든다. base는 '실제' 시각(시험은 고정값). seedDemo = 시연용 예시 데이터(다른 고객 예약 …)를 채움 */
-export function createMock(store: MockStore, base: () => Date, { seedDemo = false }: { seedDemo?: boolean } = {}): Mock {
+/** 저장소 위에 가짜 API · 시계 · 시연 동작을 만든다. base는 '실제' 시각(시험은 고정값) */
+export function createMock(store: MockStore, base: () => Date): Mock {
   const listeners = new Set<() => void>();
   const notify = () => listeners.forEach((l) => l());
   const offsetMs = () => store.get<number>("clock.offsetMs") ?? 0;
@@ -63,7 +63,7 @@ export function createMock(store: MockStore, base: () => Date, { seedDemo = fals
     newId: (prefix) => `${prefix}-${clock.now().getTime().toString(36)}-${(++seq).toString(36)}${Math.random().toString(36).slice(2, 6)}`,
   };
 
-  const bookingMock = createBookingMock(ctx, { seedDemo });
+  const bookingMock = createBookingMock(ctx);
   const courseMock = createCourseMock(ctx);
   const askMock = createAskMock(ctx);
   const continueMock = createContinueMock(ctx);
@@ -119,7 +119,7 @@ export function createMemoryMock({ now = new Date() }: { now?: Date } = {}): Moc
  * 시연 페이지 동작 뒤와 같은 notify()로 화면이 새로 고침 없이 다시 불러온다. 한 동작이 키 여러 개를 바꾸므로 잠깐 모아 한 번만 알린다.
  */
 export function createBrowserMock(storage: Storage = localStorage, { win = typeof window === "undefined" ? undefined : window }: { win?: Window } = {}): Mock {
-  const mock = createMock(browserStore(storage, STORE_PREFIX), () => new Date(), { seedDemo: true });
+  const mock = createMock(browserStore(storage, STORE_PREFIX), () => new Date());
   let timer: ReturnType<typeof setTimeout> | undefined;
   win?.addEventListener("storage", (e) => {
     if (e.storageArea !== storage || (e.key !== null && !e.key.startsWith(STORE_PREFIX))) return;
