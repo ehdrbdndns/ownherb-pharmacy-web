@@ -197,7 +197,7 @@ async function journey(S) {
     await nav("상담");
     await waitMain(/답변 완료/, "답변 완료");
     const t = await mainText();
-    if (!/커피는 하루 한 잔/.test(t) || !/새 답/.test(t)) throw new Error(t.slice(0, 160));
+    if (!/남겨 주신 내용 확인했어요/.test(t) || !/새 답/.test(t)) throw new Error(t.slice(0, 160));
     await p.screenshot({ path: `${SHOTS}/ask-${S.key}-6-answer.png`, fullPage: true });
     const d1 = await checkDesign("질문 목록(답 도착)");
     await clickText("main button", "답 읽었어요");

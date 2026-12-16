@@ -7,6 +7,7 @@ import { homeStage, nextBookings } from "../../rules/booking";
 import { formatKstDate } from "../../api/clock";
 import { useApiData, useNow } from "../../api/context";
 import { SkeletonScreen } from "../../ui";
+import { CheckStatusPreload } from "../check/CheckSlot";
 import { CourseHome } from "../course/CourseHome";
 import { NoBookingHome, StageHome } from "../onboarding/StageHome";
 import { StartScreen } from "../onboarding/StartPages";
@@ -15,7 +16,8 @@ import { useRefreshFrame } from "../Frame";
 export function HomePage() {
   const now = useNow();
   const { data, reload } = useApiData(async (api) => {
-    const [link, bookings, course, hold, marketing, checkIns, alerts] = await Promise.all([
+    // 체크 상태도 함께 불러온다 — '상담 전 체크하기' 칸이 홈과 같이 나타나게 (따로 불러오면 늦게 떠서 아래를 민다, QA 8)
+    const [link, bookings, course, hold, marketing, checkIns, alerts, check] = await Promise.all([
       api.link.status(),
       api.booking.mine(),
       api.course.current(),
@@ -23,12 +25,13 @@ export function HomePage() {
       api.course.continueMarketing(),
       api.course.checkIns(),
       api.course.alerts(),
+      api.check.status(),
     ]);
-    return { link, bookings, course, hold, marketing, checkIns, alerts };
+    return { link, bookings, course, hold, marketing, checkIns, alerts, check };
   });
 
   const refreshFrame = useRefreshFrame();
-  // 방문 전 확인처럼 주소가 그대로인 바뀜 뒤에는 틀도 다시 고른다
+  // 카드에서 고른 일처럼 주소가 그대로인 바뀜 뒤에는 틀도 다시 고른다
   const changed = async () => {
     await reload();
     refreshFrame();
@@ -40,24 +43,30 @@ export function HomePage() {
     const stage = homeStage(data.bookings, now);
     if (stage.kind === "none" || stage.kind === "ended")
       return <NoBookingHome name={data.link.name} ended={stage.kind === "ended" ? stage.booking : null} />;
-    return <StageHome bookings={data.bookings} now={now} />;
+    return (
+      <CheckStatusPreload.Provider value={data.check}>
+        <StageHome name={data.link.name} bookings={data.bookings} now={now} />
+      </CheckStatusPreload.Provider>
+    );
   }
 
   return (
-    <section className="home">
-      <header className="home-head">
-        <h1>홈</h1>
-        <p data-testid="today">{formatKstDate(now)}</p>
-      </header>
-      <CourseHome
-        course={data.course}
-        booking={nextBookings(data.bookings, now)[0] ?? null}
-        hold={data.hold}
-        marketing={data.marketing}
-        checkIns={data.checkIns}
-        alerts={data.alerts}
-        onChanged={changed}
-      />
-    </section>
+    <CheckStatusPreload.Provider value={data.check}>
+      <section className="home">
+        <header className="home-head">
+          <h1>홈</h1>
+          <p data-testid="today">{formatKstDate(now)}</p>
+        </header>
+        <CourseHome
+          course={data.course}
+          booking={nextBookings(data.bookings, now)[0] ?? null}
+          hold={data.hold}
+          marketing={data.marketing}
+          checkIns={data.checkIns}
+          alerts={data.alerts}
+          onChanged={changed}
+        />
+      </section>
+    </CheckStatusPreload.Provider>
   );
 }

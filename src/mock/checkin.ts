@@ -22,7 +22,7 @@ export function createCheckInMock(ctx: MockContext) {
 
   const save = (course: Course, kind: CheckInRecord["kind"], day: number, raw: CheckInAnswers, stage?: CheckInRecord["stage"]): CheckInResult => {
     const today = kstDate(ctx.now());
-    const facts = factsFor(course, kind, today, stage);
+    const facts = factsFor(course, kind, today, stage, kind === "check-in" ? day : undefined);
     const answers = cleanAnswers(facts, raw);
     const missing = firstMissing(facts, answers);
     if (missing) throw new ApiError("invalid-input", "답하지 않은 문항이 있어요");

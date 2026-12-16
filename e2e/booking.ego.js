@@ -227,7 +227,7 @@ try {
     await requestFirst(S, true);
     await step(`${S.name}: 시연 페이지 '시간 제안' → 홈 안내 한 줄 → [바꾸기 · 취소] → 내 정보 제안 카드`, async () => {
       const r = await demo("demo-propose");
-      await p.waitForFunction(() => (document.querySelector('[data-testid="stage-pending"]')?.textContent || "").includes("한약사가 다른 시간을 제안했어요"), null, { timeout: 15000 });
+      await p.waitForFunction(() => (document.querySelector('[data-testid="stage-pending"]')?.textContent || "").includes("한약사가 위 시간을 제안했어요"), null, { timeout: 15000 });
       await p.screenshot({ path: `${SHOTS}/booking-${S.key}-6-proposed.png`, fullPage: true });
       const design = await checkDesign("제안 홈");
       await goMe();
@@ -246,7 +246,7 @@ try {
     });
     await step(`${S.name}: 다시 '시간 제안' → 내 정보 [제안 시간으로 확정] → 홈 '상담까지' · 체크 칸 열림`, async () => {
       await demo("demo-propose");
-      await p.waitForFunction(() => (document.querySelector('[data-testid="stage-pending"]')?.textContent || "").includes("한약사가 다른 시간을 제안했어요"), null, { timeout: 15000 });
+      await p.waitForFunction(() => (document.querySelector('[data-testid="stage-pending"]')?.textContent || "").includes("한약사가 위 시간을 제안했어요"), null, { timeout: 15000 });
       await goMe();
       await waitCard("한약사가 다른 시간을 제안했어요");
       await p.click('[data-testid="booking-card"] .ui-btn--primary', { label: "제안 시간 받기" });

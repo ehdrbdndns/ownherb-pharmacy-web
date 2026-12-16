@@ -135,6 +135,16 @@
   font-size: var(--font-size-small);
 }
 
+/* 다 드신 뒤: '다 드신 뒤 n일'이 길어 본문 크기로 줄이고 고리 안쪽 폭에서 낱말 단위로 줄바꿈 (390px · 글자 크게 1.2배에서도 고리 밖으로 안 나감) */
+.course-ring--after .course-ring-text {
+  padding: var(--space-5);
+  word-break: keep-all;
+}
+
+.course-ring--after .course-ring-main {
+  font-size: var(--font-size-body);
+}
+
 .course-next-title {
   margin: 0 0 var(--space-1);
   color: var(--color-text);
@@ -214,7 +224,7 @@
   background: var(--color-text-control);
 }
 
-/* '오늘' 알약: 옅은 금 판 + 주의색 글자 (원문 A 작은 태그 N:58127) */
+/* '오늘' 알약: 옅은 금 판 + 주의색 글자 (원문 A 작은 태그 N:58127). 가로 당김은 CourseHome DayStrip이 위치 비율대로 준다(띠 밖으로 안 나가게) */
 .course-strip-today {
   position: absolute;
   bottom: calc(100% + var(--space-1));
@@ -233,6 +243,12 @@
   margin: 0 0 var(--space-3);
   color: var(--color-text-muted);
   font-size: var(--font-size-small);
+}
+
+/* 복용 멈춤 안내 (연락 전 안전 신호) — 글로 전하고 주의색은 덧붙임 */
+.course-doses-stop {
+  color: var(--color-warn);
+  font-weight: var(--font-weight-medium);
 }
 
 .course-dose-list {
@@ -301,9 +317,11 @@
   text-align: center;
 }
 
+/* 단추가 둘이면 반씩, 하나면(다음 상담이 이미 있음) 한 줄 가득 */
 .course-pair {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   gap: var(--space-2);
 }
 

@@ -1,8 +1,9 @@
 // 기본 부품 시험 — 화면 읽기 · 키보드로 보이는 동작만 본다 (크기 · 대비 실측은 e2e/parts.ego.js).
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { Button, Card, Checkbox, Chip, Notice, SkeletonScreen, Switch, TextField } from ".";
+import { SKELETON_DELAY_MS } from "./Skeleton";
 
 describe("Button 단추", () => {
   it("이름으로 찾고 누르면 onClick", async () => {
@@ -165,6 +166,20 @@ describe("SkeletonScreen 뼈대 화면", () => {
   it("이름을 바꿀 수 있다", () => {
     render(<SkeletonScreen label="복약 문서를 불러오는 중" />);
     expect(screen.getByRole("status", { name: "복약 문서를 불러오는 중" })).toBeInTheDocument();
+  });
+
+  it("회색 덩어리는 200ms 뒤에야 나타난다 — 짧은 불러오기에는 번쩍이지 않는다", () => {
+    vi.useFakeTimers();
+    try {
+      const { container } = render(<SkeletonScreen />);
+      expect(container.querySelector(".ui-skeleton-block")).toBeNull();
+      act(() => void vi.advanceTimersByTime(SKELETON_DELAY_MS - 1));
+      expect(container.querySelector(".ui-skeleton-block")).toBeNull();
+      act(() => void vi.advanceTimersByTime(1));
+      expect(container.querySelector(".ui-skeleton-block")).not.toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

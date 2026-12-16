@@ -37,7 +37,8 @@ describe("1 · 앱 처음 연 사람 → 앱 시작 → 연결 → 동의 (탭 �
     expect(within(start).getByRole("heading", { level: 1, name: "상담 예약부터 복용 경과까지 한곳에서" })).toBeInTheDocument();
     expect(start).toHaveTextContent("한약국 · 현대백화점 판교점");
     expect(start).not.toHaveTextContent("예약하신 이름과 전화번호로 시작해요."); // 단추와 같은 말이라 뺐다 (#124 C13)
-    expect(screen.getByText("진단이 아닌 상담 참고용이에요. 불편하면 의료기관을 찾아 주세요.")).toBeInTheDocument();
+    // 안전 안내는 홈과 같은 문구 (StageHome SAFETY_NOTE, QA 12)
+    expect(screen.getByText("진단이 아닌 상담 참고용이에요. 숨쉬기 어렵거나 가슴이 아프면 바로 119에 연락하세요.")).toBeInTheDocument();
     expect(within(start).getByRole("link", { name: "아직 예약 전이에요 · 상담 예약하기" })).toHaveAttribute("href", "/book");
     expect(within(start).getByRole("link", { name: "이름 · 전화번호로 시작" })).toHaveAttribute("href", "/start/link");
     expect(start.textContent).not.toMatch(/네이버/);
@@ -190,7 +191,7 @@ describe("1 · 앱 처음 연 사람 → 앱 시작 → 연결 → 동의 (탭 �
     expect(screen.getByText("보호자 휴대폰으로 앱을 연결하고, 아이 체크 전에 보호자 동의를 따로 받아요")).toBeInTheDocument();
   });
 
-  it("'필수 항목만 모두 동의'는 필수 셋만 켜고(선택은 그대로), 다시 누르면 필수 셋을 끈다 (원문 ap73AgAll N:18641)", async () => {
+  it("'필수 항목만 모두 동의'는 필수 셋은 켜고 선택은 모두 끈다. 이미 필수만 켜져 있으면 필수 셋을 끈다 (QA 9)", async () => {
     const { user, api } = renderApp({ now: NOW });
     await user.click(await screen.findByRole("link", { name: "이름 · 전화번호로 시작" }));
     await user.type(await screen.findByRole("textbox", { name: "이름" }), "김지수");
@@ -199,30 +200,39 @@ describe("1 · 앱 처음 연 사람 → 앱 시작 → 연결 → 동의 (탭 �
     await user.type(await screen.findByRole("textbox", { name: "인증번호 6자리" }), "123456");
     await user.click(screen.getByRole("button", { name: "확인" }));
     await screen.findByRole("heading", { level: 1, name: /동의 설정을 해 주세요/ });
+    const all = screen.getByRole("checkbox", { name: "전체 동의 (선택 포함)" });
     const reqOnly = screen.getByRole("checkbox", { name: "필수 항목만 모두 동의" });
     const req = [/만 14세 이상입니다/, /앱 이용 · 개인정보 수집/, /건강 관련 민감정보/].map((n) => screen.getByRole("checkbox", { name: n }));
     const mkt = screen.getByRole("checkbox", { name: /광고성 정보/ });
     const start = screen.getByRole("button", { name: "동의하고 시작" });
 
-    // 필수 하나를 먼저 켜 둬도 한 번에 셋 다 켠다 (원문: 셋이 다 켜져 있지 않으면 켠다)
+    // 필수 하나를 먼저 켜 둬도 한 번에 셋 다 켠다
     await user.click(req[1]);
     await user.click(reqOnly);
     for (const c of req) expect(c).toBeChecked();
     expect(reqOnly).toBeChecked();
     expect(mkt).not.toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "전체 동의 (선택 포함)" })).not.toBeChecked();
+    expect(all).not.toBeChecked();
     expect(start).toBeEnabled();
 
-    // 다시 누르면 필수 셋을 끈다 · 선택은 건드리지 않는다
-    await user.click(mkt);
+    // 필수만 켜진 채 다시 누르면 필수 셋을 끈다
     await user.click(reqOnly);
     for (const c of req) expect(c).not.toBeChecked();
-    expect(mkt).toBeChecked();
     expect(start).toBeDisabled();
 
-    // 필수 셋을 하나씩 켜도 '필수 항목만 모두 동의'가 켜진 것으로 보인다
-    for (const c of req) await user.click(c);
+    // '전체 동의' 뒤에 누르면 필수는 그대로 켜지고 선택은 모두 꺼진다 (전에는 필수가 꺼지고 선택만 남았다)
+    await user.click(all);
+    expect(mkt).toBeChecked();
+    expect(reqOnly).not.toBeChecked();
+    await user.click(reqOnly);
+    for (const c of req) expect(c).toBeChecked();
+    expect(mkt).not.toBeChecked();
+    expect(all).not.toBeChecked();
     expect(reqOnly).toBeChecked();
+
+    // 선택 하나를 더 켜면 '필수만'은 아니다
+    await user.click(mkt);
+    expect(reqOnly).not.toBeChecked();
     await user.click(start);
     expect(await screen.findByRole("heading", { level: 1, name: "아직 예약이 없어요" })).toBeInTheDocument();
     expect(await api.link.consent()).toMatchObject({ req: { age: true, basic: true, sens: true }, opt: { mkt: true, noti: false } });
@@ -282,7 +292,7 @@ describe("3 · 신청 뒤 승인 전 → 원문 A 모양 '예약 확인 중' + �
     const { user } = renderApp({ mock: linkedMock({ now: NOW }) });
     await requestTomorrow(user);
     await demoApprove(user, "시간 제안");
-    expect(await screen.findByText(/한약사가 다른 시간을 제안했어요/)).toBeInTheDocument();
+    expect(await screen.findByText(/한약사가 위 시간을 제안했어요/)).toBeInTheDocument();
     expect(screen.getByTestId("stage-pending")).not.toHaveTextContent("확정되지 않으면 예약이 닫혀요");
   });
 

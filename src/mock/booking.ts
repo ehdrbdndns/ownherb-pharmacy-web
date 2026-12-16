@@ -2,7 +2,7 @@
 // 규칙 원천: consult-app/src/domain/booking.ts (SLOT_TIMES · BOOK_DAYS · daySlots · proposeTime · acceptProposal · DECLINE_REASONS)를 복사해 고침.
 // 저장 키: booking.list(내 예약) · booking.others(다른 고객이 잡은 시간) · link.status · link.pending
 import { formatSlot } from "../api/clock";
-import { canChangeBooking, CANCEL_REASONS, CHANGE_LATE, isOpenBooking as isOpen, isPastBooking, isPendingExpired, pendingExpiresAt, showVisitCheck, slotMs } from "../rules/booking";
+import { canChangeBooking, CANCEL_REASONS, CHANGE_LATE, isOpenBooking as isOpen, isPastBooking, isPendingExpired, pendingExpiresAt, showVisitCheck } from "../rules/booking";
 import { ApiError } from "../api/errors";
 import type { Booking, BookingApi, BookingDay, BookingSlotInput, BookingTarget, LinkApi, LinkStatus, Slot } from "../api/types";
 import { addDays, kstDate, kstTime } from "../rules/date";
@@ -35,6 +35,9 @@ const held = (b: Booking): Taken[] =>
 const targetKey = (b: Pick<Booking, "target" | "name" | "phone">) =>
   b.target === "본인" ? "본인" : b.target === "아이" ? `아이:${b.name.trim()}` : `다른 분:${phoneDigits(b.phone)}`;
 
+/** 그 대상에 진행 중 예약이 이미 있을 때 안내 — 본인이면 '이 분은'을 붙이지 않는다 */
+const alreadyBooked = (b: Pick<Booking, "target">) => (b.target === "본인" ? "이미 진행 중인 예약이 있어요" : "이 분은 이미 진행 중인 예약이 있어요");
+
 /** 대상 입력을 예약에 올릴 이름 · 휴대폰으로 바꾼다 (연결한 사람 = who). 틀리면 ApiError */
 function resolveTarget(target: BookingTarget | undefined, who: { name: string; phone: string }): Pick<Booking, "target" | "name" | "phone" | "guardianName"> {
   const t = target ?? { kind: "본인" as const };
@@ -63,8 +66,6 @@ export interface BookingDemo {
   proposeBookingTime(): string;
   /** 가장 최근 '승인 대기' 예약을 거절 */
   declineBooking(): string;
-  /** 시계를 가장 나중에 확정된 예약 3시간 전으로 (방문 전 확인 카드를 보려고). 시간만 앞으로 간다 — 이미 그 뒤면 움직이지 않는다 */
-  skipToVisitSoon(): string;
 }
 
 export function createBookingMock(ctx: MockContext, { seedDemo = false }: { seedDemo?: boolean } = {}) {
@@ -127,7 +128,7 @@ export function createBookingMock(ctx: MockContext, { seedDemo = false }: { seed
       if (!who.linked) throw new ApiError("not-linked", "먼저 앱을 연결해 주세요");
       const who2 = resolveTarget(input.target, who);
       // 진행 중 = 아직 시각이 지나지 않은 예약 (상담을 마친 확정 예약은 다음 상담을 막지 않는다 — 6단계 '다음 상담 예약')
-      if (list().some((b) => isOpen(b) && !isPastBooking(b, ctx.now()) && targetKey(b) === targetKey(who2))) throw new ApiError("conflict", "이 분은 이미 진행 중인 예약이 있어요");
+      if (list().some((b) => isOpen(b) && !isPastBooking(b, ctx.now()) && targetKey(b) === targetKey(who2))) throw new ApiError("conflict", alreadyBooked(who2));
       mustBeFree(input);
       const bs = list();
       const b: Booking = {
@@ -166,7 +167,7 @@ export function createBookingMock(ctx: MockContext, { seedDemo = false }: { seed
       if (!who.linked) throw new ApiError("not-linked", "먼저 앱을 연결해 주세요");
       const { guardianName: _g, ...rest } = b;
       const next = { ...rest, ...resolveTarget(target, who) };
-      if (list().some((x) => x.id !== id && isOpen(x) && !isPastBooking(x, ctx.now()) && targetKey(x) === targetKey(next))) throw new ApiError("conflict", "이 분은 이미 진행 중인 예약이 있어요");
+      if (list().some((x) => x.id !== id && isOpen(x) && !isPastBooking(x, ctx.now()) && targetKey(x) === targetKey(next))) throw new ApiError("conflict", alreadyBooked(next));
       return update(id, () => next);
     },
     confirmVisit: async (id) => {
@@ -234,16 +235,6 @@ export function createBookingMock(ctx: MockContext, { seedDemo = false }: { seed
           result: `${formatSlot(proposed)} 제안`,
         };
       }),
-    skipToVisitSoon: () => {
-      const target = [...list()].reverse().find((b) => b.status === "확정");
-      if (!target) return "승인된 예약이 없어요 (예약 확정을 먼저 눌러 주세요)";
-      const goal = slotMs(target) - 3 * 3600e3;
-      const now = ctx.now().getTime();
-      if (goal <= now) return `${formatSlot(target)} 예약은 이미 3시간 안이에요`;
-      store.set("clock.offsetMs", (store.get<number>("clock.offsetMs") ?? 0) + (goal - now));
-      ctx.notify();
-      return `${formatSlot(target)} 예약 3시간 전으로 넘겼어요`;
-    },
     declineBooking: () =>
       decide((b) => ({
         next: { ...b, status: "거절", declineReason: DEMO_DECLINE_REASON },

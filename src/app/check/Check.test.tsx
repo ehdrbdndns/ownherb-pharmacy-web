@@ -255,14 +255,15 @@ describe("'다른 분' 예약 — 예약자는 그분이라 이 기기에서는 
     return mock;
   }
 
-  it("홈은 '이민수 님 · 상담까지 1일', 체크 칸은 잠김 — '이민수 님 휴대폰에서 앱을 연결하면' 안내만, 링크 없음", async () => {
+  it("홈 인사는 앱 쓰는 사람('김지수 님') · 상담까지 1일, 체크 칸은 잠김 — '이민수 님 휴대폰에서 앱을 연결하면' 안내만, 링크 없음", async () => {
     renderApp({ now: NOW, mock: otherBooking() });
     const card = await screen.findByTestId("check-card");
     expect(card).toHaveAttribute("data-state", "locked");
     expect(card).toHaveTextContent("이민수 님 휴대폰에서 앱을 연결하면");
     expect(within(card).queryByRole("link")).not.toBeInTheDocument();
     expect(card.tagName).not.toBe("A");
-    expect(screen.getByTestId("stage-approved")).toHaveTextContent("이민수 님");
+    // 인사는 예약자(이민수)가 아니라 연결한 사람 (QA 6)
+    expect(screen.getByTestId("stage-approved").querySelector(".stage-name")).toHaveTextContent(/^김지수 님$/);
   });
 
   it("/check로 와도 질문을 열지 않고 같은 안내, 답 저장도 거절", async () => {

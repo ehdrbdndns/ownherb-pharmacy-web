@@ -63,7 +63,7 @@ describe("경과 리포트 발송", () => {
     expect(r.alert).toBeNull();
     expect(sentAt(mock)).toBe(MON.toISOString());
     const rep = await mock.api.course.report();
-    expect(rep).toMatchObject({ day: 9, from: { label: "복용 전" }, to: { label: "다 드신 뒤 9일째" }, sentAt: MON.toISOString() });
+    expect(rep).toMatchObject({ day: 9, from: { label: "복용 전" }, to: { label: "다 드신 뒤 7일" }, sentAt: MON.toISOString() });
   });
 
   it("경보 있음: 연락 완료 전에는 리포트가 오지 않고, 시연 페이지 '연락 완료' 뒤 온다", async () => {
@@ -117,6 +117,14 @@ describe("경과 리포트 내용 (판정 문구 없음)", () => {
     expect(rep.changed.map((c) => `${c.name} ${c.from}→${c.to}`)).toEqual(["입 마름 0→3", "오후 기력 0→1", "잠들기 2→0", "자다 깸 4→3"]);
     expect(rep.sum).toEqual({ from: 6, to: 7 });
     expect(rep.sameCount).toBe(11);
+  });
+
+  it("리포트 이름은 점검 날(N일째)이 아니라 다 드신 뒤 며칠 — 2일치 9일째 점검 = '다 드신 뒤 7일'", async () => {
+    const mock = await onAfterDay();
+    await mock.api.course.submitCheckIn(9, afterCheck());
+    const rep = (await mock.api.course.report())!;
+    expect(rep.day).toBe(9);
+    expect(rep.to.label).toBe("다 드신 뒤 7일");
   });
 
   it("체크 답(복용 전 기준)이 없으면 비교 없이 다 드신 뒤 값만", async () => {

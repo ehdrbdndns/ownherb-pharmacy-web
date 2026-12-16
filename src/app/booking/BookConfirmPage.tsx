@@ -35,15 +35,24 @@ export function BookConfirmPage() {
   if (!who.consented && !params.change) return <Navigate to={bookConsentPath(params)} replace />;
 
   const changing = params.change ? mine.find((b) => b.id === params.change) : undefined;
+  // 대상을 바꾸면 앞 대상의 안내(이름 · 번호 확인, 이미 예약 있음)는 지운다
+  const pickKind = (k: BookingTargetKind) => {
+    setKind(k);
+    setError(undefined);
+  };
+  /** 비어 있으면 줄표 (입력 칸 이름을 그대로 보이지 않는다) */
+  const orDash = (v: string) => v.trim() || "—";
   const target: BookingTarget =
     kind === "아이" ? { kind, name: kidName } : kind === "다른 분" ? { kind, name: otherName, phone: otherPhone } : { kind: "본인" };
   /** 예약자로 올라갈 이름 · 휴대폰 (고르는 대로 미리 보여 준다) */
   const booker = changing
     ? `${changing.name} · ${changing.phone}`
     : kind === "아이"
-      ? `${kidName.trim() || "아이 이름"} · ${link.phone} (보호자 휴대폰)`
+      ? `${orDash(kidName)} · ${link.phone} (보호자 휴대폰)`
       : kind === "다른 분"
-        ? `${otherName.trim() || "이름"} · ${otherPhone.trim() || "휴대폰"}`
+        ? otherName.trim() || otherPhone.trim()
+          ? `${orDash(otherName)} · ${orDash(otherPhone)}`
+          : "—"
         : `${link.name} · ${link.phone}`;
 
   const submit = async () => {
@@ -66,13 +75,13 @@ export function BookConfirmPage() {
         <fieldset className="book-group book-who">
           <legend>누가 상담받으세요?</legend>
           <div className="book-who-chips">
-            <Chip selected={kind === "본인"} onChange={() => setKind("본인")}>
+            <Chip selected={kind === "본인"} onChange={() => pickKind("본인")}>
               본인
             </Chip>
-            <Chip selected={kind === "아이"} onChange={() => setKind("아이")}>
+            <Chip selected={kind === "아이"} onChange={() => pickKind("아이")}>
               휴대폰 없는 아이
             </Chip>
-            <Chip selected={kind === "다른 분"} onChange={() => setKind("다른 분")}>
+            <Chip selected={kind === "다른 분"} onChange={() => pickKind("다른 분")}>
               다른 분이 방문
             </Chip>
           </div>

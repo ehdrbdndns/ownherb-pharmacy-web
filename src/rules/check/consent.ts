@@ -175,6 +175,21 @@ export const reqDone = (c: Pick<AppConsentInput, "req" | "ageByGuardian"> | AppC
 /** 동의 화면에서 받는 필수 항목 — 본인 대상 만 14세 미만(minor)이면 '만 14세 이상입니다'를 빼고 보호자 동의로 대신한다 */
 export const reqItems = (minor: boolean) => APP_CONS.filter((c) => c.req && !(minor && c.k === "age"));
 
+/**
+ * '필수 항목만 모두 동의' (QA 9): 이미 필수만 켜진 상태면 필수를 끄고, 아니면 필수는 모두 켜고 선택은 모두 끈다.
+ * 원문 ap73AgAll(N:18641)은 필수만 뒤집어 '전체 동의' 뒤에 누르면 선택만 남았다 — 이름대로 '필수만'이 되게 고쳤다.
+ * reqKeys = 이 화면에서 받는 필수 (만 14세 미만이면 age 빼고 · reqItems)
+ */
+export const isReqOnly = (v: AppConsentInput, reqKeys: AppReqKey[]) => reqKeys.every((k) => v.req[k]) && APP_OPT.every((k) => !v.opt[k]);
+export function toggleReqOnly(v: AppConsentInput, reqKeys: AppReqKey[]): AppConsentInput {
+  const on = !isReqOnly(v, reqKeys);
+  return {
+    ...v,
+    req: { ...v.req, ...Object.fromEntries(reqKeys.map((k) => [k, on])) },
+    opt: on ? (Object.fromEntries(APP_OPT.map((k) => [k, false])) as AppConsentInput["opt"]) : v.opt,
+  };
+}
+
 /** 필수를 다 하지 않았을 때 안내 */
 export const reqMissText = (minor: boolean) => `필수 항목 ${minor ? "두" : "세"} 가지에 동의해 주세요`;
 

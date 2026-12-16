@@ -7,6 +7,8 @@ import type { LinkStatus } from "../../api/types";
 import { Button, TextField } from "../../ui";
 
 const digits = (s: string) => s.replace(/\D/g, "");
+/** 보이는 휴대폰 번호: 하이픈 없이 넣어도 010-1234-5678 꼴로 (보내기 전에 번호 모양을 확인하므로 늘 이 꼴이 된다) */
+export const formatPhone = (s: string) => digits(s).replace(/^(\d{3})(\d{3,4})(\d{4})$/, "$1-$2-$3");
 
 export function LinkForm({ onLinked }: { onLinked: (status: LinkStatus) => void }) {
   const api = useApi();
@@ -81,7 +83,7 @@ export function LinkForm({ onLinked }: { onLinked: (status: LinkStatus) => void 
       {sent && (
         <>
           <p className="link-sent" role="status">
-            {phone} 번호로 인증번호를 보냈어요.
+            {formatPhone(phone)} 번호로 인증번호를 보냈어요.
           </p>
           <TextField
             label="인증번호 6자리"

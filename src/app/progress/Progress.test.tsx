@@ -62,7 +62,8 @@ describe("경과 리포트", () => {
 
     await toProgress(user);
     const rep = await screen.findByRole("region", { name: "경과 리포트" });
-    expect(within(rep).getByText("복용 전 → 다 드신 뒤 9일째")).toBeInTheDocument();
+    expect(within(rep).getByText("복용 전 → 다 드신 뒤 7일")).toBeInTheDocument(); // 2일치 · 9일째 = 다 드신 뒤 7일 (홈과 같은 셈)
+    expect(within(rep).getByText(/나란히 옮겼어요/)).toBeInTheDocument();
     const pri = within(rep).getByTestId("report-priority");
     expect(pri).toHaveTextContent("가장 불편했던 것 · 잠들기 어려움");
     expect(pri).toHaveTextContent("0~10");
@@ -93,6 +94,31 @@ describe("경과 리포트", () => {
     await user.click(within(screen.getByTestId("main-nav")).getByRole("link", { name: "홈" }));
     await screen.findByTestId("course-home");
     expect(screen.queryByTestId("alert-notice")).not.toBeInTheDocument();
+  });
+
+  it("14일치 21일째 점검의 리포트는 '다 드신 뒤 7일' (21일째가 아니다) — 홈 고리와 같은 날", async () => {
+    const mock = createMemoryMock({ now: NOW });
+    mock.demo.completePickup({ preset: "tang-2", days: 14, receivedOn: "2026-11-24" }); // 오늘 21일째
+    await mock.api.course.submitCheckIn(21, after());
+    const { user } = renderApp({ now: NOW, mock });
+    expect(within(await screen.findByTestId("course-home")).getAllByText("다 드신 뒤 7일").length).toBeGreaterThan(0);
+    await toProgress(user);
+    const rep = await screen.findByRole("region", { name: "경과 리포트" });
+    expect(within(rep).getByText("다 드신 뒤 7일")).toBeInTheDocument();
+    expect(rep.textContent).not.toMatch(/21일째/);
+  });
+
+  it("복용 전 기준이 없으면: 제목이 '가장 불편했던 것' 한 번만이고, '나란히 옮겼어요' 없이 '기록이 없어' 한 줄만", async () => {
+    const mock = createMemoryMock({ now: NOW });
+    mock.demo.completePickup({ preset: "tang-2", days: 2, receivedOn: "2026-12-06" }); // 체크 답 없음 · 9일째
+    await mock.api.course.submitCheckIn(9, after({ priority: 3 }));
+    renderApp({ now: NOW, mock, path: "/progress" });
+    const rep = await screen.findByRole("region", { name: "경과 리포트" });
+    const pri = within(rep).getByTestId("report-priority");
+    expect(pri).toHaveTextContent(/^가장 불편했던 것 0~10/);
+    expect(pri.textContent).not.toMatch(/가장 불편한 것/);
+    expect(within(rep).queryByText(/나란히 옮겼어요/)).not.toBeInTheDocument();
+    expect(within(rep).getByText("복용 전 체크 기록이 없어 다 드신 뒤 답만 보여 드려요.")).toBeInTheDocument();
   });
 
   it("다 드신 뒤 점검 전에는 언제 오는지만 알린다", async () => {

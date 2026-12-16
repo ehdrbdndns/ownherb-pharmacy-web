@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from "react";
-import { Route, Routes } from "react-router";
+import { Navigate, Route, Routes } from "react-router";
 import { Frame } from "./Frame";
 import { AskedPage } from "./ask/AskedPage";
 import { AskPage } from "./ask/AskPage";
@@ -58,6 +58,8 @@ export function App({ routes = [] }: { routes?: ExtraRoute[] }) {
       {routes.map((r) => (
         <Route key={r.path} path={r.path} element={r.element} />
       ))}
+      {/* 없는 주소는 빈 화면 대신 홈으로 */}
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }

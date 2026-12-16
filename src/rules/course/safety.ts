@@ -56,6 +56,18 @@ export function tierOf(symptom: string): SafetyLevel {
 
 const worst = (levels: (SafetyLevel | null)[]): SafetyLevel | null => SAFETY_ORDER.find((l) => levels.includes(l)) ?? null;
 
+/** 복용을 멈추라고 한 안전 신호 단계 (119 · 오늘 연락) */
+export const STOP_LEVELS: SafetyLevel[] = ["119", "today"];
+
+/**
+ * 아직 연락하지 않은 경보들 가운데 복용을 멈추라고 한 가장 급한 안전 신호 (없으면 null).
+ * 홈이 결과 화면과 같은 안내를 띄우고 '▶ 다음' 복용 표시를 멈추는 데 쓴다. 넘기는 쪽이 openAlerts로 거른다.
+ */
+export function stopLevel(open: { safety: SafetyLevel | null }[]): SafetyLevel | null {
+  const level = worst(open.map((a) => a.safety));
+  return level && STOP_LEVELS.includes(level) ? level : null;
+}
+
 /**
  * 답에서 나오는 안전 신호 — 고른 새 증상 가운데 가장 급한 단계.
  * 하루 3번 이상 묽은 변(:14834 '즉시 연락 · 복용 보류') · 임신 가능성(:14591 '즉시 복용 중단 · 한약사 연락')은 '오늘 연락'.

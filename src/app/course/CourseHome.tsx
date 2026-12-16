@@ -8,8 +8,9 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { formatDay, formatSlot } from "../../api/clock";
 import { useNow } from "../../api/context";
-import type { Booking, CheckInRecord, ContinueMarketing, Course, CourseAlert, CourseCheck, CourseHold } from "../../api/types";
+import type { Booking, CheckInRecord, ContinueMarketing, Course, CourseAlert, CourseCheck, CourseHold, SafetyLevel } from "../../api/types";
 import { openAlerts, openCheckIn } from "../../rules/course/checkin";
+import { stopLevel } from "../../rules/course/safety";
 import { continueWindow } from "../../rules/course/continueRules";
 import { dayNumber, nextCheck } from "../../rules/course/schedule";
 import { daysUntil, targetLabel } from "../../rules/booking";
@@ -20,7 +21,7 @@ import { Button, Card, Notice } from "../../ui";
 import { BookingCard } from "../booking/BookingCard";
 import { CheckSlot } from "../check/CheckSlot";
 import { bookPath } from "../booking/flow";
-import { AlertNotice } from "../checkin/signals";
+import { AlertNotice, SafetySignal } from "../checkin/signals";
 import { ContinueCard } from "./ContinueCard";
 import { HoldCard } from "./HoldCard";
 import "./continue.css";
@@ -46,13 +47,13 @@ function Safety() {
   return <Notice tone="danger" title="숨이 차거나 입술 · 목이 붓거나 가슴이 아프면 지금 119" className="course-safety" />;
 }
 
-/** 진행 고리: 숫자 + 글이 함께 (고리만으로 전하지 않음) */
-function Ring({ day, total, label, sub }: { day: number; total: number; label: string; sub: string }) {
+/** 진행 고리: 숫자 + 글이 함께 (고리만으로 전하지 않음). after = 다 드신 뒤 — 글이 길어 작게 · 두 줄로 고리 안에 넣는다 */
+function Ring({ day, total, label, sub, after = false }: { day: number; total: number; label: string; sub: string; after?: boolean }) {
   const r = 52;
   const c = 2 * Math.PI * r;
   const filled = c * Math.min(1, Math.max(0, day / total));
   return (
-    <div className="course-ring">
+    <div className={after ? "course-ring course-ring--after" : "course-ring"}>
       <svg viewBox="0 0 120 120" aria-hidden="true" className="course-ring-svg">
         <circle cx="60" cy="60" r={r} className="course-ring-track" />
         <circle cx="60" cy="60" r={r} className="course-ring-fill" strokeDasharray={`${filled} ${c}`} transform="rotate(-90 60 60)" />
@@ -75,7 +76,8 @@ function DayStrip({ day, span, checks }: { day: number; span: number; checks: Co
         {checks.map((c) => (
           <span key={c.day} className="course-strip-tick" data-passed={c.day < day ? "" : undefined} style={{ left: pct(c.day) }} />
         ))}
-        <span className="course-strip-today" style={{ left: pct(day) }}>
+        {/* 알약을 자기 너비의 같은 비율만큼 당겨 띠 안에 둔다 (0%면 왼쪽 끝 맞춤 · 100%면 오른쪽 끝 맞춤 — 화면 밖으로 나가 가로 스크롤이 생기지 않게) */}
+        <span className="course-strip-today" style={{ left: pct(day), transform: `translateX(-${pct(day)})` }}>
           오늘
         </span>
       </div>
@@ -96,6 +98,7 @@ function Progress({ course, day, done }: { course: Course; day: number; done: nu
           total={course.days}
           label={taking ? `${day}일째` : `다 드신 뒤 ${afterDays}일`}
           sub={taking ? `${course.days}일 가운데` : `${course.days}일치 끝`}
+          after={!taking}
         />
         <div className="course-next">
           {next ? (
@@ -127,14 +130,21 @@ function Progress({ course, day, done }: { course: Course; day: number; done: nu
   );
 }
 
-/** 오늘 복약 — 시간표만 (누르는 단추 없음). 지난 시간 · 다음 표시는 글로도 쓴다 */
-function Doses({ course, nowHHMM }: { course: Course; nowHHMM: string }) {
-  const nextIdx = course.doses.findIndex((d) => d.time > nowHHMM);
+/** 오늘 복약 — 시간표만 (누르는 단추 없음). 지난 시간 · 다음 표시는 글로도 쓴다.
+ *  stop = 연락 전인 안전 신호(119 · 오늘 연락)가 있음 — 결과 화면이 '복용을 멈추고 …'라 했으니 '▶ 다음'을 띄우지 않고 멈춤 안내를 쓴다 */
+function Doses({ course, nowHHMM, stop }: { course: Course; nowHHMM: string; stop: SafetyLevel | null }) {
+  const nextIdx = stop ? -1 : course.doses.findIndex((d) => d.time > nowHHMM);
   return (
     <Card title="오늘 복약" className="course-doses">
-      <p className="course-doses-note">
-        {course.timing} · 상담에서 정한 대로
-      </p>
+      {stop ? (
+        <p className="course-doses-note course-doses-stop" data-testid="dose-stop">
+          복용을 멈춰 주세요 · 약국이 확인하고 연락드려요
+        </p>
+      ) : (
+        <p className="course-doses-note">
+          {course.timing} · 상담에서 정한 대로
+        </p>
+      )}
       <ol className="course-dose-list">
         {course.doses.map((d, i) => (
           <li key={d.slot} className="course-dose" data-state={i === nextIdx ? "next" : d.time <= nowHHMM ? "past" : undefined}>
@@ -226,6 +236,8 @@ export function CourseHome({ course, booking, hold, marketing, checkIns, alerts,
   const done = checkIns.filter((r) => r.kind === "check-in").map((r) => r.day);
   const check = openCheckIn(course, checkIns, today);
   const contact = openAlerts(alerts).length > 0;
+  // 연락 전 경보 가운데 복용을 멈추라고 한 안전 신호 (결과 화면과 같은 안내를 홈에도)
+  const stop = stopLevel(openAlerts(alerts));
 
   return (
     <div className="course-home" data-testid="course-home">
@@ -233,6 +245,7 @@ export function CourseHome({ course, booking, hold, marketing, checkIns, alerts,
       {upcoming && <NextBooking booking={upcoming} now={now} />}
       <div className="course-grid">
         <div className="course-col">
+          {stop && <SafetySignal level={stop} />}
           {contact && <AlertNotice compact />}
           <header className="course-greeting glow-host">
             {course.forChild && (
@@ -251,7 +264,7 @@ export function CourseHome({ course, booking, hold, marketing, checkIns, alerts,
           {/* #117 자리: 보류 안내(있으면 먼저) → 이어서 받기(기간 안에서만) */}
           {hold && <HoldCard hold={hold} hasBooking={!!upcoming} />}
           {offer && <ContinueCard window={offer} marketing={marketing} hasBooking={!!upcoming} onChanged={onChanged} />}
-          {taking ? <Doses course={course} nowHHMM={kstTime(now)} /> : <Ended afterDays={day - course.days} />}
+          {taking ? <Doses course={course} nowHHMM={kstTime(now)} stop={stop} /> : <Ended afterDays={day - course.days} />}
         </div>
         <div className="course-col">
           <section className="course-cond" aria-label="지금 컨디션">

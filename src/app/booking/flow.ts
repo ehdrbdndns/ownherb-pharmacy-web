@@ -15,12 +15,17 @@ export function readBookParams(search: URLSearchParams): BookParams {
   return { date: search.get("date") ?? undefined, time: search.get("time") ?? undefined, change: search.get("change") ?? undefined };
 }
 
-function query(p: BookParams): string {
+/** 주소 뒤 검색 값 (?date=&time=&change=) — /book이 고르는 대로 바꿔 끼울 때도 쓴다 */
+export function bookSearch(p: BookParams): URLSearchParams {
   const q = new URLSearchParams();
   if (p.date) q.set("date", p.date);
   if (p.time) q.set("time", p.time);
   if (p.change) q.set("change", p.change);
-  const s = q.toString();
+  return q;
+}
+
+function query(p: BookParams): string {
+  const s = bookSearch(p).toString();
   return s ? `?${s}` : "";
 }
 

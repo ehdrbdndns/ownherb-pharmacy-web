@@ -1,5 +1,9 @@
 // 점검 · 지금 컨디션 화면 여정 (티켓 #114) — 열린 점검(그날부터 다음 점검 날 전까지) · 한 화면 한 문항 n/N · 안전 신호 바로 보임 · 경보 '약국이 연락드릴게요'.
-import { screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, useLocation, useNavigate, type InitialEntry } from "react-router";
+import { App } from "../App";
+import { AppProviders } from "../AppProviders";
 import { createMemoryMock } from "../../mock";
 import { renderApp } from "../../test/renderApp";
 
@@ -56,7 +60,10 @@ describe("오늘의 점검", () => {
 
     // 핵심 문항 16개 (K01~K15 · 대변 모양) — 며칠 + 있었다면 얼마나
     expect(h1()).toHaveTextContent("복용을 시작한 뒤로, 오후가 되면 기운이 떨어졌나요?");
-    await pick(user, "3~4일");
+    // 3일째라 '며칠'도 복용을 시작한 뒤로 — 3일 안에 있을 수 없는 '3~4일' · '5~6일'은 없다
+    const days = screen.getByRole("group", { name: "복용을 시작한 뒤로 며칠 있었나요?" });
+    expect(within(days).getAllByRole("button").map((b) => b.textContent)).toEqual(["없었어요", "1~2일", "매일"]);
+    await pick(user, "1~2일");
     expect(next()).toBeDisabled();
     expect(screen.getByText("10 견디기 힘듦")).toBeInTheDocument();
     await pick(user, "5");
@@ -93,6 +100,70 @@ describe("오늘의 점검", () => {
     expect(await screen.findByTestId("alert-notice")).toBeInTheDocument();
     expect(screen.queryByTestId("today-check")).not.toBeInTheDocument();
     expect(screen.getByText(/오늘 점검을 보냈어요/)).toBeInTheDocument();
+    // 홈도 결과 화면과 같은 안전 신호 · 복용 멈춤 (연락 전) — '▶ 다음' 복용 표시는 없다
+    expect(screen.getByTestId("safety-signal")).toHaveAttribute("data-level", "119");
+    expect(screen.getByTestId("safety-signal")).toHaveTextContent("복용을 멈추고 바로 119에 전화하거나 응급실로 가세요.");
+    const doses = screen.getByRole("region", { name: "오늘 복약" });
+    expect(within(doses).getByTestId("dose-stop")).toHaveTextContent("복용을 멈춰 주세요");
+    expect(within(doses).queryByText("▶ 다음")).not.toBeInTheDocument();
+
+    // 약국이 연락하면(연락 완료) 다시 평소 홈
+    await user.click(screen.getByTestId("demo-contact"));
+    expect(await within(screen.getByRole("region", { name: "오늘 복약" })).findByText("▶ 다음")).toBeInTheDocument();
+    expect(screen.queryByTestId("safety-signal")).not.toBeInTheDocument();
+  });
+
+  it("7일째 중간 점검의 '며칠'은 지난 점검 이후 — 4일 안에 있을 수 없는 '5~6일'은 없다", async () => {
+    const { user } = renderApp({ now: NOW, mock: onCourse("2026-12-08"), path: "/check-in" }); // 7일째
+    expect(await screen.findByTestId("checkin-count")).toHaveTextContent("7일째 · 중간 점검");
+    await pick(user, "거의 안 빠뜨림");
+    await user.click(next());
+    await pick(user, "없어요");
+    await user.click(next());
+    expect(h1()).toHaveTextContent("지난 점검 이후, 오후가 되면");
+    const days = screen.getByRole("group", { name: "지난 점검 이후(최근 7일 안) 며칠 있었나요?" });
+    expect(within(days).getAllByRole("button").map((b) => b.textContent)).toEqual(["없었어요", "1~2일", "3~4일", "매일"]);
+  });
+
+  it("'오늘 연락' 안전 신호(묽은 변)여도 홈은 복용을 멈추라고 하고 '▶ 다음'을 띄우지 않는다", async () => {
+    const mock = onCourse("2026-12-12");
+    await mock.api.course.submitCheckIn(3, {
+      take: 0,
+      sideAny: false,
+      side: [],
+      core: { ...Object.fromEntries(["K01", "K02", "K03", "K04", "K05", "K06", "K07", "K08", "K09", "K10", "K11", "K12", "K13", "K14", "K15"].map((k) => [k, { days: 0 }])), A02: { direction: 1 } },
+      priority: 0,
+      overall: 2,
+      loose: true,
+      newMed: false,
+      surgery: false,
+    });
+    renderApp({ now: NOW, mock });
+    const home = await screen.findByTestId("course-home");
+    expect(within(home).getByTestId("safety-signal")).toHaveAttribute("data-level", "today");
+    expect(within(home).getByTestId("alert-notice")).toBeInTheDocument();
+    expect(within(home).getByTestId("dose-stop")).toBeInTheDocument();
+    expect(within(home).queryByText("▶ 다음")).not.toBeInTheDocument();
+  });
+
+  it("경보가 있어도 안전 신호가 아니면(전반 나빠짐) 오늘 복약은 평소대로", async () => {
+    const mock = onCourse("2026-12-12");
+    await mock.api.course.submitCheckIn(3, {
+      take: 0,
+      sideAny: false,
+      side: [],
+      core: { ...Object.fromEntries(["K01", "K02", "K03", "K04", "K05", "K06", "K07", "K08", "K09", "K10", "K11", "K12", "K13", "K14", "K15"].map((k) => [k, { days: 0 }])), A02: { direction: 1 } },
+      priority: 0,
+      overall: 4,
+      loose: false,
+      newMed: false,
+      surgery: false,
+    });
+    renderApp({ now: NOW, mock });
+    const home = await screen.findByTestId("course-home");
+    expect(within(home).getByTestId("alert-notice")).toBeInTheDocument();
+    expect(within(home).queryByTestId("safety-signal")).not.toBeInTheDocument();
+    expect(within(home).getByText("▶ 다음")).toBeInTheDocument();
   });
 
   it("하루 3번 이상 묽은 변 '예'를 누르면 그 화면에서 '오늘 연락' 안내", async () => {
@@ -150,5 +221,103 @@ describe("지금 컨디션", () => {
     expect(screen.queryByTestId("alert-notice")).not.toBeInTheDocument();
     await user.click(screen.getByRole("link", { name: "홈으로" }));
     expect(await screen.findByText(/마지막 기록: .* 5일째/)).toBeInTheDocument();
+  });
+});
+
+describe("진행 남기기 — 브라우저 뒤로 · 새로 고침", () => {
+  /** 앱 + '브라우저 뒤로' 단추. key를 바꾸면 같은 기록(entries)으로 다시 그린다 — 새로 고침 흉내 */
+  function renderWithHistory(mock: ReturnType<typeof onCourse>, path: string) {
+    const user = userEvent.setup();
+    let nav: ReturnType<typeof useNavigate> | null = null;
+    let loc: ReturnType<typeof useLocation> | null = null;
+    function Spy() {
+      nav = useNavigate();
+      loc = useLocation();
+      return null;
+    }
+    const tree = (entries: InitialEntry[], index?: number) => (
+      <MemoryRouter initialEntries={entries} initialIndex={index}>
+        <AppProviders api={mock.api} clock={mock.clock}>
+          <App />
+          <Spy />
+        </AppProviders>
+      </MemoryRouter>
+    );
+    const utils = render(tree([path]));
+    return {
+      user,
+      back: () => act(() => nav!(-1)),
+      /** 지금 기록 칸 그대로 다시 그린다 (새로 고침) */
+      reload: () => {
+        const here = loc!;
+        utils.unmount();
+        render(tree([{ pathname: here.pathname, state: here.state }]));
+      },
+    };
+  }
+
+  it("브라우저 뒤로는 앞 질문으로 가고, 고른 답이 남아 있다", async () => {
+    const { user, back } = renderWithHistory(onCourse("2026-12-10"), "/condition");
+    expect(await screen.findByTestId("checkin-count")).toHaveTextContent("질문 1 / 19");
+    await pick(user, "없었어요");
+    await user.click(next());
+    expect(screen.getByTestId("checkin-count")).toHaveTextContent("질문 2 / 19");
+    await back();
+    expect(screen.getByTestId("checkin-count")).toHaveTextContent("질문 1 / 19");
+    expect(screen.getByRole("button", { name: "없었어요" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("[이전]도 브라우저 뒤로와 같게 앞 질문으로 간다", async () => {
+    const { user } = renderWithHistory(onCourse("2026-12-10"), "/condition");
+    await screen.findByTestId("checkin-count");
+    await pick(user, "없었어요");
+    await user.click(next());
+    await user.click(screen.getByRole("button", { name: /이전/ }));
+    expect(screen.getByTestId("checkin-count")).toHaveTextContent("질문 1 / 19");
+  });
+
+  it("새로 고침해도 그 질문 · 답에서 이어 가고, 보낸 뒤 새로 고침하면 결과 화면이 그대로다", async () => {
+    const mock = onCourse("2026-12-10");
+    const { user, reload } = renderWithHistory(mock, "/condition");
+    await screen.findByTestId("checkin-count");
+    await pick(user, "없었어요");
+    await user.click(next());
+    await pick(user, "없었어요");
+    reload();
+    expect(await screen.findByTestId("checkin-count")).toHaveTextContent("질문 2 / 19");
+    expect(screen.getByRole("button", { name: "없었어요" })).toHaveAttribute("aria-pressed", "true");
+
+    // 나머지를 '전부 없었어요'로 채우려면 1번으로 — 여기서는 끝까지 하나씩
+    const u2 = userEvent.setup();
+    await u2.click(next());
+    while (!/기록하기/.test(next().textContent ?? "")) {
+      const none = screen.queryByRole("button", { name: "없었어요" });
+      if (none) await u2.click(none);
+      else await u2.click(within(screen.getByRole("main")).getAllByRole("button", { pressed: false })[0]);
+      await u2.click(next());
+    }
+    await u2.click(within(screen.getByRole("main")).getAllByRole("button", { pressed: false })[0]);
+    await u2.click(next());
+    expect(await screen.findByRole("heading", { level: 1, name: "컨디션을 기록했어요" })).toBeInTheDocument();
+    expect(await mock.api.course.checkIns()).toHaveLength(1);
+
+    reload();
+    expect(await screen.findByRole("heading", { level: 1, name: "컨디션을 기록했어요" })).toBeInTheDocument();
+    expect(await mock.api.course.checkIns()).toHaveLength(1);
+  });
+
+  it("결과 화면에서 브라우저 뒤로 가면 질문으로 돌아가지 않고 홈으로", async () => {
+    const mock = onCourse("2026-12-10");
+    const { user, back } = renderWithHistory(mock, "/condition");
+    await screen.findByTestId("checkin-count");
+    await user.click(screen.getByRole("button", { name: "지난 7일, 불편한 곳이 하나도 없었어요" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "네, 전부 없었어요" }));
+    for (const name of ["비슷", "보통", "괜찮아요", "보통"]) {
+      await pick(user, name);
+      await user.click(next());
+    }
+    expect(await screen.findByRole("heading", { level: 1, name: "컨디션을 기록했어요" })).toBeInTheDocument();
+    await back();
+    expect(await screen.findByTestId("course-home")).toBeInTheDocument();
   });
 });

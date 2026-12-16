@@ -4,7 +4,7 @@
 //  경보 :6058-6061 (불편 신고 · 2단계 이상 악화 · 전반 나빠짐 · 별 2개 이하) + :14833-14834 ('심함' 이상 새로 생김 · 묽은 변) + :14591 (임신 가능성)
 //      + :56192-56206 (경보 = 불편 신고 · 2단계 이상 악화 · 전반 나빠짐 · 별 2개 이하 · 묽은 변) · 지금 컨디션 :6478-6482 (2단계 악화)
 import type { CheckInAnswers } from "../../api/checkin";
-import { alertReasons, safetyOf, severity } from "./safety";
+import { alertReasons, safetyOf, severity, stopLevel } from "./safety";
 
 describe("안전 신호 3단계", () => {
   it("새로 생긴 증상이 없으면 안전 신호가 없다", () => {
@@ -141,5 +141,14 @@ describe("경보 조건 — 지금 컨디션", () => {
   });
   it("'심함' 새로 생김은 따로 보지 않는다 (원문 :6478-6482)", () => {
     expect(alertReasons({ kind: "condition", answers: ans(), core: { K02: 3 }, ref: { K02: 2 }, base: { K02: 2 } })).toEqual([]);
+  });
+});
+
+describe("복용 멈춤 안전 신호 (홈 안내)", () => {
+  it("119 · 오늘 연락만 멈춤이고, 가장 급한 것을 고른다 · '알려 주세요'나 안전 신호 없는 경보는 null", () => {
+    expect(stopLevel([])).toBeNull();
+    expect(stopLevel([{ safety: null }, { safety: "tell" }])).toBeNull();
+    expect(stopLevel([{ safety: "today" }])).toBe("today");
+    expect(stopLevel([{ safety: "today" }, { safety: "119" }, { safety: null }])).toBe("119");
   });
 });

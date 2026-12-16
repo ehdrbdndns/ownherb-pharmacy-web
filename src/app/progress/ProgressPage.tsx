@@ -4,7 +4,7 @@
 // 차트는 색만으로 구별하지 않는다: 줄마다 글자 이름 + 숫자 값, 복용 전 오차는 점선 칸 + 범례 글.
 import { useApiData } from "../../api/context";
 import type { CourseReport } from "../../api/types";
-import { reportGate } from "../../rules/course/checkin";
+import { PRIORITY_FALLBACK, reportGate } from "../../rules/course/checkin";
 import { BAR_MAX, BAR_NOISE, recordBars, type RecordBar } from "../../rules/course/report";
 import { Card, SkeletonScreen } from "../../ui";
 import "./progress.css";
@@ -42,11 +42,13 @@ function Report({ r }: { r: CourseReport }) {
   return (
     <Card title="경과 리포트" className="pg-report">
       <p className="pg-sub">{from ? `${from} → ${r.to.label}` : r.to.label}</p>
-      <p className="pg-note">복용 전 체크와 점검에서 같은 질문에 답하신 것을 나란히 옮겼어요.</p>
+      {/* 복용 전 기준이 없으면 '나란히 옮겼어요' 대신 아래 '복용 전 체크 기록이 없어 …' 한 줄만 */}
+      {from && <p className="pg-note">복용 전 체크와 점검에서 같은 질문에 답하신 것을 나란히 옮겼어요.</p>}
 
       <div className="pg-big" data-testid="report-priority">
         <h3 className="pg-big-title">
-          가장 불편했던 것 · {r.priority.label} <small>0~10</small>
+          {/* 고민 이름을 모르면 '가장 불편했던 것 · 가장 불편한 것'처럼 겹치지 않게 앞말만 */}
+          {r.priority.label === PRIORITY_FALLBACK ? "가장 불편했던 것" : `가장 불편했던 것 · ${r.priority.label}`} <small>0~10</small>
         </h3>
         {r.priority.to != null && (
           <>

@@ -7,7 +7,7 @@
 //   축: 원문은 0~30(:53435 '디-17 막대 축 0~30')이지만 불편 합계는 15문항 × 4 = 0~60이라 리포트 표기와 같게 0~60 (2026-12-14 결정 · 상충 기록)
 import type { CheckInRecord, Course, CourseAlert, CourseReport, ReportItem } from "../../api/types";
 import { CORE, coreSum } from "../check/core";
-import { isAfterCheckIn, reportGate } from "./checkin";
+import { isAfterCheckIn, PRIORITY_FALLBACK, reportGate } from "./checkin";
 
 /** 비교하는 문항 — 점수 문항(K01~K15 · 생리통). 어느 쪽 문항(A01 · A02)은 많고 적음이 없어 뺀다 */
 const SCORED = CORE.filter((c) => !c.dirOptions);
@@ -33,8 +33,9 @@ export function buildReport(course: Course, records: CheckInRecord[], sentAt: st
     day: after.day,
     sentAt,
     from: b ? { label: "복용 전" } : null,
-    to: { label: `다 드신 뒤 ${after.day}일째` },
-    priority: { label: b?.priority?.label ?? "가장 불편한 것", from: b?.priority?.value ?? null, to: after.answers.priority ?? null },
+    // 이름은 홈과 같은 '다 드신 뒤 n일' — n = 마지막 날 뒤 며칠 (점검 날 N일째가 아니다)
+    to: { label: `다 드신 뒤 ${after.day - course.days}일` },
+    priority: { label: b?.priority?.label ?? PRIORITY_FALLBACK, from: b?.priority?.value ?? null, to: after.answers.priority ?? null },
     sum: { from: b ? coreSum(b.core) : null, to: after.sum },
     changed,
     sameCount,

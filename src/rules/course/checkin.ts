@@ -25,6 +25,8 @@ export interface CheckInFacts {
   age: number | null;
   /** 1순위 고민 이름 (모르면 null → '가장 불편한 것') */
   priorityLabel: string | null;
+  /** '며칠' 문항이 묻는 기간 (일, 1~7). 없으면 7. 첫 반응(3일째)은 복용을 시작한 뒤 3일뿐이라 '5~6일'을 보이지 않는다 */
+  span?: number;
 }
 
 export type CheckInStep = "take" | "side" | "side-pick" | "core" | "priority" | "overall" | "star" | "loose" | "newMed" | "pregnant" | "surgery" | "taste" | "ease";
@@ -50,6 +52,8 @@ export const DAYS_OPTIONS = ["없었어요", "1~2일", "3~4일", "5~6일", "매�
 export const W01_DAYS_OPTIONS = ["없었어요", "1일", "2일", "3일", "4일 이상"];
 export const TASTE_OPTIONS = ["아주 써요", "조금 써요", "괜찮아요", "먹기 좋아요", "맛있어요"];
 export const EASE_OPTIONS = ["매우 불편", "불편", "보통", "편함", "매우 편함"];
+/** 1순위 고민 이름을 모를 때 쓰는 이름 */
+export const PRIORITY_FALLBACK = "가장 불편한 것";
 /** 1순위 고민 눈금 끝 글 */
 export const PRI_SCALE = { min: "0 없었어요", low: "1 가벼움", max: "10 견디기 힘듦" };
 
@@ -66,6 +70,23 @@ export const topicJosa = (word: string) => {
   return (c - 0xac00) % 28 ? "은" : "는";
 };
 
+/** '며칠' 보기의 아래 끝 (없었어요 0 · 1~2일 1 · 3~4일 3 · 5~6일 5 · 매일 —) */
+const DAYS_LOW = [0, 1, 3, 5, 0];
+
+/** '며칠' 보기 [값, 글] — 묻는 기간(span)에 있을 수 없는 칸은 뺀다 (값 0~4는 그대로라 점수 · 판정은 같다). '없었어요' · '매일'은 늘 있다 */
+export function daysChoices(f: CheckInFacts): [number, string][] {
+  const span = f.span ?? 7;
+  return DAYS_OPTIONS.map((label, i): [number, string] => [i, label]).filter(([i]) => i === 0 || i === DAYS_OPTIONS.length - 1 || DAYS_LOW[i] < span);
+}
+
+/** '며칠' 질문 — 앞말(묻는 기간)과 같은 기간으로 (원문 LEGFU '지난 점검 이후(최근 7일 안)' :15391) */
+export function daysQuestion(f: CheckInFacts): string {
+  if (f.kind === "condition" || !f.stage) return "지난 7일 가운데 며칠 있었나요?";
+  if (f.stage === "첫 반응") return "복용을 시작한 뒤로 며칠 있었나요?";
+  if (f.stage === "다 드신 뒤") return "다 드신 뒤 1주일 가운데 며칠 있었나요?";
+  return "지난 점검 이후(최근 7일 안) 며칠 있었나요?";
+}
+
 const prefixOf = (f: CheckInFacts) => (f.kind === "condition" || !f.stage ? "지난 7일 동안, " : PREFIX[f.stage]);
 
 /** 이 사람에게 묻는 핵심 문항 (점검은 A01 뺌 · 생리통은 여성 만 12세 이상만 — core.ts W01_MIN_AGE, 원문 ikList :15368) */
@@ -77,7 +98,7 @@ export function coreItems(f: CheckInFacts) {
 /** 화면 목록 (한 화면 한 문항). 답에 따라 '증상 고르기' 화면이 끼어든다 */
 export function checkInScreens(f: CheckInFacts, a: CheckInAnswers): CheckInScreen[] {
   const pre = prefixOf(f);
-  const priority = f.priorityLabel ?? "가장 불편한 것";
+  const priority = f.priorityLabel ?? PRIORITY_FALLBACK;
   const core: CheckInScreen[] = coreItems(f).map((c) => ({
     id: `core:${c.id}`,
     step: "core",
@@ -217,8 +238,26 @@ export function reportGate(records: CheckInRecord[], alerts: CourseAlert[]): Rep
   return open.length ? { state: "hold", alertIds: open } : { state: "ready" };
 }
 
-/** 복약 문서 + 오늘 → 묻는 사실 */
-export function factsFor(course: Course, kind: CheckInKind, today: string, stage?: CheckInStage): CheckInFacts {
+/**
+ * '며칠' 문항이 묻는 기간 (일, 최대 7). 지금 컨디션 · 다 드신 뒤 = 7일.
+ * 그 밖 점검 = 앞 점검 날 뒤부터 오늘까지(첫 점검은 수령일부터) — 3일째 첫 반응 3일 · 7일째 중간 점검 4일
+ */
+export function spanFor(course: Course, kind: CheckInKind, today: string, stage?: CheckInStage, day?: number): number {
+  if (kind === "condition" || !stage || stage === "다 드신 뒤") return 7;
+  const at = day ?? course.checks.find((c) => c.stage === stage)?.day ?? 0;
+  const prev = course.checks.filter((c) => c.day < at).reduce((m, c) => Math.max(m, c.day), 0);
+  return Math.min(7, Math.max(1, dayNumber(course.startDate, today) - prev));
+}
+
+/** 복약 문서 + 오늘 → 묻는 사실. day = 점검 날 (N일째, 점검만) */
+export function factsFor(course: Course, kind: CheckInKind, today: string, stage?: CheckInStage, day?: number): CheckInFacts {
   const b = course.baseline;
-  return { kind, stage, sex: b?.sex ?? null, age: b ? ageOf(b.birth, today) : null, priorityLabel: b?.priority?.label ?? null };
+  return {
+    kind,
+    stage,
+    sex: b?.sex ?? null,
+    age: b ? ageOf(b.birth, today) : null,
+    priorityLabel: b?.priority?.label ?? null,
+    span: spanFor(course, kind, today, stage, day),
+  };
 }

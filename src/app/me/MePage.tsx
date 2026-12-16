@@ -1,4 +1,4 @@
-// 내 정보: 연결 정보 · 다음 예약(바꾸기 · 취소) · 지난 예약 · 글자 크게 보기 · 앱 동의 한 줄(누르면 /me/consent에서 선택 동의 바꾸기, #109).
+// 내 정보: 연결 정보 · 다음 예약(바꾸기 · 취소) · 끝난 예약 · 글자 크게 보기 · 앱 동의 한 줄(누르면 /me/consent에서 선택 동의 바꾸기, #109).
 import { Link } from "react-router";
 import { formatSlot } from "../../api/clock";
 import { nextBookings, pastBookings, targetLabel } from "../../rules/booking";
@@ -48,7 +48,8 @@ export function MePage() {
                 상담 예약하기
               </Link>
             </Card>
-            <Card title="지난 예약">
+            {/* '끝난 예약': 취소 · 거절 · 만료는 날짜가 아직 안 와도 여기 들어가서 '지난'이 아니다 (QA 12) */}
+            <Card title="끝난 예약">
               {(() => {
                 const past = pastBookings(data.bookings, now);
                 return past.length ? (
@@ -62,7 +63,7 @@ export function MePage() {
                     ))}
                   </ul>
                 ) : (
-                  <p className="me-empty">지난 예약이 없어요</p>
+                  <p className="me-empty">끝난 예약이 없어요</p>
                 );
               })()}
             </Card>

@@ -8,7 +8,7 @@ export const CANCEL_REASONS = ["일정이 생겼어요", "몸 상태가 바뀌�
 
 /** 확정된 예약은 시작 이 분 전까지만 바꾼다 (4시간) */
 export const CHANGE_LIMIT_MIN = 240;
-/** 방문 전 확인 카드는 시작 이 분 전부터 시작 1시간 전까지 뜬다 (4시간 전 ~ 1시간 전) */
+/** 방문 전 확인(api.booking.confirmVisit)은 시작 이 분 전부터 시작 1시간 전까지 받는다 (4시간 전 ~ 1시간 전). 화면 카드는 지금 없다 (2026-12-16 사용자) */
 export const VISIT_CHECK_FROM_MIN = 240;
 export const VISIT_CHECK_UNTIL_MIN = 60;
 export const CHANGE_LATE = "예약 4시간 전까지만 바꿀 수 있어요";
@@ -27,7 +27,7 @@ export const minutesLeft = (b: Pick<Booking, "date" | "time">, now: Date) => (sl
 export const canChangeBooking = (b: Pick<Booking, "status" | "date" | "time">, now: Date) =>
   b.status === "확정" ? minutesLeft(b, now) > CHANGE_LIMIT_MIN : b.status === "승인 대기" || b.status === "시간 제안";
 
-/** 확정 예약이 방문 전 확인 때(시작 4시간 전 ~ 1시간 전)인가. 카드는 이 동안 보이고, 답하면 '확인했어요'로 바뀐다 */
+/** 확정 예약이 방문 전 확인 때(시작 4시간 전 ~ 1시간 전)인가 — 가짜 구현 confirmVisit이 이때만 받는다 */
 export const inVisitCheckWindow = (b: Pick<Booking, "status" | "date" | "time">, now: Date) => {
   const left = minutesLeft(b, now);
   return b.status === "확정" && left > VISIT_CHECK_UNTIL_MIN && left <= VISIT_CHECK_FROM_MIN;
@@ -48,7 +48,7 @@ export const isPendingExpired = (b: Pick<Booking, "status" | "expiresAt">, now: 
  * 복약 문서가 생기기 전(6단계 전) 홈이 어느 단계인가 (이슈 #120 · 설계서 #102 후속).
  * - approved: 확정 예약이 오늘이나 뒤에 있음 → 'OOO님 · 상담까지 n일' + 상담 전 체크 (여럿이면 가장 가까운 확정)
  * - pending: 승인 대기 · 시간 제안 → '예약 확인 중' (체크는 열지 않음)
- * - ended: 마지막 예약이 거절 · 만료 → 예약 없는 홈 + 까닭 한 줄 (#124)
+ * - ended: 가장 최근에 신청한 예약(목록 맨 뒤)이 거절 · 만료 → 예약 없는 홈 + 까닭 한 줄 (#124). 그 뒤에 취소했거나 새로 신청했으면 까닭은 지운다
  * - none: 예약 기록 없음(또는 취소 · 지난 예약뿐) → 예약 없는 홈 ('상담 예약하기' 칸, #124)
  * 앱 연결 전(첫 방문)은 이 함수 밖에서 가른다 — 앱 시작 · 연결 · 동의.
  */
@@ -67,7 +67,8 @@ export function homeStage(list: Booking[], now: Date): HomeStage {
   const confirmed = live.find((b) => b.status === "확정");
   if (confirmed) return { kind: "approved", booking: confirmed };
   if (live.length) return { kind: "pending", booking: live[0] };
-  const last = [...list].reverse().find((b) => b.status !== "취소");
+  // 목록은 신청한 순서 (api.booking.mine). 맨 뒤 예약만 본다 — 취소가 더 최근이면 옛 거절 · 만료 까닭은 보이지 않는다
+  const last = list.at(-1);
   if (last && (last.status === "거절" || last.status === "만료")) return { kind: "ended", booking: last };
   return { kind: "none" };
 }
@@ -78,7 +79,7 @@ export const daysUntil = (b: Pick<Booking, "date">, now: Date) => daysBetween(ks
 /** 내 정보 '다음 예약' = 홈과 같은 진행 중 예약 (거절된 것은 뺀다) */
 export const nextBookings = (list: Booking[], now: Date) => list.filter((b) => isOpenBooking(b) && !isPastBooking(b, now)).sort((a, b) => slotMs(a) - slotMs(b));
 
-/** 내 정보 '지난 예약': 끝났거나 시각이 지난 예약, 최근 것부터 */
+/** 내 정보 '끝난 예약': 끝났거나(취소 · 거절 · 만료 · 완료) 시각이 지난 예약, 최근 것부터 */
 export const pastBookings = (list: Booking[], now: Date) => list.filter((b) => isPastBooking(b, now)).sort((a, b) => slotMs(b) - slotMs(a));
 
 /** 화면에 보이는 대상 이름: 본인 · 김하준 (아이) · 이민수 (다른 분) */

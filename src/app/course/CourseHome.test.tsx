@@ -1,5 +1,7 @@
 // 복약 중 홈 여정 (티켓 #113) — 시연 페이지 '수령 완료' → 홈이 복약 중으로 바뀐다 → 날짜를 넘기면 n일째 · 다음 점검이 바뀐다.
 import { act, fireEvent, screen, within } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { renderApp } from "../../test/renderApp";
 
 // 2026-12-14 (월) 14:00 KST
@@ -135,5 +137,48 @@ describe("복약 중 홈", () => {
     await user.click(within(screen.getByTestId("main-nav")).getByRole("link", { name: "내 정보" }));
     expect(await screen.findByRole("checkbox", { name: /글자 크게 보기/ })).toBeChecked();
     document.documentElement.removeAttribute("data-text-size");
+  });
+});
+
+describe("복약 중 홈 — 넘침 · 칸 (QA)", () => {
+  it("다 드신 뒤 고리는 작은 글자 모양(course-ring--after)으로 '다 드신 뒤 n일'을 고리 안에 넣는다", async () => {
+    const { user } = renderApp({ now: MON_1400_KST });
+    await completePickup(user, { days: "14", receivedOn: "2026-11-25" }); // 20일째 = 다 드신 뒤 6일
+    const progress = within(await screen.findByTestId("course-home")).getByRole("region", { name: "복용 진행" });
+    const main = within(progress).getByText("다 드신 뒤 6일");
+    expect(main.closest(".course-ring")).toHaveClass("course-ring--after");
+    // 글자는 본문 크기(16px · 글자 크게 19.2px, 14px 이상)로 줄이고 고리 안 폭에서 낱말 단위로 줄바꿈
+    const css = readFileSync(join(__dirname, "course.css"), "utf8");
+    expect(css).toMatch(/\.course-ring--after \.course-ring-main \{\s*font-size: var\(--font-size-body\);/);
+    expect(css).toMatch(/\.course-ring--after \.course-ring-text \{[^}]*word-break: keep-all;/);
+  });
+
+  it("복용 중 고리는 평소 모양이다", async () => {
+    const { user } = renderApp({ now: MON_1400_KST });
+    await completePickup(user, { days: "14", receivedOn: "2026-12-07" });
+    const progress = within(await screen.findByTestId("course-home")).getByRole("region", { name: "복용 진행" });
+    expect(within(progress).getByText("8일째").closest(".course-ring")).not.toHaveClass("course-ring--after");
+  });
+
+  it("'오늘' 알약은 위치 비율만큼 당겨 띠 안에 둔다 — 마지막 점검 날 뒤(100%)면 오른쪽 끝 맞춤", async () => {
+    const { user } = renderApp({ now: MON_1400_KST });
+    await completePickup(user, { days: "2", receivedOn: "2026-12-04" }); // 11일째 — 마지막 점검 9일째 뒤
+    const tag = within(await screen.findByTestId("course-home")).getByText("오늘", { selector: ".course-strip-today" });
+    expect(tag.style.left).toBe("100%");
+    expect(tag.style.transform).toBe("translateX(-100%)");
+  });
+
+  it("다음 상담이 있으면 [한약사에게 질문]만 남고, 칸 나눔은 단추 수대로라 혼자 한 줄을 다 쓴다 (빈 오른쪽 반 없음)", async () => {
+    const { user } = renderApp({ now: MON_1400_KST });
+    await completePickup(user, { days: "14", receivedOn: "2026-12-07" });
+    const home = await screen.findByTestId("course-home");
+    const pair = within(home).getByRole("link", { name: "한약사에게 질문" }).parentElement!;
+    expect(pair).toHaveClass("course-pair");
+    expect(pair.children).toHaveLength(2); // 다음 상담이 없으면 둘
+    // 2열 고정(1fr 1fr)이 아니라 단추 수만큼 열 — 브라우저 배치는 jsdom이 못 재니 CSS 글로 확인
+    const css = readFileSync(join(__dirname, "course.css"), "utf8");
+    const rule = css.slice(css.indexOf(".course-pair {"), css.indexOf("}", css.indexOf(".course-pair {")));
+    expect(rule).toMatch(/grid-auto-flow:\s*column/);
+    expect(rule).not.toMatch(/grid-template-columns:\s*1fr 1fr/);
   });
 });

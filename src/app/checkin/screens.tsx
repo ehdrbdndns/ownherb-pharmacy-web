@@ -3,13 +3,14 @@
 import { useId } from "react";
 import type { CheckInAnswers, CoreAnswer } from "../../api/types";
 import {
-  DAYS_OPTIONS,
   EASE_OPTIONS,
   OVERALL_OPTIONS,
   PRI_SCALE,
   TAKE_OPTIONS,
   TASTE_OPTIONS,
   W01_DAYS_OPTIONS,
+  daysChoices,
+  daysQuestion,
   type CheckInFacts,
   type CheckInScreen,
 } from "../../rules/course/checkin";
@@ -70,7 +71,7 @@ const YES_NO: [number, string][] = [
   [1, "예"],
 ];
 
-function CoreScreen({ screen, answers, onChange }: ScreenProps) {
+function CoreScreen({ screen, facts, answers, onChange }: ScreenProps) {
   const c = CORE_BY_ID[screen.arg!];
   const v = answers.core[c.id] ?? {};
   const set = (next: CoreAnswer) => onChange({ ...answers, core: { ...answers.core, [c.id]: next } });
@@ -78,9 +79,9 @@ function CoreScreen({ screen, answers, onChange }: ScreenProps) {
   return (
     <div className="check-body">
       <Rows
-        legend={c.fem ? "지난 생리 기간 중 며칠이었나요?" : "지난 7일 가운데 며칠 있었나요?"}
+        legend={c.fem ? "지난 생리 기간 중 며칠이었나요?" : daysQuestion(facts)}
         hidden={false}
-        options={indexed(c.fem ? W01_DAYS_OPTIONS : DAYS_OPTIONS)}
+        options={c.fem ? indexed(W01_DAYS_OPTIONS) : daysChoices(facts)}
         value={v.days}
         onPick={(days) => set(days === 0 ? { days } : { days, intensity: v.intensity })}
       />

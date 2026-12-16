@@ -42,6 +42,8 @@ describe("예약 신청 → 승인", () => {
     await user.type(screen.getByRole("textbox", { name: "이름" }), "김지수");
     await user.type(screen.getByRole("textbox", { name: "휴대폰 번호" }), "01012345678");
     await user.click(screen.getByRole("button", { name: "인증번호 받기" }));
+    // 하이픈 없이 넣어도 보낸 번호는 010-1234-5678 꼴로 보인다 (QA 12)
+    expect(await screen.findByText("010-1234-5678 번호로 인증번호를 보냈어요.")).toBeInTheDocument();
 
     const code = await screen.findByRole("textbox", { name: "인증번호 6자리" });
     await user.type(code, "000000");
@@ -110,7 +112,13 @@ describe("시연 페이지의 예약 승인 결과", () => {
     await requestTomorrow1100(user);
 
     await demo(user, "시간 제안");
-    expect(await within(screen.getByTestId("stage-pending")).findByText(/한약사가 다른 시간을 제안했어요/)).toBeInTheDocument();
+    expect(await within(screen.getByTestId("stage-pending")).findByText(/한약사가 위 시간을 제안했어요/)).toBeInTheDocument();
+    // 큰 시각은 제안받은 시간, 신청한 시각은 안내 한 줄에만 (QA 2)
+    const pending = screen.getByTestId("stage-pending");
+    expect(pending.querySelector(".stage-when")).toHaveTextContent(/^11:30$/);
+    expect(pending).toHaveTextContent("제안 · 12월 15일 (화) · 첫 상담 · 현대백화점 판교점");
+    expect(pending).toHaveTextContent("(신청: 12월 15일 (화) 11:00)");
+    expect(pending).toHaveTextContent("‘바꾸기 · 취소’에서 이 시간으로 확정하거나 다른 시간을 골라 주세요");
     await user.click(screen.getByRole("link", { name: "바꾸기 · 취소" }));
     const card = await screen.findByTestId("booking-card");
     expect(within(card).getByRole("heading", { name: "한약사가 다른 시간을 제안했어요" })).toBeInTheDocument();

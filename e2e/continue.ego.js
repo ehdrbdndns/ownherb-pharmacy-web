@@ -1,7 +1,7 @@
 // ego-browser e2e: 이어서 받기 · 보류 카드 · 복약 끝난 홈 · 자녀 띠 (티켓 #117). 휴대폰 390×844 · PC 1440×900.
 //   처음으로 → 시연 페이지 '수령 완료'(14일치 · 11일 전 수령 = 12일째) → '약이 2일 뒤에 끝나요' 카드(진행 아래 · 오늘 복약 위)
 //   → [받을게요](새로 고침 뒤에도 안 묻는다) → [맞춤 한약 이어서 받기] = 웹 예약 /book
-//   → 날짜 넘기기 3일: '다 드신 지 1일째' + '복약이 끝났어요' 홈 → 14일 더: 카드 사라짐
+//   → 날짜 넘기기 3일: '다 드신 뒤 1일' + '복약이 끝났어요' 홈 → 14일 더: 카드 사라짐
 //   → 시연 페이지 조제 보류 · 진료 뒤 재방문(복약 중 홈) → 보류 풀기 → 처음으로 뒤 예약 없는 홈(#124)에도 보류 카드('상담 예약하기' 칸 위)
 //   → 아이 이름을 넣고 수령 완료하면 '자녀 ○○ 님의 기록이에요' 띠
 //   화면마다: 가장 작은 글자 ≥ 14 · 누르는 곳 ≥ 44 · 사이 ≥ 8 · 대비 ≥ 4.5 · 가로 넘침 없음
@@ -203,13 +203,13 @@ async function journey(S) {
     await p.screenshot({ path: `${SHOTS}/continue-${S.key}-2-book.png`, fullPage: true });
     return path;
   });
-  await step(`${S.name}: 날짜 3일 넘기기 → '다 드신 지 1일째' · '복약이 끝났어요' 홈`, async () => {
+  await step(`${S.name}: 날짜 3일 넘기기 → '다 드신 뒤 1일' · '복약이 끝났어요' 홈`, async () => {
     await p.goto(APP + "/", { timeout: 30000 });
     await waitSel("course-home");
     await advance(3);
     await waitRing("다 드신 뒤 1일");
     const t = await textOf("continue-card");
-    if (!/다 드신 지 1일째/.test(t)) throw new Error(t);
+    if (!/다 드신 뒤 1일/.test(t)) throw new Error(t);
     const home = await textOf("course-home");
     if (!/복약이 끝났어요/.test(home) || !/오늘 먹을 약은 없어요/.test(home)) throw new Error("끝난 홈 글 없음");
     if (await ev(() => !!document.querySelector(".course-dose-list"))) throw new Error("끝났는데 복약 시간표가 보임");
@@ -225,7 +225,7 @@ async function journey(S) {
     await demoClick("demo-hold-on", "조제 보류");
     await waitSel("hold-card");
     const a = await textOf("hold-card");
-    if (!/약을 만들기 전에 확인이 필요해요/.test(a) || !/3건/.test(a)) throw new Error(a);
+    if (!/다음 약을 만들기 전에 확인이 필요해요/.test(a) || !/3건/.test(a)) throw new Error(a);
     await p.screenshot({ path: `${SHOTS}/continue-${S.key}-4-hold.png`, fullPage: true });
     const d1 = await checkDesign("조제 보류 카드");
     await demoClick("demo-hold-defer", "진료 뒤 재방문");

@@ -68,7 +68,7 @@ src/
     pages/              HomePage(홈: 연결 전 = 앱 시작, 연결 뒤 예약 없음 · 취소 · 거절 · 만료 = NoBookingHome, 확인 중 · 확정 = StageHome, 복약 중 = CourseHome)
     booking/            1단계 예약 (#107 · #108 · #123 · #124): flow.ts(경로 · ?date&time&change, 순서 book → link → consent → confirm) · BookPage(/book 날짜 · 시간, [그만두기]는 늘 홈으로) · DayCalendar(월 달력 일~토 7열 · 이전 · 다음 달 · 누를 수 있는 날 = 예약 날짜 범위 안 빈 시간 있는 날 · 방향키)
                         · BookSlot(예약 없는 홈 · 상담 탭의 '상담 예약하기' 칸 — 체크 칸과 같은 모양) · BookLinkPage(/book/link · /book/consent — 고른 시각을 들고 연결 · 동의)
-                        · BookConfirmPage(/book/confirm) · LinkForm(앱 연결 입력) · BookingCard(내 정보 · 6단계 다음 상담) · BookingActions · VisitCheckCard · booking.css
+                        · BookConfirmPage(/book/confirm) · LinkForm(앱 연결 입력) · BookingCard(내 정보 · 6단계 다음 상담) · BookingActions · booking.css
     check/              2단계 상담 전 체크 (#109~#112): CheckPage(/check, 저장 · 옮기기) · QuestionFrame(한 화면 한 질문 틀 — 점검도 씀)
                         · screens · screensLife(화면 본문) · GuardianScreen(보호자 동의) · CheckSlot(홈의 '상담 전 체크하기' 칸: 열림 · 이어서 · 보냄 · 잠김(까닭 글, 누르지 못함) · '다른 분' 예약 안내 · CHECK_PATH)
                         · check.css · guardian.css

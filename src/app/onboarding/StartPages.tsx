@@ -18,6 +18,7 @@ import { bookPath } from "../booking/flow";
 import { LinkForm } from "../booking/LinkForm";
 import { ConsentScreen } from "../check/screens";
 import { Logo } from "../Logo";
+import { SAFETY_NOTE } from "./StageHome";
 import "../check/check.css";
 import "./onboarding.css";
 
@@ -45,7 +46,8 @@ export function StartScreen() {
         <p className="start-eyebrow">한약국 · 현대백화점 판교점</p>
         <h1 className="start-title glow">상담 예약부터 복용 경과까지 한곳에서</h1>
       </header>
-      <p className="stage-note start-note">진단이 아닌 상담 참고용이에요. 불편하면 의료기관을 찾아 주세요.</p>
+      {/* 홈과 같은 안내 한 줄 (StageHome SAFETY_NOTE) */}
+      <p className="stage-note start-note">{SAFETY_NOTE}</p>
       <div className="start-foot">
         <Link to={bookPath()} className="ui-btn ui-btn--quiet ui-btn--block start-sub">
           아직 예약 전이에요 · 상담 예약하기
@@ -58,9 +60,16 @@ export function StartScreen() {
   );
 }
 
+/** /start/link — 이미 연결했으면 다시 열지 않는다: 동의를 안 했으면 동의로, 했거나 복약 중이면 홈으로 (/start와 같다) */
 export function StartLinkPage() {
   const api = useApi();
   const navigate = useNavigate();
+  const { data } = useApiData(async (a) => {
+    const [link, consent, course] = await Promise.all([a.link.status(), a.link.consent(), a.course.current()]);
+    return { linked: link.linked, done: reqDone(consent) || !!course };
+  });
+  if (data === undefined) return <SkeletonScreen label="앱을 여는 중" />;
+  if (data.linked) return <Navigate to={data.done ? "/" : START_CONSENT_PATH} replace />;
   return (
     <section className="start start--form">
       <p>

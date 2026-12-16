@@ -100,13 +100,35 @@ describe("한약사에게 묻기", () => {
     await user.click(within(screen.getByTestId("main-nav")).getByRole("link", { name: "상담" }));
     const item = within(await screen.findByRole("list", { name: "보낸 질문" })).getByRole("listitem");
     expect(within(item).getByText("답변 완료")).toBeInTheDocument();
-    expect(within(item).getByText(/커피는 하루 한 잔/)).toBeInTheDocument();
+    expect(within(item).getByText(/남겨 주신 내용 확인했어요/)).toBeInTheDocument();
     expect(within(item).getByText("새 답")).toBeInTheDocument();
 
     await user.click(within(item).getByRole("button", { name: "답 읽었어요" }));
     expect(await within(item).findByText("읽었어요")).toBeInTheDocument();
     expect(within(item).queryByText("새 답")).not.toBeInTheDocument();
     expect((await api.course.questions())[0].readAt).toBeDefined();
+  });
+
+  it("보냄 화면을 보는 동안 시연 페이지가 답을 넣으면 '답변 시각'에 머물지 않고 답이 보이는 상담 목록으로 간다", async () => {
+    const { user } = renderApp({ now: MON_1400_KST });
+    await completePickup(user);
+    await sendQuestion(user, "복용 방법", "데워 먹어요?");
+    await screen.findByRole("heading", { name: "질문을 받았어요" });
+    await demoAnswer(user);
+    const item = within(await screen.findByRole("list", { name: "보낸 질문" })).getByRole("listitem");
+    expect(within(item).getByText("답변 완료")).toBeInTheDocument();
+    expect(within(item).getByText(/1봉만 드시고/)).toBeInTheDocument(); // 탕약은 '봉'
+    expect(screen.queryByText(/답변 시각/)).not.toBeInTheDocument();
+  });
+
+  it("답 시각이 오늘이 아니면 날짜도 보인다 (보낸 날 16:00 → 하루 넘긴 뒤 다시 보면 '12월 14일 (월) 16:00까지')", async () => {
+    const { user } = renderApp({ now: MON_1400_KST });
+    await completePickup(user);
+    await sendQuestion(user, "복용 방법", "데워 먹어요?");
+    await screen.findByRole("heading", { name: "질문을 받았어요" });
+    expect(screen.getByText("16:00까지")).toBeInTheDocument();
+    await user.click(screen.getByTestId("demo-advance"));
+    expect(await screen.findByText("12월 14일 (월) 16:00까지")).toBeInTheDocument();
   });
 
   it("홈의 [한약사에게 질문]으로도 들어간다", async () => {

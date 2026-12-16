@@ -1,4 +1,4 @@
-// 반응형 틀: 휴대폰은 아래 탭, 1024px 이상은 왼쪽 메뉴 (설계서 #102 '반응형').
+// 반응형 틀: 휴대폰은 아래 탭, 1024px 이상은 왼쪽 메뉴 (설계서 #102 '반응형'). 탭 없는 온보딩 틀도 이 부품이 그린다(tabs=false).
 // 같은 <nav> 하나를 CSS(src/styles/app.css의 .shell)만으로 옮긴다. 탭은 늘 넷(tabs.ts TABS, #123).
 import type { ReactNode } from "react";
 import { NavLink, Outlet } from "react-router";
@@ -33,31 +33,38 @@ function TabIcon({ to }: { to: string }) {
   );
 }
 
-/** logo=false: 휴대폰 위 로고 줄을 뺀다 (2단계 홈은 화면 안 작은 OWNHERB가 로고 링크) */
-export function AppShell({ logo = true }: { logo?: boolean }) {
+/**
+ * 틀 하나로 두 모양을 그린다: tabs = 탭 틀(아래 탭 · 왼쪽 메뉴), 아니면 탭 없는 온보딩 틀(Frame.tsx).
+ * 두 모양이 같은 나무(div > header? · main > Outlet · nav?)라서 틀이 바뀌어도 본문(Outlet)이 다시 그려지지 않는다
+ * — 동의를 마치고 홈으로 갈 때 뼈대 화면이 한 번 번쩍이던 것 (QA 8).
+ * logo=false: 위 로고 줄을 뺀다 (앱 시작 · 2단계 홈은 화면 안 작은 OWNHERB가 로고 링크)
+ */
+export function AppShell({ tabs = true, logo = true }: { tabs?: boolean; logo?: boolean }) {
   return (
-    <div className="shell">
+    <div className={tabs ? "shell" : "onb"} data-testid={tabs ? undefined : "onboarding-frame"}>
       {logo && (
-        <header className="shell-top">
+        <header className={tabs ? "shell-top" : "onb-head"}>
           <Logo />
         </header>
       )}
-      <main className="shell-main" id="main">
+      <main className={tabs ? "shell-main" : "onb-main"} id="main">
         <Outlet />
       </main>
-      <nav className="shell-nav" aria-label="주 메뉴" data-testid="main-nav">
-        <Logo className="shell-logo" decorative />
-        <ul>
-          {TABS.map((t) => (
-            <li key={t.to}>
-              <NavLink to={t.to} end={"end" in t ? t.end : false} className="shell-tab">
-                <TabIcon to={t.to} />
-                <span className="shell-tab-label">{t.label}</span>
-              </NavLink>
-            </li>
-          ))}
-        </ul>
-      </nav>
+      {tabs && (
+        <nav className="shell-nav" aria-label="주 메뉴" data-testid="main-nav">
+          <Logo className="shell-logo" decorative />
+          <ul>
+            {TABS.map((t) => (
+              <li key={t.to}>
+                <NavLink to={t.to} end={"end" in t ? t.end : false} className="shell-tab">
+                  <TabIcon to={t.to} />
+                  <span className="shell-tab-label">{t.label}</span>
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
     </div>
   );
 }

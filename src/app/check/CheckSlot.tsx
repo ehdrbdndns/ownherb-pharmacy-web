@@ -3,7 +3,7 @@
 // 2단계 홈(예약 확인 중 · 상담까지 n일)과 6단계 '다음 상담' 카드(확정 뒤)가 같은 칸을 쓴다. 메뉴의 '상담 전 체크' 탭은 없다.
 // 잠김(승인 전 · '다른 분' 예약 · 상담 시각 지남): 칸은 보이되 단추가 아니다 — 까닭을 글로 보이고, 눌러도 체크가 열리지 않는다.
 // 주소로 /check에 바로 와도 체크는 열리지 않는다(CheckPage가 api.check.status로 막는다).
-import { useId } from "react";
+import { createContext, useContext, useId } from "react";
 import { Link } from "react-router";
 import { useApiData } from "../../api/context";
 import type { CheckStatus } from "../../api/types";
@@ -55,6 +55,12 @@ const sentText = (iso: string) => {
   return `${m}월 ${d}일 ${kstTime(iso)}에 보냈어요. 한약사가 상담 전에 미리 살펴봐요.`;
 };
 
+/**
+ * 홈이 홈 데이터와 함께 미리 불러온 체크 상태 (QA 8 — 칸이 늦게 나타나 아래 내용을 밀던 것).
+ * 이 값이 있으면 칸은 따로 불러오지 않고 바로 그린다. 없으면(undefined) 칸이 스스로 불러온다.
+ */
+export const CheckStatusPreload = createContext<CheckStatus | undefined>(undefined);
+
 /** 체크 상태를 불러와 칸을 그린다 */
 export function CheckSlot({ where }: { where: "pending" | "approved" | "next" }) {
   // 확인 중에는 체크 상태와 상관없이 잠김 — 불러오지 않고 바로 그린다 (칸이 늦게 나타나 화면이 밀리지 않게)
@@ -63,6 +69,12 @@ export function CheckSlot({ where }: { where: "pending" | "approved" | "next" })
 }
 
 function LoadedCheckSlot({ where }: { where: "approved" | "next" }) {
+  const preloaded = useContext(CheckStatusPreload);
+  if (preloaded !== undefined) return <CheckSlotView state={checkSlotState(where, preloaded)} />;
+  return <FetchedCheckSlot where={where} />;
+}
+
+function FetchedCheckSlot({ where }: { where: "approved" | "next" }) {
   const { data } = useApiData((api) => api.check.status(), [where]);
   if (data === undefined) return null;
   return <CheckSlotView state={checkSlotState(where, data)} />;

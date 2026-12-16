@@ -38,3 +38,15 @@ describe("고객 웹 뼈대", () => {
     expect(within(nav).getByRole("link", { name: "내 경과" })).toHaveAttribute("aria-current", "page");
   });
 });
+
+describe("없는 주소", () => {
+  it("없는 주소(/nope)는 빈 화면 대신 홈으로 간다", async () => {
+    renderApp({ now: MON_0900_KST, mock: inCourse(), path: "/nope" });
+    expect(await screen.findByRole("heading", { level: 1, name: "홈" })).toBeInTheDocument();
+  });
+
+  it("연결 전이면 없는 주소도 앱 시작 화면으로", async () => {
+    renderApp({ now: MON_0900_KST, path: "/nope/deeper" });
+    expect(await screen.findByRole("heading", { level: 1, name: "상담 예약부터 복용 경과까지 한곳에서" })).toBeInTheDocument();
+  });
+});

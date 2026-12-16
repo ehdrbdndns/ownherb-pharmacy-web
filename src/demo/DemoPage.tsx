@@ -24,7 +24,6 @@ const SECTIONS: { title: string; testid: string; actions: { label: string; testi
       { label: "예약 확정", testid: "demo-approve", run: (c) => c.approveBooking() },
       { label: "시간 제안", testid: "demo-propose", run: (c) => c.proposeBookingTime() },
       { label: "거절", testid: "demo-decline", run: (c) => c.declineBooking() },
-      { label: "방문 3시간 전으로", testid: "demo-visit-soon", run: (c) => c.skipToVisitSoon() },
     ],
   },
   {

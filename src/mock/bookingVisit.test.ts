@@ -30,14 +30,12 @@ describe("방문 전 확인 답하기", () => {
     expect((await rejects(api.booking.confirmVisit(book.id))).code).toBe("conflict");
   });
 
-  it("시연 페이지 '방문 3시간 전으로' 뒤에 답하면 기록되고, 두 번째는 거절된다", async () => {
-    const { api, demo, clock } = createMemoryMock({ now: NOW });
+  it("시작 4시간 전 ~ 1시간 전에 답하면 기록되고, 두 번째는 거절된다", async () => {
+    // 12/15 08:00 KST = 11:00 예약 3시간 전
+    const { api, demo } = createMemoryMock({ now: new Date("2026-12-14T23:00:00Z") });
     await linked(api);
     const book = await api.booking.request({ date: "2026-12-15", time: "11:00" });
-    expect(demo.skipToVisitSoon()).toContain("승인된 예약이 없어요");
     demo.approveBooking();
-    expect(demo.skipToVisitSoon()).toContain("3시간 전");
-    expect(clock.now().toISOString()).toBe("2026-12-14T23:00:00.000Z"); // 12/15 11:00 KST - 3시간 = 08:00 KST
     const done = await api.booking.confirmVisit(book.id);
     expect(done.visitConfirmed).toBe(true);
     expect((await rejects(api.booking.confirmVisit(book.id))).code).toBe("conflict");

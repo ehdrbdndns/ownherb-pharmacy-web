@@ -9,16 +9,17 @@ import { Button, Card } from "../../ui";
 import { bookPath } from "../booking/flow";
 
 function headline(w: ContinueWindow): string {
-  if (w.kind === "after") return `다 드신 지 ${w.days}일째`;
+  if (w.kind === "after") return `다 드신 뒤 ${w.days}일`; // 홈 고리 · '복약이 끝났어요'와 같은 말 (원문 '다 드신 지 n일째'를 맞춤)
   return w.left === 0 ? "오늘 약이 끝나요" : `약이 ${w.left}일 뒤에 끝나요`;
 }
 
-/** 광고 수신(선택) 따로 묻기 — 기본은 안 받음, 안 받아도 이어 받기는 그대로 */
-function MarketingAsk({ marketing, onChanged }: { marketing: ContinueMarketing; onChanged: () => void }) {
+/** 광고 수신(선택) 따로 묻기 — 기본은 안 받음, 안 받아도 이어 받기는 그대로. 다 드신 뒤(after)에는 '다 드시기 전에'를 뺀다 */
+function MarketingAsk({ marketing, after, onChanged }: { marketing: ContinueMarketing; after: boolean; onChanged: () => void }) {
+  const when = after ? "" : "다 드시기 전에 ";
   const api = useApi();
   if (marketing === "decline") return null;
   if (marketing === "agree") {
-    return <p className="course-continue-ok">다 드시기 전에 앱 알림으로 이어 받는 방법을 보내 드려요 · '내 정보'에서 언제든 끌 수 있어요</p>;
+    return <p className="course-continue-ok">{when}앱 알림으로 이어 받는 방법을 보내 드려요 · '내 정보'에서 언제든 끌 수 있어요</p>;
   }
   const pick = async (agree: boolean) => {
     await api.course.setContinueMarketing(agree);
@@ -27,7 +28,7 @@ function MarketingAsk({ marketing, onChanged }: { marketing: ContinueMarketing; 
   return (
     <div className="course-continue-ask">
       <p className="course-continue-ask-title">
-        다 드시기 전에 앱 알림으로 안내받기 <span className="course-continue-tag">(광고 · 선택)</span>
+        {when}앱 알림으로 안내받기 <span className="course-continue-tag">(광고 · 선택)</span>
       </p>
       <p className="course-muted">
         이름 · 휴대폰 번호 · 관심 분야를 쓰고, 철회할 때까지 보관해요 (2년마다 다시 확인). 동의하지 않아도 이어 받기는 그대로 쓸 수 있어요.
@@ -67,7 +68,7 @@ export function ContinueCard({
           맞춤 한약 이어서 받기
         </Link>
       )}
-      <MarketingAsk marketing={marketing} onChanged={onChanged} />
+      <MarketingAsk marketing={marketing} after={window.kind === "after"} onChanged={onChanged} />
     </Card>
   );
 }

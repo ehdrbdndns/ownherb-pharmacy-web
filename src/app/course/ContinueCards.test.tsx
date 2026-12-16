@@ -37,19 +37,32 @@ describe("이어서 받기 카드 — 노출 기간", () => {
     expect(within(card).getByText("약이 3일 뒤에 끝나요")).toBeInTheDocument();
   });
 
-  it("마지막 날은 '오늘 약이 끝나요', 다 드신 뒤에는 '다 드신 지 n일째'", async () => {
+  it("마지막 날은 '오늘 약이 끝나요', 다 드신 뒤에는 홈과 같은 '다 드신 뒤 n일'", async () => {
     const { user } = renderApp({ now: MON_1400_KST });
     await pickup(user, { receivedOn: "2026-12-01" }); // 14일째
     expect(within(await screen.findByTestId("continue-card")).getByText("오늘 약이 끝나요")).toBeInTheDocument();
 
     await user.click(screen.getByTestId("demo-advance")); // 15일째
-    expect(await screen.findByText("다 드신 지 1일째")).toBeInTheDocument();
+    await screen.findAllByText(/다 드신 뒤 1일/);
+    const card = screen.getByTestId("continue-card");
+    expect(within(card).getByText("다 드신 뒤 1일")).toBeInTheDocument();
+    expect(screen.queryByText(/다 드신 지/)).not.toBeInTheDocument();
+  });
+
+  it("다 드신 뒤에는 광고 수신 칸에 '다 드시기 전에'가 없다", async () => {
+    const { user } = renderApp({ now: MON_1400_KST });
+    await pickup(user, { receivedOn: "2026-11-30" }); // 15일째 = 다 드신 뒤 1일
+    const card = await screen.findByTestId("continue-card");
+    expect(within(card).getByText(/^앱 알림으로 안내받기/)).toBeInTheDocument();
+    await user.click(within(card).getByRole("button", { name: "받을게요" }));
+    expect(await within(card).findByText(/^앱 알림으로 이어 받는 방법을 보내 드려요/)).toBeInTheDocument();
+    expect(within(card).queryByText(/다 드시기 전에/)).not.toBeInTheDocument();
   });
 
   it("다 드신 뒤 14일(28일째)까지 보이고 15일(29일째)부터 사라진다", async () => {
     const { user } = renderApp({ now: MON_1400_KST });
     await pickup(user, { receivedOn: "2026-11-17" }); // 28일째
-    expect(within(await screen.findByTestId("continue-card")).getByText("다 드신 지 14일째")).toBeInTheDocument();
+    expect(within(await screen.findByTestId("continue-card")).getByText("다 드신 뒤 14일")).toBeInTheDocument();
 
     await user.click(screen.getByTestId("demo-advance")); // 29일째
     await screen.findAllByText(/다 드신 뒤 15일/);
@@ -112,12 +125,12 @@ describe("조제 보류 · 진료 뒤 재방문 카드", () => {
     expect(screen.getByRole("link", { name: "상담 예약하기" })).toHaveAttribute("href", "/book");
   });
 
-  it("복약 중 홈: 조제 보류면 '약을 만들기 전에 확인이 필요해요' 카드가 뜬다", async () => {
+  it("복약 중 홈: 조제 보류면 '다음 약을 만들기 전에 확인이 필요해요' 카드가 뜬다 (지금 드시는 약이 아니라 다음 약 이야기)", async () => {
     const { user } = renderApp({ now: MON_1400_KST });
     await pickup(user, { receivedOn: "2026-12-07" });
     await demoButton(user, "조제 보류");
     const card = await within(await screen.findByTestId("course-home")).findByTestId("hold-card");
-    expect(within(card).getByRole("heading", { name: "약을 만들기 전에 확인이 필요해요" })).toBeInTheDocument();
+    expect(within(card).getByRole("heading", { name: "다음 약을 만들기 전에 확인이 필요해요" })).toBeInTheDocument();
     expect(within(card).getByText(/확인해야 하는 답이 3건/)).toBeInTheDocument();
     expect(within(card).queryByText(/진료 뒤에 다시 오세요/)).not.toBeInTheDocument();
   });
@@ -129,6 +142,8 @@ describe("조제 보류 · 진료 뒤 재방문 카드", () => {
     const card = await within(await screen.findByTestId("course-home")).findByTestId("hold-card");
     expect(within(card).getByRole("heading", { name: "진료 뒤에 다시 오세요" })).toBeInTheDocument();
     expect(within(card).queryByText(/확인해야 하는 답/)).not.toBeInTheDocument();
+    expect(within(card).getByText(/다음 약은 아직 만들지 않고/)).toBeInTheDocument();
+    expect(within(card).queryByText(/오늘은 약을 만들지 않고/)).not.toBeInTheDocument();
   });
 
   it("복약 중 홈: 보류가 풀리면 카드가 사라진다", async () => {

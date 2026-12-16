@@ -5,7 +5,7 @@ import type { CheckAnswers } from "../../api/types";
 import { Checkbox, Chip, TextField } from "../../ui";
 import { birthMessage, birthState, birthText, sizeError } from "../../rules/check/basic";
 import { answerPick, choosePri, setNone, setSex, togglePick, toggleRegion } from "../../rules/check/body";
-import { AGE_BY_GUARDIAN_NOTE, APP_CONS, APP_CONS_RETRACT, APP_CONS_SENS_NOTE, APP_OPT, APP_REQ, reqItems } from "../../rules/check/consent";
+import { AGE_BY_GUARDIAN_NOTE, APP_CONS, APP_CONS_RETRACT, APP_CONS_SENS_NOTE, APP_OPT, APP_REQ, isReqOnly, reqItems, toggleReqOnly } from "../../rules/check/consent";
 import { setExtra, setGoal, toggleCell, toggleSub } from "../../rules/check/goalCheckLink";
 import { GOAL_BY_KEY, MENS_OPTIONS, cardExamples, cellOn, cellsOf, extraList, extraVal, goalsFor, pregAsk, pregList } from "../../rules/check/goals";
 import { bySev, picksIn, type Facts, type Screen } from "../../rules/check/order";
@@ -92,14 +92,14 @@ export function BirthScreen({ facts, answers, onChange }: ScreenProps) {
 export function ConsentScreen({ value, onChange, minor = false }: { value: AppConsentInput; onChange: (v: AppConsentInput) => void; minor?: boolean }) {
   const reqKeys = reqItems(minor).map((c) => c.k as keyof AppConsentInput["req"]);
   const allOn = [...reqKeys.map((k) => value.req[k]), ...APP_OPT.map((k) => value.opt[k])].every(Boolean);
-  const reqOn = reqKeys.every((k) => value.req[k]);
+  const reqOn = isReqOnly(value, reqKeys);
   const setAll = (on: boolean) =>
     onChange({
       req: Object.fromEntries(APP_REQ.map((k) => [k, on])) as AppConsentInput["req"],
       opt: Object.fromEntries(APP_OPT.map((k) => [k, on])) as AppConsentInput["opt"],
     });
-  // 필수 항목만 모두 동의 (원문 ap73AgAll N:18641): 필수가 다 켜져 있으면 끄고, 아니면 모두 켠다. 선택은 그대로
-  const setReq = (on: boolean) => onChange({ ...value, req: { ...value.req, ...Object.fromEntries(reqKeys.map((k) => [k, on])) } });
+  // 필수 항목만 모두 동의: 필수는 켜고 선택은 끈다. 이미 그 상태면 필수를 끈다 (rules/check/consent.ts toggleReqOnly · QA 9)
+  const setReq = () => onChange(toggleReqOnly(value, reqKeys));
   const item = (c: (typeof APP_CONS)[number]) => {
     const on = c.req ? value.req[c.k as keyof AppConsentInput["req"]] : value.opt[c.k as keyof AppConsentInput["opt"]];
     const flip = () =>
@@ -115,7 +115,7 @@ export function ConsentScreen({ value, onChange, minor = false }: { value: AppCo
     <div className="check-body">
       <div className="check-consent-all">
         <Checkbox label="전체 동의 (선택 포함)" checked={allOn} onChange={() => setAll(!allOn)} />
-        <Checkbox label="필수 항목만 모두 동의" checked={reqOn} onChange={() => setReq(!reqOn)} />
+        <Checkbox label="필수 항목만 모두 동의" checked={reqOn} onChange={setReq} />
       </div>
       <h2 className="check-sub-h">필수</h2>
       {minor && <p className="check-note">{AGE_BY_GUARDIAN_NOTE}</p>}

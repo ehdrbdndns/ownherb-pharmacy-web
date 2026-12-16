@@ -3,7 +3,7 @@
 //       · :14817 (묽은 변) · :56229-56236 (다 드신 뒤 take 빼기 · 앞말) · :14555 (임신 질문 · 새 기준 15~55 :56238-56241) · 지금 컨디션 :47660-47675
 import type { CheckInAnswers, CheckInRecord, CourseAlert } from "../../api/checkin";
 import type { Course, CourseBaseline } from "../../api/types";
-import { allNone, canNext, checkInScreens, cleanAnswers, firstMissing, referenceFor, nextCheckInDate, openCheckIn, reportGate, scoreCore, topicJosa, type CheckInFacts } from "./checkin";
+import { allNone, canNext, checkInScreens, cleanAnswers, daysChoices, daysQuestion, factsFor, firstMissing, referenceFor, nextCheckInDate, openCheckIn, reportGate, scoreCore, spanFor, topicJosa, type CheckInFacts } from "./checkin";
 
 const empty = (): CheckInAnswers => ({ side: [], core: {} });
 const facts = (over: Partial<CheckInFacts> = {}): CheckInFacts => ({ kind: "check-in", stage: "첫 반응", sex: "여", age: 30, priorityLabel: "잠들기 어려움", ...over });
@@ -271,5 +271,35 @@ describe("경과 리포트 보류 (연락 완료 전에는 보내지 않는다)"
   });
   it("지금 컨디션 경보도 연락 필요면 보류 (#115)", () => {
     expect(reportGate([after], [alert({ id: "c1", kind: "condition", day: 19 })])).toEqual({ state: "hold", alertIds: ["c1"] });
+  });
+});
+
+describe("'며칠' 문항은 묻는 기간과 같게 (원문 LEGFU '지난 점검 이후(최근 7일 안)' :15391)", () => {
+  const labels = (f: CheckInFacts) => daysChoices(f).map(([, t]) => t);
+
+  it("묻는 기간: 3일째 첫 반응 3일 · 7일째 중간 점검 4일 · 다 드신 뒤 · 지금 컨디션 7일", () => {
+    const c = course(); // 12-08 수령
+    expect(spanFor(c, "check-in", "2026-12-10", "첫 반응", 3)).toBe(3);
+    expect(spanFor(c, "check-in", "2026-12-14", "중간 점검", 7)).toBe(4);
+    expect(spanFor(c, "check-in", "2026-12-28", "다 드신 뒤", 21)).toBe(7);
+    expect(spanFor(c, "condition", "2026-12-10")).toBe(7);
+    expect(spanFor(c, "check-in", "2026-12-12", "첫 반응", 3)).toBe(5); // 늦게 답하면 오늘까지
+    expect(factsFor(c, "check-in", "2026-12-10", "첫 반응", 3).span).toBe(3);
+  });
+
+  it("보기: 기간 안에 있을 수 없는 칸은 뺀다 · '없었어요' · '매일'은 늘 있다 (값 0~4는 그대로)", () => {
+    expect(labels(facts({ span: 3 }))).toEqual(["없었어요", "1~2일", "매일"]);
+    expect(labels(facts({ span: 4 }))).toEqual(["없었어요", "1~2일", "3~4일", "매일"]);
+    expect(labels(facts({ span: 7 }))).toEqual(["없었어요", "1~2일", "3~4일", "5~6일", "매일"]);
+    expect(labels(facts({}))).toEqual(["없었어요", "1~2일", "3~4일", "5~6일", "매일"]);
+    expect(daysChoices(facts({ span: 3 })).map(([v]) => v)).toEqual([0, 1, 4]);
+  });
+
+  it("질문: 첫 반응 '복용을 시작한 뒤로' · 중간 '지난 점검 이후(최근 7일 안)' · 다 드신 뒤 '다 드신 뒤 1주일' · 컨디션 '지난 7일'", () => {
+    expect(daysQuestion(facts({ stage: "첫 반응" }))).toBe("복용을 시작한 뒤로 며칠 있었나요?");
+    expect(daysQuestion(facts({ stage: "중간 점검" }))).toBe("지난 점검 이후(최근 7일 안) 며칠 있었나요?");
+    expect(daysQuestion(facts({ stage: "다 드실 즈음" }))).toBe("지난 점검 이후(최근 7일 안) 며칠 있었나요?");
+    expect(daysQuestion(facts({ stage: "다 드신 뒤" }))).toBe("다 드신 뒤 1주일 가운데 며칠 있었나요?");
+    expect(daysQuestion(facts({ kind: "condition", stage: undefined }))).toBe("지난 7일 가운데 며칠 있었나요?");
   });
 });

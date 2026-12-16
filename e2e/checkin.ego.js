@@ -168,7 +168,7 @@ async function journey(S) {
   await step(`${S.name}: 핵심 문항(며칠 → 얼마나) · 1순위 고민 눈금 · 나머지 → 보내기`, async () => {
     const q1 = await h1();
     if (!/^복용을 시작한 뒤로, 오후가 되면/.test(q1)) throw new Error(q1);
-    await press("3~4일");
+    await press("1~2일");
     await p.waitForFunction(() => [...document.querySelectorAll("main legend")].some((l) => l.textContent.includes("얼마나 불편")), null, { timeout: 5000 });
     const ends = await text(".check-q-ends");
     if (!/1 가벼움/.test(ends) || !/10 견디기 힘듦/.test(ends)) throw new Error(ends);

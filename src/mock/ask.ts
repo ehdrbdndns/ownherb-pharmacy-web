@@ -1,35 +1,28 @@
 // 가짜 구현 — 한약사에게 묻기 (티켓 #116) + 시연 페이지 '질문 답'. 전달 때 src/mock과 함께 지운다.
 // 저장 키: course.questions (보낸 순서대로)
-// 시연 답 문장 원천: 새 기준 raw/assignment/v3/ownherb-pharmacy-v13.15R.html:6168 (QANS)
+// 시연 답 문장 원천: 새 기준 raw/assignment/v3/ownherb-pharmacy-v13.15R.html:6168 (QANS) — 질문과 상관없이 맞는 일반 문장으로 줄임
 import { ApiError } from "../api/errors";
 import type { Course, CourseApi, Question, QuestionCategory } from "../api/types";
 import { answerBy, answerMinutes, categoryLabel, QUESTION_CATEGORIES } from "../rules/course/ask";
 import { kstDate, kstTime } from "../rules/date";
 import { type MockContext } from "./context";
 
-const DEMO_ANSWERS: Record<QuestionCategory, string[]> = {
-  how: [
-    "식후 30분에 드시는 게 기본이에요. 빠뜨린 날은 다음 번에 한 포만 드시고 두 포를 한꺼번에 드시지는 마세요.",
-    "따뜻하게 데우면 더 편하게 드실 수 있어요. 전자레인지는 파우치를 뜯어 컵에 옮겨서 30초면 돼요.",
-  ],
-  side: [
-    "불편하셨겠어요. 오늘은 복용을 잠시 멈춰 주세요. 한약사가 오늘 안에 전화로 상태를 여쭤볼게요.",
-    "두드러기 · 숨참이 있으면 복용을 멈추고 가까운 병원으로 가세요. 처방 약재는 진료 때 보여드릴 수 있게 문자로 보내드릴게요.",
-  ],
-  drug: [
-    "병원 약과는 1~2시간 간격을 두는 게 안전해요. 새로 받은 약 이름을 알려 주시면 함께 드셔도 되는지 확인해 드릴게요.",
-    "유산균은 시간 간격 없이 드셔도 괜찮아요.",
-  ],
-  life: [
-    "커피는 하루 한 잔, 오후 2시 전까지를 권해요. 복용 직후 1시간은 피해 주세요.",
-    "술자리 당일과 다음 날 아침은 한 번 건너뛰고 그다음부터 이어서 드세요.",
-  ],
-  order: [
-    "맞춤 한약 다시 받기는 상담 예약에서 도와드릴게요. 지난번과 달라진 점이 있으면 상담 전 체크에 먼저 답해 주세요.",
-    "택배 수령도 가능해요. 주소 확인 문자를 보내드릴게요.",
-  ],
-  etc: ["요청하신 내용을 확인했어요. 매장에서 처리 후 알려드릴게요."],
-};
+/**
+ * 시연 답 — 분야마다 한 문장. 질문 글과 상관없이 맞는 일반 문장으로 (원문 QANS는 특정 질문용이라 '커피' 질문이 아닌데 커피 답이 붙었다).
+ * unit = 복약 문서의 단위('봉' · '포') — 탕약에 '포'라고 하지 않게
+ */
+const demoAnswer = (cat: QuestionCategory, unit: string): string =>
+  ({
+    how: `식후 30분에 드시는 게 기본이에요. 빠뜨린 때는 다음 때 1${unit}만 드시고, 두 번 치를 한꺼번에 드시지는 마세요.`,
+    side: "불편하셨겠어요. 오늘은 복용을 잠시 멈춰 주세요. 한약사가 오늘 안에 전화로 상태를 여쭤볼게요.",
+    drug: "드시는 약 이름을 알려 주시면 함께 드셔도 되는지 확인해 드릴게요. 그전까지는 1~2시간 간격을 두고 드세요.",
+    life: "남겨 주신 내용 확인했어요. 지금처럼 드시면서 지내셔도 괜찮아요. 더 궁금한 점은 다음 상담 때 함께 봐요.",
+    order: "이어서 받기는 상담 예약에서 도와드릴게요. 달라진 점이 있으면 상담 전 체크에 먼저 답해 주세요.",
+    etc: "요청하신 내용을 확인했어요. 매장에서 처리한 뒤 알려 드릴게요.",
+  })[cat];
+
+/** 복약 문서의 단위 — 첫 복용 '탕약 1봉' → '봉' (모르면 '봉') */
+const unitOf = (course: Course | undefined) => course?.doses[0]?.what.match(/\d+\s*(\S+)$/)?.[1] ?? "봉";
 
 /** 시연 페이지가 부르는 상담실 흉내 동작 (src/mock/index.ts DemoControls가 잇는다) */
 export interface AskDemo {
@@ -74,9 +67,7 @@ export function createAskMock(ctx: MockContext) {
     answerQuestion: (): string => {
       const target = list().find((q) => !q.answer);
       if (!target) return "답할 질문이 없어요";
-      const done = list().filter((q) => q.answer && q.cat === target.cat).length;
-      const pool = DEMO_ANSWERS[target.cat];
-      const text = pool[done % pool.length];
+      const text = demoAnswer(target.cat, unitOf(store.get<Course>("course.current")));
       store.set("course.questions", list().map((q) => (q.id === target.id ? { ...q, answer: { text, by: "박 한약사", answeredAt: ctx.now().toISOString() } } : q)));
       ctx.notify();
       return `“${target.text}” (${categoryLabel(target.cat)}) 에 답했어요`;

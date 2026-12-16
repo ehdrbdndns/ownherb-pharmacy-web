@@ -305,23 +305,35 @@
   color: var(--color-text-muted);
 }
 
-/* 고른 시간 + [다음]: 휴대폰은 아래 탭 바로 위에 붙어 늘 보인다 */
+/* 고른 시간 + [다음]: 휴대폰은 아래 탭 바로 위에 틈 없이 붙어 늘 보인다 (QA 11 — 틈으로 시간 칸이 비치던 것).
+   탭 높이 + 탭 위 선만큼 띄운다. 글자 크게 보기로 탭이 조금 커지면 띠 아래 여백이 탭 밑으로 들어가 겹칠 뿐 틈은 생기지 않는다(탭이 위, 불투명).
+   한 줄로: 고른 시각은 남는 너비에서 줄바꿈하고, 단추 줄은 줄지 않는다 */
 .book-bar {
   position: sticky;
-  bottom: calc(var(--tap-min) + var(--space-3) + var(--space-2) + env(safe-area-inset-bottom));
+  bottom: calc(var(--shell-tab-height) + var(--border-width) + env(safe-area-inset-bottom));
   z-index: 1;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-4) 0;
-  border-radius: var(--radius-md);
+  padding: var(--space-3) 0;
   background: var(--color-bg);
   box-shadow: inset 0 var(--border-width) 0 var(--color-line);
 }
 
+.book-bar .ui-row {
+  flex: none;
+  flex-wrap: nowrap;
+}
+
+/* 탭 없는 틀(연결 전 날짜 · 시간 고르기)에는 아래 탭이 없다 — 화면 맨 아래에 붙인다 */
+.onb .book-bar {
+  bottom: 0;
+}
+
 .book-picked {
+  flex: 1;
+  min-width: 0;
   margin: 0;
   font-weight: var(--font-weight-bold);
 }
@@ -362,7 +374,7 @@
   }
 }
 
-/* ── 예약 대상 · 바꾸기 · 취소 · 방문 전 확인 (#108) ── */
+/* ── 예약 대상 · 바꾸기 · 취소 (#108) ── */
 .booking-who {
   color: var(--color-text);
 }
@@ -404,4 +416,11 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
+}
+
+/* 고르지 않은 칩에도 ✓ 자리를 비워 둔다 — 고를 때 칩 너비가 튀지 않게 (QA 12) */
+.book-who-chips .ui-chip:not([aria-pressed="true"])::before {
+  content: "✓";
+  visibility: hidden;
+  font-weight: var(--font-weight-bold);
 }

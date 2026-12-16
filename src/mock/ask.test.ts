@@ -52,10 +52,10 @@ describe("시연 페이지 답 → 답 읽음", () => {
   it("답을 넣으면 질문에 답이 붙고, 읽음 처리하면 readAt이 남는다 (화면 안 알림 카드는 없다)", async () => {
     const { api, demo } = started();
     const q = await api.course.ask({ cat: "life", text: "커피 마셔도 되나요?" });
-    expect(demo.answerQuestion()).toMatch(/커피/);
+    expect(demo.answerQuestion()).toMatch(/커피/); // 결과 글에는 질문을 그대로 보인다
 
     const [after] = await api.course.questions();
-    expect(after.answer?.text).toContain("커피");
+    expect(after.answer?.text).toBeTruthy();
     expect(after.answer?.by).toMatch(/한약사/);
     expect(after.readAt).toBeUndefined();
 
@@ -72,6 +72,24 @@ describe("시연 페이지 답 → 답 읽음", () => {
     const list = await api.course.questions(); // 새것부터
     expect(list.find((x) => x.id === a.id)?.answer).toBeDefined();
     expect(list.find((x) => x.text === "둘째")?.answer).toBeUndefined();
+  });
+
+  it("시연 답은 질문 글과 상관없는 일반 문장이고, 복약 단위를 따른다 (탕약 '봉' · 정 '포')", async () => {
+    const tang = started(); // 탕약 1봉
+    await tang.api.course.ask({ cat: "life", text: "술 마셔도 되나요?" });
+    await tang.api.course.ask({ cat: "how", text: "빠뜨렸어요" });
+    tang.demo.answerQuestion();
+    tang.demo.answerQuestion();
+    const [how, life] = await tang.api.course.questions();
+    expect(life.answer?.text).not.toMatch(/커피/);
+    expect(how.answer?.text).toMatch(/1봉/);
+    expect(how.answer?.text).not.toMatch(/포/);
+
+    const jung = createMemoryMock({ now: MON });
+    jung.demo.completePickup({ preset: "jung-2", days: 14, receivedOn: "2026-12-07" });
+    await jung.api.course.ask({ cat: "how", text: "빠뜨렸어요" });
+    jung.demo.answerQuestion();
+    expect((await jung.api.course.questions())[0].answer?.text).toMatch(/1포/);
   });
 
   it("처음으로 하면 질문도 지워진다", async () => {
