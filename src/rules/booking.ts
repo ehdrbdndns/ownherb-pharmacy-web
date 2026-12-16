@@ -13,17 +13,17 @@ export const minutesLeft = (b: Pick<Booking, "date" | "time">, now: Date) => (sl
 
 /**
  * 복약 문서가 생기기 전(6단계 전) 홈이 어느 단계인가.
- * - approved: 확정 예약이 오늘이나 뒤에 있음 → 'OOO님 · 상담까지 n일' + 상담 전 체크 (여럿이면 가장 가까운 확정)
+ * - confirmed: 확정 예약이 오늘이나 뒤에 있음 → 'OOO님 · 상담까지 n일' + 상담 전 체크 (여럿이면 가장 가까운 확정)
  * - none: 그런 예약이 없음(처음 · 취소 · 지난 예약뿐) → 예약 없는 홈 ('상담 예약하기' 칸 → 네이버 예약)
  * 앱 연결 전(첫 방문)은 이 함수 밖에서 가른다 — 앱 시작 · 연결 · 동의.
  */
-export type HomeStage = { kind: "none" } | { kind: "approved"; booking: Booking };
+export type HomeStage = { kind: "none" } | { kind: "confirmed"; booking: Booking };
 
 export function homeStage(list: Booking[], now: Date): HomeStage {
   const today = kstDate(now);
   // 확정은 그날 하루 내내 (상담 시각이 지나도 오늘이면 '오늘 상담이 있어요')
   const confirmed = list.filter((b) => isOpenBooking(b) && b.date >= today).sort((a, b) => slotMs(a) - slotMs(b))[0];
-  return confirmed ? { kind: "approved", booking: confirmed } : { kind: "none" };
+  return confirmed ? { kind: "confirmed", booking: confirmed } : { kind: "none" };
 }
 
 /** 상담까지 남은 날 (오늘 = 0) */

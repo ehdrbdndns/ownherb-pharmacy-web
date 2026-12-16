@@ -9,8 +9,7 @@ import type { Booking, Question } from "../../api/types";
 import { daysUntil, homeStage } from "../../rules/booking";
 import { categoryLabel } from "../../rules/course/ask";
 import { BookSlot } from "../booking/BookSlot";
-import { NaverLink } from "../NaverLink";
-import { NAVER_CHANGE_TEXT } from "../onboarding/StageHome";
+import { NAVER_CHANGE_TEXT, NaverLink } from "../NaverLink";
 import { Button, Card, SkeletonScreen } from "../../ui";
 import { CONSULT_ASK_PATH } from "./flow";
 import "./ask.css";
@@ -57,7 +56,7 @@ function FirstBooking({ booking, now }: { booking: Booking; now: Date }) {
           <em data-testid="first-booking-state">{n <= 0 ? "오늘" : `D-${n}`}</em>
         </p>
         <p className="ask-first-when">{formatSlot(booking)}</p>
-        <p className="ask-first-where">약국 방문 · 현대백화점 판교점</p>
+        <p className="ask-first-where">약국 방문 · 현대백화점 판교점 지하 1층 토탈 헬스케어</p>
         <NaverLink className="stage-change">{NAVER_CHANGE_TEXT}</NaverLink>
       </Card>
       <p className="ask-first-note">상담 전 체크는 홈에서 할 수 있어요. 바꾸기와 취소는 네이버 예약에서 받아요.</p>
@@ -79,7 +78,7 @@ export function ConsultPage() {
       <h1>상담</h1>
       {!data ? (
         <SkeletonScreen label="상담을 불러오는 중" />
-      ) : stage?.kind === "approved" ? (
+      ) : stage?.kind === "confirmed" ? (
         <FirstBooking booking={stage.booking} now={now} />
       ) : !data.course ? (
         <>

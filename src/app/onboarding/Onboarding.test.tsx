@@ -211,7 +211,7 @@ describe("4 · 네이버 예약이 들어오면 → 'OOO 님 · 상담까지 n�
     await onboard(user);
     await demoNaver(user);
 
-    const hero = await screen.findByTestId("stage-approved");
+    const hero = await screen.findByTestId("stage-confirmed");
     expect(hero).toHaveTextContent("김지수 님");
     expect(within(hero).getByRole("heading", { level: 1, name: "상담까지 1일" })).toBeInTheDocument();
     expect(hero).toHaveTextContent("11:00");
@@ -244,24 +244,32 @@ describe("4 · 네이버 예약이 들어오면 → 'OOO 님 · 상담까지 n�
     expect(await screen.findByRole("heading", { level: 1, name: "오늘 상담이 있어요" })).toBeInTheDocument();
   });
 
+  it("상담 시각이 지난 그날에도 '네이버 예약에서 바꾸기 · 취소'는 늘 보인다 (원문 :18624)", async () => {
+    const mock = linkedMock({ now: NOW });
+    mock.store.set("booking.list", [{ id: "b1", code: "1234", date: "2026-12-14", time: "11:00", status: "확정", target: "본인", name: "김지수", phone: "010-1234-5678", requestedAt: NOW.toISOString() }]);
+    renderApp({ mock });
+    const hero = await screen.findByTestId("stage-confirmed");
+    expectNaver(within(hero).getByRole("link", { name: "네이버 예약에서 바꾸기 · 취소" }));
+  });
+
   it("조제 보류여도 2단계 홈은 그대로 — 보류 카드는 6단계 홈에만 있다", async () => {
     const mock = linkedMock({ now: NOW });
     mock.store.set("booking.list", [{ id: "b1", code: "1234", date: "2026-12-15", time: "11:00", status: "확정", target: "본인", name: "김지수", phone: "010-1234-5678", requestedAt: NOW.toISOString() }]);
     const { user } = renderApp({ mock });
-    await screen.findByTestId("stage-approved");
+    await screen.findByTestId("stage-confirmed");
     await user.click(within(screen.getByRole("group", { name: "조제 보류 · 진료 뒤 재방문" })).getByRole("button", { name: "조제 보류" }));
     await act(async () => {});
     expect(screen.queryByTestId("hold-card")).not.toBeInTheDocument();
-    expect(screen.getByTestId("stage-approved")).toBeInTheDocument();
+    expect(screen.getByTestId("stage-confirmed")).toBeInTheDocument();
   });
 });
 
 describe("5 · 수령 완료 뒤 → 6단계, 탭 넷", () => {
-  it("수령 완료 → 탭 넷 · 복약 중 홈. [다음 상담 예약]은 네이버로, 다음 네이버 예약이 들어오면 탭은 그대로 홈 위에 '다음 상담까지 n일'", async () => {
+  it("수령 완료 → 탭 넷 · 복약 중 홈. 다음 상담 카드 [네이버 예약 열기]는 네이버로, 다음 네이버 예약이 들어오면 탭은 그대로 홈 위에 '다음 상담까지 n일'", async () => {
     const { user, demo } = renderApp({ now: NOW });
     await onboard(user);
     await demoNaver(user);
-    await screen.findByTestId("stage-approved");
+    await screen.findByTestId("stage-confirmed");
     // 상담 날(12월 15일) 오후 — 상담을 마치고 약을 받는다
     await user.click(screen.getByRole("button", { name: "날짜 넘기기" }));
     expect(await screen.findByRole("heading", { level: 1, name: "오늘 상담이 있어요" })).toBeInTheDocument();
@@ -271,7 +279,11 @@ describe("5 · 수령 완료 뒤 → 6단계, 탭 넷", () => {
     expect(await screen.findByTestId("course-home")).toBeInTheDocument();
     expect(await screen.findByRole("navigation", { name: "주 메뉴" })).toBeInTheDocument();
     expect(screen.queryByTestId("next-booking")).toBeNull();
-    expectNaver(screen.getByRole("link", { name: "다음 상담 예약" }));
+    // 원문 :18755 다음 상담 카드: '다음 상담 · 경과 상담' + 안내 + [네이버 예약 열기]
+    const nextCard = screen.getByRole("region", { name: "다음 상담" });
+    expect(nextCard).toHaveTextContent("경과 상담");
+    expect(nextCard).toHaveTextContent("다 드시기 전에 다음 상담을 예약해 주세요. 예약 · 바꾸기 · 취소는 네이버 예약에서 받아요.");
+    expectNaver(within(nextCard).getByRole("link", { name: "네이버 예약 열기" }));
 
     // 고객이 네이버로 다음 상담을 예약 → 약국이 확인 (12월 18일 15:00)
     await act(async () => {
@@ -286,6 +298,6 @@ describe("5 · 수령 완료 뒤 → 6단계, 탭 넷", () => {
     expect(card).toHaveTextContent("12월 18일 (금) 15:00");
     expectNaver(within(card).getByRole("link", { name: "네이버 예약에서 바꾸기 · 취소" }));
     expect(within(card).queryByRole("button")).toBeNull();
-    expect(screen.queryByRole("link", { name: "다음 상담 예약" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "네이버 예약 열기" })).toBeNull();
   });
 });

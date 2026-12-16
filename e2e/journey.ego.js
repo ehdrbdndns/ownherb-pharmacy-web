@@ -377,7 +377,7 @@ async function resetAndBook() {
     await waitFn(() => document.querySelector('[data-testid="check-card"]')?.dataset.state === "open", null);
     await waitH1("상담까지 1일");
     // 탭 넷 · 잠긴 탭 없음 · 바꾸기 · 취소는 네이버 예약으로 (원문 :18624)
-    const home = await ev(() => { const a = document.querySelector('[data-testid="stage-approved"] .stage-change'); return { tabs: [...document.querySelectorAll('[data-testid="main-nav"] a')].map((a) => a.textContent.trim()).join(","), locked: document.querySelectorAll('[data-testid="main-nav"] [aria-disabled]').length, change: a && a.textContent.trim(), target: a?.target }; });
+    const home = await ev(() => { const a = document.querySelector('[data-testid="stage-confirmed"] .stage-change'); return { tabs: [...document.querySelectorAll('[data-testid="main-nav"] a')].map((a) => a.textContent.trim()).join(","), locked: document.querySelectorAll('[data-testid="main-nav"] [aria-disabled]').length, change: a && a.textContent.trim(), target: a?.target }; });
     if (home.tabs !== "홈,상담,내 경과,내 정보" || home.locked || home.change !== "네이버 예약에서 바꾸기 · 취소" || home.target !== "_blank") throw new Error("상담까지 n일 홈 " + JSON.stringify(home));
     await seen("상담까지 n일 홈");
     await shot("2-home-booked");

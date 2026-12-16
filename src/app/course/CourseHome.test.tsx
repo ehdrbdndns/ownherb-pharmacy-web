@@ -103,7 +103,7 @@ describe("복약 중 홈", () => {
     const home = await screen.findByTestId("course-home");
     expect(within(home).getByRole("link", { name: /지금 컨디션 남기기/ })).toHaveAttribute("href", "/condition");
     expect(within(home).getByRole("link", { name: /한약사에게 질문/ })).toHaveAttribute("href", "/consult");
-    const next = within(home).getByRole("link", { name: /다음 상담 예약/ });
+    const next = within(home).getByRole("link", { name: "네이버 예약 열기" });
     expect(next).toHaveAttribute("href", NAVER_BOOKING_URL); // 다음 상담도 네이버 예약에서 (ADR 0003)
     expect(next).toHaveAttribute("target", "_blank");
     // 수령일 = 오늘 = 1일째
@@ -171,13 +171,14 @@ describe("복약 중 홈 — 넘침 · 칸 (QA)", () => {
     expect(tag.style.transform).toBe("translateX(-100%)");
   });
 
-  it("다음 상담이 있으면 [한약사에게 질문]만 남고, 칸 나눔은 단추 수대로라 혼자 한 줄을 다 쓴다 (빈 오른쪽 반 없음)", async () => {
+  it("[한약사에게 질문]은 혼자 한 줄을 다 쓰고(빈 오른쪽 반 없음), 다음 상담은 그 아래 카드 [네이버 예약 열기] (원문 :18755)", async () => {
     const { user } = renderApp({ now: MON_1400_KST });
     await completePickup(user, { days: "14", receivedOn: "2026-12-07" });
     const home = await screen.findByTestId("course-home");
     const pair = within(home).getByRole("link", { name: "한약사에게 질문" }).parentElement!;
     expect(pair).toHaveClass("course-pair");
-    expect(pair.children).toHaveLength(2); // 다음 상담이 없으면 둘
+    expect(pair.children).toHaveLength(1);
+    expect(pair.nextElementSibling).toHaveAttribute("data-testid", "next-consult");
     // 2열 고정(1fr 1fr)이 아니라 단추 수만큼 열 — 브라우저 배치는 jsdom이 못 재니 CSS 글로 확인
     const css = readFileSync(join(__dirname, "course.css"), "utf8");
     const rule = css.slice(css.indexOf(".course-pair {"), css.indexOf("}", css.indexOf(".course-pair {")));

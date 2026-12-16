@@ -223,7 +223,7 @@ try {
     await step(`${S.name}: 기다리다 홈에 갔다 다시 와도 요청은 그대로`, async () => {
       // 예약 신청 뒤부터 탭 넷 (#123): '홈' 탭으로 홈 → 체크 칸으로 다시 체크
       await p.click('[data-testid="main-nav"] a[href="/"]', { label: "홈 탭" });
-      await p.waitForSelector(tid("stage-approved"), { state: "visible", timeout: 15000 });
+      await p.waitForSelector(tid("stage-confirmed"), { state: "visible", timeout: 15000 });
       await p.click(`a${tid("check-card")}`, { label: "상담 전 체크" });
       await waitH1("아이가 만 14세 미만인가요?");
       await press("예 · 만 14세 미만", { exact: false });

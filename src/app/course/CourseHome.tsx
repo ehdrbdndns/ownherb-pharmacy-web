@@ -1,5 +1,5 @@
 // 복약 중 홈 (티켓 #113). 정보 순서는 시안 선택(노트 06 ②)을 따른다:
-//  안전 안내 → 인사 · 맞춤 한약 → 진행 고리 + 다음 점검 + 점검 날 칩 → 날짜 띠 → 오늘 복약(시간 크게) → 지금 컨디션 → 글자 크게 → 작은 칸(질문 · 다음 상담)
+//  안전 안내 → 인사 · 맞춤 한약 → 진행 고리 + 다음 점검 + 점검 날 칩 → 날짜 띠 → 오늘 복약(시간 크게) → 지금 컨디션 → 글자 크게 → 작은 칸(질문) → 다음 상담 카드(원문 :18755)
 // 휴대폰은 한 줄, PC(1024px~)는 두 칸: 왼쪽(경보 · 인사 · 진행 · 오늘 복약) / 오른쪽(컨디션 · 글자 크게 · 질문 · 다음 상담).
 // 근거: 새 기준 raw/assignment/v3/ownherb-pharmacy-v13.15R.html:46855-46906 (홈) · :52266 (오늘 복약은 시간표만).
 // 뒤 티켓 자리: 지금 컨디션 #114 · 한약사 질문 #116 (아래 'SLOT' 표시).
@@ -22,14 +22,13 @@ import { CheckSlot } from "../check/CheckSlot";
 import { AlertNotice, SafetySignal } from "../checkin/signals";
 import { ContinueCard } from "./ContinueCard";
 import { HoldCard } from "./HoldCard";
-import { NaverLink } from "../NaverLink";
-import { NAVER_CHANGE_TEXT } from "../onboarding/StageHome";
+import { NAVER_CHANGE_TEXT, NaverLink } from "../NaverLink";
 import "./continue.css";
 import "./course.css";
 
 export interface CourseHomeProps {
   course: Course;
-  /** 다음 상담으로 볼 확정 예약 (없으면 [다음 상담 예약] → 네이버 예약) */
+  /** 다음 상담으로 볼 확정 예약 (없으면 다음 상담 카드 [네이버 예약 열기] → 네이버 예약) */
   booking: Booking | null;
   /** 조제 보류 · 진료 뒤 재방문 안내 (없으면 null) */
   hold: CourseHold | null;
@@ -234,6 +233,17 @@ function UpcomingBooking({ booking }: { booking: Booking }) {
   );
 }
 
+/** 다음 상담 카드 (원문 :18755 ap73-next — 홈 맨 아래): 다음 상담 · 경과 상담 + 안내 + [네이버 예약 열기]. 확정 예약이 있으면 위 예약 카드가 대신한다 */
+function NextConsult() {
+  return (
+    <Card title="다음 상담" className="course-next-consult" data-testid="next-consult">
+      <p className="course-muted">경과 상담</p>
+      <p>다 드시기 전에 다음 상담을 예약해 주세요. 예약 · 바꾸기 · 취소는 네이버 예약에서 받아요.</p>
+      <NaverLink className="ui-btn ui-btn--secondary ui-btn--block">네이버 예약 열기</NaverLink>
+    </Card>
+  );
+}
+
 /** '마지막 기록' 글 — 가장 최근 지금 컨디션 */
 function lastConditionText(records: CheckInRecord[]) {
   const last = [...records].reverse().find((r) => r.kind === "condition");
@@ -245,7 +255,7 @@ export function CourseHome({ course, booking, hold, marketing, checkIns, alerts,
   const today = kstDate(now);
   const day = dayNumber(course.startDate, today);
   const taking = day <= course.days;
-  // 다음 상담: 오늘 이후의 예약이 있으면 그 카드, 없으면 [다음 상담 예약]
+  // 다음 상담: 오늘 이후의 예약이 있으면 그 카드, 없으면 다음 상담 카드(네이버 예약 열기)
   const upcoming = booking && booking.date >= today ? booking : null;
   const offer = continueWindow(course.days, day);
   const done = checkIns.filter((r) => r.kind === "check-in").map((r) => r.day);
@@ -296,10 +306,8 @@ export function CourseHome({ course, booking, hold, marketing, checkIns, alerts,
             <Link to="/consult" className="ui-btn ui-btn--secondary ui-btn--block">
               한약사에게 질문
             </Link>
-            {!upcoming && (
-              <NaverLink className="ui-btn ui-btn--secondary ui-btn--block">다음 상담 예약</NaverLink>
-            )}
           </div>
+          {!upcoming && <NextConsult />}
         </div>
       </div>
     </div>

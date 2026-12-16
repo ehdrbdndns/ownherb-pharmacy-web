@@ -60,7 +60,7 @@ describe("상담 전 체크 — 불편한 곳으로 시작", () => {
   it("생년월일 → 앱 동의 → 기본정보 → 몸 그림 → 증상 자세히 → 1순위 고민 → 확인 → 보내기 → 홈 '체크를 보냈어요'", async () => {
     const { user, api } = renderApp({ now: NOW, mock: withBooking() });
 
-    // 승인 뒤(6단계 전): 탭 넷(#123) · '김지수 님 · 상담까지 1일' 홈에 '상담 전 체크하기' 칸 (앱 동의를 아직 안 한 사람 — 체크 안에서 받는다)
+    // 예약 확정 뒤(6단계 전): 탭 넷(#123) · '김지수 님 · 상담까지 1일' 홈에 '상담 전 체크하기' 칸 (앱 동의를 아직 안 한 사람 — 체크 안에서 받는다)
     expect(await screen.findByRole("heading", { level: 1, name: "상담까지 1일" })).toBeInTheDocument();
     await user.click(await screen.findByRole("link", { name: "상담 전 체크하기" }));
 
@@ -263,7 +263,7 @@ describe("'다른 분' 예약 — 예약자는 그분이라 이 기기에서는 
     expect(within(card).queryByRole("link")).not.toBeInTheDocument();
     expect(card.tagName).not.toBe("A");
     // 인사는 예약자(이민수)가 아니라 연결한 사람 (QA 6)
-    expect(screen.getByTestId("stage-approved").querySelector(".stage-name")).toHaveTextContent(/^김지수 님$/);
+    expect(screen.getByTestId("stage-confirmed").querySelector(".stage-name")).toHaveTextContent(/^김지수 님$/);
   });
 
   it("/check로 와도 질문을 열지 않고 같은 안내, 답 저장도 거절", async () => {

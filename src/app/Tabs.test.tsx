@@ -31,7 +31,7 @@ describe("메뉴는 연결 · 동의 뒤부터 늘 넷 (#124)", () => {
     expect(tabNames()).toEqual(["홈", "상담", "내 경과", "내 정보"]);
 
     await demo(user, "네이버 예약", "네이버 예약 들어옴");
-    expect(await screen.findByTestId("stage-approved")).toBeInTheDocument();
+    expect(await screen.findByTestId("stage-confirmed")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: "상담까지 1일" })).toBeInTheDocument();
     expect(tabNames()).toEqual(["홈", "상담", "내 경과", "내 정보"]);
     expect(within(nav()).getByRole("link", { name: "홈" })).toHaveAttribute("aria-current", "page");
@@ -41,12 +41,13 @@ describe("메뉴는 연결 · 동의 뒤부터 늘 넷 (#124)", () => {
 
   it("상담 탭은 '첫 상담 예약' 시각 · D-1 · [네이버 예약에서 바꾸기 · 취소], 내 경과 탭은 원문 빈 상태 글 — 다른 탭 화면에서도 넷", async () => {
     const { user } = renderApp({ mock: bookedMock({ now: NOW }) });
-    await screen.findByTestId("stage-approved");
+    await screen.findByTestId("stage-confirmed");
 
     await user.click(within(nav()).getByRole("link", { name: "상담" }));
     const first = await screen.findByTestId("first-booking");
     expect(within(first).getByRole("heading", { name: "첫 상담 예약" })).toBeInTheDocument();
     expect(first).toHaveTextContent("12월 15일 (화) 11:00");
+    expect(first).toHaveTextContent("약국 방문 · 현대백화점 판교점 지하 1층 토탈 헬스케어"); // 원문 :18613 그대로
     expect(screen.getByTestId("first-booking-state")).toHaveTextContent("D-1");
     expectNaver(within(first).getByRole("link", { name: "네이버 예약에서 바꾸기 · 취소" }));
     expect(screen.getByText("상담 전 체크는 홈에서 할 수 있어요. 바꾸기와 취소는 네이버 예약에서 받아요.")).toBeInTheDocument();
@@ -59,7 +60,7 @@ describe("메뉴는 연결 · 동의 뒤부터 늘 넷 (#124)", () => {
 
   it("잠긴 탭 코드는 없다 — 메뉴 안에 aria-disabled · 단추가 없다", async () => {
     renderApp({ mock: bookedMock({ now: NOW }) });
-    await screen.findByTestId("stage-approved");
+    await screen.findByTestId("stage-confirmed");
     expect(within(nav()).queryAllByRole("button")).toHaveLength(0);
     expect(nav().querySelector("[aria-disabled]")).toBeNull();
   });
@@ -68,7 +69,7 @@ describe("메뉴는 연결 · 동의 뒤부터 늘 넷 (#124)", () => {
 describe("확정된 네이버 예약 — 칸이 열린다", () => {
   it("칸이 링크고, 누르면 체크(생년월일)가 열린다", async () => {
     const { user } = renderApp({ mock: bookedMock({ now: NOW }) });
-    expect(await screen.findByTestId("stage-approved")).toBeInTheDocument();
+    expect(await screen.findByTestId("stage-confirmed")).toBeInTheDocument();
     const slot = await screen.findByRole("link", { name: "상담 전 체크하기" });
     expect(slot).toHaveAttribute("href", "/check");
     expect(slot).toHaveAttribute("data-state", "open");
@@ -84,7 +85,7 @@ describe("수령 뒤 — 탭 넷 그대로 · 다음 상담 확정 때 카드 �
   it("수령 완료 → 복약 중 홈 탭 넷. 다음 네이버 예약이 들어오면 '다음 상담' 카드 안에 '상담 전 체크하기' 칸", async () => {
     const mock = bookedMock({ now: NOW });
     const { user } = renderApp({ mock });
-    await screen.findByTestId("stage-approved");
+    await screen.findByTestId("stage-confirmed");
     await user.click(screen.getByRole("button", { name: "날짜 넘기기" }));
     await screen.findByRole("heading", { level: 1, name: "오늘 상담이 있어요" });
 
@@ -124,7 +125,7 @@ describe("예약 없는 홈 (#124)", () => {
   it("예약이 네이버에서 취소되면 다시 예약 없는 홈 (까닭 줄 없음)", async () => {
     const mock = bookedMock({ now: NOW });
     renderApp({ mock });
-    await screen.findByTestId("stage-approved");
+    await screen.findByTestId("stage-confirmed");
     await act(async () => {
       const list = mock.store.get<{ status: string }[]>("booking.list")!;
       mock.store.set("booking.list", list.map((b) => ({ ...b, status: "취소" })));

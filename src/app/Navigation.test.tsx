@@ -75,7 +75,7 @@ describe("틀이 바뀌어도 본문을 다시 그리지 않는다 (QA 8)", () =
 
   it("확정 뒤 2단계 홈: '상담 전 체크하기' 칸이 홈과 함께 나타난다 (늦게 떠서 아래를 밀지 않는다)", async () => {
     draw(bookedMock({ now: NOW }), "/");
-    const hero = await screen.findByTestId("stage-approved");
+    const hero = await screen.findByTestId("stage-confirmed");
     // 홈이 그려진 그 순간에 칸도 이미 있다
     expect(hero.parentElement).toContainElement(screen.getByTestId("check-card"));
     expect(screen.getByTestId("check-card")).toHaveAttribute("data-state", "open");

@@ -29,10 +29,10 @@ export type CheckSlotState =
 
 /**
  * 칸을 어떻게 보일지.
- * - approved(2단계 확정): 체크 상태대로, 체크할 예약이 없으면(상담 시각이 지난 오늘) 잠김 '상담 시각이 지나 닫혔어요'
+ * - confirmed(2단계 확정): 체크 상태대로, 체크할 예약이 없으면(상담 시각이 지난 오늘) 잠김 '상담 시각이 지나 닫혔어요'
  * - next(6단계 다음 상담 확정): 체크 상태대로, 체크할 예약이 없으면 칸 없음
  */
-export function checkSlotState(where: "approved" | "next", check: CheckStatus | null): CheckSlotState {
+export function checkSlotState(where: "confirmed" | "next", check: CheckStatus | null): CheckSlotState {
   if (!check) return { kind: "none" };
   switch (check.state) {
     case "ready":
@@ -43,7 +43,7 @@ export function checkSlotState(where: "approved" | "next", check: CheckStatus | 
     case "elsewhere":
       return { kind: "locked", why: elsewhereText(check.name) };
     case "no-booking":
-      return where === "approved" ? { kind: "locked", why: LOCK_WHY.passed } : { kind: "none" };
+      return where === "confirmed" ? { kind: "locked", why: LOCK_WHY.passed } : { kind: "none" };
   }
 }
 
@@ -59,13 +59,13 @@ const sentText = (iso: string) => {
 export const CheckStatusPreload = createContext<CheckStatus | undefined>(undefined);
 
 /** 체크 상태를 불러와 칸을 그린다 */
-export function CheckSlot({ where }: { where: "approved" | "next" }) {
+export function CheckSlot({ where }: { where: "confirmed" | "next" }) {
   const preloaded = useContext(CheckStatusPreload);
   if (preloaded !== undefined) return <CheckSlotView state={checkSlotState(where, preloaded)} />;
   return <FetchedCheckSlot where={where} />;
 }
 
-function FetchedCheckSlot({ where }: { where: "approved" | "next" }) {
+function FetchedCheckSlot({ where }: { where: "confirmed" | "next" }) {
   const { data } = useApiData((api) => api.check.status(), [where]);
   if (data === undefined) return null;
   return <CheckSlotView state={checkSlotState(where, data)} />;
