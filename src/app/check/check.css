@@ -299,6 +299,25 @@
   padding: var(--space-2) 0 var(--space-4);
 }
 
+/* 펼친 묶음 쪽 넘기기 (원문 .g4-pg :35642-35646 — 이전 쪽 · n / m · 다음 쪽, 단추 같은 너비) */
+.check-pager {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: calc(-1 * var(--space-2)) 0 var(--space-4);
+}
+
+.check-pager > .ui-btn {
+  flex: 1 1 0;
+}
+
+.check-pager > span {
+  flex: 0 0 auto;
+  min-width: var(--tap-min);
+  text-align: center;
+  font-weight: var(--font-weight-bold);
+}
+
 /* 앱 동의 */
 .check-sub-h {
   margin: var(--space-2) 0 0;

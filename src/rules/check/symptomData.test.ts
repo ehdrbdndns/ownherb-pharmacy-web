@@ -77,14 +77,25 @@ describe("앱 자료 = 원문 실행 고정값", () => {
 /** 남자 화면: 원문은 생리 관련 두 증상(0.0.14 · 4.1.9)도 보인다 — 앞 티켓(#38)에서 여자만으로 정한 판단만 빼고 같다 */
 const forSex = (sex: "여" | "남", ids: string[]) => (sex === "남" ? ids.filter((id) => !FEM_EXTRA.includes(id)) : ids);
 
-describe("부위 묶음 = 원문 휴대폰 화면 (묶음을 펼친 모양, G-ik4 :35637)", () => {
+describe("부위 묶음 = 원문 휴대폰 화면 (묶음을 펼친 모양, G-ik4 :35637) − 숨긴 증상", () => {
+  // 원문 최종 화면은 펼친 묶음에 숨긴 증상까지 보인다(고정값 phoneGroups). 사용자 판단(2026-12-17)으로 원문 버그로 보고 숨긴다:
+  // 처방 연결 없음은 늘, 고르기 전 숨김(HIDE118)은 고르기 전에만. 묶음 이름 · 순서 · 남은 증상 순서는 원문 그대로.
+  const row = (id: string) => SYM_DATA.find((o) => o.id === id)!;
+  const keep = (picked: string[]) => (id: string) => !row(id).removed && (!row(id).hiddenUnlessPicked || picked.includes(id));
+  const want = (sex: "여" | "남", picked: string[] = []) =>
+    pin.phoneGroups[sex].map((r) => r.map(([g, ids]) => [g, forSex(sex, ids as string[]).filter(keep(picked))]).filter(([, ids]) => ids.length));
   for (const sex of SEXES) {
-    it(`${sex}: 묶음 이름 · 순서 · 펼친 묶음 안 증상(숨긴 증상도 보임)이 실행 화면과 같다`, () => {
-      const want = pin.phoneGroups[sex].map((r) => r.map(([g, ids]) => [g, forSex(sex, ids as string[])]));
-      const got = RI.map((ri) => groupsOf(ri, sex).map((g) => [g.g, g.items.map((s) => s.id)]));
-      expect(got).toEqual(want);
+    it(`${sex}: 묶음 이름 · 순서 · 증상이 실행 화면에서 숨긴 증상만 뺀 것과 같다`, () => {
+      expect(RI.map((ri) => groupsOf(ri, sex).map((g) => [g.g, g.items.map((s) => s.id)]))).toEqual(want(sex));
     });
   }
+  it("고르기 전 숨김(HIDE118)은 고르면 제 자리에 보이고, 처방 연결 없음은 골라도 안 보인다", () => {
+    const picked = ["3.0.12", "3.2.1", "3.1.0"];
+    expect(groupsOf(3, "여", picked).map((g) => [g.g, g.items.map((s) => s.id)])).toEqual(want("여", picked)[3]);
+    const ids = groupsOf(3, "여", picked).flatMap((g) => g.items.map((s) => s.id));
+    expect(ids).toContain("3.0.12");
+    expect(ids).not.toContain("3.1.0");
+  });
   it("고객 화면 증상 이름은 원문 이름 그대로", () => {
     for (const s of SYMS) expect([s.id, s.t]).toEqual([s.id, SYM_DATA.find((o) => o.id === s.id)!.name]);
   });

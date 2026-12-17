@@ -110,14 +110,58 @@ describe("몸 그림 부위 화면 — 자주 고르는 증상 · 묶음", () =>
     expect(top.getAllByRole("button").map((b) => b.textContent?.replace(/^✓/, ""))).toEqual(["두통", "아침 얼굴 붓기", "입 마름", "어지러움"]);
   });
 
-  it("맨 위에 있는 증상도 묶음 안에 그대로 있다 · 펼친 묶음에는 원문처럼 숨긴 증상도 보인다", async () => {
+  it("맨 위에 있는 증상도 묶음 안에 그대로 있다 · 숨긴 증상은 펼친 묶음에도 없고 머리 숫자 = 목록 수 (사용자 판단 2026-12-17)", async () => {
     const { user } = renderApp({ now: NOW, path: "/check", mock: await atRegion(0) });
     expect(await h1("머리 · 얼굴")).toBeInTheDocument();
     const head = document.querySelectorAll("main details.check-group")[0] as HTMLDetailsElement;
-    expect(head.querySelector("summary")).toHaveTextContent(/^머리 · 35개$/);
+    expect(head.querySelector("summary")).toHaveTextContent(/^머리 · 11개$/);
     await user.click(head.querySelector("summary")!);
     const g = within(head);
+    expect(g.getAllByRole("button").filter((b) => b.classList.contains("ui-chip"))).toHaveLength(11);
     expect(g.getByRole("button", { name: "두통" })).toBeInTheDocument();
-    expect(g.getByRole("button", { name: "이마가 아픔" })).toBeInTheDocument();
+    expect(g.queryByRole("button", { name: "이마가 아픔" })).toBeNull();
+  });
+
+  it("묶음을 펴면 원문처럼 맨 위 줄 · 찾기 · 그 밖에 · 바로 진료를 숨기고, 접으면 돌아온다 (G-ik4 :35631)", async () => {
+    const { user } = renderApp({ now: NOW, path: "/check", mock: await atRegion(0) });
+    expect(await h1("머리 · 얼굴")).toBeInTheDocument();
+    const summary = document.querySelector("main details.check-group summary") as HTMLElement;
+    await user.click(summary);
+    expect(screen.queryByRole("searchbox", { name: "증상 찾기" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "자주 고르는 증상" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "바로 진료가 먼저인 증상" })).toBeNull();
+    expect(screen.queryByRole("textbox", { name: /그 밖에 · 직접 쓰기/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "이 부위 빼기" })).toBeInTheDocument();
+    await user.click(summary);
+    expect(screen.getByRole("searchbox", { name: "증상 찾기" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "자주 고르는 증상" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "바로 진료가 먼저인 증상" })).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: /그 밖에 · 직접 쓰기/ })).toBeInTheDocument();
+  });
+
+  it("펼친 묶음은 14개씩 쪽으로 나누고 '이전 쪽 · n / m · 다음 쪽'으로 넘긴다 (decoSym :35759-35771)", async () => {
+    const { user } = renderApp({ now: NOW, path: "/check", mock: await atRegion(1) });
+    expect(await h1("목 · 어깨")).toBeInTheDocument();
+    const box = document.querySelector("main details.check-group") as HTMLDetailsElement;
+    expect(box.querySelector("summary")).toHaveTextContent(/^목 · 어깨 · 18개$/);
+    await user.click(box.querySelector("summary")!);
+    const g = within(box);
+    const chips = () => g.getAllByRole("button").filter((b) => b.classList.contains("ui-chip"));
+    expect(chips()).toHaveLength(14);
+    expect(g.getByText("1 / 2")).toBeInTheDocument();
+    expect(g.getByRole("button", { name: "이전 쪽" })).toBeDisabled();
+    await user.click(g.getByRole("button", { name: "다음 쪽" }));
+    expect(chips()).toHaveLength(4);
+    expect(g.getByText("2 / 2")).toBeInTheDocument();
+    expect(g.getByRole("button", { name: "다음 쪽" })).toBeDisabled();
+    await user.click(g.getByRole("button", { name: "이전 쪽" }));
+    expect(chips()).toHaveLength(14);
+  });
+
+  it("14개 이하 묶음에는 쪽 넘기기가 없다", async () => {
+    const { user } = renderApp({ now: NOW, path: "/check", mock: await atRegion(0) });
+    expect(await h1("머리 · 얼굴")).toBeInTheDocument();
+    await user.click(document.querySelector("main details.check-group summary") as HTMLElement);
+    expect(screen.queryByRole("button", { name: "다음 쪽" })).toBeNull();
   });
 });

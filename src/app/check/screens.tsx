@@ -1,6 +1,6 @@
 // 상담 전 체크 화면 본문 — 한 화면 한 질문 (시안 선택 ①-A). 틀(제목 · 진행 · 이전 / 다음)은 CheckPage가 그린다.
 // 몸 그림은 시안에 없어서 #104 부품(Chip)으로 만든다: 부위 7개를 큰 줄 단추로, 부위 안 증상은 Chip 부품으로. 고름은 ✓ + aria-pressed(색만으로 전하지 않음).
-import { useId, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import type { CheckAnswers } from "../../api/types";
 import { Checkbox, Chip, TextField } from "../../ui";
 import { birthMessage, birthState, birthText, sizeError } from "../../rules/check/basic";
@@ -11,7 +11,7 @@ import { GOAL_BY_KEY, MENS_OPTIONS, cardExamples, cellOn, cellsOf, extraList, ex
 import { bySev, picksIn, type Facts, type Screen } from "../../rules/check/order";
 import { GUARDIAN_AGE } from "../../rules/check/guardian";
 import { CELLS } from "../../rules/check/cells";
-import { A01O, A02O, DAYS, REGIONS, SEARCH_LABEL, SINCE, SYM_BY_ID, groupsOf, regionOf, searchLine, searchPlaceholder, searchSyms, topOf, type PopAdds } from "../../rules/check/symptoms";
+import { A01O, A02O, DAYS, REGIONS, SEARCH_LABEL, SINCE, SYM_BY_ID, groupsOf, regionOf, searchLine, searchPlaceholder, searchSyms, topOf, GROUP_PAGE, type PopAdds } from "../../rules/check/symptoms";
 import type { AppConsentInput } from "../../api/types";
 import { UrgentAndEtc } from "./screensLife";
 import { SUICIDE_HOTLINE, URGENT_ADVICE, isSelfHarm, urgentPicked } from "../../rules/check/body";
@@ -366,7 +366,20 @@ function RegionBody({ screen, facts, answers, onChange, q, onQ, popAdds }: Scree
   const hits = searchSyms(ri, facts.sex, q, picked, popAdds);
   const lineId = useId();
   const top = topOf(ri, facts.sex, picked, popAdds);
-  const groups = groupsOf(ri, facts.sex, popAdds);
+  const groups = groupsOf(ri, facts.sex, picked, popAdds);
+  // 펼친 묶음 · 묶음마다 보는 쪽 (원문 gx146 :25660 · g4pg :35760 — 이 부위 화면 상태)
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
+  const [pages, setPages] = useState<Readonly<Record<string, number>>>({});
+  // 묶음을 하나라도 펴면 맨 위 줄 · 찾기 · 그 밖에 · 바로 진료를 숨긴다 (원문 G-ik4 :35631)
+  const drilled = !hits && groups.some((g) => open.has(g.g));
+  const toggle = (g: string, on: boolean) =>
+    setOpen((cur) => {
+      if (cur.has(g) === on) return cur;
+      const next = new Set(cur);
+      if (on) next.add(g);
+      else next.delete(g);
+      return next;
+    });
   const chip = (id: string, t: string) => (
     <Chip key={id} selected={!!answers.body.picks[id]} onChange={() => onChange(togglePick(answers, id))}>
       {t}
@@ -374,20 +387,22 @@ function RegionBody({ screen, facts, answers, onChange, q, onQ, popAdds }: Scree
   );
   return (
     <div className="check-body">
-      <label className="check-search">
-        <span className="check-search-icon" aria-hidden="true">
-          ⌕
-        </span>
-        <input
-          type="search"
-          className="ui-field-input check-search-input"
-          aria-label={SEARCH_LABEL}
-          aria-describedby={lineId}
-          placeholder={searchPlaceholder(ri)}
-          value={q}
-          onChange={(e) => onQ(e.target.value)}
-        />
-      </label>
+      {!drilled && (
+        <label className="check-search">
+          <span className="check-search-icon" aria-hidden="true">
+            ⌕
+          </span>
+          <input
+            type="search"
+            className="ui-field-input check-search-input"
+            aria-label={SEARCH_LABEL}
+            aria-describedby={lineId}
+            placeholder={searchPlaceholder(ri)}
+            value={q}
+            onChange={(e) => onQ(e.target.value)}
+          />
+        </label>
+      )}
       {/* 결과 줄 알림 자리는 늘 두고 글만 바꾼다 (화면 읽기 프로그램이 바뀐 글을 읽게) */}
       <p id={lineId} className={hits ? "check-q-sub check-search-line" : "ui-visually-hidden"} aria-live="polite">
         {hits ? searchLine(q, hits.length) : ""}
@@ -396,27 +411,46 @@ function RegionBody({ screen, facts, answers, onChange, q, onQ, popAdds }: Scree
         hits.length > 0 && <div className="check-chips">{hits.map((s) => chip(s.id, s.t))}</div>
       ) : (
         <>
-          <fieldset className="check-q">
-            <legend className="check-q-legend">자주 고르는 증상</legend>
-            <div className="check-chips">{top.map((s) => chip(s.id, s.t))}</div>
-          </fieldset>
+          {!drilled && (
+            <fieldset className="check-q">
+              <legend className="check-q-legend">자주 고르는 증상</legend>
+              <div className="check-chips">{top.map((s) => chip(s.id, s.t))}</div>
+            </fieldset>
+          )}
           <div className="check-groups">
             <p className="check-q-legend">더 찾아보기</p>
             {groups.map((g) => {
               const n = g.items.filter((s) => answers.body.picks[s.id]).length;
+              // 14개씩 쪽 나누기 (원문 decoSym :35761-35771 — 이전 쪽 · n / m · 다음 쪽, 끝에서는 단추를 막음)
+              const tot = Math.ceil(g.items.length / GROUP_PAGE);
+              const pg = Math.min(tot - 1, pages[g.g] ?? 0);
+              const turn = (d: number) => setPages((cur) => ({ ...cur, [g.g]: Math.max(0, Math.min(tot - 1, pg + d)) }));
               return (
-                <details key={g.g} className="check-group">
+                <details key={g.g} className="check-group" open={open.has(g.g)} onToggle={(e) => toggle(g.g, e.currentTarget.open)}>
                   <summary>
                     {g.g} · {g.items.length}개{n ? ` · ${n}개 고름` : ""}
                   </summary>
-                  <div className="check-chips">{g.items.map((s) => chip(s.id, s.t))}</div>
+                  <div className="check-chips">{g.items.slice(pg * GROUP_PAGE, (pg + 1) * GROUP_PAGE).map((s) => chip(s.id, s.t))}</div>
+                  {tot > 1 && (
+                    <div className="check-pager">
+                      <button type="button" className="ui-btn ui-btn--secondary" disabled={pg === 0} onClick={() => turn(-1)}>
+                        이전 쪽
+                      </button>
+                      <span>
+                        {pg + 1} / {tot}
+                      </span>
+                      <button type="button" className="ui-btn ui-btn--secondary" disabled={pg === tot - 1} onClick={() => turn(1)}>
+                        다음 쪽
+                      </button>
+                    </div>
+                  )}
                 </details>
               );
             })}
           </div>
         </>
       )}
-      <UrgentAndEtc ri={ri} answers={answers} onChange={onChange} />
+      {!drilled && <UrgentAndEtc ri={ri} answers={answers} onChange={onChange} />}
       <button type="button" className="ui-btn ui-btn--quiet" onClick={() => onChange(toggleRegion(answers, ri))}>
         이 부위 빼기
       </button>

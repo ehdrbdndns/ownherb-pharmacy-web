@@ -28,7 +28,7 @@ export const REGIONS: Region[] = [
 // urgent = '바로 진료가 먼저인 증상' — 자세히 묻는 증상 목록에는 안 넣고, 부위 화면 아래 따로 보인다 (#110, N:22182. 원문은 N:27455 CSS로 숨기고 한약사 PC '주의 신호'에서 물음 → open-questions)
 // cell = 분야 체크(#111)로만 들어오는 새 번호 — 몸 그림 부위 화면 목록에는 안 나옴 (원문 '나' 칸, N:56832-56835)
 // auto = 생리 답으로 채우는 증상 — 고객 몸 그림에서 뺌 (:25417 CHIP · :25477, #39)
-// removed = 처방 연결 없음(RM164) · hiddenUnlessPicked = HIDE118 — 묶음 밖(맨 위 · 찾기)에서 숨김
+// removed = 처방 연결 없음(RM164) · hiddenUnlessPicked = HIDE118 — 고객 화면 어디서나 숨김(HIDE118은 고르면 보임)
 interface Sym {
   id: string;
   t: string;
@@ -56,12 +56,8 @@ const SETS: [number, string, string[]][] = [
 export const AUTO = SYM_DATA.filter((o) => o.periodChip).map((o) => o.id);
 /** 원문은 남자에게도 보이지만 생리 관련이라 여자만으로 정한 것 (#38 판단 — 원문과 다른 곳) */
 export const FEM_EXTRA = ["0.0.14", "4.1.9"];
-/**
- * 펼친 묶음 안에서 숨긴 증상(removed · hiddenUnlessPicked)도 보이나.
- * 원문 최종 화면은 보인다: G-ik4 스킨(:35637 '#ik#ik… .b81-g:has(펼침) > .b81-cs .b81-c{display:flex!important}')이 숨김 CSS(:27219 · :27694)보다 세다.
- * 묶음 머리 숫자(:27224 rmCount)는 숨김을 뺀 수라 v13 손질에서 생긴 일로 보인다 — 사용자 판단 전까지 원문 화면대로. false면 묶음 안도 묶음 밖처럼 숨긴다.
- */
-const OPEN_GROUP_SHOWS_HIDDEN = true;
+/** 펼친 묶음 한 쪽에 보이는 증상 수 (원문 decoSym PGN :35759) */
+export const GROUP_PAGE = 14;
 
 /** 이 성별에게만 보이는 증상인가 — 원문 sexOK(:22100)와 고객 화면이 같은 기준. 성별을 아직 모르면 여자 */
 const onlyOf = (o: SymRow): "여" | "남" | undefined => (FEM_EXTRA.includes(o.id) ? "여" : ((o.groupSex || o.sex) as "여" | "남" | undefined));
@@ -111,15 +107,21 @@ export const urgentOf = (ri: number) => URGENT.filter((s) => regionOf(s.id) === 
 
 /** 고객이 몸 그림에서 고를 수 있는 증상인가 (바로 진료 · 생리 답으로 채우는 증상은 빼고, 성별이 맞아야). 성별을 아직 모르면 여자 */
 export const symVisible = (s: Sym, sex: CheckSex | null) => !s.urgent && !s.auto && fits(s.only, sex);
-/** 묶음 밖(맨 위 · 찾기)에 보이나 — 처방 연결 없음은 늘 숨김, HIDE118은 고른 것만 (원문 CSS :24303 · :27219 · :27694) */
-const outsideVisible = (o: SymRow, picked: ReadonlySet<string>) => !o.removed && (!o.hiddenUnlessPicked || picked.has(o.id));
+/**
+ * 숨긴 증상이 아닌가 — 처방 연결 없음은 늘 숨김, HIDE118은 고른 것만 보임 (원문 CSS :24303 · :27219 · :27694).
+ * 원문 최종 화면은 펼친 묶음 안에서만 이 숨김이 풀린다(G-ik4 :35637 '.b81-g:has(펼침) > .b81-cs .b81-c{display:flex!important}'이 숨김 CSS보다 셈).
+ * 묶음 머리 숫자(:27224 rmCount)는 숨김을 뺀 수라 원문 버그로 보고, 사용자 판단(2026-12-17)으로 펼친 묶음에서도 숨긴다 — 원문 화면과 일부러 다른 곳.
+ */
+const notHidden = (o: SymRow, picked: ReadonlySet<string>) => !o.removed && (!o.hiddenUnlessPicked || picked.has(o.id));
 const shown = (rows: SymRow[], sex: CheckSex | null) => rows.map((o) => SYM_BY_ID[o.id]).filter((s) => symVisible(s, sex));
 
 /**
  * 부위의 묶음 (원문 휴대폰 화면 — 묶음 pop 합 순, 합친 묶음은 맨 앞 살아 있는 묶음 자리 :27880-27900).
  * 묶음 안 증상이 모두 처방 연결 없음이면 그 묶음은 숨김(원문 hideEmpty :27697) — 합친 묶음의 한 조각이면 합친 묶음에 그대로 들어간다.
+ * 숨긴 증상은 빼고(notHidden), 남은 증상이 없는 묶음도 뺀다. 펼친 묶음의 쪽 나누기는 화면이 한다(GROUP_PAGE).
  */
-export function groupsOf(ri: number, sex: CheckSex | null, adds: PopAdds = NO_ADDS): { g: string; items: Sym[] }[] {
+export function groupsOf(ri: number, sex: CheckSex | null, picked: Iterable<string> = [], adds: PopAdds = NO_ADDS): { g: string; items: Sym[] }[] {
+  const P = new Set(picked);
   const G = origGroups(ri, sex, adds);
   const alive = (g: { items: SymRow[] }) => g.items.some((o) => !o.removed);
   const out: { g: string; items: SymRow[] }[] = [];
@@ -135,7 +137,7 @@ export function groupsOf(ri: number, sex: CheckSex | null, adds: PopAdds = NO_AD
     if (g === host) out.push({ g: set[1], items: [...host.items, ...members.filter((h) => h !== host).flatMap((h) => h.items)] });
   }
   return out
-    .map(({ g, items }) => ({ g, items: shown(OPEN_GROUP_SHOWS_HIDDEN ? items : items.filter((o) => !o.removed && !o.hiddenUnlessPicked), sex) }))
+    .map(({ g, items }) => ({ g, items: shown(items.filter((o) => notHidden(o, P)), sex) }))
     .filter((g) => g.items.length);
 }
 
@@ -150,12 +152,12 @@ export function popularOf(ri: number, sex: CheckSex | null, adds: PopAdds = NO_A
 }
 /**
  * 부위 맨 위 '자주 고르는 증상' — 원문 고객 휴대폰 화면 그대로(:25647-25652): 8개 가운데 앞 4칸 + 5~8번째는 고른 것만.
- * 숨긴 증상은 묶음 밖 규칙대로(처방 연결 없음은 늘, HIDE118은 고르기 전) 비어 보인다. 그래서 부위에 따라 1~4개 남짓.
+ * 숨긴 증상(notHidden)은 비어 보인다. 그래서 부위에 따라 1~4개 남짓.
  */
 export function topOf(ri: number, sex: CheckSex | null, picked: Iterable<string> = [], adds: PopAdds = NO_ADDS): Sym[] {
   const P = new Set(picked);
   return shown(
-    popularOf(ri, sex, adds).filter((o, i) => (i < 4 || P.has(o.id)) && outsideVisible(o, P)),
+    popularOf(ri, sex, adds).filter((o, i) => (i < 4 || P.has(o.id)) && notHidden(o, P)),
     sex,
   );
 }
@@ -169,7 +171,7 @@ export const searchPlaceholder = (ri: number) => `증상 찾기 (예: ${SEARCH_E
 const clean = (q: string) => q.normalize("NFC").trim();
 /**
  * 이 부위 안에서 이름에 찾는 글이 들어 있는 증상 (원문 o.t.includes(q)). 빈 글이면 null(찾지 않고 목록을 보인다).
- * 순서는 원문과 같다(원문 묶음 순 · 묶음 안 pop 순). 숨김은 묶음 밖 규칙대로. 원문은 숨긴 증상까지 세었지만 여기서는 보이는 증상만 낸다(버그 고침).
+ * 순서는 원문과 같다(원문 묶음 순 · 묶음 안 pop 순). 숨긴 증상(notHidden)은 뺀다. 원문은 숨긴 증상까지 세었지만 여기서는 보이는 증상만 낸다(버그 고침).
  */
 export function searchSyms(ri: number, sex: CheckSex | null, q: string, picked: Iterable<string> = [], adds: PopAdds = NO_ADDS): Sym[] | null {
   const t = clean(q);
@@ -178,7 +180,7 @@ export function searchSyms(ri: number, sex: CheckSex | null, q: string, picked: 
   return shown(
     origGroups(ri, sex, adds)
       .flatMap((g) => g.items)
-      .filter((o) => outsideVisible(o, P) && o.name.normalize("NFC").includes(t)),
+      .filter((o) => notHidden(o, P) && o.name.normalize("NFC").includes(t)),
     sex,
   );
 }

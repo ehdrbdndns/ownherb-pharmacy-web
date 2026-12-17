@@ -371,8 +371,14 @@ try {
       return `부위 7개 · ${dz}`;
     });
     await step(`${S.name}: 부위 안 증상 고르기 → 두통 언제부터 · 며칠 · 강도 (답해야 다음)`, async () => {
-      await p.click("main details.check-group >> nth=0", { label: "묶음 펼치기" }).catch(() => {});
+      await p.click("main details.check-group > summary >> nth=0", { label: "묶음 펼치기" });
+      // 묶음을 펴면 원문처럼 찾기 · 맨 위 줄 · 그 밖에 · 바로 진료가 숨는다 (G-ik4 :35631)
+      await p.waitForFunction(() => !!document.querySelector("main details.check-group[open]") && !document.querySelector('main input[type="search"]'), null, { timeout: 5000 }).catch(() => {
+        throw new Error("묶음을 폈는데 찾기 칸이 보여요");
+      });
       await press("두통");
+      await p.click("main details.check-group[open] > summary", { label: "묶음 접기" });
+      await p.waitForSelector('main input[type="search"]', { state: "visible", timeout: 5000 });
       // #110: 바로 진료가 먼저인 증상 → 안내 · 그 밖에 · 직접 쓰기
       await press("갑자기 아주 심한 두통");
       await p.waitForSelector(".ui-notice--danger", { state: "visible", timeout: 5000 });
