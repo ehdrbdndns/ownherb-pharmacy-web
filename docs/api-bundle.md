@@ -68,7 +68,7 @@ PharmacyApi = { booking, link, check, course }   // src/api/types.ts
 | `check.saveDraft` | `answers: CheckAnswers` | `void` | `not-found` `conflict` `invalid-input` | 확정 예약 없으면 `not-found`(`다른 분` 예약만 있으면 `conflict`). 앱 동의 전 · 이미 보낸 체크 · 만 14세 미만인데 보호자 동의 전이면 `conflict`(저장하지 않는다). 넣다 만 생년월일은 저장하지 않고 `""`로 둔다. `target`은 예약의 대상에서 서버가 정한다 |
 | `check.submit` | `answers: CheckAnswers` | `void` | `not-found` `conflict` `invalid-input` | 덜 된 곳이 있으면 `invalid-input`(첫 안내 글). 앱 동의 전 · 보호자 동의 전은 `conflict`. **서버가 `core`(핵심 18문항 점수 · 불편 합계)를 계산해 붙이고**, 하루 시계 · 앞 답으로 채운 `life` · `health`를 합쳐 저장한다. 이어서 하기 저장분은 지운다. 한약사 PC가 읽는 모양 |
 | `check.guardian` | 없음 | `GuardianConsent` | `not-found` | 지금 체크의 보호자 동의 상태. 링크 만료는 **서버 시각**으로 정해 `waiting` · `expired`를 돌려준다 |
-| `check.requestGuardian` | `input: GuardianRequestInput` | `GuardianConsent` | `not-found` `invalid-input` `conflict` | **보호자 휴대폰으로 동의 링크 문자를 보낸다.** 이름 2자 이상 · 휴대폰 형식 검사(`invalid-input`). 링크는 10분, 번호당 최대 3번. 번호가 바뀌면 먼저 보낸 링크를 닫고 1번째부터, 같은 번호면 다시 보내기와 같다. 이미 동의를 받았으면 `conflict` |
+| `check.requestGuardian` | `input: GuardianRequestInput` | `GuardianConsent` | `not-found` `invalid-input` `conflict` | **보호자 휴대폰으로 동의 링크 문자를 보낸다.** 이름 2자 이상 · 휴대폰 숫자 10자리 이상(원문대로 앞자리는 보지 않음, `invalid-input`). 링크는 10분, 번호당 최대 3번. 번호가 바뀌면 먼저 보낸 링크를 닫고 1번째부터, 같은 번호면 다시 보내기와 같다. 이미 동의를 받았으면 `conflict` |
 | `check.resendGuardian` | 없음 | `GuardianConsent` | `not-found` `conflict` | 같은 번호로 다시 보내기(문자 다시 발송). 3번을 넘기면 `conflict`, 먼저 보낸 요청이 없으면 `not-found` |
 | `check.agreeGuardianHere` | 없음 | `GuardianConsent` | `not-found` `conflict` | 보호자가 곁에서 이 화면으로 동의 → `agreed`(`how: "here"`). 이미 동의했으면 `conflict` |
 

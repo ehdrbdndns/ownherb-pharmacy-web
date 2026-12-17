@@ -55,8 +55,10 @@ describe("보호자 동의 요청 → 기다림 → 완료", () => {
   it("보호자 이름 · 휴대폰이 틀리면 보내지 않는다", async () => {
     const { api } = setup();
     expect((await rejects(api.check.requestGuardian({ name: "김", phone: GUARD.phone }))).code).toBe("invalid-input");
-    expect((await rejects(api.check.requestGuardian({ name: "김보호", phone: "0212345678" }))).code).toBe("invalid-input");
+    expect((await rejects(api.check.requestGuardian({ name: "김보호", phone: "021234567" }))).code).toBe("invalid-input");
     expect(await api.check.guardian()).toEqual({ state: "none", sentCount: 0 });
+    // 원문(:28200 · :28232)은 숫자 10자리 이상이면 보낸다 — 01로 시작하지 않아도
+    expect(await api.check.requestGuardian({ name: "김보호", phone: "0212345678" })).toMatchObject({ state: "waiting", phone: "0212345678" });
   });
 
   it("보호자가 곁에 있으면 이 화면에서 바로 동의 (방법 · 시각 기록)", async () => {

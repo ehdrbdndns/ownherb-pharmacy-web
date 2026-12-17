@@ -3,7 +3,7 @@
 // 아이 길 '만 14세 미만인가요?' → 보호자 동의 → 생년월일 N:56836 · N:56973, 동의 안 되면 [다음] 막힘 N:28262.
 import type { CheckAnswers, CheckTarget } from "../../api/check";
 import { ageOf } from "./basic";
-import { needsGuardian } from "./guardian";
+import { guardianInputError, needsGuardian } from "./guardian";
 import { setAllNo, setDx } from "./life";
 import { canNext, checkScreens, firstIncomplete, newAnswers, nextScreen, resumeAt, submitError, type CheckContext } from "./order";
 
@@ -125,5 +125,17 @@ describe("체크 순서 — 보호자 동의", () => {
   it("생일 경계는 오늘(시계 날짜)로 정한다 — 같은 답도 하루 뒤면 보호자 동의가 필요 없다", () => {
     expect(ids(ctx(done("20121215"), false, "2026-12-14"))).toContain("guardian");
     expect(ids(ctx(done("20121215"), false, "2026-12-15"))).not.toContain("guardian");
+  });
+});
+
+describe("보호자 이름 · 휴대폰 검사 — 원문대로 이름 2자 이상 · 숫자 10자리 이상 (raw :28200 · :28232)", () => {
+  it("01로 시작하지 않아도 10자리면 받는다", () => {
+    expect(guardianInputError("김보호", "0212345678")).toBeNull();
+    expect(guardianInputError("김보호", "02-1234-5678")).toBeNull();
+    expect(guardianInputError("김보호", "01022223333")).toBeNull();
+  });
+  it("9자리 · 이름 1자는 막는다 (글은 그대로)", () => {
+    expect(guardianInputError("김보호", "021234567")).toBe("보호자 휴대폰 번호를 다시 확인해 주세요");
+    expect(guardianInputError("김", "01022223333")).toBe("보호자 이름을 2자 이상 넣어 주세요");
   });
 });

@@ -26,10 +26,10 @@ export function needsGuardian(a: Pick<CheckAnswers, "birth" | "target" | "under1
 /** 아이 길에서 보호자 동의를 생년월일보다 먼저 받나 ('만 14세 미만이에요'라고 답함) */
 export const guardianFirst = (a: Pick<CheckAnswers, "target" | "under14">, target: CheckTarget = a.target) => target === "kid" && a.under14 === true;
 
-/** 보호자 이름 · 휴대폰 검사 (요청 보내기 전). 통과면 null */
+/** 보호자 이름 · 휴대폰 검사 (요청 보내기 전). 통과면 null — 원문대로 이름 2자 이상 · 숫자 10자리 이상(01 앞자리는 보지 않는다, raw :28200 · :28232) */
 export function guardianInputError(name: string, phone: string): string | null {
   if (name.trim().length < 2) return "보호자 이름을 2자 이상 넣어 주세요";
-  if (!/^01\d{8,9}$/.test(phone.replace(/\D/g, ""))) return "보호자 휴대폰 번호를 다시 확인해 주세요";
+  if (phone.replace(/\D/g, "").length < 10) return "보호자 휴대폰 번호를 다시 확인해 주세요";
   return null;
 }
 

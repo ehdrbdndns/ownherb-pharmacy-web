@@ -139,6 +139,19 @@ describe("보호자 휴대폰 번호 칸", () => {
   });
 });
 
+describe("보호자 휴대폰 번호 칸 — 보내기 단추 (원문 :28200 · :28232 이름 2자 · 숫자 10자리 이상)", () => {
+  it("9자리면 막히고, 01로 시작하지 않아도 10자리면 눌린다", async () => {
+    const { user, phone } = await guardianField(withKidBooking());
+    await user.type(screen.getByRole("textbox", { name: "보호자 이름" }), "김보호");
+    const send = screen.getByRole("button", { name: "보호자 휴대폰으로 동의 요청 보내기" });
+    await user.type(phone, "021234567");
+    expect(send).toBeDisabled();
+    await user.type(phone, "8");
+    expect(phone).toHaveValue("021-2345-678");
+    expect(send).toBeEnabled();
+  });
+});
+
 describe("보호자 휴대폰 번호 칸 — 커서", () => {
   it("4자리에서 '-'가 생겨도 커서는 친 숫자 뒤, '-' 뒤에서 지우면 앞 숫자가 지워진다", async () => {
     const { user, phone } = await guardianField(withKidBooking());
