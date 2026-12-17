@@ -1,6 +1,6 @@
 // 상담 전 체크 화면 본문 — 한 화면 한 질문 (시안 선택 ①-A). 틀(제목 · 진행 · 이전 / 다음)은 CheckPage가 그린다.
 // 몸 그림은 시안에 없어서 #104 부품(Chip)으로 만든다: 부위 7개를 큰 줄 단추로, 부위 안 증상은 칩으로. 고름은 ✓ + aria-pressed(색만으로 전하지 않음).
-import { useId, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import type { CheckAnswers } from "../../api/types";
 import { Checkbox, Chip, TextField } from "../../ui";
 import { birthMessage, birthState, birthText, sizeError } from "../../rules/check/basic";
@@ -11,7 +11,7 @@ import { GOAL_BY_KEY, MENS_OPTIONS, cardExamples, cellOn, cellsOf, extraList, ex
 import { bySev, picksIn, type Facts, type Screen } from "../../rules/check/order";
 import { GUARDIAN_AGE } from "../../rules/check/guardian";
 import { CELLS } from "../../rules/check/cells";
-import { A01O, A02O, DAYS, REGIONS, SINCE, SYM_BY_ID, groupsOf, regionOf, topOf } from "../../rules/check/symptoms";
+import { A01O, A02O, DAYS, REGIONS, SEARCH_LABEL, SINCE, SYM_BY_ID, groupsOf, regionOf, searchLine, searchPlaceholder, searchSyms, topOf } from "../../rules/check/symptoms";
 import type { AppConsentInput } from "../../api/types";
 import { UrgentAndEtc } from "./screensLife";
 import { SUICIDE_HOTLINE, URGENT_ADVICE, isSelfHarm, urgentPicked } from "../../rules/check/body";
@@ -346,9 +346,17 @@ export function BodyScreen({ facts, answers, onChange }: ScreenProps) {
   );
 }
 
-export function RegionScreen({ screen, facts, answers, onChange }: ScreenProps) {
+/** 부위 화면 — 증상 찾기(원문 :22180) + 찾는 동안은 결과만, 아니면 자주 고르는 증상 · 묶음. 찾는 글은 화면 상태(답에 안 들어감) · 부위가 바뀌면 비움(원문 nextReg q='') */
+export function RegionScreen(props: ScreenProps) {
+  return <RegionBody key={props.screen.id} {...props} />;
+}
+
+function RegionBody({ screen, facts, answers, onChange }: ScreenProps) {
   const ri = Number(screen.arg);
-  const top = topOf(ri, facts.sex).filter(Boolean);
+  const [q, setQ] = useState("");
+  const hits = searchSyms(ri, facts.sex, q);
+  const lineId = useId();
+  const top = topOf(ri, facts.sex);
   const topIds = new Set(top.map((s) => s.id));
   const groups = groupsOf(ri, facts.sex)
     .map((g) => ({ ...g, items: g.items.filter((s) => !topIds.has(s.id)) }))
@@ -360,24 +368,49 @@ export function RegionScreen({ screen, facts, answers, onChange }: ScreenProps) 
   );
   return (
     <div className="check-body">
-      <fieldset className="check-q">
-        <legend className="check-q-legend">자주 고르는 증상</legend>
-        <div className="check-chips">{top.map((s) => chip(s.id, s.t))}</div>
-      </fieldset>
-      <div className="check-groups">
-        <p className="check-q-legend">더 찾아보기</p>
-        {groups.map((g) => {
-          const n = g.items.filter((s) => answers.body.picks[s.id]).length;
-          return (
-            <details key={g.g} className="check-group">
-              <summary>
-                {g.g} · {g.items.length}개{n ? ` · ${n}개 고름` : ""}
-              </summary>
-              <div className="check-chips">{g.items.map((s) => chip(s.id, s.t))}</div>
-            </details>
-          );
-        })}
-      </div>
+      <label className="check-search">
+        <span className="check-search-icon" aria-hidden="true">
+          ⌕
+        </span>
+        <input
+          type="search"
+          className="ui-field-input check-search-input"
+          aria-label={SEARCH_LABEL}
+          aria-describedby={hits ? lineId : undefined}
+          placeholder={searchPlaceholder(ri)}
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+        />
+      </label>
+      {hits ? (
+        <div className="check-q">
+          <p id={lineId} className="check-q-sub" aria-live="polite">
+            {searchLine(q, hits.length)}
+          </p>
+          {hits.length > 0 && <div className="check-chips">{hits.map((s) => chip(s.id, s.t))}</div>}
+        </div>
+      ) : (
+        <>
+          <fieldset className="check-q">
+            <legend className="check-q-legend">자주 고르는 증상</legend>
+            <div className="check-chips">{top.map((s) => chip(s.id, s.t))}</div>
+          </fieldset>
+          <div className="check-groups">
+            <p className="check-q-legend">더 찾아보기</p>
+            {groups.map((g) => {
+              const n = g.items.filter((s) => answers.body.picks[s.id]).length;
+              return (
+                <details key={g.g} className="check-group">
+                  <summary>
+                    {g.g} · {g.items.length}개{n ? ` · ${n}개 고름` : ""}
+                  </summary>
+                  <div className="check-chips">{g.items.map((s) => chip(s.id, s.t))}</div>
+                </details>
+              );
+            })}
+          </div>
+        </>
+      )}
       <UrgentAndEtc ri={ri} answers={answers} onChange={onChange} />
       <button type="button" className="ui-btn ui-btn--quiet" onClick={() => onChange(toggleRegion(answers, ri))}>
         이 부위 빼기
