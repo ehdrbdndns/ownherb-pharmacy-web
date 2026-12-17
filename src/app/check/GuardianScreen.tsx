@@ -6,7 +6,7 @@ import { useApi } from "../../api/context";
 import { errorMessage } from "../../api/errors";
 import type { GuardianConsent, GuardianHow } from "../../api/types";
 import { GUARDIAN_LINK_MIN, GUARDIAN_MAX_SEND, canResend, guardianInputError } from "../../rules/check/guardian";
-import { formatPhone, phoneDigits } from "../../rules/phone";
+import { formatPhoneGuardian, phoneDigits } from "../../rules/phone";
 import { kstTime } from "../../rules/date";
 import { Button, Notice, TextField, usePhoneInput } from "../../ui";
 import { Choice, type ScreenProps } from "./screens";
@@ -32,7 +32,7 @@ export function GuardianScreen({ facts, guardian, reload }: Pick<ScreenProps, "f
   const [name, setName] = useState(guardian.name ?? "");
   /** 번호는 숫자만 든다. 칸에는 '-'를 넣어 보인다 (#129) */
   const [phone, setPhone] = useState(phoneDigits(guardian.phone));
-  const phoneInput = usePhoneInput(phone, setPhone);
+  const phoneInput = usePhoneInput(phone, setPhone, formatPhoneGuardian);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const waiting = guardian.state === "waiting";
@@ -115,7 +115,7 @@ export function GuardianScreen({ facts, guardian, reload }: Pick<ScreenProps, "f
           {guardian.state === "waiting" ? (
             <Notice tone="info" title="보호자 동의를 기다리는 중이에요">
               <p>
-                {guardian.name} 님 · {formatPhone(guardian.phone)}
+                {guardian.name} 님 · {formatPhoneGuardian(guardian.phone)}
               </p>
               <p>
                 {kstTime(guardian.sentAt!)} 보냄 · {kstTime(guardian.expiresAt!)}까지 · {GUARDIAN_MAX_SEND}번 중 {guardian.sentCount}번
@@ -125,7 +125,7 @@ export function GuardianScreen({ facts, guardian, reload }: Pick<ScreenProps, "f
           ) : (
             <Notice tone="warn" title={`링크가 닫혔어요 (${GUARDIAN_LINK_MIN}분이 지났어요)`}>
               <p>
-                {guardian.name} 님 · {formatPhone(guardian.phone)} · {GUARDIAN_MAX_SEND}번 중 {guardian.sentCount}번
+                {guardian.name} 님 · {formatPhoneGuardian(guardian.phone)} · {GUARDIAN_MAX_SEND}번 중 {guardian.sentCount}번
               </p>
               <p>다시 보내면 새 링크가 {GUARDIAN_LINK_MIN}분 동안 열려요.</p>
             </Notice>

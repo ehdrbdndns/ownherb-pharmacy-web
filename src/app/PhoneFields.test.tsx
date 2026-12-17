@@ -1,12 +1,22 @@
-// 휴대폰 번호 칸 '-' 자동 (#129) — 앱 연결 · 보호자 · 시연 '네이버 예약' 칸 모두 같은 규칙(src/rules/phone, 원문 fmtPh :18575).
+// 휴대폰 번호 칸 '-' 자동 (#129) — 앱 연결 · 시연 '네이버 예약' 칸은 원문 fmtPh :18575, 보호자 칸은 원문 phFmt :28188 (src/rules/phone).
 // 치는 동안 '-'가 들어가고, 숫자 아닌 글자는 버리고, 11자리에서 멈추고, API에는 숫자만 간다. 커서는 같은 숫자 자리에 남는다.
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { createMemoryMock, type Mock } from "../mock";
 import { fromLink } from "../test/onboard";
 import { renderApp } from "../test/renderApp";
 
 // 2026-12-14 (월) 14:00 KST
 const NOW = new Date("2026-12-14T05:00:00Z");
+
+/** 보호자 동의 화면의 휴대폰 요청 칸까지 */
+async function guardianField(mock: Mock) {
+  const r = renderApp({ path: "/check", now: NOW, mock });
+  await r.user.click(await screen.findByRole("button", { name: /예 · 만 14세 미만/ }));
+  await r.user.click(screen.getByRole("button", { name: /^다음( · 확인으로)?$/ }));
+  await screen.findByRole("heading", { level: 1, name: "보호자 동의" });
+  await r.user.click(screen.getByRole("button", { name: /보호자 없이 하고 있어요/ }));
+  return { ...r, phone: screen.getByRole("textbox", { name: "보호자 휴대폰 번호" }) as HTMLInputElement };
+}
 
 async function connectScreen() {
   const r = fromLink({ now: NOW });
@@ -69,6 +79,29 @@ describe("앱 연결 — 휴대폰 번호 칸", () => {
     expect(phone).toHaveValue("010-12-4567");
     expect(phone.selectionStart).toBe(5);
   });
+
+  it("나라 번호(+82)로 붙여 넣거나 자동 채워도 0으로 시작하는 숫자가 된다", async () => {
+    const { user, phone } = await connectScreen();
+    await user.click(phone);
+    await user.paste("+82 10-1234-5678");
+    expect(phone).toHaveValue("010-1234-5678");
+    // 자동 채움 흉내 — 값이 한 번에 들어온다
+    await user.clear(phone);
+    fireEvent.input(phone, { target: { value: "82 10-9999-8888" } });
+    expect(phone).toHaveValue("010-9999-8888");
+  });
+
+  it("글자 조합(IME) 중에는 칸 글을 덮어쓰지 않고, 조합이 끝나면 숫자만 남긴다", async () => {
+    const { user, phone } = await connectScreen();
+    await user.type(phone, "010");
+    fireEvent.compositionStart(phone);
+    fireEvent.input(phone, { target: { value: "010ㄱ" }, isComposing: true });
+    expect(phone).toHaveValue("010ㄱ");
+    fireEvent.input(phone, { target: { value: "010가" }, isComposing: true });
+    expect(phone).toHaveValue("010가");
+    fireEvent.compositionEnd(phone, { data: "가" });
+    expect(phone).toHaveValue("010");
+  });
 });
 
 /** 앱 연결 · 앱 동의 + 내일 11:00 아이 확정 예약 */
@@ -85,23 +118,41 @@ function withKidBooking(): Mock {
 describe("보호자 휴대폰 번호 칸", () => {
   it("치는 동안 '-'가 들어가고, 글자 · 12번째 숫자는 버리고, 요청에는 숫자만 간다 · 보낸 번호는 '-'로 보인다", async () => {
     const mock = withKidBooking();
-    const { user } = renderApp({ path: "/check", now: NOW, mock });
-    await user.click(await screen.findByRole("button", { name: /예 · 만 14세 미만/ }));
-    await user.click(screen.getByRole("button", { name: /^다음( · 확인으로)?$/ }));
-    await screen.findByRole("heading", { level: 1, name: "보호자 동의" });
-    await user.click(screen.getByRole("button", { name: /보호자 없이 하고 있어요/ }));
+    const { user, phone } = await guardianField(mock);
     await user.type(screen.getByRole("textbox", { name: "보호자 이름" }), "김보호");
-    const phone = screen.getByRole("textbox", { name: "보호자 휴대폰 번호" }) as HTMLInputElement;
     expect(phone).toHaveAttribute("inputmode", "numeric");
-    await user.type(phone, "0102a222");
-    expect(phone).toHaveValue("0102222");
-    await user.type(phone, "33339");
+    await user.type(phone, "010");
+    expect(phone).toHaveValue("010");
+    await user.type(phone, "2");
+    expect(phone).toHaveValue("010-2");
+    await user.type(phone, "a222");
+    expect(phone).toHaveValue("010-2222");
+    await user.type(phone, "333");
+    expect(phone).toHaveValue("010-2222-333");
+    await user.type(phone, "39");
     expect(phone).toHaveValue("010-2222-3333");
     const req = vi.spyOn(mock.api.check, "requestGuardian");
     await user.click(screen.getByRole("button", { name: "보호자 휴대폰으로 동의 요청 보내기" }));
     expect(req).toHaveBeenCalledWith({ name: "김보호", phone: "01022223333" });
     expect(await screen.findByText(/김보호 님 · 010-2222-3333/)).toBeInTheDocument();
     expect((await mock.api.check.guardian()).phone).toBe("01022223333");
+  });
+});
+
+describe("보호자 휴대폰 번호 칸 — 커서", () => {
+  it("4자리에서 '-'가 생겨도 커서는 친 숫자 뒤, '-' 뒤에서 지우면 앞 숫자가 지워진다", async () => {
+    const { user, phone } = await guardianField(withKidBooking());
+    await user.type(phone, "0102");
+    expect(phone).toHaveValue("010-2");
+    expect(phone.selectionStart).toBe(5);
+    // '010-' 뒤(위치 4)에 9 → 010-92, 커서는 9 뒤
+    await user.type(phone, "9", { initialSelectionStart: 4, initialSelectionEnd: 4 });
+    expect(phone).toHaveValue("010-92");
+    expect(phone.selectionStart).toBe(5);
+    // '-' 뒤(위치 4)에서 Backspace → 앞 숫자 0이 지워져 01 92 → 0192
+    await user.type(phone, "{Backspace}", { initialSelectionStart: 4, initialSelectionEnd: 4 });
+    expect(phone).toHaveValue("019-2");
+    expect(phone.selectionStart).toBe(2);
   });
 });
 

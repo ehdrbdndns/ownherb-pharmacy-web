@@ -4,12 +4,13 @@
 import { useId, useState } from "react";
 import type { DemoControls } from "../mock";
 import { addDays } from "../rules/date";
+import { formatPhoneApp } from "../rules/phone";
 import { Button, usePhoneInput } from "../ui";
 
 export function NaverBookingDemo({ controls, onResult }: { controls: DemoControls; onResult: (text: string) => void }) {
   const [name, setName] = useState("김민지");
   const [phone, setPhone] = useState("01012345678");
-  const phoneInput = usePhoneInput(phone, setPhone);
+  const phoneInput = usePhoneInput(phone, setPhone, formatPhoneApp);
   // 비어 있으면 '내일'(시계가 가리키는 날 다음 날)을 쓴다 — 날짜를 넘겨도 늘 내일
   const [date, setDate] = useState("");
   const [time, setTime] = useState("11:00");

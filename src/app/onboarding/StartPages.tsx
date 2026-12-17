@@ -16,6 +16,7 @@ import { useApi, useApiData } from "../../api/context";
 import { ApiError, errorMessage } from "../../api/errors";
 import type { AppConsentInput } from "../../api/types";
 import { emptyConsent, reqDone, reqMissText } from "../../rules/check/consent";
+import { formatPhoneApp } from "../../rules/phone";
 import { CONNECT_HELP, CONNECT_HELP_TITLE, connectReady, maskName } from "../../rules/link";
 import { Button, SkeletonScreen, TextField, usePhoneInput } from "../../ui";
 import { ConsentScreen } from "../check/screens";
@@ -114,7 +115,7 @@ function ConnectScreen() {
   const [error, setError] = useState("");
   const helpRef = useRef<HTMLDivElement>(null);
   /** 번호는 숫자만 든다. 칸에는 '-'를 넣어 보인다 (#129) */
-  const phoneInput = usePhoneInput(phone, setPhone);
+  const phoneInput = usePhoneInput(phone, setPhone, formatPhoneApp);
   const ok = connectReady(name, phone);
   useEffect(() => {
     if (missed) helpRef.current?.focus();

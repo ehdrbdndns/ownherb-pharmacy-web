@@ -6,12 +6,12 @@ import { formatSlot } from "../api/clock";
 import { isOpenBooking as isOpen, isPastBooking } from "../rules/booking";
 import { kstDate } from "../rules/date";
 import { CONNECT_HELP, linkPath, phoneOk } from "../rules/link";
+// 휴대폰은 숫자만 저장 · 비교한다 (#129) — '-'는 화면이 보일 때 넣는다
+import { phoneDigits } from "../rules/phone";
 import { ApiError } from "../api/errors";
 import type { Booking, BookingApi, BookingSlotInput, BookingTarget, LinkApi, LinkStatus } from "../api/types";
 import { type MockContext } from "./context";
 
-/** 휴대폰은 숫자만 저장 · 비교한다 (#129) — '-'는 화면이 보일 때 넣는다(src/rules/phone formatPhone) */
-const phoneDigits = (p: string) => p.replace(/\D/g, "");
 /** 가짜 서버가 예약에 몰래 붙여 두는 것: 예약자(네이버 예약에 올라온 이름 · 번호 — 예약자 바꾸기로 바뀌지 않음)와 알림톡 링크 예약코드(방문 예약번호 code와 다르다). 화면에는 나가지 않는다 */
 type Stored = Booking & { owner?: { name: string; phone: string }; linkCode?: string };
 
@@ -39,7 +39,7 @@ function resolveTarget(target: BookingTarget | undefined, who: { name: string; p
     return { target: "아이", name: t.name.trim(), phone: who.phone, guardianName: who.name };
   }
   if (t.name.trim().length < 2) throw new ApiError("invalid-input", "방문하실 분 이름을 두 글자 이상 넣어 주세요");
-  if (!/^01\d{8,9}$/.test(phoneDigits(t.phone))) throw new ApiError("invalid-input", "방문하실 분 휴대폰 번호를 확인해 주세요 (예: 010-1234-5678)");
+  if (!/^01\d{8,9}$/.test(t.phone.replace(/\D/g, ""))) throw new ApiError("invalid-input", "방문하실 분 휴대폰 번호를 확인해 주세요 (예: 010-1234-5678)");
   if (phoneDigits(t.phone) === phoneDigits(who.phone)) throw new ApiError("invalid-input", "지금 예약자 번호예요 · 본인이면 ‘본인’을 골라 주세요");
   return { target: "다른 분", name: t.name.trim(), phone: phoneDigits(t.phone) };
 }
