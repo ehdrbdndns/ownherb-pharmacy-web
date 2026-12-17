@@ -5,6 +5,8 @@ export type BirthState = "empty" | "short" | "bad" | "ok";
 
 /** 생년월일 표시: '1990년 5월 1일' */
 export const birthText = (b: string) => (b.length === 8 ? `${+b.slice(0, 4)}년 ${+b.slice(4, 6)}월 ${+b.slice(6)}일` : b);
+/** 기본정보 위 줄의 생년월일: '1990년 5월생' (원문 b91 :29036). 8자리가 아니면 '-' */
+export const birthMonthText = (b: string) => (b.length === 8 ? `${+b.slice(0, 4)}년 ${+b.slice(4, 6)}월생` : "-");
 
 /** 생년월일 8자리(YYYYMMDD) 검사. today = 한국 날짜 'YYYY-MM-DD'. 없는 날 · 1900년 전 · 미래는 bad */
 export function birthState(b: string, today: string): BirthState {
@@ -38,6 +40,14 @@ export function sizeRange(age: number | null): { height: [number, number]; weigh
   return age != null && age < 13 ? { height: [50, 200], weight: [3, 150] } : { height: [120, 220], weight: [30, 200] };
 }
 
+/** 칸을 떠날 때 원문이 값을 끌어다 놓는 끝값 (원문 :59042 — 위 '넣을 수 있는 범위'보다 넓다) */
+export const SIZE_CLAMP = { height: [50, 230], weight: [10, 250] } as const;
+
+/** 칸마다 범위 밖인지 (칸 테를 빨갛게) */
+export function sizeBad(height: number | null, weight: number | null, age: number | null): { height: boolean; weight: boolean } {
+  return { height: sizeError(height, null, age) != null, weight: sizeError(null, weight, age) != null };
+}
+
 /** 키 · 몸무게 범위 검사 — 넣은 값만 본다. 통과면 null (문구 원문 :59075-59076) */
 export function sizeError(height: number | null, weight: number | null, age: number | null): string | null {
   const r = sizeRange(age);
@@ -47,7 +57,7 @@ export function sizeError(height: number | null, weight: number | null, age: num
 }
 
 /**
- * 기본정보 화면 [다음] (원문 순서): 키 · 몸무게 비었으면 '키와 몸무게를 적어 주세요'(한-17 :54597-54602) → 성별(ikCan basic :3056)
+ * 기본정보 화면 [다음] (원문 순서): 키 · 몸무게 비었으면 '키와 몸무게를 적어 주세요'(한-17 :54597-54602) → 성별(ikCan basic :3056 — 같은 줄의 '성인 자녀는 본인 동의가 필요해요'는 넣지 않음: 원문도 휴대폰 아이 길(kid118)에는 그 동의 칸을 숨겨(:24072) 막다른 길이 된다)
  * → 범위(:59067-59078). 통과면 null
  */
 export function basicError(a: { sex: string | null; height: number | null; weight: number | null }, age: number | null): string | null {
@@ -68,7 +78,7 @@ export function parseSize(text: string): number | null {
 /** 칸을 떠날 때 원문처럼 끝값 안으로 (키 50~230 · 몸무게 10~250) */
 export function settleSize(field: "height" | "weight", v: number | null): number | null {
   if (v == null) return null;
-  const [lo, hi] = field === "height" ? [50, 230] : [10, 250];
+  const [lo, hi] = SIZE_CLAMP[field];
   return round1(Math.max(lo, Math.min(hi, v)));
 }
 

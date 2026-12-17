@@ -2,7 +2,7 @@
 // ① tokens.css 값 = src/design/tokens.ts 값  ② 다른 CSS는 토큰 변수만 쓴다  ③ 동작 줄이기 · 깜빡임.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
-import { LARGE_TEXT_SCALE, color, fontSize, glow, glowColor, radius, size, space } from "../design/tokens";
+import { LARGE_TEXT_SCALE, color, exact, fontSize, glow, glowColor, radius, size, space } from "../design/tokens";
 
 const SRC = join(__dirname, "..");
 const TOKENS_CSS = readFileSync(join(__dirname, "tokens.css"), "utf8");
@@ -62,6 +62,12 @@ describe("tokens.css = 토큰 표", () => {
     expect(decl(pc, "--control-height")).toBe(`${size.controlHeightPc}px`);
   });
 
+  it("원문 그대로 둔 크기(4의 배수 예외, #133 기본정보 · BMI 막대) = tokens.ts exact", () => {
+    for (const [k, v] of Object.entries(exact)) expect(decl(root, `--exact-${kebab(k)}`), k).toBe(`${v}px`);
+    const declared = [...root.matchAll(/--exact-([a-z0-9-]+)\s*:/g)].map((m) => m[1]);
+    expect(declared.sort()).toEqual(Object.keys(exact).map(kebab).sort());
+  });
+
   it("금빛 번짐은 tokens.ts glow 값(가운데 · 가운데 근처 지점 · 70% 0)대로 — 대비 시험이 같은 값으로 잰다", () => {
     expect(decl(root, "--glow-color")?.toUpperCase()).toBe(glowColor);
     const t = decl(root, "--glow-title") ?? "";
@@ -103,6 +109,26 @@ describe("다른 CSS는 토큰만 쓴다", () => {
         .map((n) => `${prop}: ${n}px`),
     );
     expect(bad).toEqual([]);
+  });
+});
+
+describe("기본정보 · BMI 막대는 원문 크기 (#133 리뷰 — 키운 것은 접근성 때문만)", () => {
+  const CHECK = stripComments(readFileSync(join(SRC, "app/check/check.css"), "utf8"));
+  const d = (sel: string, prop: string) => decl(block(CHECK, `${sel} {`), prop);
+  it("막대 14 · 손잡이 26(가운데 -13 · 위 -6) · 칸 사이 10 · 막대 위 14 · 경계 글자 위 6 (원문 :35247-35257)", () => {
+    expect(exact).toMatchObject({ bmiTrack: 14, bmiKnob: 26, bmiGap: 10, bmiTop: 14, bmiTickTop: 6 });
+    expect(d(".check-bmi-track", "height")).toBe("var(--exact-bmi-track)");
+    expect(d(".check-bmi-knob", "width")).toBe("var(--exact-bmi-knob)");
+    expect(d(".check-bmi-knob", "margin-left")).toBe("calc(var(--exact-bmi-knob) / -2)");
+    expect(d(".check-bmi-knob", "top")).toBe("calc((var(--exact-bmi-track) - var(--exact-bmi-knob)) / 2)");
+    expect(d(".check-bmi", "gap")).toBe("var(--exact-bmi-gap)");
+    expect(d(".check-bmi-z", "margin-top")).toBe("var(--exact-bmi-top)");
+    expect(d(".check-bmi-ticks", "margin-top")).toBe("var(--exact-bmi-tick-top)");
+  });
+  it("이름표 · 지수 제목 · 아이 안내 15 · 큰 숫자 44 (원문 :35237 · :35249-35250 · :54269)", () => {
+    expect(fontSize).toMatchObject({ label: 15, bmi: 44 });
+    for (const sel of [".check-basic-label", ".check-bmi-h span", ".check-kidbmi"]) expect(d(sel, "font-size"), sel).toBe("var(--font-size-label)");
+    expect(d(".check-bmi-h b", "font-size")).toBe("var(--font-size-bmi)");
   });
 });
 

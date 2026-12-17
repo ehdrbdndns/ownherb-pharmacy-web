@@ -230,6 +230,7 @@
   color: var(--color-text);
   font-size: var(--font-size-h3);
   font-weight: var(--font-weight-medium);
+  letter-spacing: var(--tracking-label);
 }
 
 .check-none .check-q-sub {
@@ -379,7 +380,8 @@
   padding: 0 0 var(--space-4);
 }
 
-/* 기본정보 한 화면 (#133) — 원문 G-ik3 :35230-35257 (B-8 얼굴로 칠한 값). 칸 사이 24 · 이름표 15/500 보조색 */
+/* 기본정보 한 화면 (#133) — 원문 G-ik3 :35230-35257 (B-8 얼굴로 칠한 값). 칸 사이 24 · 이름표 15/500 보조색.
+   크기는 원문 그대로 (4의 배수가 아닌 값은 --exact-*), 키운 것은 접근성 때문만: 위 줄 값 15 → 16 · 작은 글 13 → 14 */
 .check-basic {
   gap: var(--space-6);
 }
@@ -393,7 +395,7 @@
   margin: 0;
   padding: 0;
   color: var(--color-text-muted);
-  font-size: var(--font-size-small);
+  font-size: var(--font-size-label);
   font-weight: var(--font-weight-medium);
 }
 
@@ -403,7 +405,7 @@
   grid-template-columns: 1.5fr 1.3fr 0.8fr;
   gap: var(--space-2);
   margin: 0;
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-3) var(--exact-who-pad-x);
 }
 
 .check-basic-who > div {
@@ -445,7 +447,7 @@
 .check-hw {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--exact-hw-gap);
   min-height: calc(var(--space-12) + var(--space-6));
   padding: 0 var(--space-4);
   border-bottom: var(--border-width) solid var(--color-border);
@@ -493,7 +495,7 @@
 /* 키·몸무게 지수 (원문 .g3-bmi :35247-35257): 헤어라인 칸 · 큰 금색 명조 숫자 · 네 칸 막대 · 손잡이 · 경계 글자 */
 .check-bmi {
   display: grid;
-  gap: var(--space-3);
+  gap: var(--exact-bmi-gap);
   padding: var(--space-4);
   border: var(--border-width) solid var(--color-line);
 }
@@ -507,14 +509,15 @@
 
 .check-bmi-h span {
   color: var(--color-text-muted);
-  font-size: var(--font-size-small);
+  font-size: var(--font-size-label);
   font-weight: var(--font-weight-medium);
 }
 
+/* 큰 숫자: 원문 G-ik3 CSS는 남색 800이지만 화면에 그려지는 B-8 얼굴은 금색 명조 300(실측) — docs/style-colors.md '큰 숫자 금색 명조 300' */
 .check-bmi-h b {
   color: var(--color-accent);
   font-family: var(--font-family-serif);
-  font-size: var(--font-size-numeral);
+  font-size: var(--font-size-bmi);
   font-weight: var(--font-weight-light);
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -522,12 +525,12 @@
 
 .check-bmi-z {
   position: relative;
-  margin-top: var(--space-3);
+  margin-top: var(--exact-bmi-top);
 }
 
 .check-bmi-track {
   display: flex;
-  height: var(--space-4);
+  height: var(--exact-bmi-track);
   border-radius: var(--radius-pill);
   overflow: hidden;
 }
@@ -546,13 +549,13 @@
   background: var(--color-accent);
 }
 
-/* 손잡이: 바탕색 원 + 굵은 테 (원문 26px · 테 4 · 막대 14 — 4의 배수로 24 · 막대 16) */
+/* 손잡이: 바탕색 원 + 굵은 테 (원문 26px · 테 4 · 가운데 -13 · 위 -6) */
 .check-bmi-knob {
   position: absolute;
-  top: calc(-1 * var(--space-1));
-  width: var(--space-6);
-  height: var(--space-6);
-  margin-left: calc(-1 * var(--space-3));
+  top: calc((var(--exact-bmi-track) - var(--exact-bmi-knob)) / 2);
+  width: var(--exact-bmi-knob);
+  height: var(--exact-bmi-knob);
+  margin-left: calc(var(--exact-bmi-knob) / -2);
   border: 4px solid var(--color-line);
   border-radius: var(--radius-pill);
   background: var(--color-bg);
@@ -562,7 +565,7 @@
 .check-bmi-ticks {
   position: relative;
   height: var(--space-5);
-  margin-top: var(--space-2);
+  margin-top: var(--exact-bmi-tick-top);
 }
 
 .check-bmi-ticks em {
@@ -580,12 +583,12 @@
 .check-kidbmi {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--exact-kid-gap);
   margin: 0;
-  padding: var(--space-3) var(--space-4);
+  padding: var(--exact-kid-pad-y) var(--space-4);
   border: var(--border-width) solid var(--color-line);
   color: var(--color-text-muted);
-  font-size: var(--font-size-small);
+  font-size: var(--font-size-label);
   font-weight: var(--font-weight-medium);
 }
 
@@ -951,6 +954,7 @@ a.home-check:hover .home-check-title {
   min-height: calc(var(--control-height) + var(--space-4));
   font-size: var(--font-size-display);
   font-weight: var(--font-weight-medium);
+  letter-spacing: var(--tracking-label);
 }
 
 /* 찾기 결과 줄 — 알림 자리는 늘 있고, 비었을 때는 ui-visually-hidden으로 자리를 차지하지 않는다 (#131) */

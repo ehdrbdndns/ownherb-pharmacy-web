@@ -439,7 +439,7 @@ async function runCheck() {
       for (const n of ["만 14세 이상입니다", "앱 이용 · 개인정보 수집", "건강 관련 민감정보"]) await tapCheckbox(n);
       await seen("체크 · 앱 동의 고름");
       await next();
-    } else if (t === "기본정보") { // #133 성별 · 키 · 몸무게 한 화면 — 몸무게는 소수로
+    } else if (t === "기본정보" || t === "아이의 기본정보") { // #133 (아이 대상은 '아이의 기본정보') 성별 · 키 · 몸무게 한 화면 — 몸무게는 소수로
       await tapText("남자");
       await typeInto("키", R.who === "kid" ? "140" : "174");
       await typeInto("몸무게", R.who === "kid" ? "35.5" : "72.5");

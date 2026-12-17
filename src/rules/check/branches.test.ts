@@ -2,9 +2,10 @@
 // 기대값은 새 기준 문서에서 손으로 적었다: 두 갈래 N:28670-28688 · N:59020, 추가 안전 확인 N:56013-56020, 임신 N:55909 · N:2800, 키 · 몸무게 N:1754.
 import type { CheckAnswers } from "../../api/check";
 import { toggleCell, setExtra } from "./goalCheckLink";
+import { pregEff } from "./goals";
 import { CELLS } from "./cells";
 import { setAllNo, setDx } from "./life";
-import { canNext, checkScreens, newAnswers, submitError, type CheckContext } from "./order";
+import { canNext, checkScreens, newAnswers, resumeAt, submitError, type CheckContext } from "./order";
 
 const TODAY = "2026-12-14";
 const ctx = (a: Partial<CheckAnswers> = {}): CheckContext => ({ answers: { ...newAnswers(), ...a }, consented: true, today: TODAY });
@@ -132,6 +133,11 @@ describe("생리 · 임신 · 수유 — 나이 · 성별 규칙 (여자 만 15~
     expect(submitError(ctx({ ...base, preg: { now: 1, lact: 0, ivf: 0, maybe: 0 } }))).toBeNull();
     expect(submitError(ctx({ ...base, preg: { now: 0, lact: 0, ivf: 0, maybe: 0 } }))).toBe("임신 준비 중인지 골라 주세요");
   });
+  it("임신 중 '예'면 준비 중 답은 남기지 않는다 — 규칙 한 곳(pregEff), 옛 이어서 하기 답도", () => {
+    expect(pregEff({ now: 1, plan: 1, lact: 0 })).toEqual({ now: 1, lact: 0 });
+    expect(pregEff({ now: 0, plan: 1 })).toEqual({ now: 0, plan: 1 });
+    expect(pregEff({ now: 2, plan: 0 })).toEqual({ now: 2, plan: 0 });
+  });
   it("만 15~18세 여자는 '임신 가능성이 있나요?' 한 문항만", () => {
     for (const age of [15, 18]) {
       expect(pregIds({ birth: bornAt(age), sex: "여" })).toEqual(["mens", "preg:maybe"]);
@@ -195,5 +201,20 @@ describe("기본정보 — 성별 · 키 · 몸무게 한 화면, 나이별 범�
     expect(s?.lead).toBe("용량과 주의 사항을 정하는 데 쓰여요.");
     expect(list.map((x) => x.id)).not.toContain("sex");
     expect(list.map((x) => x.id)).not.toContain("size");
+  });
+  it("아이 대상은 원문처럼 '아이: 아이의 기본정보' + 머리 '아이 기준' (원문 :3034 · poss :2922 · :28310 · :3111)", () => {
+    const kid = checkScreens(ctx({ target: "kid", under14: false, birth: bornAt(10), sex: "여" })).find((x) => x.id === "basic");
+    expect(kid?.title).toBe("아이: 아이의 기본정보");
+    expect(kid?.eyebrow).toBe("아이 기준");
+    const grown = checkScreens(ctx({ target: "kid", under14: false, birth: bornAt(20), sex: "여" })).find((x) => x.id === "basic");
+    expect(grown?.title).toBe("아이의 기본정보"); // '아이: '는 만 19세 미만만 (:28310)
+    expect(checkScreens(ctx(WOMAN)).find((x) => x.id === "basic")?.eyebrow).toBeUndefined();
+  });
+  it("옛 이어서 하기(성별 · 키와 몸무게 두 화면, 키 · 몸무게 비움)는 기본정보에서 다시 시작하고, 보낼 때 무엇이 빠졌는지 알려 준다", () => {
+    for (const at of ["sex", "size", "review"]) {
+      const c = ctx({ ...WOMAN, start: "body", body: { none: true, regions: [], picks: {} }, at });
+      expect(resumeAt(c)).toBe("basic");
+      expect(submitError(c)).toBe("키와 몸무게를 적어 주세요");
+    }
   });
 });

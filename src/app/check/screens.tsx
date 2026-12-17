@@ -1,9 +1,9 @@
 // 상담 전 체크 화면 본문 — 한 화면 한 질문 (시안 선택 ①-A). 틀(제목 · 진행 · 이전 / 다음)은 CheckPage가 그린다.
 // 몸 그림은 시안에 없어서 #104 부품(Chip)으로 만든다: 부위 7개를 큰 줄 단추로, 부위 안 증상은 Chip 부품으로. 고름은 ✓ + aria-pressed(색만으로 전하지 않음).
 import { useEffect, useId, useState, type ReactNode } from "react";
-import type { CheckAnswers } from "../../api/types";
+import type { CheckAnswers, CheckTarget } from "../../api/types";
 import { Checkbox, Chip, TextField } from "../../ui";
-import { BMI_SCALE, BMI_TICKS, KID_BMI_NOTE, birthMessage, birthState, birthText, bmiOf, bmiPos, bmiZone, hwExample, parseSize, settleSize, showBmiBar, sizeError } from "../../rules/check/basic";
+import { BMI_SCALE, BMI_TICKS, KID_BMI_NOTE, birthMessage, birthMonthText, birthState, birthText, bmiOf, bmiPos, bmiZone, hwExample, parseSize, settleSize, showBmiBar, sizeBad } from "../../rules/check/basic";
 import { answerPick, choosePri, setNone, setSex, togglePick, toggleRegion } from "../../rules/check/body";
 import { AGE_BY_GUARDIAN_NOTE, APP_CONS, APP_CONS_RETRACT, APP_CONS_SENS_NOTE, APP_OPT, APP_REQ, isReqOnly, reqItems, toggleReqOnly } from "../../rules/check/consent";
 import { setExtra, setGoal, toggleCell, toggleSub } from "../../rules/check/goalCheckLink";
@@ -213,6 +213,8 @@ function SizeInput({ field, label, unit, value, example, invalid, onValue }: { f
 
 /** 키·몸무게 지수 막대 (원문 G-ik3 bmiHTML :35392-35400): 15~35를 네 칸(18.5 · 23 · 25)으로, 내 칸만 켜고 손잡이 · 경계 글자 셋 */
 function BmiBar({ height, weight }: { height: number | null; weight: number | null }) {
+  // 한 칸만 적었으면 '-' — 원문과 일부러 다르다. 원문은 빈 칸에 숨은 기본값(162cm · 56kg, hwDefault :2925)을 넣어
+  // 적지도 않은 값으로 지수를 그리므로, 둘 다 적었을 때만 값과 손잡이를 보인다 (#133)
   const v = bmiOf(height, weight);
   const on = bmiZone(v);
   const aria = v == null ? "키·몸무게 지수 값 없음" : `키·몸무게 지수 ${v} (구간 경계 18.5 · 23 · 25)`;
@@ -242,7 +244,8 @@ function BmiBar({ height, weight }: { height: number | null; weight: number | nu
 }
 
 /** 작성 · 생년월일 · 나이 줄 (원문 G-ik3 decoBasic :35402-35411 · 작성 글 :29034) */
-const WRITER: Record<string, string> = { self: "복용하실 분 본인", kid: "보호자", other: "복용하실 분 본인" };
+// other(다른 사람 대신)도 '복용하실 분 본인': 원문은 '본인 · 대신 온 분 = 본인 작성 · 휴대폰 없는 아이 = 보호자'(respOf) (:24169 · respOf :24175)
+const WRITER: Record<CheckTarget, string> = { self: "복용하실 분 본인", kid: "보호자", other: "복용하실 분 본인" };
 
 /**
  * 기본정보 한 화면 (원문 IK basic :3034 + G-ik3 :35214-35421): 작성 · 생년월일 · 나이 → 성별 → 키 · 몸무게 → 키·몸무게 지수.
@@ -251,16 +254,14 @@ const WRITER: Record<string, string> = { self: "복용하실 분 본인", kid: "
 export function BasicScreen({ facts, answers, onChange }: ScreenProps) {
   const [exH, exW] = hwExample(facts.age, answers.sex);
   const kid = facts.target === "kid";
-  const born = answers.birth.length === 8 ? `${+answers.birth.slice(0, 4)}년 ${+answers.birth.slice(4, 6)}월생` : "-";
-  const hBad = sizeError(answers.height, null, facts.age) != null;
-  const wBad = sizeError(null, answers.weight, facts.age) != null;
+  const bad = sizeBad(answers.height, answers.weight, facts.age);
   return (
     <div className="check-body check-basic">
       <dl className="check-basic-who" role="list" aria-label="작성 · 생년월일 · 나이">
         {(
           [
             ["작성", WRITER[facts.target]],
-            ["생년월일", born],
+            ["생년월일", birthMonthText(answers.birth)],
             ["나이", facts.age != null ? `만 ${facts.age}세` : "-"],
           ] as const
         ).map(([k, v]) => (
@@ -279,8 +280,8 @@ export function BasicScreen({ facts, answers, onChange }: ScreenProps) {
         </div>
       </fieldset>
       <div className="check-basic-hw">
-        <SizeInput field="height" label="키" unit="cm" value={answers.height} example={exH} invalid={hBad} onValue={(v) => onChange({ ...answers, height: v })} />
-        <SizeInput field="weight" label="몸무게" unit="kg" value={answers.weight} example={exW} invalid={wBad} onValue={(v) => onChange({ ...answers, weight: v })} />
+        <SizeInput field="height" label="키" unit="cm" value={answers.height} example={exH} invalid={bad.height} onValue={(v) => onChange({ ...answers, height: v })} />
+        <SizeInput field="weight" label="몸무게" unit="kg" value={answers.weight} example={exW} invalid={bad.weight} onValue={(v) => onChange({ ...answers, weight: v })} />
       </div>
       {showBmiBar(facts.age) ? (
         <BmiBar height={answers.height} weight={answers.weight} />

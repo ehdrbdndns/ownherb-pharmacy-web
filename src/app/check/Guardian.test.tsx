@@ -69,7 +69,7 @@ describe("아이 체크 — 보호자 휴대폰으로 동의 요청", () => {
     await user.type(screen.getByRole("textbox", { name: /생년월일 8자리/ }), "20150301");
     expect(screen.getByText("만 11세")).toBeInTheDocument();
     await user.click(next());
-    expect(await h1("아이: 기본정보")).toBeInTheDocument();
+    expect(await h1("아이: 아이의 기본정보")).toBeInTheDocument();
     expect(await api.check.draft()).toMatchObject({ target: "kid", under14: true, birth: "20150301" });
   });
 

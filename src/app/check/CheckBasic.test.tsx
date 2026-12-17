@@ -18,7 +18,7 @@ const REQ_ONLY: AppConsentInput = {
 async function at(where: string, a: Partial<CheckAnswers> = {}) {
   const mock = createMemoryMock({ now: NOW });
   mock.store.set("link.status", { linked: true, ...ME });
-  mock.store.set("booking.list", [{ id: "b1", code: "1234", date: "2026-12-15", time: "11:00", status: "확정", target: "본인", ...ME, requestedAt: NOW.toISOString() }]);
+  mock.store.set("booking.list", [{ id: "b1", code: "1234", date: "2026-12-15", time: "11:00", status: "확정", target: a.target === "kid" ? "아이" : "본인", ...ME, requestedAt: NOW.toISOString() }]);
   await mock.api.link.saveConsent(REQ_ONLY);
   const birth = a.birth ?? "19900501";
   if (+birth.slice(0, 4) >= 2012) await mock.api.check.agreeGuardianHere();
@@ -121,11 +121,31 @@ describe("BMI 막대 — '키·몸무게 지수' 15~35, 경계 18.5 · 23 · 25 
     expect((bar.querySelector(".check-bmi-knob") as HTMLElement).style.left).toBe("30.5%");
   });
 
+  it("아이 대상: 제목 '아이: 아이의 기본정보' · 머리 '아이 기준' · '아이 성별' · 작성 보호자", async () => {
+    await at("basic", { target: "kid", under14: false, birth: "20160301", sex: "여" });
+    expect(await h1("아이: 아이의 기본정보")).toBeInTheDocument();
+    expect(screen.getByText("아이 기준")).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "아이 성별" })).toBeInTheDocument();
+    expect(within(screen.getByRole("list", { name: "작성 · 생년월일 · 나이" })).getByText("보호자")).toBeInTheDocument();
+  });
+
   it("만 18세 이하는 막대 대신 '아이는 나이 · 성별 기준으로 한약사가 봐요' (원문 :54423-54432)", async () => {
     await at("basic", { birth: "20100601", sex: "여", height: 160, weight: 50 });
     expect(await h1(/기본정보/)).toBeInTheDocument();
     expect(screen.queryByRole("img", { name: /키·몸무게 지수/ })).toBeNull();
     expect(screen.getByRole("note")).toHaveTextContent("아이는 나이 · 성별 기준으로 한약사가 봐요");
+  });
+});
+
+describe("옛 이어서 하기 (#133 전: 성별 · 키와 몸무게 두 화면)", () => {
+  it("키 · 몸무게를 비운 채 '키와 몸무게' 화면에 저장했던 답은 기본정보에서 이어서, 적으면 넘어간다", async () => {
+    const { user } = await at("size", { sex: "여" });
+    expect(await h1("기본정보")).toBeInTheDocument();
+    expect(screen.getByText("키와 몸무게를 적어 주세요")).toBeInTheDocument();
+    await user.type(field(/^키/), "162");
+    await user.type(field(/^몸무게/), "56");
+    await user.click(next());
+    expect(await h1("무엇부터 이야기할까요?")).toBeInTheDocument();
   });
 });
 
@@ -158,6 +178,15 @@ describe("버그: 임신 중 '예'면 임신 준비 중을 다시 묻지 않는�
     await user.click(screen.getByRole("button", { name: "아니요" }));
     await user.click(next());
     expect(await h1("임신 준비 중인가요?")).toBeInTheDocument();
+  });
+
+  it("옛 이어서 하기에 임신 중 '예' + 준비 중 답이 남아 있어도 보낸 답에는 준비 중이 없다", async () => {
+    const { user, api } = await at("review", { ...WOMAN, preg: { now: 1, plan: 1, lact: 0, ivf: 0, maybe: 0 } });
+    expect(await h1("마지막으로 확인해 주세요")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "보내기" }));
+    expect(await screen.findByTestId("check-card")).toHaveAttribute("data-state", "sent");
+    const st = await api.check.status();
+    expect(st.state === "sent" && st.answers.preg).toEqual({ now: 1, lact: 0, ivf: 0, maybe: 0 });
   });
 
   it("준비 중을 답한 뒤 돌아가 임신 중을 '예'로 바꾸면 확인 화면에도 준비 중이 없고 보낼 수 있다", async () => {

@@ -137,6 +137,10 @@ export const fontSize = {
   headline: 38,
   /** 2단계 홈 큰 시각 '17:30' (원문 A N:58080 56px) */
   clock: 56,
+  /** 기본정보 이름표 · 키·몸무게 지수 제목 · 아이 안내 (원문 :35237 · :35250 · :54269 15px) */
+  label: 15,
+  /** 키·몸무게 지수 큰 숫자 (원문 :35251 44px) */
+  bmi: 44,
 } as const;
 
 /** 글자 크게 보기 배율 */
@@ -144,6 +148,30 @@ export const LARGE_TEXT_SCALE = 1.2;
 
 /** 간격 (px, 4의 배수). 키 n = CSS 변수 --space-n */
 export const space = { 1: 4, 2: 8, 3: 12, 4: 16, 5: 20, 6: 24, 8: 32, 10: 40, 12: 48 } as const;
+
+/**
+ * 원문 그대로 둔 크기 (px) — 4의 배수 규칙의 예외. 기본정보 · BMI 막대 (#133 리뷰: 원문 값을 되돌리고, 키우는 것은 접근성 때문만).
+ * 키 = CSS 변수 --exact-키 (tokens.css). 원문 G-ik3 :35244-35257 · 고-3 :54269
+ */
+export const exact = {
+  /** 막대 두께 (.g3-bz-t height) */
+  bmiTrack: 14,
+  /** 손잡이 지름 (.g3-bz-k 26 · 가운데 -13 · 위 -6은 계산) */
+  bmiKnob: 26,
+  /** 지수 칸 안 사이 (.g3-bmi gap) */
+  bmiGap: 10,
+  /** 막대 위 (.g3-bz margin-top) */
+  bmiTop: 14,
+  /** 경계 글자 위 (.g3-bz-n margin-top) */
+  bmiTickTop: 6,
+  /** 키 · 몸무게 칸 안 숫자와 단위 사이 (.hw54 gap) */
+  hwGap: 6,
+  /** 작성 · 생년월일 · 나이 줄 좌우 (.g3-who padding 12 14) */
+  whoPadX: 14,
+  /** 아이 안내 위아래 · 사이 (.f3-kidbmi padding 14 16 · gap 10) */
+  kidPadY: 14,
+  kidGap: 10,
+} as const;
 
 /** 크기 (px) */
 export const size = {

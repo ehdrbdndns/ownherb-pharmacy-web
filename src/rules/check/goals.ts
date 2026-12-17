@@ -103,12 +103,16 @@ export function pregList(age: number | null, sex: CheckSex | null): PregQ[] {
   if (!pregAsk(age, sex)) return [];
   return age! <= 18 ? [{ id: "maybe", q: "임신 가능성이 있나요?" }] : PREG_ALL;
 }
-/** 지금 답으로 물을 임신 질문 — 버그 고침(#133): 임신 중 '예'면 '임신 준비 중인가요?'를 다시 묻지 않는다 (원문은 둘 다 물음 :55909) */
+/** 임신 중 '예'면 '임신 준비 중인가요?'는 묻지 않는다 — 버그 고침(#133, 원문은 둘 다 물음 :55909). 이 규칙은 여기 한 곳 */
+const planSkipped = (preg: CheckAnswers["preg"]) => preg.now === 1;
+/** 지금 답으로 물을 임신 질문 */
 export const pregAsked = (age: number | null, sex: CheckSex | null, preg: CheckAnswers["preg"]): PregQ[] =>
-  pregList(age, sex).filter((p) => !(p.id === "plan" && preg.now === 1));
-/** 임신 질문 답 넣기 — 임신 중 '예'면 앞서 답한 준비 중 답을 지운다 (묻지 않는 답이 남지 않게) */
-export function setPreg(a: CheckAnswers, id: PregId, v: 0 | 1 | 2): CheckAnswers {
-  const preg = { ...a.preg, [id]: v };
-  if (id === "now" && v === 1) delete preg.plan;
-  return { ...a, preg };
+  pregList(age, sex).filter((p) => !(p.id === "plan" && planSkipped(preg)));
+/** 묻지 않는 답을 뺀 임신 답 — 화면에서 고칠 때와 보낼 때(서버) 모두 쓴다 (옛 이어서 하기 답에 남은 준비 중 답도 빠진다) */
+export function pregEff(preg: CheckAnswers["preg"]): CheckAnswers["preg"] {
+  if (!planSkipped(preg) || !("plan" in preg)) return preg;
+  const { plan: _plan, ...rest } = preg;
+  return rest;
 }
+/** 임신 질문 답 넣기 */
+export const setPreg = (a: CheckAnswers, id: PregId, v: 0 | 1 | 2): CheckAnswers => ({ ...a, preg: pregEff({ ...a.preg, [id]: v }) });

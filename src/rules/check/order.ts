@@ -262,11 +262,19 @@ export const CHECK_STEPS: StepDef[] = [
     check: (f) => (f.consented ? null : reqMissText(minorSelf(f))),
   },
   // #133 기본정보 한 화면 (원문 IK basic :3034 · G-ik3 :35214-35421): 작성 · 생년월일 · 나이 줄 → 성별 → 키 · 몸무게 → 키·몸무게 지수 막대
+  // 아이 대상은 제목이 poss('아이의 ', :2922)로 바뀌고 위 줄에 '아이 기준'(원문 'RELN 기준' 칩 :3111)이 붙는다
   {
     step: "basic",
-    title: "기본정보",
-    lead: "용량과 주의 사항을 정하는 데 쓰여요.",
-    check: (f) => basicError(f.answers, f.age),
+    expand: (f) => [
+      {
+        id: "basic",
+        step: "basic",
+        title: f.target === "kid" ? `${kidPrefix(f)}아이의 기본정보` : "기본정보",
+        lead: "용량과 주의 사항을 정하는 데 쓰여요.",
+        ...(f.target === "kid" ? { eyebrow: "아이 기준" } : {}),
+        check: (f) => basicError(f.answers, f.age),
+      },
+    ],
   },
   {
     step: "start",

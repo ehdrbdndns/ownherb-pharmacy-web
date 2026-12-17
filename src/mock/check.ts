@@ -11,6 +11,7 @@ import { birthState } from "../rules/check/basic";
 import { APP_CONS_VERSION, APP_OPT, APP_REQ, reqDone, reqMissText } from "../rules/check/consent";
 import { ageOf } from "../rules/check/basic";
 import { coreOf } from "../rules/check/core";
+import { pregEff } from "../rules/check/goals";
 import { healthEff, lifeEff } from "../rules/check/life";
 import { submitError, syncPri } from "../rules/check/order";
 import { kstDate } from "../rules/date";
@@ -149,7 +150,8 @@ export function createCheckMock(ctx: MockContext, deps: CheckMockDeps) {
       const b = await mustBooking();
       const consented = reqDone(consentOf());
       if (!consented) throw new ApiError("conflict", "앱 동의를 먼저 해 주세요");
-      const final: CheckAnswers = { ...answers, target: TARGET[b.target], priority: syncPri(answers) };
+      // 묻지 않는 임신 답(임신 중 '예'일 때 준비 중)은 빼고 담는다 — 옛 이어서 하기 답 포함 (#133)
+      const final: CheckAnswers = { ...answers, target: TARGET[b.target], priority: syncPri(answers), preg: pregEff(answers.preg) };
       delete final.at;
       mustGuardian(b, final);
       const g = guardians()[b.id];

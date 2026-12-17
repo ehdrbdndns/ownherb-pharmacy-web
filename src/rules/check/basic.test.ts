@@ -1,5 +1,5 @@
 // 기본정보 · BMI 막대 규칙 (티켓 #133). 원문 v13.15R G-ik3 :35387-35400 · 한-17 :54580-54603 · 입력 :19990-20000 · :59040-59044 · 범위 :59067-59078.
-import { BMI_TICKS, basicError, bmiOf, bmiPos, bmiZone, hwExample, parseSize, settleSize, showBmiBar, sizeError } from "./basic";
+import { BMI_TICKS, SIZE_CLAMP, basicError, birthMonthText, bmiOf, bmiPos, bmiZone, hwExample, parseSize, settleSize, showBmiBar, sizeError, sizeBad } from "./basic";
 
 describe("BMI 값 — 몸무게 ÷ 키(m)², 소수 한 자리 (원문 :35387-35390)", () => {
   it("키 · 몸무게가 둘 다 있어야 값이 있다", () => {
@@ -86,5 +86,20 @@ describe("기본정보 [다음] — 원문 순서와 문구 (:54597-54602 → �
   });
   it("다 맞으면 통과", () => {
     expect(basicError({ sex: "여", height: 162, weight: 55.5 }, 36)).toBeNull();
+  });
+});
+
+describe("정리 (#133 리뷰)", () => {
+  it("칸을 떠날 때 끝값은 이름 붙은 상수 (원문 :59042)", () => {
+    expect(SIZE_CLAMP).toEqual({ height: [50, 230], weight: [10, 250] });
+  });
+  it("생년월일 → 'YYYY년 M월생' (원문 b91 :29036 · 8자리가 아니면 '-')", () => {
+    expect(birthMonthText("19900501")).toBe("1990년 5월생");
+    expect(birthMonthText("1990")).toBe("-");
+  });
+  it("칸마다 범위 밖인지 한 번에", () => {
+    expect(sizeBad(119, 55, 36)).toEqual({ height: true, weight: false });
+    expect(sizeBad(null, 201, 36)).toEqual({ height: false, weight: true });
+    expect(sizeBad(162, 55.5, 36)).toEqual({ height: false, weight: false });
   });
 });
