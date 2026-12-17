@@ -358,6 +358,8 @@ describe("4 · 네이버 예약이 들어오면 → 'OOO 님 · 상담까지 n�
     expectNaver(within(hero).getByRole("link", { name: "네이버 예약에서 바꾸기 · 취소" }));
 
     await user.click(await screen.findByRole("link", { name: "상담 전 체크하기" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "누가 상담받으세요?" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "다음" }));
     expect(await screen.findByRole("heading", { level: 1, name: "생년월일" })).toBeInTheDocument();
     await user.type(screen.getByRole("textbox", { name: /생년월일 8자리/ }), "19900501");
     await user.click(screen.getByRole("button", { name: "다음" }));

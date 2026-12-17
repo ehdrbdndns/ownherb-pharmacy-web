@@ -1,6 +1,7 @@
 // ego-browser e2e: 상담 전 체크 — 두 갈래 (티켓 #109 불편한 곳으로 시작 · #111 고민 분야로 시작). 휴대폰 390×844 · PC 1440×900.
 //   (#123 · #126) 앱 시작 → 연결 → 앱 동의 → 예약 없는 홈 → 시연 페이지 '네이버 예약 들어옴' → 홈 '상담까지 n일' · 체크 칸 열림 (탭 넷)
-//   휴대폰: (연결 때 필수 동의만) → 생년월일 → 성별 → 키 · 몸무게 → 불편한 곳으로 시작
+//   (#130) 체크 맨 앞 '누가 상담받으세요?' — 본인이 골라져 있음 → [다음]. 끝에 '다른 분이 방문할 거예요'(이름 · 번호 '-' 저절로 → 사전 체크 전달하기 → 보낸 뒤 → 앱 홈 잠긴 칸)
+//   휴대폰: (연결 때 필수 동의만) → 대상(본인) → 생년월일 → 성별 → 키 · 몸무게 → 불편한 곳으로 시작
 //          → 몸 그림(건너뛰기 막힘) → 부위 2곳 → 증상마다 언제부터 · 며칠 · 강도(답해야 다음) → 새로 고침 뒤 이어서 → 1순위 고민 → 확인 → 보내기 → 홈 '체크를 보냈어요'
 //   PC:   (연결 때 필수 동의만) 같은 예약 → 체크 가운데 한 칸 → 동의 화면 없이 성별(동의는 처음 한 번) → '불편한 곳 없어요' → 확인 → 보내기 → 내 정보에서 선택 동의 바꾸기
 //   #110 확장: 부위 화면의 '바로 진료가 먼저인 증상'(안내) · '그 밖에 · 직접 쓰기' → 1순위 고민 뒤 하루 시계 → 생활 4화면(해당 없으면 한 번에) → 건강 · 질병 → 안전 7문항 → 확인 → 보냄(핵심 18문항 · 불편 합계 · 안전 답 확인)
@@ -167,8 +168,17 @@ async function bookAndApprove(S, onb) {
 
 /** 생년월일 → (동의) → 성별 → 키 · 몸무게 → 시작 갈래 */
 async function basics(S, { consent, sex = "남자", start = "불편한 곳으로 시작" }) {
-  await step(`${S.name}: 생년월일${consent ? " → 앱 동의(필수 3 · 선택 5)" : " → 동의 화면 없이 성별"}`, async () => {
+  await step(`${S.name}: 누가 상담받으세요?(본인이 골라져 있음) → [다음]`, async () => {
     await p.click(`a${tid("check-card")}`, { label: "체크 시작하기" });
+    await waitH1("누가 상담받으세요?");
+    const cards = await ev(() => [...document.querySelectorAll("main .who-card")].map((b) => `${b.querySelector(".check-choice-title")?.textContent}${b.getAttribute("aria-pressed") === "true" ? "*" : ""}`).join(","));
+    if (cards !== "본인*,휴대폰 없는 아이예요,다른 분이 방문할 거예요") throw new Error("카드 " + cards);
+    const dw = await checkDesign("누가 상담받으세요");
+    await p.screenshot({ path: `${SHOTS}/check-${S.key}-0b-who.png`, fullPage: true });
+    await next();
+    return `${cards} · ${dw}`;
+  });
+  await step(`${S.name}: 생년월일${consent ? " → 앱 동의(필수 3 · 선택 5)" : " → 동의 화면 없이 성별"}`, async () => {
     await waitH1("생년월일");
     const before = await nextBtn();
     if (!before.disabled) throw new Error("생년월일 없이 다음이 열려 있어요");
@@ -553,6 +563,51 @@ try {
       const a = await sentAnswers();
       if (a?.goal !== "다이어트" || a.extra?.purge !== 0 || !a.chk.includes("dt.soft") || !a.body.picks["6.7.0"]?.fromGoalCheck) throw new Error("보낸 답: " + JSON.stringify(a));
       return `${dz} / ${r} · 보낸 칸 ${a.chk.join(",")}`;
+    });
+  }
+
+  // ── 다른 분이 방문할 거예요 (#130) 휴대폰: 이름 · 번호('-' 저절로) → 사전 체크 전달하기 → 예약자가 그분으로 → 보낸 뒤 → 앱 홈 잠긴 칸 ──
+  {
+    const S = SIZES[0];
+    await device(S.w, S.h, S.mobile);
+    await bookAndApprove(S, "required");
+    await step(`${S.name}(다른 분): 카드 → 칸이 카드 바로 아래 · [다음]이 '사전 체크 전달하기'(막힘) → 번호 치면 '-'`, async () => {
+      await p.click(`a${tid("check-card")}`, { label: "체크 시작하기" });
+      await waitH1("누가 상담받으세요?");
+      await press("다른 분이 방문할 거예요", { exact: false });
+      const under = await ev(() => document.querySelector("main .who-card[aria-pressed='true']")?.nextElementSibling?.className || "");
+      if (under !== "who-form") throw new Error("칸 자리: " + under);
+      const b0 = await nextBtn();
+      if (b0.text !== "사전 체크 전달하기" || !b0.disabled || b0.hint !== "이름과 휴대폰 번호(010으로 시작)를 넣어 주세요") throw new Error("아래 단추 " + JSON.stringify(b0));
+      await p.fill("loc=role:textbox[name='방문하실 분 이름']", "이민수");
+      // 번호는 한 글자씩 친다 (치는 동안 '-'가 들어가는지)
+      await ev(() => document.querySelector("main .who-form input[inputmode='numeric']").scrollIntoView({ block: "center" })); // 사람처럼: 아래 띠에 가린 칸은 올려서 누른다
+      await p.click("loc=role:textbox[name='방문하실 분 휴대폰 번호']", { label: "방문하실 분 휴대폰 번호" });
+      await p.keyboard.type("0109876543");
+      const v10 = await ev(() => document.querySelector("main input[inputmode='numeric']").value);
+      await p.keyboard.type("2");
+      const v11 = await ev(() => document.querySelector("main input[inputmode='numeric']").value);
+      if (v10 !== "010-987-6543" || v11 !== "010-9876-5432") throw new Error(`번호 ${v10} · ${v11}`);
+      const b1 = await nextBtn();
+      if (b1.disabled) throw new Error("다 넣었는데 막힘 " + JSON.stringify(b1));
+      const dz = await checkDesign("다른 분 칸");
+      await p.screenshot({ path: `${SHOTS}/check-${S.key}-other-1-form.png`, fullPage: true });
+      return `${v10} → ${v11} · ${dz}`;
+    });
+    await step(`${S.name}(다른 분): [사전 체크 전달하기] → 보낸 뒤 화면 · 예약자 바뀜 → 앱 홈으로 → 잠긴 칸`, async () => {
+      await next();
+      await p.waitForSelector("text=✓ 사전 체크를 보냈어요", { state: "visible", timeout: 10000 });
+      const b = await nextBtn();
+      if (!b.disabled || b.hint !== "보냈어요 · ‘앱 홈으로’를 눌러 주세요") throw new Error("보낸 뒤 [다음] " + JSON.stringify(b));
+      const list = await ev(() => JSON.parse(localStorage.getItem("pharmacy-web:booking.list") || "[]"));
+      if (!list.some((x) => x.target === "다른 분" && x.name === "이민수" && x.phone === "01098765432")) throw new Error("예약 " + JSON.stringify(list));
+      const dz = await checkDesign("보낸 뒤");
+      await p.screenshot({ path: `${SHOTS}/check-${S.key}-other-2-sent.png`, fullPage: true });
+      await press("앱 홈으로", { kind: "link" });
+      await p.waitForFunction(() => document.querySelector('[data-testid="check-card"]')?.dataset.state === "locked", null, { timeout: 10000 });
+      const why = await ev(() => document.querySelector('[data-testid="check-card"]')?.textContent || "");
+      if (!why.includes("이민수 님 휴대폰에서 앱을 연결하면")) throw new Error("잠긴 칸 " + why);
+      return dz;
     });
   }
 } finally {

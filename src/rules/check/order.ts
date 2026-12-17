@@ -18,6 +18,7 @@ import { LIFE_SCREENS, dxCheck, safetyCheck } from "./life";
 import { urgentIn } from "./body";
 import { reqMissText } from "./consent";
 import { guardianFirst, needsGuardian } from "./guardian";
+import { WHO_LEAD, WHO_TITLE } from "./target";
 import { GOAL_BY_KEY, MENS_OPTIONS, extraList, extraVal, goalsFor, pregList } from "./goals";
 import { A01O, A02O, BOWEL, COLD_HOT, DAYS, REGIONS, SINCE, SYM_BY_ID, regionOf } from "./symptoms";
 
@@ -156,14 +157,20 @@ function bodyDetail(f: Facts): ScreenSpec[] {
   });
 }
 
-// #112 아이 · 보호자 동의 화면 (제목 앞 '아이: '를 붙이지 않게 expand로 만든다)
-const KID_AGE: ScreenSpec = {
-  id: "kid-age",
-  step: "kid-age",
-  title: "아이가 만 14세 미만인가요?",
-  lead: "만 14세 미만은 개인정보 보호법에 따라 보호자 동의를 먼저 받아요. 생년월일은 보호자 동의를 받은 뒤에 넣어요.",
-  check: (f) => (f.answers.under14 == null ? "아이가 만 14세 미만인지 골라 주세요" : null),
-};
+// #130 대상 고르기 · #112 보호자 동의 화면 (제목 앞 '아이: '를 붙이지 않게 expand로 만든다 — 원문 :28310도 who는 뺌)
+/**
+ * '누가 상담받으세요?' (원문 :24067). 아이는 같은 화면에서 '만 14세 미만인가요?'를 골라야 다음 (원문 :56990 · :57002).
+ * 생년월일을 이미 받았으면 묻지 않는다 (원문 b6ok :57002 — 생년월일이 이긴다)
+ */
+const WHO = (): ScreenSpec => ({
+  id: "who",
+  step: "who",
+  title: WHO_TITLE,
+  lead: WHO_LEAD,
+  check: (f) => (f.target === "kid" && askU14(f) && f.answers.under14 == null ? "아이가 만 14세 미만인지 골라 주세요" : null),
+});
+/** 대상 화면에 '만 14세 미만인가요?'를 보이나 — 아이 대상이고 생년월일을 아직 다 받지 않았을 때 */
+export const askU14 = (f: Pick<Facts, "target" | "answers" | "today">) => f.target === "kid" && birthState(f.answers.birth, f.today) !== "ok";
 const GUARDIAN: ScreenSpec = {
   id: "guardian",
   step: "guardian",
@@ -226,9 +233,9 @@ export const minorSelf = (f: Pick<Facts, "answers" | "today" | "target">) => f.t
 
 /** 체크 단계 정의 — 위에서 아래 순서. 다음 티켓은 맨 위 주석의 '자리'에 단계를 끼운다 */
 export const CHECK_STEPS: StepDef[] = [
-  // ← #112: 대상(누가 상담받으세요?)
-  // #112 대상은 예약에서 온다(Booking.target → answers.target). 아이 길은 '만 14세 미만인가요?' → 보호자 동의 → 생년월일 (N:56973)
-  { step: "kid-age", when: { target: ["kid"] }, expand: () => [KID_AGE] },
+  // #130 대상(누가 상담받으세요?) — 늘 맨 앞. 고른 대상은 예약에 올린다(booking.changeTarget → 체크 상태의 대상 → answers.target)
+  // 아이 길은 대상 화면 안 '만 14세 미만인가요?' → 보호자 동의 → 아이 생년월일 (원문 :56970-57026) — 그 앞에 생년월일을 받지 않는다
+  { step: "who", expand: () => [WHO()] },
   { step: "guardian", show: (f) => guardianFirst(f.answers, f.target), expand: () => [GUARDIAN] },
   {
     step: "birth",

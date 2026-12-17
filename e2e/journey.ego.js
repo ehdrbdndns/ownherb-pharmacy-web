@@ -1,6 +1,6 @@
 // ego-browser e2e: 전체 여정 + 접근성 실측 (티켓 #118). 시연 페이지(두 번째 탭 /demo)로 2 · 6단계를 끝까지 간다.
 //   (#120 · #123 · #124 · #126 · #127) 앱 시작 → 시연 페이지 '네이버 예약 들어옴'(이름 · 번호) → [알림톡 링크 열기] 주소(/r/예약코드) → 앱 시작 → 이름 · 번호(인증번호 없음) → 앱 동의(본인: 필수 3 · 아이 예약: 전체 동의) → '상담까지 n일' · 체크 칸 열림
-//   2단계 상담 전 체크 → 보내기 (불편한 곳으로 시작 · 고민 분야로 시작 두 갈래, 아이 예약이면 '만 14세 미만' → 보호자 동의(휴대폰 요청 → 시연 페이지 동의 · 곁에서 동의))
+//   2단계 상담 전 체크 → 보내기 (불편한 곳으로 시작 · 고민 분야로 시작 두 갈래, 맨 앞 '누가 상담받으세요?'(#130)에서 아이를 고르면 아이 이름 → '만 14세 미만' → 보호자 동의(휴대폰 요청 → 시연 페이지 동의 · 곁에서 동의))
 //   6단계 시연 페이지 '수령 완료'(14일치) → 2일 넘김 = 3일째 첫 반응 점검: 새 증상 '검은 변' → 안전 신호 119 · 경보 → 시연 페이지 '연락 완료' → 경보 사라짐
 //         → 한약사에게 묻기 → 시연 페이지 '답 넣기' → 답 읽음 → 9일 넘김 = 12일째 '이어서 받기'(받을게요 · 맞춤 한약 이어서 받기 = 네이버 예약 새 탭)
 //         → 9일 넘김 = 21일째 다 드신 뒤 점검 → (홈 알림 카드 없음) → 내 경과 리포트
@@ -311,13 +311,7 @@ async function resetAndBook() {
     if (!/확정/.test(booked)) throw new Error("네이버 예약 " + booked);
     await d.waitForSelector(tid("demo-naver-link"), { state: "visible", timeout: 5000 });
     const href = await d.evaluate(() => document.querySelector('[data-testid="demo-naver-link"]').getAttribute("href"));
-    // 아이 예약: 네이버 예약에 아이 이름이 올라온 것처럼 대상을 바꾼다 (체크 안 '누가 오시나요?'는 #130에서 되살린다). 연결은 예약자(보호자) 이름 · 번호로
-    if (R.who === "kid")
-      await d.evaluate(() => {
-        const k = "pharmacy-web:booking.list";
-        const list = JSON.parse(localStorage.getItem(k) || "[]");
-        localStorage.setItem(k, JSON.stringify(list.map((b) => ({ ...b, target: "아이", guardianName: b.name, name: "김하준" }))));
-      });
+    // 아이는 체크 맨 앞 '누가 상담받으세요?'에서 고른다 (#130 — 예약자 바꾸기로 예약이 아이로 바뀐다)
     await p.goto(APP + href, { timeout: 30000 });
     await waitSel(tid("start"));
     await tapText("이름 · 전화번호로 시작", { kind: "link" });
@@ -417,7 +411,21 @@ async function runCheck() {
     if (k === prev) { if (++stuck > 3) throw new Error("같은 화면에서 못 넘어가요: " + k); } else { stuck = 0; prev = k; }
     await seen("체크 · " + t);
     if (!path.includes(t)) path.push(t);
-    if (t === "아이가 만 14세 미만인가요?") { await tapText("예 · 만 14세 미만", { exact: false }); await next(); }
+    if (t === "누가 상담받으세요?") {
+      // #130: 아이 길 = '휴대폰 없는 아이예요' → 아이 이름 → [아이 이름으로 시작하기](예약이 아이로) → 같은 화면 '만 14세 미만인가요?' 예
+      if (R.who === "kid") {
+        if (!(await mainText()).includes("님 상담으로 진행해요")) {
+          await tapText("휴대폰 없는 아이예요", { exact: false });
+          await typeInto("아이 이름", "김하준");
+          await seen("체크 · 아이 이름");
+          await next();
+          await waitText("님 상담으로 진행해요");
+        }
+        await tapText("예 · 만 14세 미만", { exact: false });
+        await seen("체크 · 대상 아이 · 만 14세 미만");
+      }
+      await next();
+    }
     else if (t === "보호자 동의") {
       if (!(await mainText()).includes("보호자 동의 완료")) await guardianScreen();
       await next();

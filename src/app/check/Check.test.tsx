@@ -64,9 +64,14 @@ describe("상담 전 체크 — 불편한 곳으로 시작", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "상담까지 1일" })).toBeInTheDocument();
     await user.click(await screen.findByRole("link", { name: "상담 전 체크하기" }));
 
+    // 누가 상담받으세요? (#130) — 본인이 골라져 있다
+    expect(await h1("누가 상담받으세요?")).toBeInTheDocument();
+    expect(screen.getByText(/질문 1 \//)).toBeInTheDocument();
+    await user.click(next());
+
     // 생년월일 — 동의 전에는 저장하지 않는다
     expect(await h1("생년월일")).toBeInTheDocument();
-    expect(screen.getByText(/질문 1 \//)).toBeInTheDocument();
+    expect(screen.getByText(/질문 2 \//)).toBeInTheDocument();
     expect(next()).toBeDisabled();
     await user.type(screen.getByRole("textbox", { name: /생년월일 8자리/ }), "19900501");
     expect(screen.getByText("만 36세")).toBeInTheDocument();
@@ -209,6 +214,8 @@ describe("상담 전 체크 — 불편한 곳으로 시작", () => {
     await mock.api.link.saveConsent(REQ_ONLY);
     const first = renderApp({ now: NOW, path: "/check", mock });
 
+    await h1("누가 상담받으세요?");
+    await first.user.click(next());
     expect(await h1("생년월일")).toBeInTheDocument();
     await first.user.type(screen.getByRole("textbox", { name: /생년월일 8자리/ }), "19900501");
     await first.user.click(next());

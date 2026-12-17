@@ -4,6 +4,7 @@
 //                  · 근거 법 개인정보 보호법 제22조의2.
 import type { CheckAnswers, CheckTarget } from "../../api/check";
 import type { GuardianConsent } from "../../api/guardian";
+import { phoneDigits } from "../phone";
 import { ageOf } from "./basic";
 
 /** 보호자 동의가 필요한 나이 (이 나이 미만) */
@@ -26,10 +27,17 @@ export function needsGuardian(a: Pick<CheckAnswers, "birth" | "target" | "under1
 /** 아이 길에서 보호자 동의를 생년월일보다 먼저 받나 ('만 14세 미만이에요'라고 답함) */
 export const guardianFirst = (a: Pick<CheckAnswers, "target" | "under14">, target: CheckTarget = a.target) => target === "kid" && a.under14 === true;
 
-/** 보호자 이름 · 휴대폰 검사 (요청 보내기 전). 통과면 null — 원문대로 이름 2자 이상 · 숫자 10자리 이상(01 앞자리는 보지 않는다, raw :28200 · :28232) */
-export function guardianInputError(name: string, phone: string): string | null {
+/** 보호자 번호가 연결한 번호와 같을 때 (#130 버그 고침 — 원문에는 이 검사 · 문구가 없어 판단으로 정함) */
+export const GUARDIAN_SAME_PHONE = "지금 연결한 휴대폰 번호예요 · 보호자가 곁에 있으면 ‘보호자가 함께 있어요’를 골라 주세요";
+
+/**
+ * 보호자 이름 · 휴대폰 검사 (요청 보내기 전). 통과면 null — 원문대로 이름 2자 이상 · 숫자 10자리 이상(01 앞자리는 보지 않는다, raw :28200 · :28232).
+ * own = 연결한(로그인한) 휴대폰 — 보호자 번호가 그 번호와 같으면 막는다 (숫자로 견줌, #130)
+ */
+export function guardianInputError(name: string, phone: string, own?: string): string | null {
   if (name.trim().length < 2) return "보호자 이름을 2자 이상 넣어 주세요";
   if (phone.replace(/\D/g, "").length < 10) return "보호자 휴대폰 번호를 다시 확인해 주세요";
+  if (own && phoneDigits(phone) === phoneDigits(own)) return GUARDIAN_SAME_PHONE;
   return null;
 }
 

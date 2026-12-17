@@ -1,9 +1,10 @@
 // ego-browser e2e: 아이 체크 · 보호자 동의 (티켓 #112). 휴대폰 390×844 · PC 1440×900.
 //   (#120 · #123 · #126) 앱 시작 → 연결 → 앱 동의('만 14세 이상입니다' 필수 — 14세 미만 건너뛰기 없음) → 예약 없는 홈 → 시연 페이지 '네이버 예약 들어옴'. 휴대폰은 전체 동의, PC는 필수만. 앱 동의는 연결 때 한 번이라 체크 안에서 다시 묻지 않는다
-//   휴대폰: 아이 예약(네이버 예약의 대상을 아이로 — 체크 안 대상 고르기는 #130) → 체크 → '아이가 만 14세 미만인가요?' 예 → 보호자 동의(다음 막힘) → 보호자 없이 → 이름 · 번호 → 요청
+//   휴대폰: 본인 예약 → 체크 → '누가 상담받으세요?'(#130) 휴대폰 없는 아이 → 아이 이름 → [아이 이름으로 시작하기](예약이 아이로) → 같은 화면 '아이가 만 14세 미만인가요?' 예
+//          → 보호자 동의(다음 막힘) → 보호자 없이 → 이름 · 번호(연결한 내 번호는 막힘, #130) → 요청
 //          → 기다림(1/3) · 답 저장 안 됨 → 다시 보내기 2번(3/3, 단추 꺼짐) → 홈에 갔다 다시 와도 요청 그대로 → 시연 페이지 '보호자 동의함' → 완료
 //          → 그 자리에서 아이 생년월일 → (앱 동의는 연결 때 받음) '아이: 성별' · 저장된 답 대상 kid
-//   PC:   본인 예약인데 생년월일이 만 10세 → 생년월일 아래 안내 → 보호자 동의 → '보호자가 함께 있어요' → 보호자로서 동의 → 성별(앱 동의는 연결 때 받음) · 가운데 한 칸
+//   PC:   본인 예약 → 대상 본인 그대로 → 생년월일이 만 10세 → 생년월일 아래 안내 → 보호자 동의 → '보호자가 함께 있어요' → 보호자로서 동의 → 성별(앱 동의는 연결 때 받음) · 가운데 한 칸
 //   화면마다: 가장 작은 글자 ≥ 14 · 입력 글자 ≥ 16 · 누르는 곳 ≥ 44 · 누르는 곳 사이 ≥ 8 · 대비 ≥ 4.5 · 가로 넘침 없음
 //   링크 만료(10분)는 시연 페이지가 분 단위로 시계를 못 넘겨 단위 · 화면 시험(src/mock/guardian.test.ts · Guardian.test.tsx)이 맡는다.
 // 실행: e2e/run-e2e.sh guardian   (다른 worktree가 5180을 쓰면 APP=http://localhost:51xx)
@@ -151,24 +152,30 @@ const linkIn = async (consent = "all", name = "김지수") => {
   return href;
 };
 
-/** 처음으로 → 시연 페이지 '네이버 예약 들어옴'(내일 11:00) → 알림톡 링크 → 앱 시작 · 이름 · 번호 · 동의(onb) → (아이면 대상을 아이로) → 홈 체크 칸 → 체크 시작 */
+/** 처음으로 → 시연 페이지 '네이버 예약 들어옴'(내일 11:00) → 알림톡 링크 → 앱 시작 · 이름 · 번호 · 동의(onb) → 홈 체크 칸 → 체크 시작
+ *  → '누가 상담받으세요?'(#130): 아이면 '휴대폰 없는 아이예요' → 아이 이름 → [아이 이름으로 시작하기] (예약이 아이로), 본인이면 그대로 */
 async function bookAndStart(S, kid, onb) {
-  await step(`${S.name}: 처음으로 → ${kid ? "휴대폰 없는 아이(김하준)" : "본인"} 네이버 예약 → 체크 시작`, async () => {
+  await step(`${S.name}: 처음으로 → 네이버 예약 → 체크 시작 → 누가 상담받으세요? ${kid ? "휴대폰 없는 아이(김하준)" : "본인"}`, async () => {
     await p.goto(APP + "/", { timeout: 30000 });
     await p.waitForSelector("main", { state: "visible", timeout: 15000 });
     await d.click(tid("demo-reset"), { label: "처음으로" });
     await linkIn(onb, "김민지");
-    // 아이 예약: 네이버 예약에 아이 이름이 올라온 것처럼 대상을 바꾼다 (체크 안 '누가 오시나요?'는 #130에서 되살린다). 시연 탭에서 바꾸면 고객 탭은 storage 이벤트로 다시 불러온다
-    if (kid)
-      await d.evaluate(() => {
-        const k = "pharmacy-web:booking.list";
-        const list = JSON.parse(localStorage.getItem(k) || "[]");
-        localStorage.setItem(k, JSON.stringify(list.map((b) => ({ ...b, target: "아이", guardianName: b.name, name: "김하준" }))));
-      });
     await p.waitForFunction(() => document.querySelector('[data-testid="check-card"]')?.dataset.state === "open", null, { timeout: 15000 });
     await p.click(`a${tid("check-card")}`, { label: "체크 시작하기" });
-    await p.waitForFunction(() => !!document.querySelector("main h1.check-title"), null, { timeout: 15000 });
-    return await h1();
+    await waitH1("누가 상담받으세요?");
+    if (!kid) return await h1();
+    await press("휴대폰 없는 아이예요", { exact: false });
+    const b0 = await nextBtn();
+    if (b0.text !== "아이 이름으로 시작하기" || !b0.disabled || b0.hint !== "아이 이름을 넣어 주세요") throw new Error("아래 단추 " + JSON.stringify(b0));
+    if (!(await mainText()).includes("휴대폰은 보호자 번호(010-****-5678) 그대로 써요")) throw new Error("아이 칸 안내");
+    await p.fill("loc=role:textbox[name='아이 이름']", "김하준");
+    const dz = await checkDesign("아이 이름 칸");
+    await p.screenshot({ path: `${SHOTS}/guardian-${S.key}-0-kid-name.png`, fullPage: true });
+    await next();
+    await waitText("님 상담으로 진행해요 · 보호자 김○○ 님 휴대폰 · 아이 입장에서 답해 주세요");
+    const list = await ev(() => JSON.parse(localStorage.getItem("pharmacy-web:booking.list") || "[]"));
+    if (!list.some((b) => b.target === "아이" && b.name === "김하준" && b.guardianName === "김민지")) throw new Error("예약 " + JSON.stringify(list));
+    return `예약 대상 아이 · ${dz}`;
   });
 }
 
@@ -183,9 +190,10 @@ try {
     const S = SIZES[0];
     await device(S.w, S.h, S.mobile);
     await bookAndStart(S, true, "all");
-    await step(`${S.name}: '아이가 만 14세 미만인가요?' → 예 → 보호자 동의 (동의 전 다음 막힘)`, async () => {
-      await waitH1("아이가 만 14세 미만인가요?");
-      if (!(await nextBtn()).disabled) throw new Error("고르지 않고 다음이 열려 있어요");
+    await step(`${S.name}: 대상 화면의 '아이가 만 14세 미만인가요?' → 예 → 보호자 동의 (동의 전 다음 막힘)`, async () => {
+      await waitText("아이가 만 14세 미만인가요?");
+      const b0 = await nextBtn();
+      if (!b0.disabled || b0.hint !== "아이가 만 14세 미만인지 골라 주세요") throw new Error("고르지 않고 다음이 열려 있어요 " + JSON.stringify(b0));
       await press("예 · 만 14세 미만", { exact: false });
       const dz = await checkDesign("만 14세 미만인가요");
       await p.screenshot({ path: `${SHOTS}/guardian-${S.key}-1-kid-age.png`, fullPage: true });
@@ -198,9 +206,14 @@ try {
       await p.screenshot({ path: `${SHOTS}/guardian-${S.key}-2-here.png`, fullPage: true });
       return `${dz} / 보호자 동의 ${await checkDesign("보호자 동의 · 함께")}`;
     });
-    await step(`${S.name}: 보호자 없이 → 이름 · 번호 → 요청 → 기다림 1/3 · 답 저장 안 됨`, async () => {
+    await step(`${S.name}: 보호자 없이 → 이름 · 번호(연결한 내 번호는 막힘) → 요청 → 기다림 1/3 · 답 저장 안 됨`, async () => {
       await press("보호자 없이 하고 있어요", { exact: false });
       await p.fill("loc=role:textbox[name='보호자 이름']", "김보호");
+      // 연결한(로그인한) 번호와 같으면 막힌다 (#130)
+      await p.fill("loc=role:textbox[name='보호자 휴대폰 번호']", "01012345678");
+      await waitText("지금 연결한 휴대폰 번호예요 · 보호자가 곁에 있으면 ‘보호자가 함께 있어요’를 골라 주세요");
+      const sameOff = await ev(() => [...document.querySelectorAll("main button")].find((b) => b.textContent.trim() === "보호자 휴대폰으로 동의 요청 보내기")?.disabled);
+      if (sameOff !== true) throw new Error("내 번호인데 보내기가 켜져 있어요");
       await p.fill("loc=role:textbox[name='보호자 휴대폰 번호']", "01022223333");
       const dz = await checkDesign("보호자 번호 넣기");
       await p.screenshot({ path: `${SHOTS}/guardian-${S.key}-3-form.png`, fullPage: true });
@@ -230,7 +243,7 @@ try {
       await p.click('[data-testid="main-nav"] a[href="/"]', { label: "홈 탭" });
       await p.waitForSelector(tid("stage-confirmed"), { state: "visible", timeout: 15000 });
       await p.click(`a${tid("check-card")}`, { label: "상담 전 체크" });
-      await waitH1("아이가 만 14세 미만인가요?");
+      await waitH1("누가 상담받으세요?");
       await press("예 · 만 14세 미만", { exact: false });
       await next();
       await waitH1("보호자 동의");
@@ -262,6 +275,7 @@ try {
     await device(S.w, S.h, S.mobile);
     await bookAndStart(S, false, "required");
     await step(`${S.name}: 본인이어도 생년월일이 만 14세 미만이면 안내 → 보호자 동의`, async () => {
+      await next(); // 누가 상담받으세요? — 본인이 골라져 있다
       await waitH1("생년월일");
       const birth = await ev(() => { const d = new Date(Date.now() + 9 * 3600e3); return `${d.getUTCFullYear() - 10}0101`; });
       await p.fill('main input[inputmode="numeric"]', birth);

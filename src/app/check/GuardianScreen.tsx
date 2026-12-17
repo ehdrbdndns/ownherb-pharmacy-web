@@ -1,31 +1,22 @@
 // 아이 체크 · 보호자 동의 화면 (티켓 #112). 틀(제목 · 진행 · 이전 / 다음)은 CheckPage가 그린다.
-// 원문: '만 14세 미만인가요?' N:56973 · 보호자 동의 방법 2가지 · 요청 → 기다림 → 완료 · 다시 보내기 · 번호 바꾸기 N:28186-28230.
+// 원문: '만 14세 미만인가요?'는 대상 화면 안 (#130, WhoScreen) · 보호자 동의 방법 2가지 · 요청 → 기다림 → 완료 · 다시 보내기 · 번호 바꾸기 N:28186-28230.
 // 실제 문자 발송 · 보호자 링크 페이지는 서버 몫 — 여기는 요청 · 기다림 · 완료만. 시연에서는 시연 페이지 '보호자 동의함'이 보호자 대신 누른다.
 import { useEffect, useState } from "react";
 import { useApi } from "../../api/context";
 import { errorMessage } from "../../api/errors";
 import type { GuardianConsent, GuardianHow } from "../../api/types";
-import { GUARDIAN_LINK_MIN, GUARDIAN_MAX_SEND, canResend, guardianInputError } from "../../rules/check/guardian";
+import { GUARDIAN_LINK_MIN, GUARDIAN_MAX_SEND, GUARDIAN_SAME_PHONE, canResend, guardianInputError } from "../../rules/check/guardian";
 import { formatPhoneGuardian, phoneDigits } from "../../rules/phone";
 import { kstTime } from "../../rules/date";
 import { Button, Notice, TextField, usePhoneInput } from "../../ui";
 import { Choice, type ScreenProps } from "./screens";
 import "./guardian.css";
 
-/** '아이가 만 14세 미만인가요?' (아이 대상만) */
-export function KidAgeScreen({ answers, onChange }: ScreenProps) {
-  return (
-    <div className="check-body check-rows">
-      <Choice selected={answers.under14 === true} onPick={() => onChange({ ...answers, under14: true })} title="예 · 만 14세 미만" desc="다음 화면에서 보호자 동의를 받아요" />
-      <Choice selected={answers.under14 === false} onPick={() => onChange({ ...answers, under14: false })} title="아니요 · 만 14세 이상" />
-    </div>
-  );
-}
-
 /** 기다리는 동안 몇 초마다 다시 불러온다 (보호자가 휴대폰에서 동의하면 저절로 '완료'로) */
 const POLL_MS = 5000;
 
-export function GuardianScreen({ facts, guardian, reload }: Pick<ScreenProps, "facts"> & { guardian: GuardianConsent; reload: () => Promise<void> }) {
+/** own = 연결한(로그인한) 휴대폰 — 보호자 번호가 같으면 막는다 (#130) */
+export function GuardianScreen({ facts, guardian, reload, own }: Pick<ScreenProps, "facts"> & { guardian: GuardianConsent; reload: () => Promise<void>; own?: string }) {
   const api = useApi();
   const [how, setHow] = useState<GuardianHow | null>(guardian.how ?? (facts.target === "kid" ? "here" : null));
   const [editing, setEditing] = useState(false);
@@ -71,7 +62,7 @@ export function GuardianScreen({ facts, guardian, reload }: Pick<ScreenProps, "f
     );
 
   const sent = (guardian.state === "waiting" || guardian.state === "expired") && how === "phone" && !editing;
-  const inputErr = guardianInputError(name, phone);
+  const inputErr = guardianInputError(name, phone, own);
 
   return (
     <div className="check-body guardian">
@@ -101,6 +92,7 @@ export function GuardianScreen({ facts, guardian, reload }: Pick<ScreenProps, "f
             hint="예: 010-1234-5678"
             inputMode="numeric"
             autoComplete="off"
+            error={inputErr === GUARDIAN_SAME_PHONE ? inputErr : undefined}
             {...phoneInput}
           />
           <p className="check-note">동의 전에는 보호자 이름 · 휴대폰 번호만 받아요. 링크는 {GUARDIAN_LINK_MIN}분 동안 열려요.</p>

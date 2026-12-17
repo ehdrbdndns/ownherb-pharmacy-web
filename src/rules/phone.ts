@@ -2,6 +2,7 @@
 // 저장 · 비교 · API는 숫자만, '-'는 보일 때만 넣는다. 보이는 꼴은 원문이 화면마다 둘이라 둘 다 둔다:
 //   앱 연결 · 시연: raw/assignment/v3/ownherb-pharmacy-v13.15R.html:18575 (fmtPh — 8자리부터 3-가운데-4)
 //   보호자 동의:    raw/assignment/v3/ownherb-pharmacy-v13.15R.html:28188 · :28231 (phFmt — 4자리부터 3-나머지, 8자리부터 3-4-나머지)
+//   다른 분이 방문:  raw/assignment/v3/ownherb-pharmacy-v13.15R.html:23903 · :24050 (ph3 — 10자리 3-3-4, 11자리 3-4-4, 그 밖은 숫자 그대로) (#130)
 
 /** 번호 최대 자리 수 */
 export const PHONE_MAX = 11;
@@ -35,6 +36,18 @@ export const formatPhoneApp: PhoneFormat = (v) => {
 export const formatPhoneGuardian: PhoneFormat = (v) => {
   const d = phoneDigits(v);
   return d.length > 7 ? `${d.slice(0, 3)}-${d.slice(3, 7)}-${d.slice(7)}` : d.length > 3 ? `${d.slice(0, 3)}-${d.slice(3)}` : d;
+};
+
+/** 다른 분 꼴: 10자리 3-3-4 · 11자리 3-4-4, 그 밖은 숫자 그대로 (010-123-4567 · 010-1234-5678) — 원문 ph3 :23903 · :24050 (#130) */
+export const formatPhoneOther: PhoneFormat = (v) => {
+  const d = phoneDigits(v);
+  return d.length === 11 ? `${d.slice(0, 3)}-${d.slice(3, 7)}-${d.slice(7)}` : d.length === 10 ? `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}` : d;
+};
+
+/** 가린 번호: 10자리 이상이면 3-****-끝 4자리, 아니면 숫자 그대로 (010-****-5678) — 원문 phM :23904 · :24051 */
+export const maskPhone: PhoneFormat = (v) => {
+  const d = phoneDigits(v);
+  return d.length >= 10 ? `${d.slice(0, 3)}-****-${d.slice(-4)}` : d;
 };
 
 /** 보이는 번호에서 숫자 n개 바로 뒤의 위치 (커서 자리) */

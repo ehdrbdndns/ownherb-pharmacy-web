@@ -5,7 +5,7 @@
 
 import type { GuardianConsent } from "./guardian";
 
-/** 누가 상담받나 — 본인 · 휴대폰 없는 아이 · 다른 분. 고르는 화면은 #112 (지금은 늘 본인) */
+/** 누가 상담받나 — 본인 · 휴대폰 없는 아이 · 다른 분. 체크 맨 앞 '누가 상담받으세요?'(#130)에서 골라 예약에 올린다(booking.changeTarget) */
 export type CheckTarget = "self" | "kid" | "other";
 /** '무엇부터 이야기할까요?' 두 갈래: 고민 분야로 시작 · 불편한 곳으로 시작 */
 export type CheckStart = "goal" | "body";
@@ -99,7 +99,7 @@ export interface CheckAnswers {
   preg: Partial<Record<PregId, 0 | 1 | 2>>;
   /** 이어서 하기: 마지막으로 연 화면 id (체크 순서 규칙 모듈의 Screen.id) */
   at?: string;
-  /** 대상이 아이일 때 '아이가 만 14세 미만인가요?' 답 (#112). 생년월일은 보호자 동의 뒤에 받는다 N:56973 */
+  /** 대상이 아이일 때 '아이가 만 14세 미만인가요?' 답 (#112 · 대상 화면 안 #130). 생년월일은 보호자 동의 뒤에 받는다 N:56973 */
   under14?: boolean;
 }
 

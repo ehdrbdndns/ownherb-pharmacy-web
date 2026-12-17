@@ -206,3 +206,30 @@ describe("아이 체크 답은 아이 대상으로 저장된다", () => {
     expect(st.state === "sent" && st.guardian).toBeUndefined();
   });
 });
+
+describe("대상 고르기와 보호자 동의 (#130)", () => {
+  it("보호자 번호가 연결한 번호와 같으면 보내지 않는다 (숫자로 견줌)", async () => {
+    const { api } = setup();
+    const e = await rejects(api.check.requestGuardian({ name: "김보호", phone: "010-1234-5678" }));
+    expect(e.code).toBe("invalid-input");
+    expect(e.message).toBe("지금 연결한 휴대폰 번호예요 · 보호자가 곁에 있으면 ‘보호자가 함께 있어요’를 골라 주세요");
+    expect(await api.check.guardian()).toEqual({ state: "none", sentCount: 0 });
+  });
+
+  it("대상을 바꾸면 앞 대상의 보호자 요청 · 동의가 남지 않는다 (같은 아이로 돌아와도 새로)", async () => {
+    const { api, demo } = setup("kid");
+    await api.check.requestGuardian(GUARD);
+    expect((await api.check.guardian()).state).toBe("waiting");
+
+    await api.booking.changeTarget("b1", { kind: "아이", name: "김하윤" });
+    expect(await api.check.guardian()).toEqual({ state: "none", sentCount: 0 });
+
+    await api.check.requestGuardian(GUARD);
+    expect(demo.agreeGuardian()).toBe("보호자가 휴대폰에서 동의했어요");
+    await api.booking.changeTarget("b1", { kind: "본인" });
+    expect(await api.check.guardian()).toEqual({ state: "none", sentCount: 0 });
+    await api.booking.changeTarget("b1", { kind: "아이", name: "김하윤" });
+    expect(await api.check.guardian()).toEqual({ state: "none", sentCount: 0 });
+  });
+});
+

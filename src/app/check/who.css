@@ -1,0 +1,130 @@
+/* 누가 상담받으세요? (#130) — 토큰 변수만. 원문 G-ik2 :34874-34889 (카드 세로 줄 · 왼쪽 56px 둥근 아이콘 · 고른 카드 바로 아래 입력 칸)
+   · 아이 확정 줄 :24157 · 만 14세 미만 :57064-57070 · 보낸 뒤 :23990대 CSS. 색 · 글꼴은 우리 A 얼굴 토큰(docs/style-colors.md) */
+.who-cards {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.who-slot {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.check-choice.who-card.ui-chip {
+  min-height: calc(var(--tap-min) * 2);
+  gap: var(--space-4);
+}
+
+.who-ic {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+  color: var(--color-accent);
+}
+
+.who-card[aria-pressed="true"] .who-ic {
+  background: var(--color-bg);
+}
+
+/* 고른 카드 바로 아래 입력 칸 (원문 금 · 청록 윤곽 판 → 우리 금 윤곽) */
+.who-form {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: var(--border-width-strong) solid var(--color-accent);
+  border-radius: var(--radius-md);
+  background: var(--color-accent-soft);
+}
+
+.who-form p,
+.who-note,
+.who-u14-sub {
+  margin: 0;
+  color: var(--color-text-control);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-body);
+}
+
+.who-note {
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--color-line-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-body);
+}
+
+/* [취소]: 원문 작은 알약 — 누르는 곳은 44 이상으로 (접근성) */
+.who-x {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  margin-left: var(--space-2);
+  padding: 0 var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text-control);
+  font: inherit;
+  cursor: pointer;
+}
+
+.who-u14 {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border: var(--border-width) solid var(--color-line-strong);
+  border-radius: var(--radius-md);
+}
+
+.who-u14-q {
+  padding: 0;
+  color: var(--color-text);
+  font-size: var(--font-size-lead);
+  font-weight: var(--font-weight-medium);
+}
+
+.who-u14-b {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+.who-u14-b .ui-chip {
+  justify-content: center;
+  min-height: var(--control-height);
+  padding: 0 var(--space-2);
+}
+
+/* 다른 분에게 보낸 뒤 */
+.who-sent {
+  padding: var(--space-4);
+  border: var(--border-width-strong) solid var(--color-accent);
+  border-radius: var(--radius-md);
+  background: var(--color-accent-soft);
+}
+
+.who-sent p {
+  margin: 0;
+  color: var(--color-text-body);
+}
+
+.who-sent em {
+  font-style: normal;
+  font-weight: var(--font-weight-bold);
+}
+
+.who-sent .who-sent-h {
+  color: var(--color-accent-hover);
+  font-size: var(--font-size-h3);
+  font-weight: var(--font-weight-bold);
+}
+
+.who-sent .who-sent-s {
+  color: var(--color-text-control);
+  font-size: var(--font-size-small);
+}

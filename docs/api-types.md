@@ -225,7 +225,7 @@ type CourseHold = { kind: "hold"; checkCount: number } | { kind: "defer" };
 
 ### `CheckTarget`
 
-누가 상담받나 — 본인 · 휴대폰 없는 아이 · 다른 분. 고르는 화면은 #112 (지금은 늘 본인)
+누가 상담받나 — 본인 · 휴대폰 없는 아이 · 다른 분. 체크 맨 앞 '누가 상담받으세요?'(#130)에서 골라 예약에 올린다(booking.changeTarget)
 
 ```ts
 type CheckTarget = "self" | "kid" | "other";
@@ -359,7 +359,7 @@ type LifeAnswers = Record<string, number | number[]>;
 | `mens` | `number \| null` | 예 | 지난 생리 양: 0 없음 · 1 적음 · 2 보통 · 3 많음 (여자 만 15~55세) |
 | `preg` | `Partial<Record<PregId, 0 \| 1 \| 2>>` | 예 | — |
 | `at` | `string` | 아니오 | 이어서 하기: 마지막으로 연 화면 id (체크 순서 규칙 모듈의 Screen.id) |
-| `under14` | `boolean` | 아니오 | 대상이 아이일 때 '아이가 만 14세 미만인가요?' 답 (#112). 생년월일은 보호자 동의 뒤에 받는다 N:56973 |
+| `under14` | `boolean` | 아니오 | 대상이 아이일 때 '아이가 만 14세 미만인가요?' 답 (#112 · 대상 화면 안 #130). 생년월일은 보호자 동의 뒤에 받는다 N:56973 |
 
 ### `CheckStatus`
 

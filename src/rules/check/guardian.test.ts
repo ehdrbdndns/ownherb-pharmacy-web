@@ -68,7 +68,7 @@ describe("체크 순서 — 보호자 동의", () => {
   it("본인 · 다른 분: 생년월일이 만 14세 미만이면 생년월일 바로 뒤에 보호자 동의", () => {
     for (const target of ["self", "other"] as const) {
       const s = ids(ctx(done("20121215", target)));
-      expect(s.slice(0, 3)).toEqual(["birth", "guardian", "sex"]);
+      expect(s.slice(0, 4)).toEqual(["who", "birth", "guardian", "sex"]);
     }
   });
 
@@ -76,21 +76,21 @@ describe("체크 순서 — 보호자 동의", () => {
     expect(ids(ctx(done("20121214")))).not.toContain("guardian");
   });
 
-  it("아이: '만 14세 미만인가요?' → 예 → 보호자 동의 → 생년월일 (생년월일은 동의 뒤에 받는다)", () => {
-    expect(ids(ctx({ target: "kid" })).slice(0, 2)).toEqual(["kid-age", "birth"]);
+  it("아이: 대상 화면의 '만 14세 미만인가요?' → 예 → 보호자 동의 → 생년월일 (생년월일은 동의 뒤에 받는다, #130 대상 화면에 합침)", () => {
+    expect(ids(ctx({ target: "kid" })).slice(0, 2)).toEqual(["who", "birth"]);
     const s = ids(ctx({ target: "kid", under14: true }));
-    expect(s.slice(0, 3)).toEqual(["kid-age", "guardian", "birth"]);
-    expect(canNext(ctx({ target: "kid" }), "kid-age")).toEqual({ ok: false, reason: "아이가 만 14세 미만인지 골라 주세요" });
+    expect(s.slice(0, 3)).toEqual(["who", "guardian", "birth"]);
+    expect(canNext(ctx({ target: "kid" }), "who")).toEqual({ ok: false, reason: "아이가 만 14세 미만인지 골라 주세요" });
   });
 
   it("아이가 '아니요'라고 했는데 생년월일이 만 14세 미만이면 생년월일 뒤에 보호자 동의", () => {
     const s = ids(ctx(done("20150101", "kid", { under14: false })));
-    expect(s.slice(0, 3)).toEqual(["kid-age", "birth", "guardian"]);
+    expect(s.slice(0, 3)).toEqual(["who", "birth", "guardian"]);
   });
 
-  it("본인 · 아이 · 다른 분은 '만 14세 미만인가요?'를 묻지 않는다 (아이만)", () => {
-    expect(ids(ctx(done("19900501", "self")))).not.toContain("kid-age");
-    expect(ids(ctx(done("19900501", "other")))).not.toContain("kid-age");
+  it("본인 · 다른 분은 '만 14세 미만인가요?'를 묻지 않는다 (아이만)", () => {
+    expect(canNext(ctx({ target: "self" }), "who")).toEqual({ ok: true });
+    expect(canNext(ctx({ target: "other" }), "who")).toEqual({ ok: true });
   });
 
   it("보호자 동의 전에는 [다음]이 막히고, 동의하면 열린다", () => {
@@ -139,3 +139,14 @@ describe("보호자 이름 · 휴대폰 검사 — 원문대로 이름 2자 이�
     expect(guardianInputError("김", "01022223333")).toBe("보호자 이름을 2자 이상 넣어 주세요");
   });
 });
+
+describe("보호자 번호가 연결한(로그인한) 번호와 같으면 막는다 (#130 버그 — 원문 문구 없음, 판단)", () => {
+  it("숫자만 견준다 ('-' · +82 꼴이 달라도 같은 번호)", () => {
+    const SAME = "지금 연결한 휴대폰 번호예요 · 보호자가 곁에 있으면 ‘보호자가 함께 있어요’를 골라 주세요";
+    expect(guardianInputError("김보호", "010-1234-5678", "01012345678")).toBe(SAME);
+    expect(guardianInputError("김보호", "+82 10-1234-5678", "010-1234-5678")).toBe(SAME);
+    expect(guardianInputError("김보호", "01022223333", "01012345678")).toBeNull();
+    expect(guardianInputError("김보호", "01022223333")).toBeNull();
+  });
+});
+

@@ -1,11 +1,12 @@
 // /check — 상담 전 체크. 한 화면 한 질문 + 진행 표시 + 이전 / 다음 (시안 선택 ①-A). 휴대폰 · PC 모두 가운데 한 칸.
 // 어떤 화면이 어떤 순서로 보이는지는 규칙 모듈(src/rules/check/order.ts)이 정한다. 이 파일은 그리기 · 저장 · 옮기기만 한다.
 // 저장: 앱 동의를 한 뒤부터 답이 바뀔 때마다 이어서 하기 저장(api.check.saveDraft). 동의 전에는 생년월일을 저장하지 않는다(N:28116).
+// 맨 앞 '누가 상담받으세요?'(#130, WhoScreen)는 고른 대상을 예약에 올린다. '다른 분'에게 보내면 이 기기의 체크는 끝 — 보낸 뒤 화면을 그대로 둔다.
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useApi, useApiData, useNow } from "../../api/context";
 import { errorMessage } from "../../api/errors";
-import type { AppConsentInput, CheckAnswers, CheckTarget, GuardianConsent } from "../../api/types";
+import type { AppConsentInput, Booking, CheckAnswers, CheckTarget, GuardianConsent } from "../../api/types";
 import { Card, SkeletonScreen } from "../../ui";
 import { kstDate } from "../../rules/date";
 import { emptyConsent, reqDone, reqMissText } from "../../rules/check/consent";
@@ -32,17 +33,24 @@ import {
 } from "./screens";
 import { ClockScreen, DxScreen, LifeScreen, SafetyScreen } from "./screensLife";
 import { elsewhereText } from "./CheckSlot";
-import { GuardianScreen, KidAgeScreen } from "./GuardianScreen";
+import { GuardianScreen } from "./GuardianScreen";
+import { HANDOFF_HINT, HandoffBody, useWho, type WhoBooking } from "./WhoScreen";
 import { QuestionFrame } from "./QuestionFrame";
 import "./check.css";
 
+type FlowProps = Omit<Parameters<typeof CheckFlow>[0], "handoff" | "onHandoff">;
+
 export function CheckPage() {
   const { data, reload } = useApiData(async (api) => {
-    const [status, consent, draft] = await Promise.all([api.check.status(), api.link.consent(), api.check.draft()]);
+    const [status, consent, draft, link, bookings] = await Promise.all([api.check.status(), api.link.consent(), api.check.draft(), api.link.status(), api.booking.mine()]);
     // #112 보호자 동의 상태 (체크할 예약이 있을 때만)
     const guardian = status.state === "ready" || status.state === "in-progress" ? await api.check.guardian() : null;
-    return { status, consent, draft, guardian };
+    return { status, consent, draft, guardian, link, bookings };
   });
+  /** '다른 분'에게 보냄 (#130) — 예약 상태가 '다른 분'으로 바뀌어도 보낸 뒤 화면을 그대로 둔다 */
+  const [handoff, setHandoff] = useState<Booking | null>(null);
+  const last = useRef<FlowProps | null>(null);
+  if (handoff && last.current) return <CheckFlow key={last.current.booking.id} {...last.current} handoff={handoff} onHandoff={setHandoff} />;
   if (!data) return <SkeletonScreen label="상담 전 체크를 불러오는 중" />;
   if (data.status.state === "no-booking" || data.status.state === "sent" || data.status.state === "elsewhere")
     return (
@@ -62,16 +70,19 @@ export function CheckPage() {
         </Card>
       </section>
     );
-  return (
-    <CheckFlow
-      key={data.status.bookingId}
-      initial={data.draft}
-      consented={reqDone(data.consent)}
-      target={data.status.target}
-      guardian={data.guardian ?? { state: "none", sentCount: 0 }}
-      reload={reload}
-    />
-  );
+  const { bookingId, target } = data.status;
+  const b = data.bookings.find((x) => x.id === bookingId);
+  const props: FlowProps = {
+    initial: data.draft,
+    consented: reqDone(data.consent),
+    target,
+    guardian: data.guardian ?? { state: "none", sentCount: 0 },
+    booking: { id: bookingId, time: b?.time ?? "", name: b?.name ?? "", guardianName: b?.guardianName, target: b?.target ?? "본인" },
+    me: data.link.linked ? { name: data.link.name, phone: data.link.phone } : { name: "", phone: "" },
+    reload,
+  };
+  last.current = props;
+  return <CheckFlow key={bookingId} {...props} handoff={null} onHandoff={setHandoff} />;
 }
 
 function CheckFlow({
@@ -79,14 +90,25 @@ function CheckFlow({
   consented: consentedAtStart,
   target,
   guardian,
+  booking,
+  me,
   reload,
+  handoff,
+  onHandoff,
 }: {
   initial: CheckAnswers | null;
   consented: boolean;
   /** 예약 대상 → 체크 대상 (#112) */
   target: CheckTarget;
   guardian: GuardianConsent;
+  /** 체크할 예약 (대상 고르기 #130) */
+  booking: WhoBooking;
+  /** 연결한(로그인한) 이름 · 휴대폰 — 보호자 번호와 견준다 (#130) */
+  me: { name: string; phone: string };
   reload: () => Promise<void>;
+  /** '다른 분'에게 보낸 예약 (보낸 뒤 화면) */
+  handoff: Booking | null;
+  onHandoff: (b: Booking) => void;
 }) {
   const api = useApi();
   const navigate = useNavigate();
@@ -168,12 +190,13 @@ function CheckFlow({
   };
 
   const props: ScreenProps = { screen, facts: factsOf(ctx), answers, onChange: setAnswers };
+  const who = useWho({ facts: props.facts, answers, setAnswers, booking, me, reload, onHandoff, setError });
   const body = (() => {
     switch (screen.step) {
-      case "kid-age":
-        return <KidAgeScreen {...props} />;
+      case "who":
+        return handoff ? <HandoffBody booking={handoff} /> : who.body;
       case "guardian":
-        return <GuardianScreen facts={props.facts} guardian={guardian} reload={reload} />;
+        return <GuardianScreen facts={props.facts} guardian={guardian} reload={reload} own={me.phone} />;
       case "birth":
         return <BirthScreen {...props} />;
       case "consent":
@@ -227,6 +250,13 @@ function CheckFlow({
 
   const label = screen.step === "consent" ? "동의하고 다음" : screen.step === "review" ? "보내기" : fromReview ? "다음 · 확인으로" : "다음";
   const progress = Math.round(((index + 1) / screens.length) * 100);
+  // 대상 화면: 칸이 열리면 아래 [다음] 자리가 칸 안 단추가 된다 (G-ik2) · 다른 분에게 보낸 뒤에는 [다음]을 막는다 (원문 :23970)
+  const foot =
+    screen.step === "who" && handoff
+      ? { label: "다음", disabled: true, hint: HANDOFF_HINT, onNext: () => {} }
+      : screen.step === "who"
+        ? who.foot
+        : null;
 
   return (
     <QuestionFrame
@@ -239,12 +269,12 @@ function CheckFlow({
       title={screen.title}
       titleClassName={isSymptomStep(screen.step) ? "check-title check-title--display" : "check-title"}
       lead={screen.lead}
-      hint={verdict.ok ? null : verdict.reason}
+      hint={foot ? foot.hint : verdict.ok ? null : verdict.reason}
       hintId="check-hint"
       error={error}
-      nextLabel={label}
-      nextDisabled={!verdict.ok || busy}
-      onNext={onNext}
+      nextLabel={foot ? foot.label : label}
+      nextDisabled={foot ? foot.disabled : !verdict.ok || busy}
+      onNext={foot ? foot.onNext : onNext}
     >
       {body}
     </QuestionFrame>

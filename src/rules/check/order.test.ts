@@ -17,9 +17,10 @@ const TAIL = ["clock", "life:a", "life:b", "life:c", "life:d", "dx", "safety"];
 const HEALTHY = setAllNo({ answers: setDx(newAnswers(), "없음"), age: 36, sex: "여" }).health;
 
 describe("체크 순서 — 불편한 곳으로 시작", () => {
-  it("동의 전: 생년월일 → 앱 동의 → 기본정보 → 무엇부터 → 몸 그림 → 부위마다 증상 · 증상마다 언제부터 · 며칠 · 강도 → 1순위 고민 → 확인", () => {
+  it("동의 전: 대상 → 생년월일 → 앱 동의 → 기본정보 → 무엇부터 → 몸 그림 → 부위마다 증상 · 증상마다 언제부터 · 며칠 · 강도 → 1순위 고민 → 확인", () => {
     const c = ctx({ ...ADULT, body: { none: false, regions: [0, 6], picks: { "0.0.0": {}, "6.1.0": {} } } }, false);
     expect(ids(c)).toEqual([
+      "who",
       "birth",
       "consent",
       "sex",
@@ -47,7 +48,7 @@ describe("체크 순서 — 불편한 곳으로 시작", () => {
 
   it("'불편한 곳 없어요'면 부위 · 증상 · 1순위 고민 화면 없이 확인으로 간다", () => {
     const c = ctx({ ...ADULT, body: { none: true, regions: [], picks: {} } });
-    expect(ids(c)).toEqual(["birth", "sex", "size", "start", "body", ...TAIL, "review"]);
+    expect(ids(c)).toEqual(["who", "birth", "sex", "size", "start", "body", ...TAIL, "review"]);
   });
 
   it("고른 증상이 하나면 1순위 고민을 묻지 않고 그 증상 · 강도로 정한다", () => {
@@ -157,7 +158,8 @@ describe("옮기기 · 이어서 하기", () => {
     expect(nextScreen(c, "sev:0.0.0")).toBe("clock");
     expect(nextScreen(c, "safety")).toBe("review");
     expect(prevScreen(c, "body")).toBe("start");
-    expect(prevScreen(c, "birth")).toBeNull();
+    expect(prevScreen(c, "birth")).toBe("who");
+    expect(prevScreen(c, "who")).toBeNull();
   });
 
   it("저장한 자리로 돌아오되, 그 앞에 덜 된 화면이 있으면 거기서 시작한다", () => {

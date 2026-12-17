@@ -1,5 +1,5 @@
 // 아이 체크 · 보호자 동의 화면 (티켓 #112). API 묶음(메모리 가짜 구현) 위에서 화면을 눌러 확인한다.
-// 근거: 아이 길 '만 14세 미만인가요?' → 보호자 동의 → 생년월일 N:56973, 보호자 동의 방법 2가지 · 링크 10분 · 최대 3번 N:1855 · N:28186-28230.
+// 근거: 아이 길 대상 화면 안 '만 14세 미만인가요?'(#130) → 보호자 동의 → 생년월일 N:56973, 보호자 동의 방법 2가지 · 링크 10분 · 최대 3번 N:1855 · N:28186-28230.
 import { act, screen, within } from "@testing-library/react";
 import { createMemoryMock, type Mock } from "../../mock";
 import { renderApp } from "../../test/renderApp";
@@ -39,7 +39,7 @@ describe("아이 체크 — 보호자 휴대폰으로 동의 요청", () => {
   it("만 14세 미만인가요? → 보호자 동의 요청 → 기다림 → 시연 페이지 '보호자 동의함' → 그 자리에서 이어서 생년월일 · 체크, 답은 아이 대상으로 저장", async () => {
     const { user, api } = renderApp({ path: "/check", now: NOW, mock: withBooking("kid") });
 
-    expect(await h1("아이가 만 14세 미만인가요?")).toBeInTheDocument();
+    expect(await h1("누가 상담받으세요?")).toBeInTheDocument();
     expect(next()).toBeDisabled();
     await user.click(screen.getByRole("button", { name: /예 · 만 14세 미만/ }));
     await user.click(next());
@@ -142,6 +142,8 @@ describe("경로와 상관없이 만 14세 미만이면", () => {
     const mock = withBooking("self");
     const first = renderApp({ path: "/check", now: NOW, mock });
     const { user } = first;
+    await h1("누가 상담받으세요?");
+    await user.click(next());
     expect(await h1("생년월일")).toBeInTheDocument();
     await user.type(screen.getByRole("textbox", { name: /생년월일 8자리/ }), "20121215"); // 내일이 14세 생일
     expect(screen.getByText(/만 14세 미만이에요/)).toBeInTheDocument();
@@ -154,7 +156,7 @@ describe("경로와 상관없이 만 14세 미만이면", () => {
     // 기다리다 앱을 닫고 다시 연다 (새로 고침)
     first.unmount();
     const again = renderApp({ path: "/check", now: NOW, mock });
-    expect(await h1("생년월일")).toBeInTheDocument();
+    expect(await h1("생년월일")).toBeInTheDocument(); // 이어서 하기: 저장한 자리(생년월일)로
     await again.user.type(screen.getByRole("textbox", { name: /생년월일 8자리/ }), "20121215");
     await again.user.click(next());
     expect(await screen.findByText("보호자 동의를 기다리는 중이에요")).toBeInTheDocument();
@@ -171,6 +173,8 @@ describe("경로와 상관없이 만 14세 미만이면", () => {
     const mock = withBooking("self");
     mock.store.set("link.consent", null); // 앱 동의 전
     const { user, api } = renderApp({ path: "/check", now: NOW, mock });
+    await h1("누가 상담받으세요?");
+    await user.click(next());
     await h1("생년월일");
     await user.type(screen.getByRole("textbox", { name: /생년월일 8자리/ }), "20130301"); // 만 13세
     await user.click(next());
@@ -201,6 +205,8 @@ describe("경로와 상관없이 만 14세 미만이면", () => {
 
   it("만 14세 생일 당일이면 보호자 동의 없이 바로 다음", async () => {
     const { user } = renderApp({ path: "/check", now: NOW, mock: withBooking("self") });
+    await h1("누가 상담받으세요?");
+    await user.click(next());
     await h1("생년월일");
     await user.type(screen.getByRole("textbox", { name: /생년월일 8자리/ }), "20121214");
     expect(screen.getByText("만 14세")).toBeInTheDocument();

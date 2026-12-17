@@ -70,7 +70,7 @@ src/
     booking/            앱 안 예약 화면은 없다 (#126 · ADR 0003): BookSlot(예약 없는 홈 · 상담 탭의 '상담 예약하기' 칸 = 네이버 예약 링크, 체크 칸과 같은 모양)
                         · booking.css(6단계 다음 상담 예약 카드)
     check/              2단계 상담 전 체크 (#109~#112): CheckPage(/check, 저장 · 옮기기) · QuestionFrame(한 화면 한 질문 틀 — 점검도 씀)
-                        · screens · screensLife(화면 본문) · GuardianScreen(보호자 동의) · CheckSlot(홈의 '상담 전 체크하기' 칸: 열림 · 이어서 · 보냄 · 잠김(까닭 글, 누르지 못함) · '다른 분' 예약 안내 · CHECK_PATH)
+                        · screens · screensLife(화면 본문) · WhoScreen(맨 앞 '누가 상담받으세요?' #130 — 본인 · 휴대폰 없는 아이 · 다른 분, 예약자 바꾸기) · GuardianScreen(보호자 동의) · CheckSlot(홈의 '상담 전 체크하기' 칸: 열림 · 이어서 · 보냄 · 잠김(까닭 글, 누르지 못함) · '다른 분' 예약 안내 · CHECK_PATH)
                         · check.css · guardian.css
     onboarding/         6단계 전 (#120 · #123 · #124 · #126 · #127): LinkOpenPage(/r/예약코드 알림톡 링크 — 열 수 있으면 코드 기억(linkCode.ts, 탭 sessionStorage), 아니면 잊고 처음 화면)
                         · StartPages(/start 앱 시작 — 원문 글 · 모양, 단추 둘: [이름 · 전화번호로 시작] → /start/link · [아직 예약 전이에요 · 네이버 예약] = 네이버 예약 링크

@@ -67,7 +67,7 @@ describe("메뉴는 연결 · 동의 뒤부터 늘 넷 (#124)", () => {
 });
 
 describe("확정된 네이버 예약 — 칸이 열린다", () => {
-  it("칸이 링크고, 누르면 체크(생년월일)가 열린다", async () => {
+  it("칸이 링크고, 누르면 체크(맨 앞 '누가 상담받으세요?')가 열린다", async () => {
     const { user } = renderApp({ mock: bookedMock({ now: NOW }) });
     expect(await screen.findByTestId("stage-confirmed")).toBeInTheDocument();
     const slot = await screen.findByRole("link", { name: "상담 전 체크하기" });
@@ -77,7 +77,7 @@ describe("확정된 네이버 예약 — 칸이 열린다", () => {
     expect(tabNames()).toEqual(["홈", "상담", "내 경과", "내 정보"]);
 
     await user.click(slot);
-    expect(await screen.findByRole("heading", { level: 1, name: "생년월일" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "누가 상담받으세요?" })).toBeInTheDocument();
   });
 });
 

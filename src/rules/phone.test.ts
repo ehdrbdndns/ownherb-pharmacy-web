@@ -1,4 +1,4 @@
-import { formatPhoneApp, formatPhoneGuardian, phoneCaret, phoneDigits, phoneEdit } from "./phone";
+import { formatPhoneApp, formatPhoneGuardian, formatPhoneOther, maskPhone, phoneCaret, phoneDigits, phoneEdit } from "./phone";
 
 describe("휴대폰 번호 숫자 · 표시", () => {
   it("숫자만 남기고 11자리에서 자른다", () => {
@@ -109,5 +109,38 @@ describe("입력 칸 고치기 (phoneEdit)", () => {
 
   it("숫자를 지우면 숫자만 빠진다", () => {
     expect(phoneEdit("01012345678", "010-124-5678", 6, "deleteContentBackward", formatPhoneApp)).toEqual({ digits: "0101245678", caret: 5 });
+  });
+});
+
+describe("다른 분 번호 칸 (원문 ph3 :23903 · :24050, 칸 :23962 · :24089) — 10 · 11자리가 되면 '-'", () => {
+  it("9자리까지는 숫자 그대로, 10자리 3-3-4 · 11자리 3-4-4", () => {
+    expect(formatPhoneOther("")).toBe("");
+    expect(formatPhoneOther("010")).toBe("010");
+    expect(formatPhoneOther("010123456")).toBe("010123456");
+    expect(formatPhoneOther("0101234567")).toBe("010-123-4567");
+    expect(formatPhoneOther("01012345678")).toBe("010-1234-5678");
+    expect(formatPhoneOther("010-1234-5678")).toBe("010-1234-5678");
+  });
+
+  it("9 → 10 → 11자리로 치는 동안 커서는 끝, 11 → 10 → 9로 지우면 '-'가 다시 빠진다", () => {
+    expect(phoneEdit("010123456", "0101234567", 10, "insertText", formatPhoneOther)).toEqual({ digits: "0101234567", caret: 10 });
+    expect(phoneCaret(formatPhoneOther("0101234567"), 10)).toBe(12);
+    expect(phoneEdit("0101234567", "010-123-45678", 13, "insertText", formatPhoneOther)).toEqual({ digits: "01012345678", caret: 11 });
+    expect(phoneCaret(formatPhoneOther("01012345678"), 11)).toBe(13);
+    expect(phoneEdit("01012345678", "010-1234-567", 12, "deleteContentBackward", formatPhoneOther)).toEqual({ digits: "0101234567", caret: 10 });
+    expect(formatPhoneOther("0101234567")).toBe("010-123-4567");
+    expect(phoneEdit("0101234567", "010-123-456", 11, "deleteContentBackward", formatPhoneOther)).toEqual({ digits: "010123456", caret: 9 });
+    expect(formatPhoneOther("010123456")).toBe("010123456");
+  });
+
+  it("'-' 바로 뒤에서 지우면 앞 숫자를 지운다", () => {
+    // 010-1234-5678 의 두 번째 '-' 뒤(위치 9) Backspace → '-'만 빠진 글 → 4를 지운다
+    expect(phoneEdit("01012345678", "010-12345678", 8, "deleteContentBackward", formatPhoneOther)).toEqual({ digits: "0101235678", caret: 6 });
+  });
+
+  it("가린 번호 (원문 phM :23904): 10자리 이상이면 3-****-끝 4자리", () => {
+    expect(maskPhone("01012345678")).toBe("010-****-5678");
+    expect(maskPhone("0101234567")).toBe("010-****-4567");
+    expect(maskPhone("010123")).toBe("010123");
   });
 });
