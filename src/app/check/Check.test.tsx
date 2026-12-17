@@ -111,7 +111,8 @@ describe("상담 전 체크 — 불편한 곳으로 시작", () => {
     await user.click(next());
 
     expect(await h1("머리 · 얼굴")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "두통" }));
+    // 맨 위 '자주 고르는 증상' 줄의 두통 (원문처럼 아래 묶음에도 같은 증상이 있다)
+    await user.click(within(screen.getByRole("group", { name: "자주 고르는 증상" })).getByRole("button", { name: "두통" }));
     await user.click(next());
 
     // 증상 자세히: 답해야 다음

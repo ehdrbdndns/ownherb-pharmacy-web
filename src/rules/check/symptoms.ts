@@ -1,14 +1,13 @@
 // 몸 그림 부위 7개 · 증상 목록 (티켓 #109 → #131 원문 자료에서 만듦).
 // 자료: symptomData.ts = 원문 window.SYM81 :22077 601개 + 바로 진료 21 + 분야 체크 새 번호 7 (scripts/gen-symptoms.ts가 뽑음, 원문 줄은 original/extract.ts).
-// 이 파일은 그 자료로 고객 화면 목록 · 많이 고른 증상 · 증상 찾기를 원문 규칙대로 만든다. 대조 시험: symptomData.test.ts · symptomSearch.test.ts.
+// 이 파일은 그 자료로 고객 화면 묶음 · 많이 고른 증상 · 증상 찾기를 원문 규칙대로 만든다. 대조 시험: symptomData.test.ts · symptomSearch.test.ts.
 // 증상 id(부위.묶음.번호)는 원문 그대로 둔다 — 한약사 PC · 처방 연결 · 분야 체크(#111)와 맞추려고.
 // 바뀐 것: 증상마다 묻는 것 = 언제부터 5칸 · 지난 7일 중 며칠 4칸(1~2 · 3~4 · 5~6일 · 매일 = 1~4) · 강도 1~10 (N:32808 · N:1854).
 //          옛 '얼마나 자주(주 1~2일 · 주 3일 이상)' · '하루 중 언제'는 묻지 않는다.
 import type { CheckSex } from "../../api/check";
-import { CELLS } from "./cells";
 import { SYM_DATA, type SymRow } from "./symptomData";
 
-export interface Region {
+interface Region {
   ri: number;
   t: string;
   hz: string;
@@ -25,32 +24,27 @@ export const REGIONS: Region[] = [
   { ri: 6, t: "마음", hz: "心", sub: "잠 · 기력 · 마음 · 피부" },
 ];
 
-// 증상 하나. g = 고객 화면 묶음 이름 · k = 핵심 18문항 칩 · fold = '더 자세히' 안에 접힘(고를 수는 있음) · fem = 여성만 ([여성] 묶음 + 다른 묶음의 생리 관련 증상)
+// 증상 하나. g = 고객 화면 묶음 이름 · k = 핵심 18문항 증상 · only = 이 성별에게만 보임([여성] 묶음 · 증상 성별 + 생리 관련 FEM_EXTRA)
 // urgent = '바로 진료가 먼저인 증상' — 자세히 묻는 증상 목록에는 안 넣고, 부위 화면 아래 따로 보인다 (#110, N:22182. 원문은 N:27455 CSS로 숨기고 한약사 PC '주의 신호'에서 물음 → open-questions)
-// cell = 분야 체크(#111)로만 들어오는 증상 — 몸 그림 부위 화면 목록에는 안 나옴 (원문 '가 · 나' 칸, N:56832-56835)
-// auto = 생리 질문 답으로 저절로 체크되는 칩 — 고객 화면에서 숨김 (v2:25156-25168, #39)
-export interface Sym { id: string; t: string; g: string; k?: string; fold?: true; fem?: true; urgent?: true; auto?: true; cell?: true }
-
-export const SYM_ROW_BY_ID: Record<string, SymRow> = Object.fromEntries(SYM_DATA.map((o) => [o.id, o]));
-
-/** 원문 sexOK (:22100) — 묶음 sx 또는 증상 sx가 '여'면 여자만, '남'이면 남자만 */
-const sexOk = (o: SymRow, sex: CheckSex | null) => !((o.gsx || o.sx) === "여" && sex !== "여") && !((o.gsx || o.sx) === "남" && sex !== "남");
-
-/** 원문 groups(ri, sex) (:22104) — 부위 안 원문 묶음. 증상은 pop 큰 순, 묶음은 pop 합 큰 순 (같으면 원문 순서). 숨긴 증상도 들어 있다 */
-export function origGroups(ri: number, sex: CheckSex | null): { gi: number; gn: string; items: SymRow[] }[] {
-  const out: { gi: number; gn: string; items: SymRow[]; pp: number }[] = [];
-  for (const o of SYM_DATA) {
-    if (o.ri !== ri || o.gi == null || o.gn == null || o.w || o.added || !sexOk(o, sex)) continue;
-    const g = out.find((x) => x.gi === o.gi);
-    if (g) g.items.push(o);
-    else out.push({ gi: o.gi, gn: o.gn, items: [o], pp: 0 });
-  }
-  for (const g of out) {
-    g.items.sort((a, b) => b.pop - a.pop);
-    g.pp = g.items.reduce((s, o) => s + o.pop, 0);
-  }
-  return out.sort((a, b) => b.pp - a.pp);
+// cell = 분야 체크(#111)로만 들어오는 새 번호 — 몸 그림 부위 화면 목록에는 안 나옴 (원문 '나' 칸, N:56832-56835)
+// auto = 생리 답으로 채우는 증상 — 고객 몸 그림에서 뺌 (:25417 CHIP · :25477, #39)
+// removed = 처방 연결 없음(RM164) · hiddenUnlessPicked = HIDE118 — 묶음 밖(맨 위 · 찾기)에서 숨김
+interface Sym {
+  id: string;
+  t: string;
+  g: string;
+  k?: string;
+  only?: "여" | "남";
+  urgent?: true;
+  auto?: true;
+  cell?: true;
+  removed?: true;
+  hiddenUnlessPicked?: true;
 }
+
+/** '많이 고른' 값에 이번 체크에서 더한 것 (원문 popAdd — 화면 상태, 저장 안 함) */
+export type PopAdds = Readonly<Record<string, number>>;
+const NO_ADDS: PopAdds = {};
 
 /** 고객 화면에서 합쳐 부르는 묶음 (v12.76 :27873 SETS) */
 const SETS: [number, string, string[]][] = [
@@ -58,110 +52,138 @@ const SETS: [number, string, string[]][] = [
   [0, "얼굴", ["얼굴", "입 · 입술 · 혀 · 잇몸", "코", "귀", "눈"]],
   [1, "목 · 어깨", ["목", "어깨", "목에서 어깨로"]],
 ];
-/** 원문이 '생리량' 답으로 저절로 고르는 칩 (#39) */
-const AUTO = ["4.4.3"];
+/** 생리 답으로 채우는 증상 (원문 :25417 CHIP — 양 · 색 · 덩어리) */
+export const AUTO = SYM_DATA.filter((o) => o.periodChip).map((o) => o.id);
 /** 원문은 남자에게도 보이지만 생리 관련이라 여자만으로 정한 것 (#38 판단 — 원문과 다른 곳) */
-const FEM_EXTRA = ["0.0.14", "4.1.9"];
+export const FEM_EXTRA = ["0.0.14", "4.1.9"];
+/**
+ * 펼친 묶음 안에서 숨긴 증상(removed · hiddenUnlessPicked)도 보이나.
+ * 원문 최종 화면은 보인다: G-ik4 스킨(:35637 '#ik#ik… .b81-g:has(펼침) > .b81-cs .b81-c{display:flex!important}')이 숨김 CSS(:27219 · :27694)보다 세다.
+ * 묶음 머리 숫자(:27224 rmCount)는 숨김을 뺀 수라 v13 손질에서 생긴 일로 보인다 — 사용자 판단 전까지 원문 화면대로. false면 묶음 안도 묶음 밖처럼 숨긴다.
+ */
+const OPEN_GROUP_SHOWS_HIDDEN = true;
 
-/** 고객 화면 부위 목록 — 원문 휴대폰 화면 순서(묶음 pop 합 순, 합친 묶음은 맨 앞 살아 있는 묶음 자리 :27880-27900), 숨긴 증상 뺌 */
-function customerRegion(ri: number): Sym[] {
-  const G = origGroups(ri, "여");
-  const alive = (g: { items: SymRow[] }) => g.items.some((o) => !o.hidden);
+/** 이 성별에게만 보이는 증상인가 — 원문 sexOK(:22100)와 고객 화면이 같은 기준. 성별을 아직 모르면 여자 */
+const onlyOf = (o: SymRow): "여" | "남" | undefined => (FEM_EXTRA.includes(o.id) ? "여" : ((o.groupSex || o.sex) as "여" | "남" | undefined));
+const fits = (only: string | undefined, sex: CheckSex | null) => !only || only === (sex ?? "여");
+
+/** 원문 groups(ri, sex) (:22104) — 부위 안 원문 묶음. 증상은 pop 큰 순, 묶음은 pop 합 큰 순 (같으면 원문 순서). 숨긴 증상도 들어 있다 */
+function origGroups(ri: number, sex: CheckSex | null, adds: PopAdds): { gn: string; items: SymRow[] }[] {
+  const pop = (o: SymRow) => o.pop + (adds[o.id] ?? 0);
+  const out: { gi: number; gn: string; items: SymRow[]; pp: number }[] = [];
+  for (const o of SYM_DATA) {
+    if (o.region !== ri || o.groupIndex == null || o.groupName == null || o.urgent || o.added || !fits(o.groupSex || o.sex, sex)) continue;
+    const g = out.find((x) => x.gi === o.groupIndex);
+    if (g) g.items.push(o);
+    else out.push({ gi: o.groupIndex, gn: o.groupName, items: [o], pp: 0 });
+  }
+  for (const g of out) {
+    g.items.sort((a, b) => pop(b) - pop(a));
+    g.pp = g.items.reduce((n, o) => n + pop(o), 0);
+  }
+  return out.sort((a, b) => b.pp - a.pp);
+}
+
+/** 원문 묶음 이름 → 고객 화면 묶음 이름 (SETS로 합친 것) */
+const shownGroupName = (ri: number, gn: string) => SETS.find(([r, , L]) => r === ri && L.includes(gn))?.[1] ?? gn;
+
+const toSym = (o: SymRow): Sym => {
+  const s: Sym = { id: o.id, t: o.name, g: o.urgent ? "바로 진료" : o.added ? "분야 체크" : shownGroupName(o.region, o.groupName ?? "") };
+  const only = onlyOf(o);
+  if (o.coreKey) s.k = o.coreKey;
+  if (only) s.only = only;
+  if (o.urgent) s.urgent = true;
+  if (o.added) s.cell = true;
+  if (o.periodChip) s.auto = true;
+  if (o.removed) s.removed = true;
+  if (o.hiddenUnlessPicked) s.hiddenUnlessPicked = true;
+  return s;
+};
+
+/** 모든 칸 (원문 IDX 순서) — 번호로 찾을 때 쓴다. 고객 화면 목록은 groupsOf · topOf · searchSyms */
+export const SYMS: Sym[] = SYM_DATA.map(toSym);
+export const SYM_BY_ID: Record<string, Sym> = Object.fromEntries(SYMS.map((s) => [s.id, s]));
+export const regionOf = (id: string) => Number(id.split(".")[0]);
+
+/** '바로 진료가 먼저인 증상'(위험 신호) 21개 — 부위 화면 아래 따로 보인다 (#110, N:22182). 자세히 묻는 증상 목록에는 안 들어간다 */
+export const URGENT: Sym[] = SYMS.filter((s) => s.urgent);
+export const urgentOf = (ri: number) => URGENT.filter((s) => regionOf(s.id) === ri);
+
+/** 고객이 몸 그림에서 고를 수 있는 증상인가 (바로 진료 · 생리 답으로 채우는 증상은 빼고, 성별이 맞아야). 성별을 아직 모르면 여자 */
+export const symVisible = (s: Sym, sex: CheckSex | null) => !s.urgent && !s.auto && fits(s.only, sex);
+/** 묶음 밖(맨 위 · 찾기)에 보이나 — 처방 연결 없음은 늘 숨김, HIDE118은 고른 것만 (원문 CSS :24303 · :27219 · :27694) */
+const outsideVisible = (o: SymRow, picked: ReadonlySet<string>) => !o.removed && (!o.hiddenUnlessPicked || picked.has(o.id));
+const shown = (rows: SymRow[], sex: CheckSex | null) => rows.map((o) => SYM_BY_ID[o.id]).filter((s) => symVisible(s, sex));
+
+/**
+ * 부위의 묶음 (원문 휴대폰 화면 — 묶음 pop 합 순, 합친 묶음은 맨 앞 살아 있는 묶음 자리 :27880-27900).
+ * 묶음 안 증상이 모두 처방 연결 없음이면 그 묶음은 숨김(원문 hideEmpty :27697) — 합친 묶음의 한 조각이면 합친 묶음에 그대로 들어간다.
+ */
+export function groupsOf(ri: number, sex: CheckSex | null, adds: PopAdds = NO_ADDS): { g: string; items: Sym[] }[] {
+  const G = origGroups(ri, sex, adds);
+  const alive = (g: { items: SymRow[] }) => g.items.some((o) => !o.removed);
   const out: { g: string; items: SymRow[] }[] = [];
   for (const g of G) {
     const set = SETS.find(([r, , L]) => r === ri && L.includes(g.gn));
     if (!set) {
-      out.push({ g: g.gn, items: g.items });
+      if (alive(g)) out.push({ g: g.gn, items: g.items });
       continue;
     }
     const members = G.filter((h) => set[2].includes(h.gn));
     const hostName = set[2].find((n) => members.some((h) => h.gn === n && alive(h)));
-    const host = members.find((h) => h.gn === hostName) ?? members[0];
+    const host = members.find((h) => h.gn === hostName);
     if (g === host) out.push({ g: set[1], items: [...host.items, ...members.filter((h) => h !== host).flatMap((h) => h.items)] });
   }
-  return out.flatMap(({ g, items }) =>
-    items
-      .filter((o) => !o.hidden && !AUTO.includes(o.id))
-      .map((o) => {
-        const s: Sym = { id: o.id, t: o.t, g };
-        if (o.k) s.k = o.k;
-        if (o.fold) s.fold = true;
-        if (o.gsx === "여" || o.sx === "여" || FEM_EXTRA.includes(o.id)) s.fem = true;
-        return s;
-      }),
-  );
+  return out
+    .map(({ g, items }) => ({ g, items: shown(OPEN_GROUP_SHOWS_HIDDEN ? items : items.filter((o) => !o.removed && !o.hiddenUnlessPicked), sex) }))
+    .filter((g) => g.items.length);
 }
 
-/** 분야 체크 칸이 가리키는 증상 번호 */
-const cellIds = new Set(CELLS.flatMap((c) => [...c.ids, ...(c.alt ?? []), ...(c.sub ?? []).map(([, id]) => id)]));
-
-export const SYMS: Sym[] = [
-  ...[0, 1, 2, 3, 4, 5, 6].flatMap(customerRegion),
-  // 생리 답으로 저절로 체크 (적음 · 많음 → 이 칩, #39)
-  ...AUTO.map((id): Sym => ({ id, t: SYM_ROW_BY_ID[id].t, g: SYM_ROW_BY_ID[id].gn ?? "", fem: true, auto: true })),
-  // 바로 진료가 먼저인 증상 (id = ri.w.n)
-  ...SYM_DATA.filter((o) => o.w).map((o): Sym => ({ id: o.id, t: o.t, g: "바로 진료", urgent: true })),
-  // 분야 체크로만 들어오는 증상 — 몸 그림에서 숨긴 증상 가운데 칸이 가리키는 것('가') + 90번대 새 번호('나')
-  ...SYM_DATA.filter((o) => (o.hidden || o.added) && cellIds.has(o.id)).map((o): Sym => ({ id: o.id, t: o.t, g: "분야 체크", cell: true })),
-];
-
-export const SYM_BY_ID: Record<string, Sym> = Object.fromEntries(SYMS.map((s) => [s.id, s]));
-export const regionOf = (id: string) => Number(id.split(".")[0]);
-
-/** '바로 진료가 먼저인 증상'(위험 신호) 21개 — 부위 화면 아래 따로 보인다 (#110, N:22182). 자세히 묻는 증상 목록(symsOf · groupsOf)에는 안 들어간다 */
-export const URGENT: Sym[] = SYMS.filter((s) => s.urgent);
-export const urgentOf = (ri: number) => URGENT.filter((s) => regionOf(s.id) === ri);
-
-/** 고객 화면에 보이는 증상인가 (바로 진료 · 생리 자동 칩은 숨김, 남자는 여성 묶음 · 생리 관련 숨김). 성별을 아직 모르면 여자 목록 */
-export const symVisible = (s: Sym, sex: CheckSex | null) => !s.urgent && !s.auto && (sex !== "남" || !s.fem);
-export const symsOf = (ri: number, sex: CheckSex | null) => SYMS.filter((s) => regionOf(s.id) === ri && !s.cell && symVisible(s, sex));
-/** 부위의 묶음 (고객 화면 순서) */
-export function groupsOf(ri: number, sex: CheckSex | null): { g: string; items: Sym[] }[] {
-  const out: { g: string; items: Sym[] }[] = [];
-  for (const s of symsOf(ri, sex)) {
-    const g = out.find((x) => x.g === s.g);
-    if (g) g.items.push(s);
-    else out.push({ g: s.g, items: [s] });
-  }
-  return out;
-}
-
-/** 원문 topR(ri, sex, 8) (:22121) — 부위의 '많이 고른 증상' 8개(원문 성별 기준 · 숨긴 증상도 들어 있음) */
-export function popularOf(ri: number, sex: CheckSex | null): SymRow[] {
-  // 성별을 아직 모르면 여자 목록 (symVisible과 같은 기준)
-  const all = origGroups(ri, sex ?? "여").flatMap((g) => g.items);
-  return all.filter((o, i) => all.findIndex((x) => x.id === o.id) === i).sort((a, b) => b.pop - a.pop).slice(0, 8);
+/** 원문 topR(ri, sex, 8) (:22121) — 부위의 '많이 고른 증상' 8개(숨긴 증상도 들어 있음). 성별을 아직 모르면 여자 목록 */
+export function popularOf(ri: number, sex: CheckSex | null, adds: PopAdds = NO_ADDS): SymRow[] {
+  const pop = (o: SymRow) => o.pop + (adds[o.id] ?? 0);
+  const all = origGroups(ri, sex, adds).flatMap((g) => g.items);
+  return all
+    .filter((o, i) => all.findIndex((x) => x.id === o.id) === i)
+    .sort((a, b) => pop(b) - pop(a))
+    .slice(0, 8);
 }
 /**
- * 부위 맨 위 '자주 고르는 증상' — 원문 고객 휴대폰 화면 그대로: 제목 바꿈(:25647) · 8개 가운데 앞 4칸만(:25652), 숨긴 증상 칸은 비어 보임.
- * 그래서 부위에 따라 1~4개. 고른 증상은 아래 묶음에서 보인다.
+ * 부위 맨 위 '자주 고르는 증상' — 원문 고객 휴대폰 화면 그대로(:25647-25652): 8개 가운데 앞 4칸 + 5~8번째는 고른 것만.
+ * 숨긴 증상은 묶음 밖 규칙대로(처방 연결 없음은 늘, HIDE118은 고르기 전) 비어 보인다. 그래서 부위에 따라 1~4개 남짓.
  */
-export const topOf = (ri: number, sex: CheckSex | null): Sym[] =>
-  popularOf(ri, sex)
-    .slice(0, 4)
-    .map((o) => SYM_BY_ID[o.id])
-    .filter((s): s is Sym => !!s && !s.cell && symVisible(s, sex));
+export function topOf(ri: number, sex: CheckSex | null, picked: Iterable<string> = [], adds: PopAdds = NO_ADDS): Sym[] {
+  const P = new Set(picked);
+  return shown(
+    popularOf(ri, sex, adds).filter((o, i) => (i < 4 || P.has(o.id)) && outsideVisible(o, P)),
+    sex,
+  );
+}
 
 // ── 증상 찾기 (원문 listHTML :22163-22164 · 입력 칸 :22180 · 입력 :22226-22227) ──
 export const SEARCH_LABEL = "증상 찾기";
 const SEARCH_EX = ["두통", "저림", "속쓰림", "저림", "변비", "쥐", "땀"];
 /** 입력 칸 안내 글 — 부위마다 예시 (원문 :22180) */
 export const searchPlaceholder = (ri: number) => `증상 찾기 (예: ${SEARCH_EX[ri]})`;
+/** 찾는 글 — 앞뒤 빈칸을 빼고, 한글을 자모로 나눠 적어도 같게(NFC) */
+const clean = (q: string) => q.normalize("NFC").trim();
 /**
- * 이 부위 안에서 이름에 찾는 글이 들어 있는 증상 (원문 o.t.includes(q), 앞뒤 빈칸은 뺀다). 빈 글이면 null(찾지 않고 목록을 보인다).
- * 순서는 원문과 같다(원문 묶음 순 · 묶음 안 pop 순). 원문은 숨긴 증상까지 세었지만 여기서는 화면에 보이는 증상만 낸다(버그 고침).
+ * 이 부위 안에서 이름에 찾는 글이 들어 있는 증상 (원문 o.t.includes(q)). 빈 글이면 null(찾지 않고 목록을 보인다).
+ * 순서는 원문과 같다(원문 묶음 순 · 묶음 안 pop 순). 숨김은 묶음 밖 규칙대로. 원문은 숨긴 증상까지 세었지만 여기서는 보이는 증상만 낸다(버그 고침).
  */
-export function searchSyms(ri: number, sex: CheckSex | null, q: string): Sym[] | null {
-  const t = q.trim();
+export function searchSyms(ri: number, sex: CheckSex | null, q: string, picked: Iterable<string> = [], adds: PopAdds = NO_ADDS): Sym[] | null {
+  const t = clean(q);
   if (!t) return null;
-  const shown = new Set(symsOf(ri, sex).map((s) => s.id));
-  return origGroups(ri, sex ?? "여")
-    .flatMap((g) => g.items)
-    .filter((o) => shown.has(o.id) && o.t.includes(t))
-    .map((o) => SYM_BY_ID[o.id]);
+  const P = new Set(picked);
+  return shown(
+    origGroups(ri, sex, adds)
+      .flatMap((g) => g.items)
+      .filter((o) => outsideVisible(o, P) && o.name.normalize("NFC").includes(t)),
+    sex,
+  );
 }
 /** 결과 줄 (원문 문구 그대로) */
-export const searchLine = (q: string, n: number) => (n ? `‘${q.trim()}’ ${n}개` : `‘${q.trim()}’ 이 부위에서 찾지 못했어요 · 아래 ‘그 밖에’에 써 주세요`);
+export const searchLine = (q: string, n: number) => (n ? `‘${clean(q)}’ ${n}개` : `‘${clean(q)}’ 이 부위에서 찾지 못했어요 · 아래 ‘그 밖에’에 써 주세요`);
 
 /** 증상마다 묻는 것 — 보기 글 (저장 값은 SINCE 0~4 · DAYS 1~4 · 강도 1~10) */
 export const SINCE = ["1주 안", "1달 안", "3달 안", "1년 안", "1년 넘게"];

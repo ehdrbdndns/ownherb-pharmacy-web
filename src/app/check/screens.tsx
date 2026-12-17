@@ -1,6 +1,6 @@
 // 상담 전 체크 화면 본문 — 한 화면 한 질문 (시안 선택 ①-A). 틀(제목 · 진행 · 이전 / 다음)은 CheckPage가 그린다.
-// 몸 그림은 시안에 없어서 #104 부품(Chip)으로 만든다: 부위 7개를 큰 줄 단추로, 부위 안 증상은 칩으로. 고름은 ✓ + aria-pressed(색만으로 전하지 않음).
-import { useId, useState, type ReactNode } from "react";
+// 몸 그림은 시안에 없어서 #104 부품(Chip)으로 만든다: 부위 7개를 큰 줄 단추로, 부위 안 증상은 Chip 부품으로. 고름은 ✓ + aria-pressed(색만으로 전하지 않음).
+import { useId, type ReactNode } from "react";
 import type { CheckAnswers } from "../../api/types";
 import { Checkbox, Chip, TextField } from "../../ui";
 import { birthMessage, birthState, birthText, sizeError } from "../../rules/check/basic";
@@ -11,7 +11,7 @@ import { GOAL_BY_KEY, MENS_OPTIONS, cardExamples, cellOn, cellsOf, extraList, ex
 import { bySev, picksIn, type Facts, type Screen } from "../../rules/check/order";
 import { GUARDIAN_AGE } from "../../rules/check/guardian";
 import { CELLS } from "../../rules/check/cells";
-import { A01O, A02O, DAYS, REGIONS, SEARCH_LABEL, SINCE, SYM_BY_ID, groupsOf, regionOf, searchLine, searchPlaceholder, searchSyms, topOf } from "../../rules/check/symptoms";
+import { A01O, A02O, DAYS, REGIONS, SEARCH_LABEL, SINCE, SYM_BY_ID, groupsOf, regionOf, searchLine, searchPlaceholder, searchSyms, topOf, type PopAdds } from "../../rules/check/symptoms";
 import type { AppConsentInput } from "../../api/types";
 import { UrgentAndEtc } from "./screensLife";
 import { SUICIDE_HOTLINE, URGENT_ADVICE, isSelfHarm, urgentPicked } from "../../rules/check/body";
@@ -346,21 +346,27 @@ export function BodyScreen({ facts, answers, onChange }: ScreenProps) {
   );
 }
 
-/** 부위 화면 — 증상 찾기(원문 :22180) + 찾는 동안은 결과만, 아니면 자주 고르는 증상 · 묶음. 찾는 글은 화면 상태(답에 안 들어감) · 부위가 바뀌면 비움(원문 nextReg q='') */
-export function RegionScreen(props: ScreenProps) {
+/**
+ * 부위 화면 — 증상 찾기(원문 :22180) + 찾는 동안은 결과만, 아니면 자주 고르는 증상 · 묶음.
+ * 찾는 글 · '많이 고른' 더하기는 화면 사이에 이어지는 값이라 CheckPage가 들고 있다(bodySession.ts — 이전으로 가도 남고, 부위를 끝내면 비움).
+ */
+export function RegionScreen(props: ScreenProps & RegionExtra) {
   return <RegionBody key={props.screen.id} {...props} />;
 }
 
-function RegionBody({ screen, facts, answers, onChange }: ScreenProps) {
+interface RegionExtra {
+  q: string;
+  onQ: (q: string) => void;
+  popAdds: PopAdds;
+}
+
+function RegionBody({ screen, facts, answers, onChange, q, onQ, popAdds }: ScreenProps & RegionExtra) {
   const ri = Number(screen.arg);
-  const [q, setQ] = useState("");
-  const hits = searchSyms(ri, facts.sex, q);
+  const picked = Object.keys(answers.body.picks);
+  const hits = searchSyms(ri, facts.sex, q, picked, popAdds);
   const lineId = useId();
-  const top = topOf(ri, facts.sex);
-  const topIds = new Set(top.map((s) => s.id));
-  const groups = groupsOf(ri, facts.sex)
-    .map((g) => ({ ...g, items: g.items.filter((s) => !topIds.has(s.id)) }))
-    .filter((g) => g.items.length);
+  const top = topOf(ri, facts.sex, picked, popAdds);
+  const groups = groupsOf(ri, facts.sex, popAdds);
   const chip = (id: string, t: string) => (
     <Chip key={id} selected={!!answers.body.picks[id]} onChange={() => onChange(togglePick(answers, id))}>
       {t}
@@ -376,19 +382,18 @@ function RegionBody({ screen, facts, answers, onChange }: ScreenProps) {
           type="search"
           className="ui-field-input check-search-input"
           aria-label={SEARCH_LABEL}
-          aria-describedby={hits ? lineId : undefined}
+          aria-describedby={lineId}
           placeholder={searchPlaceholder(ri)}
           value={q}
-          onChange={(e) => setQ(e.target.value)}
+          onChange={(e) => onQ(e.target.value)}
         />
       </label>
+      {/* 결과 줄 알림 자리는 늘 두고 글만 바꾼다 (화면 읽기 프로그램이 바뀐 글을 읽게) */}
+      <p id={lineId} className={hits ? "check-q-sub check-search-line" : "ui-visually-hidden"} aria-live="polite">
+        {hits ? searchLine(q, hits.length) : ""}
+      </p>
       {hits ? (
-        <div className="check-q">
-          <p id={lineId} className="check-q-sub" aria-live="polite">
-            {searchLine(q, hits.length)}
-          </p>
-          {hits.length > 0 && <div className="check-chips">{hits.map((s) => chip(s.id, s.t))}</div>}
-        </div>
+        hits.length > 0 && <div className="check-chips">{hits.map((s) => chip(s.id, s.t))}</div>
       ) : (
         <>
           <fieldset className="check-q">

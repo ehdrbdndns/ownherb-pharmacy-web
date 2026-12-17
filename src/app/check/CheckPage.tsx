@@ -11,7 +11,8 @@ import { Card, SkeletonScreen } from "../../ui";
 import { kstDate } from "../../rules/date";
 import { emptyConsent, reqDone, reqMissText } from "../../rules/check/consent";
 import { needsGuardian } from "../../rules/check/guardian";
-import { canNext, checkScreens, factsOf, firstIncomplete, minorSelf, newAnswers, nextScreen, prevScreen, resumeAt, type CheckContext } from "../../rules/check/order";
+import { moveBodySession, newBodySession } from "../../rules/check/bodySession";
+import { canNext, checkScreens, factsOf, firstIncomplete, minorSelf, newAnswers, nextScreen, pickedIds, prevScreen, resumeAt, type CheckContext } from "../../rules/check/order";
 import {
   BirthScreen,
   BodyScreen,
@@ -110,6 +111,8 @@ function CheckFlow({
   const ctx: CheckContext = { answers, consented, today, guardianOk };
   const [at, setAt] = useState(() => (handoff ? "who" : initial ? resumeAt(ctx) : checkScreens(ctx)[0].id));
   const [fromReview, setFromReview] = useState(false);
+  /** 몸 그림 화면 사이에 이어지는 찾는 글 · '많이 고른' 더하기 (#131, 저장 안 함) */
+  const [bodySession, setBodySession] = useState(newBodySession);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   /** 잠깐 보이는 알림 (원문 toast — 2.2초 뒤 · 화면이 바뀌면 사라짐) */
@@ -154,7 +157,8 @@ function CheckFlow({
     window.scrollTo?.({ top: 0 });
   }, [screen.id]);
 
-  const go = (id: string) => {
+  const go = (id: string, how: "next" | "prev" | "edit" = "next") => {
+    setBodySession((s) => moveBodySession(s, screen, screens.find((x) => x.id === id), how, pickedIds(answers)));
     moved.current = true;
     setError("");
     setToast("");
@@ -213,7 +217,7 @@ function CheckFlow({
       case "body":
         return <BodyScreen {...props} />;
       case "region":
-        return <RegionScreen {...props} />;
+        return <RegionScreen {...props} q={bodySession.q} onQ={(q) => setBodySession((s) => ({ ...s, q }))} popAdds={bodySession.popAdds} />;
       case "pri":
         return <PriScreen {...props} />;
       case "clock":
@@ -238,7 +242,7 @@ function CheckFlow({
             answers={answers}
             onEdit={(id) => {
               setFromReview(true);
-              go(id);
+              go(id, "edit");
             }}
           />
         );
@@ -262,7 +266,7 @@ function CheckFlow({
       titleId="check-title"
       className={screen.step === "who" ? "check--who" : undefined}
       headingRef={headingRef}
-      onPrev={prev ? () => go(prev) : undefined}
+      onPrev={prev ? () => go(prev, "prev") : undefined}
       count={`질문 ${index + 1} / ${screens.length}`}
       progress={progress}
       eyebrow={screen.eyebrow}

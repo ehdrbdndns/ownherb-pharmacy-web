@@ -49,6 +49,8 @@ export interface Screen {
   lead?: string;
   /** 제목 위 작은 줄 (예: '고른 증상 2 / 3 · 머리 · 얼굴') */
   eyebrow?: string;
+  /** 몸 그림 부위 화면 · 그 부위 증상의 자세히 화면이면 부위 번호 (찾는 글 · 많이 고른 더하기가 이것으로 옮김을 가른다, bodySession.ts) */
+  region?: number;
 }
 
 /** 답해야 다음: 통과면 null, 아니면 화면에 보일 안내 */
@@ -111,7 +113,7 @@ export function syncPri(a: CheckAnswers): CheckAnswers["priority"] {
 export const kidPrefix = (f: Facts) => (f.target === "kid" && (f.age == null || f.age < 19) ? "아이: " : "");
 
 /** 고른 증상 하나의 자세히 화면들: 언제부터 · 며칠 · 강도 (+ 추위 · 더위 방향 · 대변 모양) */
-function detailSpecs(id: string, eyebrow: string): ScreenSpec[] {
+function detailSpecs(id: string, eyebrow: string, region?: number): ScreenSpec[] {
   const s = SYM_BY_ID[id];
   const q = (step: string, ok: (v: CheckAnswers["body"]["picks"][string]) => boolean, msg: string): ScreenSpec => ({
     id: `${step}:${id}`,
@@ -119,6 +121,7 @@ function detailSpecs(id: string, eyebrow: string): ScreenSpec[] {
     arg: id,
     title: s.t,
     eyebrow,
+    ...(region == null ? {} : { region }),
     check: (x) => (ok(x.answers.body.picks[id] ?? {}) ? null : msg),
   });
   return [
@@ -147,13 +150,14 @@ function bodyDetail(f: Facts): ScreenSpec[] {
       arg: String(ri),
       title: `${kidPrefix(f)}${r.t}`,
       lead: "해당하는 증상을 모두 골라 주세요.",
-      eyebrow: `고른 부위 ${n + 1} / ${regions.length}`,
+      eyebrow: `부위 ${n + 1} / ${regions.length}`,
+      region: ri,
       check: (x) =>
         picksIn(x.answers, ri).length || urgentIn(x.answers, ri).length || x.answers.body.etc?.[String(ri)]?.trim()
           ? null
           : "이 부위에서 불편한 증상을 하나 이상 골라 주세요",
     };
-    return [head, ...ownIn(a, ri).flatMap((id) => detailSpecs(id, `고른 증상 ${all.indexOf(id) + 1} / ${all.length} · ${r.t}`))];
+    return [head, ...ownIn(a, ri).flatMap((id) => detailSpecs(id, `고른 증상 ${all.indexOf(id) + 1} / ${all.length} · ${r.t}`, ri))];
   });
 }
 

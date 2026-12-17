@@ -1,5 +1,5 @@
 // 몸 그림 '바로 진료가 먼저인 증상'(위험 신호) · '그 밖에 · 직접 쓰기' 시험 (티켓 #110, #109에서 빠진 것).
-// 근거(N:): 부위마다 '바로 진료가 먼저인 증상' 칩 + 고르면 안내 N:22182 · 확인 화면 안내 N:22198 · '그 밖에 · 직접 쓰기' N:22183 · 증상 id 'ri.w.n' N:22094.
+// 근거(N:): 부위마다 '바로 진료가 먼저인 증상' + 고르면 안내 N:22182 · 확인 화면 안내 N:22198 · '그 밖에 · 직접 쓰기' N:22183 · 증상 id 'ri.w.n' N:22094.
 import { newAnswers, pickedIds } from "./order";
 import { setEtc, setNone, toggleRegion, toggleUrgent, urgentIn, urgentPicked, URGENT_ADVICE, SUICIDE_HOTLINE } from "./body";
 import { URGENT, urgentOf } from "./symptoms";

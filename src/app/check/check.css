@@ -716,3 +716,8 @@ a.home-check:hover .home-check-title {
   font-weight: var(--font-weight-medium);
   letter-spacing: var(--tracking-label);
 }
+
+/* 찾기 결과 줄 — 알림 자리는 늘 있고, 비었을 때는 ui-visually-hidden으로 자리를 차지하지 않는다 (#131) */
+.check-body > .check-search-line {
+  margin: calc(-1 * var(--space-2)) 0 0;
+}
