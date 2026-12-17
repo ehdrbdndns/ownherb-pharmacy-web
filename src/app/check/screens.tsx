@@ -6,12 +6,12 @@ import { Checkbox, Chip, TextField } from "../../ui";
 import { BMI_SCALE, BMI_TICKS, KID_BMI_NOTE, birthMessage, birthMonthText, birthState, birthText, bmiOf, bmiPos, bmiZone, hwExample, parseSize, settleSize, showBmiBar, sizeBad } from "../../rules/check/basic";
 import { answerPick, choosePri, regionTap, setNone, setSex, togglePick, toggleRegion, toggleTod, undoneRegions } from "../../rules/check/body";
 import { pickedIds } from "../../rules/check/order";
-import { FIG_PARTS, doneRegions, figureParts, mapRows, missedFor, preList } from "../../rules/check/figure";
+import { FIG_PARTS, doneRegions, figureParts, heatOf, mapRows, missedFor, preList } from "../../rules/check/figure";
 import { FIG_HEAT } from "../../rules/check/figureData";
 import { BodyFigure } from "./BodyFigure";
 import { AGE_BY_GUARDIAN_NOTE, APP_CONS, APP_CONS_RETRACT, APP_CONS_SENS_NOTE, APP_OPT, APP_REQ, isReqOnly, reqItems, toggleReqOnly } from "../../rules/check/consent";
 import { setExtra, setGoal, toggleCell, toggleSub } from "../../rules/check/goalCheckLink";
-import { GOAL_BY_KEY, MENS_OPTIONS, cardExamples, cellOn, cellsOf, extraList, extraVal, goalsFor, pregAsk, pregAsked, setPreg } from "../../rules/check/goals";
+import { GOAL_BY_KEY, MENS_OPTIONS, cardExamples, cellOn, cellsOf, extraList, extraVal, goalChk, goalsFor, pregAsk, pregAsked, setPreg } from "../../rules/check/goals";
 import { bySev, picksIn, type Facts, type Screen } from "../../rules/check/order";
 import { GUARDIAN_AGE } from "../../rules/check/guardian";
 import { CELLS } from "../../rules/check/cells";
@@ -610,7 +610,7 @@ export function MapScreen({ answers, onChange, onOpen, onMore, confirmed }: Scre
               {r.value != null && (
                 <span aria-hidden="true">
                   <em className="check-map-trk">
-                    <i style={{ width: `${r.value * 10}%` }} />
+                    <i style={{ width: `${r.value * 10}%`, background: heatOf(r.value) }} />
                   </em>
                   <b className={r.value >= 7 ? "check-map-v is-hi" : "check-map-v"}>
                     {r.value}
@@ -825,14 +825,13 @@ export function PriScreen({ answers, onChange }: ScreenProps) {
   );
 }
 
-/** 증상 한 줄: '잠들기 어려움 · 1년 넘게 · 매일 · 밤 · 강도 9' (하루 중 언제는 #132 → #134) */
+/** 증상 한 줄: '잠들기 어려움 · 1년 넘게 · 매일 · 강도 9' */
 export function symptomLine(a: CheckAnswers, id: string): string {
   const v = a.body.picks[id] ?? {};
   return [
     SYM_BY_ID[id].t,
     v.since != null ? SINCE[v.since] : null,
     v.days != null ? DAYS.find(([d]) => d === v.days)?.[1] : null,
-    ...(v.tod ?? []).map((i) => TOD[i]),
     v.intensity != null ? `강도 ${v.intensity}` : null,
     v.direction != null ? A01O[v.direction] : null,
     v.shape != null ? `대변 ${A02O[v.shape]}` : null,
@@ -867,7 +866,7 @@ export function ReviewScreen({ facts, answers, onEdit }: Omit<ScreenProps, "onCh
       {row("키 · 몸무게", answers.height || answers.weight ? `${answers.height ?? "—"}cm · ${answers.weight ?? "—"}kg` : "모름", "basic")}
       {row("무엇부터", answers.start === "goal" ? "고민 분야로 시작" : "불편한 곳으로 시작", "start")}
       {answers.start === "goal" && answers.goal && row("고민 분야", GOAL_BY_KEY[answers.goal].t, "goal")}
-      {answers.start === "goal" && answers.goal && answers.chk.length > 0 && row("분야 체크(체크만 한 칸)", answers.chk.map((k) => CELLS.find((c) => c.key === k)?.label ?? k).join(" · "), "goal-check")}
+      {answers.start === "goal" && answers.goal && goalChk(answers).length > 0 && row("분야 체크(체크만 한 칸)", goalChk(answers).map((k) => CELLS.find((c) => c.key === k)?.label ?? k).join(" · "), "goal-check")}
       {row(
         "불편한 곳",
         answers.body.none && picks.length === 0 ? (

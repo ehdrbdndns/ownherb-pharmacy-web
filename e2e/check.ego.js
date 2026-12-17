@@ -534,7 +534,7 @@ try {
       await press("없어요 · 몸 그림 확인"); // 원문 b81None: 고른 부위는 남긴 채 넘어간다
       return `${dz} / ${dAdd}`;
     });
-    await step(`${S.name}: (#134) 1순위에서 [이전] → 몸 그림 확인 '이렇게 보낼게요' — 강도 색 그림 · 부위 줄 · 범례 · 확인 칸 2개 · 진행 칸 그대로`, async () => {
+    await step(`${S.name}: (#134) 1순위에서 [이전] → 몸 그림 확인 '이렇게 보낼게요' — 강도 색 그림 · 부위 줄(막대 = 강도 색) · 범례 · 확인 칸 2개 · 진행 칸은 1순위 바로 앞`, async () => {
       await waitH1("가장 불편한 것 하나");
       const before = await ev(() => document.querySelector(".check-count")?.textContent || "");
       await press("‹ 이전");
@@ -543,11 +543,16 @@ try {
         count: document.querySelector(".check-count")?.textContent || "",
         rows: [...document.querySelectorAll("main .check-map-row")].map((e) => e.getAttribute("aria-label")),
         sw: [...document.querySelectorAll("main .check-legend-sw i")].map((e) => getComputedStyle(e).backgroundColor),
+        bars: [...document.querySelectorAll("main .check-map-row")].map((e) => [Number(e.querySelector(".check-map-v")?.textContent), getComputedStyle(e.querySelector(".check-map-trk i")).backgroundColor]),
         checks: [...document.querySelectorAll("main .ui-check-label")].map((e) => e.textContent.trim()),
         done: document.querySelector("main .check-map-done")?.textContent || "",
         head: document.querySelector('main svg.fig [data-part="head"]')?.getAttribute("aria-label"),
       }));
-      if (v.count !== before) throw new Error(`진행 칸이 뛰었어요: ${before} → ${v.count}`);
+      // 원문 posN: 1순위 고민은 제 칸 — 몸 그림 확인은 그 바로 앞 번호, N은 그대로
+      const num = (t) => (t.match(/(\d+) \/ (\d+)/) || []).slice(1).map(Number);
+      const [bn, bN] = num(before), [mn, mN] = num(v.count);
+      if (mN !== bN || mn !== bn - 1) throw new Error(`진행 칸: ${before} → ${v.count}`);
+      if (!v.bars.length || v.bars.some(([n, c]) => c !== v.sw[n - 1])) throw new Error("막대 색 ≠ 강도 색: " + JSON.stringify(v.bars));
       if (v.rows.length < 2 || !v.rows.some((r) => /가장 센 값 \d+ · 눌러서 답 고치기$/.test(r))) throw new Error("부위 줄: " + JSON.stringify(v.rows));
       if (v.sw.length !== 10 || new Set(v.sw).size !== 10) throw new Error("범례 10칸: " + JSON.stringify(v.sw));
       if (v.checks.join(",") !== "표시된 부위와 답이 맞아요,진단이 아닌 상담 참고임을 확인했어요") throw new Error("확인 칸: " + JSON.stringify(v.checks));

@@ -1213,7 +1213,7 @@ a.home-check:hover .home-check-title {
 }
 
 .check-fig--map .fig {
-  height: var(--exact-map-fig-h);
+  height: var(--map-fig-h);
 }
 
 /* 부위 줄: 조각 이름 · 부위 이름 · › / 막대 · 가장 센 값 (원문 .b81-sr :35680-35689) */
@@ -1231,7 +1231,7 @@ a.home-check:hover .home-check-title {
   grid-template-areas: "n c" "m c";
   grid-template-columns: minmax(0, 1fr) var(--space-4);
   align-items: center;
-  gap: var(--exact-legend-gap) var(--space-1);
+  gap: var(--exact-map-row-gap) var(--space-1);
   width: 100%;
   min-height: var(--control-height);
   padding: var(--exact-fig-row-pad-y) var(--exact-map-row-pad-x);
@@ -1298,8 +1298,7 @@ a.home-check:hover .home-check-title {
 
 .check-map-trk i {
   display: block;
-  height: 100%;
-  background: var(--color-accent);
+  height: 100%; /* 색은 그 줄의 가장 센 값 heat (원문 decoOk :35785) — screens.tsx가 넣음 */
 }
 
 .check-map-v {
@@ -1317,7 +1316,6 @@ a.home-check:hover .home-check-title {
 
 /* 많으면(5줄 이상) 줄을 낮추고 부위 이름을 숨긴다 (원문 data-n many :35674-35677) */
 .check-map-sum[data-n="many"] .check-map-row {
-  min-height: var(--control-height);
   padding-top: var(--exact-map-row-pad-y-many);
   padding-bottom: var(--exact-map-row-pad-y-many);
 }
@@ -1375,5 +1373,5 @@ a.home-check:hover .home-check-title {
 
 /* 다른 부위 더 고르기 (원문 .b81-f.f123 .b81-b min-height 52 · 16 · 굵게 :35697) */
 .check-map-more.ui-btn {
-  min-height: var(--exact-map-more-h);
+  min-height: var(--map-more-h);
 }

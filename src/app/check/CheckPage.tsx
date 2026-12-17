@@ -106,23 +106,30 @@ function CheckFlow({
   const api = useApi();
   const navigate = useNavigate();
   const today = kstDate(useNow());
-  const [answers, setAnswers] = useState<CheckAnswers>(() => ({ ...(initial ?? newAnswers()), target }));
-  const [consented, setConsented] = useState(consentedAtStart);
-  const [consentInput, setConsentInput] = useState<AppConsentInput>(emptyConsent);
   const guardianOk = guardian.state === "agreed";
+  const [consented, setConsented] = useState(consentedAtStart);
+  const [answers, setAnswers] = useState<CheckAnswers>(() => {
+    const a: CheckAnswers = { ...(initial ?? newAnswers()), target };
+    // 돌아갈 곳(ret)은 저장한 자리에서 다시 열 때만 — 앞에 덜 된 화면이 있어 다른 자리로 열리면 버린다
+    if (a.ret && (!a.at || resumeAt({ answers: a, consented: consentedAtStart, today, guardianOk }) !== a.at)) delete a.ret;
+    return a;
+  });
+  const [consentInput, setConsentInput] = useState<AppConsentInput>(emptyConsent);
   const ctx: CheckContext = { answers, consented, today, guardianOk };
   const [at, setAt] = useState(() => (handoff ? "who" : initial ? resumeAt(ctx) : checkScreens(ctx)[0].id));
-  const [fromReview, setFromReview] = useState(false);
-  /** 확인 화면에서 고민 분야를 고치러 들어갈 때의 분야 — 바뀌면 새 분야 체크 · 그 자세히를 거쳐 확인으로 (#134 버그: 바로 확인으로 건너뜀) */
-  const [editGoal, setEditGoal] = useState<CheckAnswers["goal"]>(null);
   /** 몸 그림 화면 사이에 이어지는 찾는 글 · '많이 고른' 더하기 (#131, 저장 안 함) */
   const [bodySession, setBodySession] = useState(newBodySession);
-  /** '다른 부위는 어떠세요?'에서 부위 화면으로 들어왔음 — 그 부위 화면의 ‹ 이전은 다시 그 화면으로 (#132) */
-  const [viaMore, setViaMore] = useState(false);
-  /** 몸 그림 확인 '이렇게 보낼게요'에서 부위를 고치러 들어왔음 — 그 부위의 ‹ 이전 · 마친 뒤는 다시 확인으로 (#134, 원문 b81Edit ret 'map' :22222 · b81Back :22213) */
-  const [viaMap, setViaMap] = useState(false);
-  /** 몸 그림 확인을 마쳤나 (원문 b.done) — 고치고 돌아오면 거짓: 아래 단추가 '확인했어요'(두 칸 다 눌러야, b81Done :22224) */
-  const [mapConfirmed, setMapConfirmed] = useState(true);
+  /** 고치러 들어간 화면에서 돌아갈 곳 (#134, answers.ret로 저장 — 다시 열어도 남는다) */
+  const ret = answers.ret;
+  const fromReview = !!ret?.review;
+  /** 몸 그림 확인 '이렇게 보낼게요'를 마쳤나 (원문 b.done, answers.body.confirmed로 저장) — 고치러 갔다 오면 거짓: 아래 단추가 '확인했어요'(두 칸 다 눌러야, b81Done :22224) */
+  const mapConfirmed = answers.body.confirmed !== false;
+  const setRet = (r: CheckAnswers["ret"]) =>
+    setAnswers((x) => {
+      const { ret: _r, ...rest } = x;
+      return r && (r.review || r.via) ? { ...rest, ret: r } : rest;
+    });
+  const setMapConfirmed = (v: boolean) => setAnswers((x) => ((x.body.confirmed !== false) === v ? x : { ...x, body: { ...x.body, confirmed: v } }));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   /** 잠깐 보이는 알림 (원문 toast — 2.2초 뒤 · 화면이 바뀌면 사라짐) */
@@ -144,21 +151,20 @@ function CheckFlow({
         ? { ok: true as const }
         : { ok: false as const, reason: reqMissText(minor) }
       : screen.step === "map" && !mapConfirmed && !(answers.body.ok1 && answers.body.ok2)
-        ? { ok: false as const, reason: "위에서 답을 골라 주세요" }
+        ? { ok: false as const, reason: "두 가지를 확인하고 ‘확인했어요’를 눌러 주세요" } // 원문 ikCan 몸 그림 'map' (:22233)
         : canNext(ctx, screen.id);
-  // 몸 그림 확인의 ‹ 이전은 몸 그림 단계 앞 화면으로 (원문 ikPrev — k10 앞 단계)
+  // 몸 그림 확인의 ‹ 이전은 몸 그림 단계 앞 화면으로 (원문 ikPrev — 몸 그림 앞 단계)
   const prev = fromReview
     ? "review"
     : screen.step === "map"
       ? prevScreen(ctx, "body")
-      : screen.step === "region" && viaMap
-        ? "map"
-        : screen.step === "region" && viaMore
-          ? "more"
+      : screen.step === "region" && ret?.via
+        ? ret.via
           : prevScreen(ctx, screen.id);
   /** 확인 화면에서 분야를 바꿨으면 새 분야 체크 → 새로 고른 증상의 자세히는 차례대로, 그 뒤는 확인으로 (이미 답한 증상은 다시 묻지 않음) */
   const goalWalk = (c: CheckContext) => {
-    if (!fromReview || editGoal == null || c.answers.goal === editGoal || !(screen.step === "goal" || screen.unit === "goal-check")) return null;
+    const editGoal = ret?.review?.goal;
+    if (editGoal == null || c.answers.goal === editGoal || !(screen.step === "goal" || screen.unit === "goal-check")) return null;
     const list = checkScreens(c);
     const fresh = (x: (typeof list)[number]) => x.step === "goal-check" || (x.arg != null && Object.keys(c.answers.body.picks[x.arg] ?? {}).every((k) => k === "fromGoalCheck"));
     // 새 증상의 자세히는 첫 질문(언제부터)부터 그 증상 끝까지 — 답을 고르면 '빈 증상'이 아니게 되니 같은 증상은 이어서 간다
@@ -197,15 +203,16 @@ function CheckFlow({
     window.scrollTo?.({ top: 0 });
   }, [screen.id]);
 
-  const go = (id: string, how: "next" | "prev" | "edit" = "next") => {
+  /** 화면 옮기기. review = 확인 화면의 [고치기]로 들어감 */
+  const go = (id: string, how: "next" | "prev" | "edit" = "next", review?: CheckAnswers["goal"]) => {
     setBodySession((s) => moveBodySession(s, screen, screens.find((x) => x.id === id), how, pickedIds(answers)));
-    // 다른 부위 화면에서 부위로 들어가면 표시, 몸 그림 밖이나 다른 부위 화면으로 가면 지움
-    if (screen.step === "more" && id.startsWith("region:")) setViaMore(true);
-    else if (id === "more" || !(id.startsWith("region:") || screens.find((x) => x.id === id)?.region != null)) setViaMore(false);
-    // 몸 그림 확인에서 부위로 들어가면 표시. 확인으로 [이전]해 오면 마친 확인 (원문 b.ph 'map'은 b.done을 그대로 둠)
-    if (screen.step === "map" && id.startsWith("region:")) setViaMap(true);
-    else if (!(id.startsWith("region:") || screens.find((x) => x.id === id)?.region != null)) setViaMap(false);
-    if (id === "map" && how === "prev") setMapConfirmed(true);
+    // 돌아갈 곳: 확인 화면으로 가면 지움. 다른 부위 · 몸 그림 확인에서 부위로 들어가면 그 화면 (원문 b.ret 'more' · b81Edit 'map'),
+    // 몸 그림 밖이나 다른 부위 화면으로 가면 그 표시만 지움 (확인 화면에서 고치는 중이면 그건 남김)
+    const toRegion = id.startsWith("region:") || screens.find((x) => x.id === id)?.region != null;
+    const via = (screen.step === "more" || screen.step === "map") && id.startsWith("region:") ? screen.step : toRegion && id !== "more" ? ret?.via : undefined;
+    setRet(id === "review" ? undefined : { review: review !== undefined ? { goal: review } : ret?.review, via });
+    // 몸 그림 확인에서 부위를 고치러 가면 확인이 풀린다 (원문 b81Edit done 0 :22222). ‹ 이전으로 확인에 와도 그대로 (b81Back)
+    if (screen.step === "map" && id.startsWith("region:")) setMapConfirmed(false);
     moved.current = true;
     setError("");
     setToast("");
@@ -235,22 +242,18 @@ function CheckFlow({
         const a = markDone(answers, screen.region);
         if (a !== answers) setAnswers(a);
         const left = undoneRegions(a);
-        if (viaMap && !left.length) {
+        if (ret?.via === "map" && !left.length) {
           // 몸 그림 확인에서 고치러 들어간 부위를 마침 → 다시 확인으로, 이번에는 '확인했어요'를 눌러야 (원문 b81Edit → nextReg → 'map' · done 0)
           to = "map";
-          setMapConfirmed(false);
         } else if (!fromReview || left.length) to = left.length ? `region:${left[0]}` : "more";
       }
       if (undone.length) to = `region:${undone[0]}`;
       else if (screen.step === "body" && answers.body.regions.length && !answers.body.none && !fromReview) to = "more";
       // 몸 그림 확인은 앞으로 갈 때 건너뛴다 (원문 v12.58 :26908 · :27385 — [더 없어요 · 다음]이면 바로 다음 단계)
-      if (to === "map" && !(screen.region != null && viaMap)) to = nextScreen(ctx, "map");
-      if (screen.step === "map") setMapConfirmed(true);
+      if (to === "map" && !(screen.region != null && ret?.via === "map")) to = nextScreen(ctx, "map");
+      // 확인을 마침: '확인했어요'(원문 b81Done :22224) · 다른 부위 '더 없어요 · 다음'(b81None이 확인 칸을 채워 b81Done까지 :27380-27386)
+      if (screen.step === "map" || (screen.step === "more" && to !== "map" && !to?.startsWith("region:"))) setMapConfirmed(true);
       if (to) go(to);
-      if (to === "review") {
-        setFromReview(false);
-        setEditGoal(null);
-      }
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -270,6 +273,7 @@ function CheckFlow({
     }
     const a = finishBody(answers);
     setAnswers(a);
+    setMapConfirmed(true); // 원문 b81None → b81Done (:27380-27386)
     const c = { ...ctx, answers: a };
     let to = nextScreen(c, "more");
     if (to === "map") to = nextScreen(c, "map"); // 몸 그림 확인은 앞으로 갈 때 건너뜀
@@ -320,7 +324,10 @@ function CheckFlow({
               if (!answers.body.regions.includes(ri)) setAnswers(toggleRegion(answers, ri));
               openRegion(ri);
             }}
-            onMore={() => go("more")}
+            onMore={() => {
+              setMapConfirmed(false); // 원문 b81More done 0 (:22221)
+              go("more");
+            }}
           />
         );
       case "region":
@@ -347,11 +354,7 @@ function CheckFlow({
             screen={screen}
             facts={props.facts}
             answers={answers}
-            onEdit={(id) => {
-              setFromReview(true);
-              setEditGoal(answers.goal);
-              go(id, "edit");
-            }}
+            onEdit={(id) => go(id, "edit", answers.goal)}
           />
         );
       default:

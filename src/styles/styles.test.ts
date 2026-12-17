@@ -62,6 +62,21 @@ describe("tokens.css = 토큰 표", () => {
     expect(decl(pc, "--control-height")).toBe(`${size.controlHeightPc}px`);
   });
 
+  it("몸 그림 확인 '이렇게 보낼게요' 크기 (#134): 4의 배수는 이름 붙은 크기, 4의 배수가 아닌 줄 사이 2는 exact", () => {
+    expect(size).toMatchObject({ mapFigH: 300, mapMoreH: 52 });
+    expect(decl(root, "--map-fig-h")).toBe(`${size.mapFigH}px`);
+    expect(decl(root, "--map-more-h")).toBe(`${size.mapMoreH}px`);
+    expect(exact).toMatchObject({ mapRowGap: 2 });
+    expect(exact).not.toHaveProperty("mapFigH");
+    expect(exact).not.toHaveProperty("mapMoreH");
+    const css = OTHER_CSS.find((x) => x.file.endsWith("check.css"))!.css;
+    const d = (sel: string, prop: string) => decl(block(css, sel), prop);
+    expect(d(".check-fig--map .fig", "height")).toBe("var(--map-fig-h)");
+    expect(d(".check-map-more.ui-btn", "min-height")).toBe("var(--map-more-h)");
+    expect(d(".check-map-row", "gap")).toBe("var(--exact-map-row-gap) var(--space-1)");
+    expect(block(css, '.check-map-sum[data-n="many"] .check-map-row')).not.toMatch(/min-height/);
+  });
+
   it("원문 그대로 둔 크기(4의 배수 예외, #133 기본정보 · BMI 막대) = tokens.ts exact", () => {
     for (const [k, v] of Object.entries(exact)) expect(decl(root, `--exact-${kebab(k)}`), k).toBe(`${v}px`);
     const declared = [...root.matchAll(/--exact-([a-z0-9-]+)\s*:/g)].map((m) => m[1]);

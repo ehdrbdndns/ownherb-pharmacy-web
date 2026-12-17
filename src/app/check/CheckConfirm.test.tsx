@@ -4,11 +4,13 @@
 //   v12.58 확인을 앞 화면에 합침 :26908-26926 · 확인 칸은 [다음]을 막지 않음 :27379-27386 → 앞으로 갈 때는 건너뛰고, 다음 화면에서 [이전]으로 돌아오면 보인다
 //   부위를 눌러 고치고 돌아오면(b81Edit :22222) 아래 단추가 '확인했어요'(두 칸 다 눌러야, b81Done :22224) · '다른 부위 더 고르기'(b81More :22221)
 //   마지막 확인(마지막으로 확인해 주세요)에는 몸 그림 · 범례 · 확인 칸이 없다 (G-ik7 postReview :36453-36495)
-//   진행 'n / N'은 단계로 센다 — 몸 그림(k10)은 부위 · 증상 화면이 몇 개든 한 칸 (ikPos :3664)
+//   진행 'n / N'은 단계로 센다 — 몸 그림은 부위 · 증상 화면이 몇 개든 한 칸 (posN :54509-54529)
+//   확인했는지(b.done)는 저장된다 — 고치러 가거나(b81Edit) '다른 부위 더 고르기'(b81More)면 0, ‹ 이전은 그대로 (b81Back :22213)
 import { screen, within } from "@testing-library/react";
 import type { AppConsentInput, CheckAnswers } from "../../api/types";
 import { createMemoryMock } from "../../mock";
 import { setAllNo, setDx } from "../../rules/check/life";
+import { FIG_HEAT } from "../../rules/check/figureData";
 import { newAnswers } from "../../rules/check/order";
 import { renderApp } from "../../test/renderApp";
 
@@ -54,7 +56,11 @@ describe("몸 그림 확인 '이렇게 보낼게요' (원문 b81 map)", () => {
     // 강도 색 조각 (원문 bodyState 'map' — 누르면 고치러)
     expect(within(figure()).getByRole("button", { name: "머리 頭 · 가장 센 7" })).toBeInTheDocument();
     // 부위 줄: 조각 이름 · 막대 · 가장 센 값 (decoOk aria-label)
-    expect(screen.getByRole("button", { name: "머리 가장 센 값 7 · 눌러서 답 고치기" })).toBeInTheDocument();
+    const row = screen.getByRole("button", { name: "머리 가장 센 값 7 · 눌러서 답 고치기" });
+    // 막대 색은 그 줄의 강도 색 (원문 decoOk heat(m) :35785 — 조각 · 범례와 같은 색)
+    const want = document.createElement("i");
+    want.style.background = FIG_HEAT[6];
+    expect((row.querySelector(".check-map-trk i") as HTMLElement).style.background).toBe(want.style.background);
     // 범례: 1~10 강도 색 10칸 + 양 끝 글
     const legend = screen.getByRole("img", { name: "강도 색 범례 · 1 가벼움 ~ 10 견디기 힘듦" });
     expect(legend.querySelectorAll(".check-legend-sw i")).toHaveLength(10);
@@ -71,7 +77,7 @@ describe("몸 그림 확인 '이렇게 보낼게요' (원문 b81 map)", () => {
     expect(await h1("하루 시계")).toBeInTheDocument();
   });
 
-  it("[이전]은 몸 그림 단계 앞 화면으로 (원문 ikPrev — k10 앞 단계)", async () => {
+  it("[이전]은 몸 그림 단계 앞 화면으로 (원문 ikPrev — 몸 그림 앞 단계)", async () => {
     const { user } = renderApp({ now: NOW, path: "/check", mock: await seeded({ at: "map", body: body({}) }) });
     expect(await h2("이렇게 보낼게요")).toBeInTheDocument();
     await user.click(prev());
@@ -83,9 +89,12 @@ describe("몸 그림 확인 '이렇게 보낼게요' (원문 b81 map)", () => {
     expect(await h2("이렇게 보낼게요")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "머리 가장 센 값 7 · 눌러서 답 고치기" }));
     expect(await h1("머리 · 얼굴")).toBeInTheDocument();
-    // 고치러 들어간 부위의 [이전]은 다시 확인으로 (원문 b81Back ret 'map')
+    // 고치러 들어간 부위의 [이전]은 다시 확인으로 (원문 b81Back ret 'map') — 고치러 간 순간 확인은 풀린다 (b81Edit done 0, ‹ 이전은 그대로)
     await user.click(prev());
     expect(await h2("이렇게 보낼게요")).toBeInTheDocument();
+    expect(foot()).toHaveTextContent("확인했어요");
+    expect(foot()).toBeDisabled();
+    expect(screen.getByText("두 가지를 확인하고 ‘확인했어요’를 눌러 주세요")).toBeInTheDocument();
 
     await user.click(within(figure()).getByRole("button", { name: "머리 頭 · 가장 센 7" }));
     expect(await h1("머리 · 얼굴")).toBeInTheDocument();
@@ -102,11 +111,33 @@ describe("몸 그림 확인 '이렇게 보낼게요' (원문 b81 map)", () => {
     expect(foot()).toBeDisabled();
     await user.click(screen.getByRole("checkbox", { name: "진단이 아닌 상담 참고임을 확인했어요" }));
     expect(foot()).toBeEnabled();
-    expect((await api.check.draft())?.body).toMatchObject({ ok1: true, ok2: true });
+    expect((await api.check.draft())?.body).toMatchObject({ ok1: true, ok2: true, confirmed: false });
 
-    // 다른 부위 더 고르기 → 다른 부위는 어떠세요?
+    // 다른 부위 더 고르기 → 다른 부위는 어떠세요? → 더 없어요 · 다음은 바로 다음 단계 (원문 b81More → b81None :27380-27386)
     await user.click(screen.getByRole("button", { name: "다른 부위 더 고르기" }));
     expect(await h2("다른 부위는 어떠세요?")).toBeInTheDocument();
+    await user.click(foot());
+    expect(await h1("하루 시계")).toBeInTheDocument();
+    await user.click(prev());
+    expect(await h2("이렇게 보낼게요")).toBeInTheDocument();
+    expect(screen.getByText("확인했어요 · 아래 ‘다음’을 눌러 주세요")).toBeInTheDocument();
+  });
+
+  it("다시 열어도 확인 여부 · 돌아갈 곳이 남는다 (원문 b.done · b.ret 저장 :22224)", async () => {
+    const mock = await seeded({ at: "map", body: body({}) });
+    const first = renderApp({ now: NOW, path: "/check", mock });
+    expect(await h2("이렇게 보낼게요")).toBeInTheDocument();
+    await first.user.click(screen.getByRole("button", { name: "머리 가장 센 값 7 · 눌러서 답 고치기" }));
+    expect(await h1("머리 · 얼굴")).toBeInTheDocument();
+    expect(await mock.api.check.draft()).toMatchObject({ at: "region:0", ret: { via: "map" }, body: { confirmed: false } });
+    first.unmount();
+
+    const { user } = renderApp({ now: NOW, path: "/check", mock });
+    expect(await h1("머리 · 얼굴")).toBeInTheDocument();
+    await user.click(prev());
+    expect(await h2("이렇게 보낼게요")).toBeInTheDocument();
+    expect(foot()).toHaveTextContent("확인했어요");
+    expect(foot()).toBeDisabled();
   });
 
   it("'확인했어요'를 누르면 다음 단계로", async () => {
@@ -175,10 +206,26 @@ describe("확인 화면 (마지막으로 확인해 주세요)", () => {
     expect(screen.queryByRole("checkbox")).toBeNull();
   });
 
-  it("증상 줄에 하루 중 언제도 보인다 (#132 넘김)", async () => {
+  it("확인 화면은 이 티켓 전 그대로 — 증상 줄에 하루 중 언제를 더하지 않는다 (#135에서 정함)", async () => {
     renderApp({ now: NOW, path: "/check", mock: await seeded(goalDone()) });
     expect(await h1("마지막으로 확인해 주세요")).toBeInTheDocument();
-    expect(screen.getByText("식후 더부룩 · 1달 안 · 3~4일 · 오후 · 식후 · 강도 5")).toBeInTheDocument();
+    expect(screen.getByText("식후 더부룩 · 1달 안 · 3~4일 · 강도 5")).toBeInTheDocument();
+  });
+
+  it("확인 화면에서 고치러 들어간 뒤 다시 열어도 '다음 · 확인으로'", async () => {
+    const mock = await seeded(goalDone());
+    const first = renderApp({ now: NOW, path: "/check", mock });
+    expect(await h1("마지막으로 확인해 주세요")).toBeInTheDocument();
+    await first.user.click(screen.getByRole("button", { name: "고민 분야 고치기" }));
+    expect(await h1("어느 분야가 가장 신경 쓰이세요?")).toBeInTheDocument();
+    expect(foot()).toHaveTextContent("다음 · 확인으로");
+    first.unmount();
+
+    const { user } = renderApp({ now: NOW, path: "/check", mock });
+    expect(await h1("어느 분야가 가장 신경 쓰이세요?")).toBeInTheDocument();
+    expect(foot()).toHaveTextContent("다음 · 확인으로");
+    await user.click(foot());
+    expect(await h1("마지막으로 확인해 주세요")).toBeInTheDocument();
   });
 
   it("버그: 확인에서 분야를 바꾸면 고른 증상이 사라지지 않고, 새 분야 체크를 건너뛰지 않는다", async () => {

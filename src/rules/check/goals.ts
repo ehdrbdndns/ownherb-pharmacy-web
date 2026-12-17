@@ -62,6 +62,10 @@ const idsOf = (c: Cell) => [...c.ids, ...(c.alt ?? []), ...(c.sub ?? []).map(([,
 export const cellOn = (a: CheckAnswers, c: Cell): boolean => (c.ids.length === 0 ? a.chk.includes(c.key) : idsOf(c).some((id) => a.body.picks[id]));
 /** 칸을 끌 때 지울 증상 번호 */
 export const cellIds = idsOf;
+/** 지금 분야의 체크만 하는 칸 이름표 — 분야를 바꿔도 앞 분야 칸은 남겨 두므로(원문 k.chk[분야] :3148) 읽을 때는 이것으로 (#134) */
+export const goalChk = (a: CheckAnswers): string[] => a.chk.filter((k) => CELLS.find((c) => c.key === k)?.goal === a.goal);
+/** 이 분야 칸에 이어진 증상 번호 (보이지 않는 칸 포함) */
+export const goalIds = (goal: GoalKey): Set<string> => new Set(CELLS.filter((c) => c.goal === goal).flatMap(idsOf));
 
 // ── 추가 안전 확인 (분야를 고른 사람만, 체크 답과 상관없이 한 번 확인 — N:56013-56020) ──
 export interface ExtraQ {

@@ -150,3 +150,25 @@ describe("체크 보내기 — 하루 시계 · 생활", () => {
     expect((await api.check.draft())?.clock).toMatchObject({ bad: [22], edited: true });
   });
 });
+
+describe("체크 보내기 — 분야를 바꾼 뒤 · 이어서 하기 값 (#134)", () => {
+  it("앞 분야의 체크만 하는 칸 · 추가 안전 확인 답 · 돌아갈 곳(ret)은 보내지 않는다", async () => {
+    const api = await ready();
+    const a: CheckAnswers = {
+      ...withHealth(filled()),
+      start: "goal",
+      goal: "여성",
+      chk: ["dt.soft", "fm.etc"],
+      extra: { purge: 0, oc: 0 },
+      ret: { via: "map" },
+      at: "review",
+    };
+    await api.check.submit(a);
+    const st = await api.check.status();
+    if (st.state !== "sent") throw new Error("보내지 못했어요");
+    expect(st.answers.chk).toEqual(["fm.etc"]);
+    expect(st.answers.extra).toEqual({ oc: 0 });
+    expect(st.answers).not.toHaveProperty("ret");
+    expect(st.answers).not.toHaveProperty("at");
+  });
+});

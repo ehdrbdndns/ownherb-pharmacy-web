@@ -3,15 +3,27 @@
 import type { CheckAnswers, ExtraId, GoalKey } from "../../api/check";
 import { withBody } from "./body";
 import type { Cell } from "./cells";
-import { EXTRA_QS, cellIds, cellOn } from "./goals";
+import { EXTRA_QS, cellIds, cellOn, goalIds } from "./goals";
+import { SYM_BY_ID, regionOf } from "./symptoms";
 
 /**
- * 분야 고르기. 바뀌면 앞 분야의 체크만 하는 칸 · 추가 안전 확인 답을 지운다.
- * 고른 증상 · 그 답은 남긴다 (#134 버그 고침 — 확인 화면에서 분야를 바꾸면 증상이 사라졌다. 원문은 분야 체크 답이 몸 그림 증상과 같은 자리라 분야를 바꿔도 남는다, N:56832-56835)
+ * 분야 고르기 (#134 버그 고침, 원문 ikGoal :3148 — 분야 체크 답 k.chk[분야]와 몸 그림 증상 bm81을 지우지 않는다).
+ * - 체크만 하는 칸(chk) · 추가 안전 확인 답(extra)은 그대로 둔다. 이름표가 분야마다 달라 돌아오면 그대로 켜져 있고, 읽을 때는 goalChk · extraList로 지금 분야 것만
+ * - 앞 분야 체크로 고른 증상 가운데 새 분야 칸에 없는 것은 몸 그림 증상으로 옮긴다 (부위를 켜고 답한 부위로) — 새 분야 체크 밑에서 끌 수 없는 채로 남지 않게.
+ *   '불편한 곳 없어요'였어도 이제 몸 그림 증상이 있으니 없음을 푼다
  */
 export function setGoal(a: CheckAnswers, goal: GoalKey): CheckAnswers {
   if (a.goal === goal) return a;
-  return withBody({ ...a, goal, chk: [], extra: {} }, a.body);
+  const keep = goalIds(goal);
+  const moved = Object.keys(a.body.picks).filter((id) => a.body.picks[id].fromGoalCheck && !keep.has(id) && SYM_BY_ID[id]);
+  if (!moved.length) return { ...a, goal };
+  const picks = { ...a.body.picks };
+  for (const id of moved) {
+    const { fromGoalCheck: _f, ...rest } = picks[id];
+    picks[id] = rest;
+  }
+  const add = (list: number[] | undefined) => [...(list ?? []), ...moved.map(regionOf).filter((ri, i, all) => !list?.includes(ri) && all.indexOf(ri) === i)];
+  return withBody({ ...a, goal }, { ...a.body, none: false, picks, regions: add(a.body.regions), done: add(a.body.done) });
 }
 
 const addPicks = (a: CheckAnswers, ids: string[]): CheckAnswers => {

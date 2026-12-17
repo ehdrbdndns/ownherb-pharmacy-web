@@ -51,7 +51,7 @@ export interface Screen {
   eyebrow?: string;
   /** 몸 그림 부위 화면 · 그 부위 증상의 자세히 화면이면 부위 번호 (찾는 글 · 많이 고른 더하기가 이것으로 옮김을 가른다, bodySession.ts) */
   region?: number;
-  /** 진행 'n / N'에서 한 칸으로 세는 묶음 (#134 — 원문 ikPos :3664는 단계로 센다: 몸 그림 k10은 부위 · 증상 화면이 몇 개든 한 칸). 없으면 화면 id */
+  /** 진행 'n / N'에서 한 칸으로 세는 묶음 (#134 — 원문 ikPos :3664는 단계로 센다: 몸 그림은 부위 · 증상 화면이 몇 개든 한 칸). 없으면 화면 id */
   unit?: string;
 }
 
@@ -335,10 +335,9 @@ export const CHECK_STEPS: StepDef[] = [
     title: (f) => bodyTitle(f),
     show: (f) => !f.answers.body.none && f.answers.body.regions.length > 0,
   },
-  // 몸 그림에서 고른 증상이 둘 이상일 때만 보여서, 진행 칸은 몸 그림과 한 칸으로 센다 (#134 — 증상을 고르면 칸 수가 뛰지 않게, 판단)
+  // 몸 그림에서 고른 증상이 둘 이상일 때만 보인다. 진행 칸은 숨어 있어도 제 칸으로 센다 (progressOf — 원문 posN :54513-54514)
   {
     step: "pri",
-    unit: "body",
     title: "가장 불편한 것 하나",
     lead: "방금 고른 증상 가운데 가장 불편한 것 하나를 골라 주세요. 복약 중 경과를 볼 때 기준이 돼요.",
     show: (f) => pickedIds(f.answers).length >= 2,
@@ -426,19 +425,28 @@ export function canNext(ctx: CheckContext, id: string, steps: StepDef[] = CHECK_
 }
 
 /**
- * 진행 'n / N' (#134 버그 고침: 칸 수가 뛰지 않게). 원문 ikPos(:3664)처럼 단계로 센다 — 같은 묶음(unit)의 화면은 한 칸.
- * 몸 그림(부위 고르기 · 부위 · 증상 자세히 · 다른 부위 · 확인), 분야 체크와 그 자세히, 추가 안전 확인, 생리 · 임신 · 수유가 한 칸씩이라
- * 부위 · 증상을 고르거나 임신 답으로 질문이 늘고 줄어도 N이 그대로다
+ * 진행 'n / N' (#134). 원문 posN(:54509-54529)처럼 센다 — N이 답에 따라 뛰지 않게:
+ * - 같은 묶음(unit)의 화면은 한 칸: 몸 그림(부위 고르기 · 부위 · 증상 자세히 · 다른 부위 · 확인), 분야 체크와 그 자세히(:54512 · :54523), 추가 안전 확인, 생리 · 임신 · 수유
+ * - 문은 분야로, 분야는 없으면 '소화'로 센다(:54511-54512) · 1순위 고민은 숨어 있어도 제 칸(:54513-54514) · 동의는 마쳐도 센다
+ * - 확인 화면 전에는 N-1까지만(:54525)
  */
 export function progressOf(ctx: CheckContext, id: string, steps: StepDef[] = CHECK_STEPS): { n: number; total: number } {
+  const a = ctx.answers;
+  const counted: CheckContext = { ...ctx, consented: false, answers: { ...a, start: "goal", goal: a.goal ?? "소화" } };
+  const list = build(
+    counted,
+    steps.map((d) => (d.step === "pri" ? { ...d, show: undefined } : d)),
+  );
   const units: string[] = [];
-  for (const s of build(ctx, steps)) {
+  for (const s of list) {
     const u = s.unit ?? s.id;
     if (units[units.length - 1] !== u) units.push(u);
   }
-  const s = build(ctx, steps).find((x) => x.id === id);
-  const i = s ? units.indexOf(s.unit ?? s.id) : -1;
-  return { n: i + 1, total: units.length };
+  const total = units.length;
+  const s = list.find((x) => x.id === id);
+  if (s?.step === "review") return { n: total, total };
+  const at = s ? units.indexOf(s.unit ?? s.id) + 1 : 1;
+  return { n: Math.min(at, Math.max(1, total - 1)), total };
 }
 
 /** 다음 화면 id (마지막이면 null) */

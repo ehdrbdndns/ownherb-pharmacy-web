@@ -4,14 +4,14 @@
 //          · check.guardian(예약 id → 보호자 동의 #112). 만 14세 미만 답은 보호자 동의 전에는 저장하지 않음(N:1855)
 import { nextBookings } from "../rules/booking";
 import { ApiError } from "../api/errors";
-import type { AppConsent, Booking, CheckAnswers, CheckApi, CheckStatus, CheckTarget, GuardianConsent, LinkApi, LinkStatus } from "../api/types";
+import type { AppConsent, Booking, CheckAnswers, CheckApi, ExtraId, CheckStatus, CheckTarget, GuardianConsent, LinkApi, LinkStatus } from "../api/types";
 import { GUARDIAN_LINK_MIN, GUARDIAN_MAX_SEND, guardianInputError, needsGuardian } from "../rules/check/guardian";
 import { phoneDigits } from "../rules/phone";
 import { birthState } from "../rules/check/basic";
 import { APP_CONS_VERSION, APP_OPT, APP_REQ, reqDone, reqMissText } from "../rules/check/consent";
 import { ageOf } from "../rules/check/basic";
 import { coreOf } from "../rules/check/core";
-import { pregEff } from "../rules/check/goals";
+import { extraList, goalChk, pregEff } from "../rules/check/goals";
 import { healthEff, lifeEff } from "../rules/check/life";
 import { submitError, syncPri } from "../rules/check/order";
 import { kstDate } from "../rules/date";
@@ -153,6 +153,11 @@ export function createCheckMock(ctx: MockContext, deps: CheckMockDeps) {
       // 묻지 않는 임신 답(임신 중 '예'일 때 준비 중)은 빼고 담는다 — 옛 이어서 하기 답 포함 (#133)
       const final: CheckAnswers = { ...answers, target: TARGET[b.target], priority: syncPri(answers), preg: pregEff(answers.preg) };
       delete final.at;
+      delete final.ret;
+      // 분야를 바꿔도 앞 분야 칸 · 추가 안전 확인 답은 남겨 두므로(원문 :3148, #134) 보낼 때는 지금 분야 것만
+      final.chk = goalChk(final);
+      const asked = new Set(extraList(final).map((x) => x.id));
+      final.extra = Object.fromEntries(Object.entries(final.extra).filter(([id]) => asked.has(id as ExtraId)));
       mustGuardian(b, final);
       const g = guardians()[b.id];
       const today = kstDate(ctx.now());

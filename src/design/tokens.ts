@@ -196,15 +196,14 @@ export const exact = {
   preGapX: 10,
   preDot: 10,
   preItemGap: 6,
-  /** 몸 그림 확인 '이렇게 보낼게요' (#134, 원문 :35670-35697): 그림 높이 300 · 부위 줄 좌우 안쪽 10 (.b81-sr padding 6px 10px — 위아래 6은 figRowPadY) · 범례 칸 높이 10 · 칸 사이 2 */
-  mapFigH: 300,
+  /** 몸 그림 확인 '이렇게 보낼게요' (#134, 원문 :35670-35697): 부위 줄 좌우 안쪽 10 (.b81-sr padding 6px 10px — 위아래 6은 figRowPadY) · 줄 안 이름과 막대 사이 2 (.b81-sr gap 2px) · 범례 칸 높이 10 · 칸 사이 2 */
   mapRowPadX: 10,
+  mapRowGap: 2,
   legendH: 10,
   legendGap: 2,
-  /** 가장 센 값 칸 폭 22 (.g4-v min-width) · 많을 때(5줄 이상) 줄 위아래 3 (data-n many :35677) · '다른 부위 더 고르기' 높이 52 (:35697) */
+  /** 가장 센 값 칸 폭 22 (.g4-v min-width) · 많을 때(5줄 이상) 줄 위아래 3 (data-n many :35677) */
   mapValueW: 22,
   mapRowPadYMany: 3,
-  mapMoreH: 52,
 } as const;
 
 /**
@@ -242,6 +241,9 @@ export const size = {
   tapMin: 44,
   controlHeight: 56,
   controlHeightPc: 48,
+  /** 몸 그림 확인 '이렇게 보낼게요' (#134, 원문 :35670-35697) — 그림 높이 300 · '다른 부위 더 고르기' 높이 52 (4의 배수라 exact가 아님) */
+  mapFigH: 300,
+  mapMoreH: 52,
 } as const;
 
 /** 모서리 (px) — 원문 A는 카드 · 단추 · 칩 모두 0, 원(체크 점 · 고리)만 둥글다. 예외는 앱 시작의 큰 단추 하나(원문 14 → 4의 배수 16) */

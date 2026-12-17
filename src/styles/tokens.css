@@ -136,17 +136,18 @@
   --exact-pre-dot: 10px;
   --exact-pre-item-gap: 6px;
   /* 몸 그림 확인 '이렇게 보낼게요' (#134, tokens.ts exact) */
-  --exact-map-fig-h: 300px;
   --exact-map-row-pad-x: 10px;
+  --exact-map-row-gap: 2px;
   --exact-legend-h: 10px;
   --exact-legend-gap: 2px;
   --exact-map-value-w: 22px;
   --exact-map-row-pad-y-many: 3px;
-  --exact-map-more-h: 52px;
 
   /* 크기 */
   --tap-min: 44px;
   --control-height: 56px;
+  --map-fig-h: 300px;
+  --map-more-h: 52px;
   --check-size: 24px;
   --border-width: 1px;
   --border-width-strong: 2px;

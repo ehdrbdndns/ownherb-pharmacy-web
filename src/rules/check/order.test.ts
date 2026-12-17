@@ -288,15 +288,45 @@ describe("바로 진료가 먼저인 증상 · 그 밖에 · 직접 쓰기 — �
   });
 });
 
-describe("진행 칸 (#134 — 원문 ikPos :3664처럼 단계로 센다)", () => {
-  it("몸 그림(부위 · 증상 · 다른 부위 · 확인 · 1순위 고민)은 한 칸 — 부위 · 증상을 골라도 N이 그대로", () => {
+describe("진행 칸 (#134 — 원문 posN :54509-54529처럼 단계로 센다)", () => {
+  it("몸 그림(부위 · 증상 · 다른 부위 · 확인)은 한 칸 — 부위 · 증상을 골라도 N이 그대로", () => {
     const none = ctx({ ...ADULT, body: { none: false, regions: [], picks: {} } });
     const many = ctx({ ...ADULT, body: { none: false, regions: [0, 6], picks: { "0.0.0": {}, "6.1.0": {} } } });
     expect(progressOf(many, "body").total).toBe(progressOf(none, "body").total);
     const n = progressOf(many, "body").n;
-    for (const id of ["region:0", "since:0.0.0", "sev:6.1.0", "more", "map", "pri"]) expect(progressOf(many, id)).toEqual(progressOf(many, "body"));
-    expect(progressOf(many, "clock").n).toBe(n + 1);
+    for (const id of ["region:0", "since:0.0.0", "sev:6.1.0", "more", "map"]) expect(progressOf(many, id)).toEqual(progressOf(many, "body"));
     expect(progressOf(many, "review")).toEqual({ n: progressOf(many, "review").total, total: progressOf(many, "review").total });
+    expect(progressOf(many, "clock").n).toBe(n + 2);
+  });
+  it("1순위 고민은 숨어 있어도 제 칸으로 센다 (원문 :54513-54514 — 보이면 그 번호, 안 보이면 다음 단계가 한 칸 건너뜀)", () => {
+    const one = ctx({ ...ADULT, body: { none: false, regions: [0], picks: { "0.0.0": {} } } });
+    const two = ctx({ ...ADULT, body: { none: false, regions: [0, 6], picks: { "0.0.0": {}, "6.1.0": {} } } });
+    expect(checkScreens(one).some((s) => s.id === "pri")).toBe(false);
+    expect(progressOf(two, "pri").n).toBe(progressOf(two, "body").n + 1);
+    expect(progressOf(one, "clock")).toEqual(progressOf(two, "clock"));
+  });
+  it("N은 문과 상관없이 같다 — 분야로 세고 분야는 없으면 소화 (원문 :54509-54512)", () => {
+    const body = ctx({ ...ADULT, start: "body" });
+    const goal = ctx({ ...ADULT, start: "goal", goal: "소화" });
+    const none = ctx({ ...ADULT, start: null });
+    expect(progressOf(body, "clock").total).toBe(progressOf(goal, "clock").total);
+    expect(progressOf(none, "start").total).toBe(progressOf(goal, "clock").total);
+    expect(progressOf(body, "clock").n).toBe(progressOf(goal, "clock").n);
+  });
+  it("분야 체크와 그 자세히는 한 번호 (원문 pdeep :54512 · :54523)", () => {
+    const c = ctx({ ...ADULT, start: "goal", goal: "소화", body: { none: false, regions: [], picks: { "2.3.0": { fromGoalCheck: true } } } });
+    expect(progressOf(c, "since:2.3.0").n).toBe(progressOf(c, "goal-check").n);
+    expect(progressOf(c, "body").n).toBe(progressOf(c, "goal-check").n + 1);
+  });
+  it("확인 화면 전에는 N-1까지만 (원문 :54525)", () => {
+    const c = ctx({ ...ADULT, sex: "남" });
+    const list = checkScreens(c).map((s) => s.id);
+    const { total } = progressOf(c, "review");
+    for (const id of list.slice(0, -1)) expect(progressOf(c, id).n, id).toBeLessThanOrEqual(total - 1);
+    expect(progressOf(c, "review").n).toBe(total);
+  });
+  it("동의를 마쳐 동의 화면이 빠져도 N이 그대로 (원문 posN은 동의 단계를 늘 센다)", () => {
+    expect(progressOf(ctx(ADULT, true), "basic")).toEqual(progressOf(ctx(ADULT, false), "basic"));
   });
   it("생리 · 임신 · 수유는 한 칸 — 임신 '예'로 질문이 줄어도 N이 그대로", () => {
     const W = { ...ADULT, sex: "여" as const };
