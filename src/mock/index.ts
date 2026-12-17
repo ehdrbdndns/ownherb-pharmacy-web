@@ -13,7 +13,6 @@ import { createCourseMock, type CourseDemo } from "./course";
 import { createReportMock, type ReportDemo } from "./report";
 import { browserStore, memoryStore, type MockStore } from "./store";
 
-export { DEMO_CODE } from "./booking";
 export { DEMO_PICKUP_PRESETS, type PickupInput } from "./course";
 
 const DAY_MS = 24 * 60 * 60 * 1000;

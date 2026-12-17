@@ -1,29 +1,35 @@
-// 2단계 앱 시작 → 연결 → 동의 (이슈 #120 → #123 → #126): 앱을 처음 연 사람(앱 연결 전)이 지나는 화면. 탭 없음.
-//   /start          앱 시작 — 작은 OWNHERB(로고 링크, 머리 로고 줄 없음) · '상담 예약부터 복용 경과까지 한곳에서'
-//                   · [아직 예약 전이에요 · 네이버 예약] → 네이버 예약(새 탭 · ADR 0003) · [이름 · 전화번호로 시작] → 연결
-//   /start/link     앱 연결 — 이름 · 휴대폰 · 인증번호 (LinkForm). 동의를 안 했으면 /start/consent, 했으면 홈
+// 2단계 알림톡 링크 → 앱 시작 → 이름 · 번호 → 동의 (이슈 #120 → #123 → #126 → #127): 앱을 처음 연 사람(앱 연결 전)이 지나는 화면. 탭 없음.
+//   /r/:code        예약 확정 알림톡의 링크 — 예약코드를 기억하고 처음 화면으로 (LinkOpenPage)
+//   /start          앱 시작 — 작은 OWNHERB(로고 링크, 머리 로고 줄 없음) · '상담 예약부터 복용 경과까지 한곳에서' · '예약하신 이름과 전화번호로 시작해요.'
+//                   · [아직 예약 전이에요 · 네이버 예약] → 네이버 예약(새 탭 · ADR 0003) · [이름 · 전화번호로 시작] → 이름 · 번호
+//   /start/link     연결 · 로그인 — 이름 · 휴대폰 번호 → [확인하고 시작]. 인증번호 없음. 링크의 예약과 맞아야 이어진다(링크 없이는 다시 오는 고객만).
+//                   맞지 않으면 원문 안내 카드('연결이 안 되면')를 알린다. 동의를 안 했으면 /start/consent, 했으면 홈
 //   /start/consent  앱 동의 — 필수 3 · 선택 5, 여기서 한 번만 (GLOSSARY 앱 동의). '만 14세 이상입니다'도 필수.
-//   동의 뒤 홈: 확정된 예약이 있으면 2단계 홈('상담까지 n일'), 없으면 예약 없는 홈 — 탭 넷 · '상담 예약하기' 칸 (HomePage · #124)
-// 근거: raw/assignment/v3/ownherb-pharmacy-v13.15R.html:18590~18592 (ap73 시작 화면 글 · 단추 둘) · :18593~18610 (연결 · 동의 글)
-// 원문과 다른 점: '네이버 예약 때 쓰신 그대로요'와 단추와 같은 말인 '예약하신 이름과 전화번호로 시작해요'(#124 C13)는 뺐다.
-import { useState } from "react";
+//   동의 뒤 홈: 확정된 예약이 있으면 2단계 홈('상담까지 n일'), 없으면 예약 없는 홈 — 탭 넷 (HomePage · #124)
+// 근거: raw/assignment/v3/ownherb-pharmacy-v13.15R.html:18590~18592 (ap73 시작 화면 글 · 단추 둘) · :18593~18601 (연결 · 로그인) · :18602~18610 (동의)
+//   단추 둘의 차례: 원문 :32208 '.ph-foot:has(> .ap73-sub) column-reverse' — 보조 단추가 위, 큰 단추가 아래.
+// 원문과 다른 점: '예약 정보로 채우기 (시험)' 단추(:18599)는 시험용이라 넣지 않는다(#125) — 같은 일은 알림톡 링크가 한다.
+//   번호 칸의 '-' 자동 넣기(fmtPh :18575)는 #129.
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router";
 import { useApi, useApiData } from "../../api/context";
-import { errorMessage } from "../../api/errors";
+import { ApiError, errorMessage } from "../../api/errors";
 import type { AppConsentInput } from "../../api/types";
 import { emptyConsent, reqDone, reqMissText } from "../../rules/check/consent";
-import { Button, SkeletonScreen } from "../../ui";
-import { LinkForm } from "../booking/LinkForm";
+import { Button, SkeletonScreen, TextField } from "../../ui";
 import { ConsentScreen } from "../check/screens";
 import { Logo } from "../Logo";
 import { NaverLink } from "../NaverLink";
-import { SAFETY_NOTE } from "./StageHome";
+import { forgetLinkCode, linkCode } from "./linkCode";
 import "../check/check.css";
 import "./onboarding.css";
 
 export const START_PATH = "/start";
 export const START_LINK_PATH = "/start/link";
 export const START_CONSENT_PATH = "/start/consent";
+
+/** 원문 ap73Login 잣대 (:18594): 이름 2자 이상 · 번호 01[016789] + 7~8자리 (숫자만 보고) */
+export const loginReady = (name: string, phone: string) => name.trim().length >= 2 && /^01[016789]\d{7,8}$/.test(phone.replace(/\D/g, ""));
 
 /** /start — 이미 연결했거나 복약 중이면 홈으로 */
 export function StartPage() {
@@ -36,7 +42,7 @@ export function StartPage() {
   return <StartScreen />;
 }
 
-/** 앱 시작 화면. 홈(/)이 앱 연결 전이면 이것을 그대로 그린다. 로고는 화면 안 작은 OWNHERB 하나 (틀 머리 없음 · Frame) */
+/** 앱 시작 화면 (원문 :18590~18592). 홈(/)이 앱 연결 전이면 이것을 그대로 그린다. 로고는 화면 안 작은 OWNHERB 하나 (틀 머리 없음 · Frame) */
 export function StartScreen() {
   return (
     <section className="start start--home" data-testid="start">
@@ -44,9 +50,9 @@ export function StartScreen() {
         <Logo short className="stage-wm" />
         <p className="start-eyebrow">한약국 · 현대백화점 판교점</p>
         <h1 className="start-title glow">상담 예약부터 복용 경과까지 한곳에서</h1>
+        <p className="start-lead">예약하신 이름과 전화번호로 시작해요.</p>
       </header>
-      {/* 홈과 같은 안내 한 줄 (StageHome SAFETY_NOTE) */}
-      <p className="stage-note start-note">{SAFETY_NOTE}</p>
+      <p className="stage-note start-note">진단이 아닌 상담 참고용이에요. 불편하면 의료기관을 찾아 주세요.</p>
       <div className="start-foot">
         <NaverLink className="ui-btn ui-btn--quiet ui-btn--block start-sub">아직 예약 전이에요 · 네이버 예약</NaverLink>
         <Link to={START_LINK_PATH} className="ui-btn ui-btn--primary ui-btn--block start-cta">
@@ -59,14 +65,49 @@ export function StartScreen() {
 
 /** /start/link — 이미 연결했으면 다시 열지 않는다: 동의를 안 했으면 동의로, 했거나 복약 중이면 홈으로 (/start와 같다) */
 export function StartLinkPage() {
-  const api = useApi();
-  const navigate = useNavigate();
   const { data } = useApiData(async (a) => {
     const [link, consent, course] = await Promise.all([a.link.status(), a.link.consent(), a.course.current()]);
     return { linked: link.linked, done: reqDone(consent) || !!course };
   });
   if (data === undefined) return <SkeletonScreen label="앱을 여는 중" />;
   if (data.linked) return <Navigate to={data.done ? "/" : START_CONSENT_PATH} replace />;
+  return <LoginScreen />;
+}
+
+/** 연결 · 로그인 화면 (원문 :18593~18601). 처음이면 연결, 다시 오면 로그인 — 방법은 같다 */
+function LoginScreen() {
+  const api = useApi();
+  const navigate = useNavigate();
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [busy, setBusy] = useState(false);
+  /** 맞지 않음을 알린 횟수 — 안내 카드를 다시 그려 읽기 프로그램이 다시 읽게 한다 */
+  const [missed, setMissed] = useState(0);
+  const [error, setError] = useState("");
+  const helpRef = useRef<HTMLDivElement>(null);
+  const ok = loginReady(name, phone);
+  useEffect(() => {
+    if (missed) helpRef.current?.focus();
+  }, [missed]);
+
+  const submit = async (ev: FormEvent) => {
+    ev.preventDefault();
+    if (!ok || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      await api.link.connect({ code: linkCode(), name, phone });
+      forgetLinkCode();
+      const consent = await api.link.consent();
+      navigate(reqDone(consent) ? "/" : START_CONSENT_PATH, { replace: true });
+    } catch (e) {
+      setBusy(false);
+      if (e instanceof ApiError && e.code === "no-match") {
+        setMissed((n) => n + 1);
+      } else setError(errorMessage(e));
+    }
+  };
+
   return (
     <section className="start start--form">
       <p>
@@ -74,15 +115,30 @@ export function StartLinkPage() {
           ‹ 이전
         </Link>
       </p>
-      <h1>앱 연결</h1>
-      <p className="stage-lead">이름과 휴대폰 번호를 넣고, 문자로 받은 인증번호로 연결해 주세요.</p>
-      <LinkForm
-        onLinked={async () => {
-          const consent = await api.link.consent();
-          navigate(reqDone(consent) ? "/" : START_CONSENT_PATH, { replace: true });
-        }}
-      />
-      <p className="stage-note">연결이 안 되면 이름 · 휴대폰 번호를 다시 확인해 주세요. 그래도 안 되면 약국에 말씀해 주세요.</p>
+      <h1>
+        예약하신 이름과 <br />
+        전화번호를 넣어 주세요
+      </h1>
+      <p className="stage-lead">네이버 예약 때 쓰신 그대로요. 처음이면 연결, 다시 오셨으면 로그인이에요. 방법은 같아요.</p>
+      <form className="start-login ui-stack" onSubmit={submit} noValidate>
+        <TextField label="이름" autoComplete="name" placeholder="예) 김민지" value={name} onChange={(e) => setName(e.target.value)} />
+        <TextField label="휴대폰 번호" type="tel" inputMode="tel" autoComplete="tel" placeholder="010-1234-5678" value={phone} onChange={(e) => setPhone(e.target.value)} />
+        {/* 원문 안내 카드 — 늘 보인다. 맞지 않으면 같은 카드를 알림(role=alert)으로 다시 그리고 초점을 옮긴다 */}
+        <div key={missed} ref={helpRef} className="start-help" role={missed ? "alert" : undefined} tabIndex={missed ? -1 : undefined} data-testid="start-help">
+          <b>연결이 안 되면</b>
+          <span>이름 · 번호가 네이버 예약과 같은지 확인해 주세요. 그래도 안 되면 약국에 말씀해 주세요.</span>
+        </div>
+        {error && (
+          <p className="booking-error" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="start-actions">
+          <Button type="submit" block disabled={!ok || busy}>
+            확인하고 시작
+          </Button>
+        </div>
+      </form>
     </section>
   );
 }

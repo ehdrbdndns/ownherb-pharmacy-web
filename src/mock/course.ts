@@ -7,6 +7,7 @@ import { isOpenBooking } from "../rules/booking";
 import { baselineOf } from "../rules/check/core";
 import { checkDate, checkSchedule } from "../rules/course/schedule";
 import { kstDate } from "../rules/date";
+import { ownedBy } from "./booking";
 import { type MockContext } from "./context";
 
 /** 때마다의 시각 (옛 SLT_W: 아침 08:00 · 점심 12:30 · 저녁 18:30 · 자기 전 22:00) */
@@ -75,7 +76,7 @@ export function createCourseMock(ctx: MockContext) {
       if (!Number.isInteger(days) || days < 1) return "복용 일수는 1일 이상으로 넣어 주세요";
       if (!/^\d{4}-\d{2}-\d{2}$/.test(receivedOn)) return "수령일을 골라 주세요";
       if (receivedOn > kstDate(ctx.now())) return "수령일이 오늘보다 뒤예요";
-      const who = store.get<{ linked: boolean; name?: string }>("link.status");
+      const who = store.get<{ linked: boolean; name?: string; phone?: string }>("link.status");
       const child = forChild?.trim();
       const doc: Course = {
         id: ctx.newId("c"),
@@ -94,8 +95,10 @@ export function createCourseMock(ctx: MockContext) {
       for (const key of ["course.checkIns", "course.alerts", "course.reportSentAt", "course.hold"]) store.set(key, null);
       // 약을 받았으면 그 상담은 끝났다 — 수령 때 있던 진행 중 예약을 모두 '완료'로 (예약 날짜가 수령일 뒤여도 이 수령으로 이어진 상담이다).
       // 수령 뒤에 들어온 네이버 예약만 진짜 다음 상담으로 남는다
+      // 약국에 들어온 예약 중 연결한 사람의 것만 (가짜 서버는 여러 사람의 예약을 한 목록에 둔다 — booking.ts ownedBy)
       const bookings = store.get<Booking[]>("booking.list") ?? [];
-      store.set("booking.list", bookings.map((b) => (isOpenBooking(b) ? { ...b, status: "완료" as const } : b)));
+      const mine = (b: Booking) => !who?.linked || ownedBy(b, who.phone ?? "");
+      store.set("booking.list", bookings.map((b) => (isOpenBooking(b) && mine(b) ? { ...b, status: "완료" as const } : b)));
       ctx.notify();
       return `${receivedOn} 수령 · ${p.label} · ${days}일치`;
     },

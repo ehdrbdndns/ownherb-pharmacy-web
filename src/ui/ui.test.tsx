@@ -86,11 +86,11 @@ describe("TextField 입력 칸", () => {
   });
 
   it("틀리면 '확인해 주세요' 글과 함께 화면 읽기에 틀림으로 알린다 (색만으로 전하지 않음)", () => {
-    render(<TextField label="인증번호" hint="6자리" error="숫자 6자리를 넣어 주세요" />);
-    const input = screen.getByLabelText("인증번호");
+    render(<TextField label="생년월일" hint="8자리" error="숫자 8자리를 넣어 주세요" />);
+    const input = screen.getByLabelText("생년월일");
     expect(input).toHaveAttribute("aria-invalid", "true");
-    expect(input).toHaveAccessibleDescription(/6자리.*숫자 6자리를 넣어 주세요/);
-    expect(screen.getByText("숫자 6자리를 넣어 주세요")).toBeVisible();
+    expect(input).toHaveAccessibleDescription(/8자리.*숫자 8자리를 넣어 주세요/);
+    expect(screen.getByText("숫자 8자리를 넣어 주세요")).toBeVisible();
   });
 
   it("틀림이 없으면 aria-invalid가 없다", () => {

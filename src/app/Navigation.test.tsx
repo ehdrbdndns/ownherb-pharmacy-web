@@ -97,7 +97,7 @@ describe("/start/link — 연결 뒤에는 다시 열지 않는다 (QA 10)", () 
 
   it("연결 전이면 연결 화면 그대로", async () => {
     draw(createMemoryMock({ now: NOW }), "/start/link");
-    expect(await screen.findByRole("heading", { level: 1, name: "앱 연결" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "예약하신 이름과 전화번호를 넣어 주세요" })).toBeInTheDocument();
     await act(async () => {});
     expect(screen.getByRole("textbox", { name: "이름" })).toBeInTheDocument();
   });

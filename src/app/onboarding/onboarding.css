@@ -92,6 +92,32 @@
   color: var(--color-text-control);
 }
 
+/* '예약하신 이름과 전화번호로 시작해요.' (원문 :18590 · A 머리 p 16px) */
+.start-hero .start-lead {
+  color: var(--color-text-control);
+  font-size: var(--font-size-body);
+}
+
+/* 연결 · 로그인 안내 카드 '연결이 안 되면' (원문 .ap73-card :18905 · A :46667~46668) — 옅은 판 · 둥근 모서리 */
+.start-help {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-muted);
+}
+
+.start-help b {
+  color: var(--color-text);
+  font-size: var(--font-size-body);
+}
+
+.start-help:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
 .start-foot {
   display: grid;
   gap: var(--space-2);

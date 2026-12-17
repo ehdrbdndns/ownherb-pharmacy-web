@@ -12,14 +12,14 @@ PharmacyApi = { booking, link, check, course }   // src/api/types.ts
 | 영역 | 맡은 일 | 타입 | 함수 |
 |---|---|---|---|
 | `booking` | 예약 — 네이버 예약을 읽기만 함 · 예약자 바꾸기(상담 전 체크의 '다른 분이 방문') | `BookingApi` | 2개 |
-| `link` | 2단계 앱 연결 · 앱 동의 — 문자 인증 · 앱 동의(필수 3 · 선택 5) | `LinkApi` | 6개 |
+| `link` | 2단계 앱 연결 · 앱 동의 — 알림톡 링크 열기 · 이름 · 번호로 연결(인증번호 없음) · 앱 동의(필수 3 · 선택 5) | `LinkApi` | 6개 |
 | `check` | 2단계 상담 전 체크 · 보호자 동의 — 이어서 하기 · 보내기 · 보호자 동의 | `CheckApi` | 8개 |
 | `course` | 6단계 복약 중 — 복약 문서 · 한약사에게 묻기 · 이어서 받기 · 보류 · 점검 · 지금 컨디션 · 경보 · 경과 리포트 | `CourseApi` | 12개 |
 
 공통 약속
 
 - 모든 함수는 `Promise`를 돌려준다. 오류는 **`ApiError`를 던진다**(`src/api/errors.ts`): `code`(아래 표) + `message`(한국어, 화면에 그대로 보인다). 서버 오류를 이 모양으로 바꿔 던지고, 네트워크 · 알 수 없는 오류는 그냥 던져도 된다(화면이 "잠시 문제가 생겼어요"를 보인다).
-- `message`는 고객이 읽는 글이다. 가짜 구현이 쓰는 글(예: "인증번호가 맞지 않아요. 문자로 받은 6자리를 다시 확인해 주세요")을 그대로 써도 된다.
+- `message`는 고객이 읽는 글이다. 가짜 구현이 쓰는 글(예: "이름을 두 글자 이상 넣어 주세요")을 그대로 써도 된다.
 - 날짜는 한국 날짜 `YYYY-MM-DD`, 시간은 `HH:MM`(한국 시각), 때(`...At`)는 ISO 8601 글자. `Date` 객체를 넘기지 않는다.
 - 화면은 **불러온 데이터를 창으로 돌아올 때 · 시계 알림(`clock.subscribe`) 때 다시 불러온다**(`useApiData`, `src/api/context.tsx`). 서버가 바꾼 것(네이버 예약 들어옴 · 답 도착)을 바로 보이려면 실제 구현의 `Clock.subscribe`에서 새로 고침 신호를 보내거나 주기적으로 알리면 된다. 하지 않아도 창으로 돌아오면 반영된다.
 - 고객 한 명 = 앱 연결한 휴대폰 하나. 모든 함수는 그 고객의 데이터만 다룬다. 로그인 세션 방식은 서버가 정한다.
@@ -29,9 +29,8 @@ PharmacyApi = { booking, link, check, course }   // src/api/types.ts
 | 코드 | 뜻 |
 |---|---|
 | `invalid-input` | 입력 모양이 틀림 (이름 · 휴대폰 · 빠진 답 …) |
-| `wrong-code` | 인증번호가 틀림 |
-| `no-code` | 인증번호를 요청하지 않음 |
-| `not-linked` | 앱 연결(문자 인증)이 먼저 필요함 |
+| `no-match` | 앱 연결: 링크의 예약과 이름 · 번호가 맞지 않음(링크 없이 처음인 사람도). 화면은 글 대신 원문 안내 카드('연결이 안 되면')를 알린다 |
+| `not-linked` | 앱 연결이 먼저 필요함 |
 | `conflict` | 지금 상태에서는 할 수 없음 (이미 진행 중인 예약 · 때가 아님 · 이미 보냄 · 동의 전 …) |
 | `not-found` | 찾는 것이 없음 |
 
@@ -53,8 +52,8 @@ PharmacyApi = { booking, link, check, course }   // src/api/types.ts
 | 함수 | 입력 | 출력 | 오류 | 서버가 하는 일 |
 |---|---|---|---|---|
 | `link.status` | 없음 | `LinkStatus` | — | 현재 로그인(앱 연결) 상태. 세션 방식(쿠키 · 토큰)은 서버가 정한다 |
-| `link.requestCode` | `input: { name: string; phone: string }` | `void` | `invalid-input` | **문자로 인증번호를 보낸다.** 이름 2자 이상, 휴대폰 `01`로 시작 10~11자리가 아니면 `invalid-input`. 인증번호 자릿수 · 유효 시간 · 횟수 제한은 서버가 정한다(화면 안내는 '6자리') |
-| `link.confirm` | `input: { name: string; phone: string; code: string }` | `LinkStatus` | `no-code` `wrong-code` | 번호가 맞으면 연결(이름 · 휴대폰이 예약자가 된다). 같은 이름 · 휴대폰으로 요청한 적이 없으면 `no-code`, 번호가 틀리면 `wrong-code` |
+| `link.openLink` | `code: string` | `boolean` | — | **예약 확정 알림톡 링크 `/r/예약코드`를 열 때.** 그 코드의 예약이 있고 `확정`이며 날짜가 오늘이나 뒤면 `true`. 없는 코드 · `취소` · `완료` · 날짜가 지난 예약은 `false` — 까닭 · 이름 · 번호 · 날짜는 돌려주지 않는다(링크만 넘어가도 남의 예약을 볼 수 없게). 화면은 `true`면 코드를 기억하고, 어느 쪽이든 일반 시작 화면으로 간다 |
+| `link.connect` | `input: ConnectInput` | `LinkStatus` | `no-match` `invalid-input` | **인증번호 없이 연결한다.** 코드가 있으면 그 예약(`openLink`가 `true`인 것)의 예약자(네이버 예약에 올라온 이름 · 휴대폰)와 이름 · 번호가 같아야 한다. 코드가 `null`(링크 없이 시작)이면 전에 연결한 적 있는 이름 · 번호만(다시 오는 고객 로그인). 아니면 `no-match`. 이름 2자 미만 · 휴대폰이 `01[016789]` + 7~8자리가 아니면 `invalid-input`. 번호는 숫자만 견준다. 연결하면 세션을 만들고 이름 · 휴대폰이 예약자가 된다 |
 | `link.consent` | 없음 | `AppConsent \| null` | — | 앱 동의 기록. 처음 한 번만 받는다(없으면 `null`) |
 | `link.saveConsent` | `input: AppConsentInput` | `AppConsent` | `not-linked` `invalid-input` | 필수 3개(`age` · `basic` · `sens`)가 모두 `true`여야 저장(아니면 `invalid-input`). 본인 대상이 만 14세 미만이면 `age` 대신 `ageByGuardian: true` — 지금 체크(확정 예약)의 보호자 동의가 끝나 있어야 한다(아니면 `invalid-input`), 기록에 `ageByGuardian: true`. `at`은 처음 동의한 때, `updatedAt`은 서버 시각 |
 | `link.updateOptional` | `opt: Partial<Record<AppOptKey, boolean>>` | `AppConsent` | `not-found` | 선택 동의(`noti` · `track` · `hq` · `mkt` · `wear`)만 바꾼다. 기록이 없으면 `not-found`. `mkt`는 `course.setContinueMarketing`과 같은 값 |
@@ -95,7 +94,7 @@ PharmacyApi = { booking, link, check, course }   // src/api/types.ts
 
 | 일 | 어디서 부르나 | 지금(가짜) | 서버가 할 일 |
 |---|---|---|---|
-| 문자 인증 | `link.requestCode` · `link.confirm` | 문자를 보내지 않고 정해 둔 번호 `123456`을 통과시킴 | 인증번호 문자 발송, 번호 · 유효 시간 · 횟수 제한 관리, 연결 세션 만들기 |
+| 앱 연결 | `link.openLink` · `link.connect` | 시연 페이지 [네이버 예약 들어옴]이 예약마다 링크 코드(소문자 · 숫자 8자)를 만들고 `/r/코드` 링크 단추를 보인다. 연결은 예약자 이름 · 번호와 견준다. 다시 오는 고객은 브라우저 저장소의 연결 기록과 견준다 | 백오피스가 네이버 예약을 확인할 때 예약마다 짐작하기 어려운 링크 코드를 만들어 예약 확정 알림톡에 `우리 주소/r/코드`로 넣는다. 연결 세션 만들기 · 다시 오는 고객 확인. 인증번호 등 본인 확인을 더 세게 할지는 오픈 전에 회사와 정한다(#125) |
 | 보호자 동의 문자 | `check.requestGuardian` · `check.resendGuardian` | 문자 없음. 시연 페이지(`/demo`) '보호자 동의함'이 보호자 대신 누름 | 보호자 휴대폰에 동의 링크 문자 발송(링크 **10분**, 번호당 **최대 3번**, 번호가 바뀌면 1번째부터). **보호자가 여는 동의 페이지**(보호자 휴대폰 웹)와 동의 기록. 이 앱에는 그 페이지가 없다. 동의하면 `check.guardian`이 `agreed`를 돌려준다. 만료는 서버 시각 |
 | 만 14세 미만 막기 | `check.saveDraft` · `check.submit` | 보호자 동의 전이면 `conflict` | 같은 규칙으로 막기(만 14세 미만 = 생년월일이 있으면 만 나이, 아직 없으면 아이 길의 '만 14세 미만인가요?' 답) |
 | 알림(문자 · 푸시) — 회사가 정함 | (함수 없음) | **보내지 않는다.** 화면 안 알림 카드도 없다(원문 앱 화면에 없음 — 원문은 이런 소식을 앱 밖 카카오 알림톡으로 보낸다, 2026-12-15 결정). 바뀐 사실은 각 화면이 데이터로 보인다(아래 표 '화면에서 보이는 곳') | 아래 표의 때에 고객에게 알릴지 · 무엇으로(문자 · 알림톡 · 푸시) 보낼지는 회사가 정한다 |
@@ -133,7 +132,7 @@ PharmacyApi = { booking, link, check, course }   // src/api/types.ts
 
 | 시연 페이지 단추 | 실제로 누가 | 바뀌는 것 |
 |---|---|---|
-| 네이버 예약 들어옴(날짜 · 시간) | 고객(네이버 예약) + 백오피스(확인 · 알림톡) | `booking.mine`에 연결한 사람(본인)의 `확정` 예약이 생김 |
+| 네이버 예약 들어옴(이름 · 휴대폰 · 날짜 · 시간) → 알림톡 링크 열기 | 고객(네이버 예약) + 백오피스(확인 · 예약 확정 알림톡) | 그 이름 · 휴대폰의 `확정` 예약과 링크 `/r/코드`가 생김 → 링크로 `link.openLink` · `link.connect` → `booking.mine`에 보임 |
 | 보호자 동의함 | 보호자(문자 링크 페이지) | `check.guardian` → `agreed` |
 | 수령 완료(드릴 것 · 일수 · 수령일) | 매장(5단계 수령) | `course.current`가 생김: 복약 문서 + 점검 일정 + 복용 전 기준 |
 | 답 넣기 | 상담실 한약사 | `course.questions`의 `answer` |
@@ -143,7 +142,7 @@ PharmacyApi = { booking, link, check, course }   // src/api/types.ts
 
 ## 6. 아직 정해지지 않은 것 (회사가 정할 것)
 
-- 인증번호 자릿수 · 유효 시간 · 횟수 제한, 로그인 세션 방식
+- 로그인 세션 방식 · 링크 코드 모양 · 이름 · 번호 연결보다 본인 확인을 더 세게 할지(지금은 인증번호 없음, #125 범위 밖)
 - 알림(문자 · 알림톡 · 푸시)을 보낼지 · 수단과 비용, 점검 알림을 보낼지 · 보낸다면 시각 (화면 안 알림 카드는 없다)
 - 규칙 모듈을 서버와 공유할지(공유 패키지) 서버에서 다시 구현할지
 - 보호자 동의 링크 페이지의 주소 · 디자인(이 앱 밖)

@@ -69,24 +69,32 @@ const reset = async () => {
   await waitSel("start"); // 처음 연 사람: 탭 없는 앱 시작 (#120)
 };
 
-/** 2단계 앱 시작 → 앱 연결 → 앱 동의 → 예약 없는 홈 (#123 · #124). consent: all = 전체 동의 · required = 필수만 */
-const onboard = async (consent = "all", name = "김지수") => {
+/**
+ * 2단계 (#127): 시연 페이지 '네이버 예약 들어옴'(이름 · 번호 · 내일 11:00) → [알림톡 링크 열기]의 주소(/r/예약코드)로 고객 탭을 연다
+ * → 앱 시작 → [이름 · 전화번호로 시작] → 이름 · 번호 → [확인하고 시작] → 앱 동의 → '상담까지 1일'. 인증번호 없음. consent: all = 전체 동의 · required = 필수만
+ */
+const linkIn = async (consent = "all", name = "김지수") => {
   const h1Has = (t) => p.waitForFunction((t) => (document.querySelector("main h1")?.textContent || "").includes(t), t, { timeout: 15000 });
+  await d.fill('[data-testid="demo-naver-name"]', name);
+  await d.fill('[data-testid="demo-naver-phone"]', "010-1234-5678");
+  await d.click('[data-testid="demo-naver-booking"]', { label: "네이버 예약 들어옴" });
+  const r = await d.evaluate(() => document.querySelector('[data-testid="demo-result"]')?.textContent || "");
+  if (!/확정/.test(r)) throw new Error("네이버 예약 " + r);
+  await d.waitForSelector('[data-testid="demo-naver-link"]', { state: "visible", timeout: 5000 });
+  const href = await d.evaluate(() => document.querySelector('[data-testid="demo-naver-link"]').getAttribute("href"));
+  await p.goto(APP + href, { timeout: 30000 });
   await p.waitForSelector('[data-testid="start"]', { state: "visible", timeout: 15000 });
   await p.click("loc=role:link[name='이름 · 전화번호로 시작']", { label: "이름 · 전화번호로 시작" });
-  await h1Has("앱 연결");
+  await h1Has("예약하신 이름과");
   await p.fill('input[autocomplete="name"]', name);
   await p.fill('input[type="tel"]', "010-1234-5678");
-  await p.click("loc=role:button[name='인증번호 받기']", { label: "인증번호 받기" });
-  await p.waitForSelector('input[autocomplete="one-time-code"]', { state: "visible", timeout: 5000 });
-  await p.fill('input[autocomplete="one-time-code"]', "123456"); // src/mock/booking.ts DEMO_CODE
-  await p.click("loc=role:button[name='확인']", { label: "확인" });
+  await p.click("loc=role:button[name='확인하고 시작']", { label: "확인하고 시작" });
   await h1Has("동의 설정을 해 주세요");
   if (consent === "all") await p.click("loc=role:checkbox[name='전체 동의 (선택 포함)']", { label: "전체 동의" });
   else for (const t of ["만 14세 이상입니다", "앱 이용 · 개인정보 수집", "건강 관련 민감정보"]) await p.click(`loc=role:checkbox[name*="${t}"]`, { label: t });
   await p.click("loc=role:button[name='동의하고 시작']", { label: "동의하고 시작" });
-  // 동의 뒤는 예약 없는 홈 (#124) — 예약은 네이버로만 들어온다 (ADR 0003)
-  await h1Has("아직 예약이 없어요");
+  await h1Has("상담");
+  return href;
 };
 
 // 디자인 기준 잣대 (course.ego.js와 같다: 고객 화면만 잰다)
@@ -233,7 +241,13 @@ async function journey(S) {
   });
   await step(`${S.name}: 예약 없는 홈은 조제 보류여도 그대로 — 보류 카드는 6단계 홈에만 (원문 2단계 홈에 없음, 2026-12-16)`, async () => {
     await reset();
-    await onboard();
+    await linkIn();
+    // 연결 뒤 네이버에서 예약을 취소한 것처럼 (시연 탭에서 바꾸면 고객 탭은 storage 이벤트로 다시 불러온다) → 예약 없는 홈
+    await d.evaluate(() => {
+      const k = "pharmacy-web:booking.list";
+      localStorage.setItem(k, JSON.stringify(JSON.parse(localStorage.getItem(k) || "[]").map((b) => ({ ...b, status: "취소" }))));
+    });
+    await waitSel("book-slot");
     await demoClick("demo-hold-on", "조제 보류");
     await waitSel("book-slot");
     const r = await ev(() => ({ path: location.pathname, hold: !!document.querySelector('[data-testid="hold-card"]') }));

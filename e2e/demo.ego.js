@@ -63,6 +63,22 @@ try {
       await d.screenshot({ path: `${SHOTS}/demo-${S.key}-page.png` }); // 화면 크기만 (결과 줄 · PC 상태 칸이 sticky라 전체 캡처는 자리가 어긋나 보인다)
       return `${await text(d, tid("demo-state-today"))} · ${await text(d, tid("demo-state-stage"))} · ${await text(d, tid("demo-state-booking"))} · 글자 ${m.minFont}`;
     });
+    await step(`${S.name}: '네이버 예약 들어옴'(이름 · 번호 · 날짜 · 시간) → 확정 예약 · [알림톡 링크 열기](/r/예약코드, 새 탭) — 인증번호 안내 없음 (#127)`, async () => {
+      if (await d.evaluate(() => /인증번호/.test(document.body.textContent))) throw new Error("인증번호 글이 남았어요");
+      for (const id of ["demo-naver-name", "demo-naver-phone", "demo-naver-date", "demo-naver-time"])
+        if (!(await d.evaluate((id) => !!document.querySelector(`[data-testid="${id}"]`), id))) throw new Error("칸 없음 " + id);
+      await d.fill(tid("demo-naver-name"), "김지수");
+      await d.click(tid("demo-naver-booking"), { label: "네이버 예약 들어옴" });
+      await d.waitForSelector(tid("demo-naver-link"), { state: "visible", timeout: 5000 });
+      const link = await d.evaluate(() => { const a = document.querySelector('[data-testid="demo-naver-link"]'); return { href: a.getAttribute("href"), target: a.target, text: a.textContent.trim() }; });
+      if (!/^\/r\/[a-z0-9]{8}$/.test(link.href) || link.target !== "_blank" || link.text !== "알림톡 링크 열기") throw new Error(JSON.stringify(link));
+      await waitText(d, tid("demo-state-booking"), "확정");
+      const m = await measure(d);
+      if (m.minFont < 14 || m.overflowX) throw new Error(JSON.stringify(m));
+      await d.click(tid("demo-reset"), { label: "처음으로" });
+      await waitText(d, tid("demo-state-booking"), "예약 없음");
+      return `${link.href} · ${await text(d, tid("demo-result"))}`;
+    });
     await step(`${S.name}: 고객 탭 — 화면 위 시연 단추 없음 · /demo 링크 없음 · 로고는 화면 안 한 번 (틀 머리 없음, #123)`, async () => {
       await p.goto(APP + "/", { timeout: 30000 });
       await p.waitForSelector(tid("start"), { state: "visible", timeout: 15000 });

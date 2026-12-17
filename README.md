@@ -7,7 +7,7 @@ Vite + React + TypeScript · 라우터 `react-router` · 시험 Vitest + Testing
 
 | 문서 | 내용 |
 |---|---|
-| [docs/api-bundle.md](docs/api-bundle.md) | API 묶음의 모든 함수 · 입력 · 출력 · 오류 · 서버가 맡을 것(문자 인증 · 보호자 동의 문자 · 알림 · 점검 알림) |
+| [docs/api-bundle.md](docs/api-bundle.md) | API 묶음의 모든 함수 · 입력 · 출력 · 오류 · 서버가 맡을 것(앱 연결 링크 코드 · 보호자 동의 문자 · 알림 · 점검 알림) |
 | [docs/api-types.md](docs/api-types.md) | 주고받는 데이터 모양 전부 (타입에서 자동 생성, `npm run docs:api`) |
 | [docs/remove-mock.md](docs/remove-mock.md) | 가짜 구현 · 시연 페이지 · 부품 모음 · 시안을 걷어 내고 실제 API를 끼우는 단계 |
 | [docs/run-and-test.md](docs/run-and-test.md) | 실행 · 시험 · e2e 방법 |
@@ -39,8 +39,8 @@ JOURNEY_RUNS=pc-keyboard bash e2e/run-e2e.sh journey   # 전체 여정의 일부
 
 - 순서: skeleton → demo → parts → mockups → onboarding → check → guardian → course → checkin → progress → ask → continue → journey (`run-e2e.sh`의 `ORDER`. 목록에 없는 새 파일은 뒤에 붙는다). 전부 약 5분.
 - **한 번에 하나씩** 돌린다: 같은 브라우저 · 같은 앱 저장소(localStorage)를 쓴다. 작업 공간 이름은 실행마다 달라서(`… ${Date.now()}`) 다른 worktree와 이름이 부딪히지는 않는다.
-- `journey`(전체 여정) — 시연 페이지(두 번째 탭 `/demo`)로 앱 시작 → 앱 연결 → 앱 동의 → 예약 없는 홈('상담 예약하기' 칸 = 네이버 예약 링크 · 체크 칸 잠김) → 시연 페이지 '네이버 예약 들어옴' → 확정 '상담까지 n일'(체크 칸 열림 · '네이버 예약에서 바꾸기 · 취소' 링크) → 2단계 체크(두 갈래 · 아이 + 보호자 동의) → 6단계(수령 완료 → 3일째 점검 '검은 변' → 안전 신호 119 · 경보 → 연락 완료 → 한약사에게 묻기 → 12일째 이어서 받기 → 21일째 다 드신 뒤 점검 → 경과 리포트)를 5번 돈다:
-  휴대폰 · PC × 글자 보통, 휴대폰 · PC × 글자 크게(앱 연결 뒤 예약 없는 홈에서 내 정보 탭 '글자 크게 보기'를 켜고 그 뒤부터 크게 잰다 — 연결 · 동의 뒤부터 탭 넷), PC 키보드만(Tab · Shift+Tab · Enter · Space · 글자 입력만, 마우스 없음).
+- `journey`(전체 여정) — 시연 페이지(두 번째 탭 `/demo`)로 앱 시작 → 시연 페이지 '네이버 예약 들어옴' → [알림톡 링크 열기] 주소(`/r/예약코드`) → 앱 시작 → 이름 · 번호(인증번호 없음) → 앱 동의 → 확정 '상담까지 n일'(체크 칸 열림 · '네이버 예약에서 바꾸기 · 취소' 링크) → 2단계 체크(두 갈래 · 아이 + 보호자 동의) → 6단계(수령 완료 → 3일째 점검 '검은 변' → 안전 신호 119 · 경보 → 연락 완료 → 한약사에게 묻기 → 12일째 이어서 받기 → 21일째 다 드신 뒤 점검 → 경과 리포트)를 5번 돈다:
+  휴대폰 · PC × 글자 보통, 휴대폰 · PC × 글자 크게(앱 연결 뒤 '상담까지 n일' 홈에서 내 정보 탭 '글자 크게 보기'를 켜고 그 뒤부터 크게 잰다 — 연결 · 동의 뒤부터 탭 넷), PC 키보드만(Tab · Shift+Tab · Enter · Space · 글자 입력만, 마우스 없음).
   화면이 바뀔 때마다 고객 탭을 잰다: 가장 작은 글자 ≥ 14 · 입력 글자 ≥ 16 · 대비 ≥ 4.5 · 누르는 곳 ≥ 44 · 누르는 곳 사이 ≥ 8 · 가로 넘침 · 끝없는 애니메이션 0. 키보드 실행은 포커스가 멈춘 곳마다 테가 보이는지 · 고정 띠에 가리는지도 잰다.
   출력 끝의 `TABLE` · `MIN` 줄이 여정 통과표와 잰 최솟값이다.
 
@@ -68,11 +68,13 @@ src/
     NaverLink.tsx       네이버 예약 링크(새 탭 · rel=noopener noreferrer) · NAVER_CHANGE_TEXT('네이버 예약에서 바꾸기 · 취소'). 주소는 src/config.ts 한 곳 (ADR 0003)
     pages/              HomePage(홈: 연결 전 = 앱 시작, 연결 뒤 예약 없음 · 취소 = NoBookingHome, 확정 = StageHome, 복약 중 = CourseHome)
     booking/            앱 안 예약 화면은 없다 (#126 · ADR 0003): BookSlot(예약 없는 홈 · 상담 탭의 '상담 예약하기' 칸 = 네이버 예약 링크, 체크 칸과 같은 모양)
-                        · LinkForm(앱 연결 입력, #127이 바꿈) · booking.css(연결 입력 · 6단계 다음 상담 예약 카드)
+                        · booking.css(6단계 다음 상담 예약 카드)
     check/              2단계 상담 전 체크 (#109~#112): CheckPage(/check, 저장 · 옮기기) · QuestionFrame(한 화면 한 질문 틀 — 점검도 씀)
                         · screens · screensLife(화면 본문) · GuardianScreen(보호자 동의) · CheckSlot(홈의 '상담 전 체크하기' 칸: 열림 · 이어서 · 보냄 · 잠김(까닭 글, 누르지 못함) · '다른 분' 예약 안내 · CHECK_PATH)
                         · check.css · guardian.css
-    onboarding/         6단계 전 (#120 · #123 · #124 · #126): StartPages(/start 앱 시작 — 원문 모양, 단추 둘: [이름 · 전화번호로 시작] → /start/link · [아직 예약 전이에요 · 네이버 예약] = 네이버 예약 링크
+    onboarding/         6단계 전 (#120 · #123 · #124 · #126 · #127): LinkOpenPage(/r/예약코드 알림톡 링크 — 열 수 있으면 코드 기억(linkCode.ts, 탭 sessionStorage), 아니면 잊고 처음 화면)
+                        · StartPages(/start 앱 시작 — 원문 글 · 모양, 단추 둘: [이름 · 전화번호로 시작] → /start/link · [아직 예약 전이에요 · 네이버 예약] = 네이버 예약 링크
+                        · /start/link 연결 · 로그인 — 이름 · 휴대폰 번호 → [확인하고 시작](원문 잣대), 맞지 않으면 원문 안내 카드 알림
                         · /start/consent 앱 동의 · ConsentStep(동의 화면)) · StageHome(2단계 홈 원문 A 모양 가운데 한 줄: OWNHERB → 이름 →
                         '오늘 상담이 있어요' · '상담까지 n일' → 큰 시각 → 장소 → '네이버 예약에서 바꾸기 · 취소'(늘 보임) → 체크 칸 → 119 안내
                         · NoBookingHome: 같은 틀에 '아직 예약이 없어요' → '상담 예약하기' 칸 → 119 안내) · onboarding.css
@@ -96,7 +98,7 @@ src/
   mock/               ★ 전달 때 지움. 가짜 구현
     index.ts            createMock(store, base) · createMemoryMock(시험) · createBrowserMock(시연 — 다른 탭의 storage 이벤트를 듣고 다시 불러오게 함) · DemoControls · 알림
     context.ts          MockContext: 영역 파일이 받는 도구 (store · now · notify · addNotice · newId)
-    booking.ts          예약(mine · changeTarget) · 앱 연결 가짜 구현 + 시연 동작 naverBooking('네이버 예약 들어옴'). DEMO_CODE 123456
+    booking.ts          예약(mine · changeTarget) · 앱 연결(openLink · connect — 링크의 예약 + 이름 · 번호, 인증번호 없음) 가짜 구현 + 시연 동작 naverBooking('네이버 예약 들어옴') · latestLink(/r/예약코드) · allBookings
     check.ts            상담 전 체크(이어서 하기 · 보내기 · 상태) + 앱 동의(link.consent · saveConsent · updateOptional)
     course.ts           복약 중 가짜 구현(course.current) + 시연 동작 completePickup · today. 예시 드릴 것 DEMO_PICKUP_PRESETS
     ask.ts · continue.ts  한약사에게 묻기(+ 시연 '답 넣기') · 이어서 받기 광고 수신 · 보류 안내(+ 시연 '조제 보류')
@@ -105,7 +107,7 @@ src/
     store.ts            MockStore: memoryStore · browserStore(localStorage, 키 앞 "pharmacy-web:")
   demo/               ★ 전달 때 지움. 시연 페이지 · 부품 모음 · 시안 (고객 화면 위에는 아무것도 얹지 않는다)
     DemoPage.tsx        시연 조정 페이지 /demo (boot.tsx가 routes로 끼움, 주소로만 들어감): 지금 상태(오늘 · 단계 · 예약 · 체크 · 경보) · 고객 화면 새 탭 링크
-                        · DemoActions = 네이버 예약 들어옴(NaverBookingDemo: 날짜 · 시간) · SECTIONS(보호자 동의 · 질문 답 · 경보 연락 · 조제 보류) · 수령 완료 · '날짜 넘기기' · '다음 점검 날로' · '처음으로' · 인증번호 + demo.css
+                        · DemoActions = 네이버 예약 들어옴(NaverBookingDemo: 이름 · 휴대폰 번호 · 날짜 · 시간 → [알림톡 링크 열기] /r/예약코드 새 탭) · SECTIONS(보호자 동의 · 질문 답 · 경보 연락 · 조제 보류) · 수령 완료 · '날짜 넘기기' · '다음 점검 날로' · '처음으로' + demo.css
     PickupDemo.tsx      시연 페이지 '수령 완료'(예시 드릴 것 · 복용 일수 · 수령일 · 아이 이름)
     sync.ts             탭 잇기: '처음으로' 알림(announceReset) → 고객 탭이 새로 고침 없이 / 로(followDemoReset, boot가 부름). 데이터 바뀜은 mock이 storage 이벤트로 받는다
     PartsGallery.tsx    부품 모음 화면 /parts (boot.tsx가 routes로 끼움) + gallery.css
@@ -119,23 +121,23 @@ src/
   test/
     setup.ts            jest-dom · 시험마다 정리 + localStorage 비움
     renderApp.tsx       메모리 가짜 구현을 끼운 앱 전체 그리기 + 옆에 시연 조작 묶음(DemoActions — 다른 탭의 시연 페이지 흉내)
-    onboard.ts          온보딩 도우미 (#120): onboard(앱 시작 → 연결 → 동의를 화면으로) · linkedMock(연결 · 동의까지 끝낸 가짜 구현) · bookedMock(+ 네이버 예약 들어옴)
+    onboard.ts          온보딩 도우미 (#120 · #127): fromLink(네이버 예약 + 알림톡 링크 /r/예약코드로 그리기) · onboard(앱 시작 → 이름 · 번호 → 동의를 화면으로) · linkedMock(연결 · 동의까지 끝낸 가짜 구현) · bookedMock(+ 네이버 예약 들어옴)
   structure.test.ts   구조 규칙: mock · demo는 boot.tsx · test · 시험 파일만 가져올 수 있다 (정적 · 동적 import 모두 검사)
 e2e/
   run-e2e.sh          실행기 (선례 consult-app/e2e/run-journey.sh)
   skeleton.ego.js     휴대폰 390×844 · PC 1440×900 뼈대 여정 (처음 연 사람은 탭 없음 → 수령 완료 뒤 탭 위치 · 탭 사이 8px · 날짜 넘기기)
   demo.ego.js         시연 페이지 /demo: 지금 상태 · 조작 · 글자 ≥ 14, 고객 탭에 시연 흔적 · /demo 링크 없음 · 앱 시작 로고 한 번, 탭 잇기(새로 고침 없이 바뀜 · '처음으로' → /)
                       — 모든 e2e는 탭 둘(고객 p · 시연 페이지 d)을 열고 d에서 상황을 만든다
-  onboarding.ego.js   단계별 온보딩 (#120 → #123 → #124 → #126): 앱 시작(단추 둘 · 로고 하나 · 네이버 예약 링크) → 연결 → 동의
-                      → 예약 없는 홈(탭 넷 · '상담 예약하기' = 네이버 예약 링크 · 체크 칸 잠김 · 누름 · 주소 /check)
-                      → 시연 '네이버 예약 들어옴' → 상담까지 n일(칸 열림 · '네이버 예약에서 바꾸기 · 취소' 링크)
+  onboarding.ego.js   단계별 온보딩 (#120 → #123 → #124 → #126 → #127): 앱 시작(원문 글 · 단추 둘 · 로고 하나 · 네이버 예약 링크) → 틀린 링크 → 일반 시작 화면
+                      → 시연 '네이버 예약 들어옴' → [알림톡 링크 열기] 주소 → 이름 · 번호([확인하고 시작] 잣대 · 틀리면 원문 안내 카드 알림) → 동의 → 상담까지 n일(칸 열림 · '네이버 예약에서 바꾸기 · 취소' 링크)
+                      → 예약 취소 흉내 → 예약 없는 홈(탭 넷 · '상담 예약하기' = 네이버 예약 링크 · 주소 /check 안 열림)
                       → 수령 뒤 탭 넷 · [네이버 예약 열기] → 다음 네이버 예약 → 다음 상담 카드 안 체크 칸
   parts.ego.js        부품 모음 실측 (글자 · 누르는 곳 · 대비 · 글자 크게 · 동작 줄이기)
   mockups.ego.js      시안 9개 실측 + 스크린샷 <화면>-<안>-<mobile|pc>.png
   progress.ego.js     6단계 경과 리포트 (휴대폰: 경보 없음 → 홈 알림 카드 없음 · 내 경과 / PC: 경보 → 보류 → 연락 완료 → 리포트) + 실측
   checkin.ego.js      6단계 점검 · 안전 신호 119 · 경보 · 지금 컨디션 '전부 없었어요' · 열린 점검 없음 (휴대폰 · PC + 실측)
   course.ego.js       6단계 복약 중 시작 여정 (수령 완료 → 복약 중 홈 → 날짜 넘기기) 휴대폰 · PC + 실측
-  journey.ego.js      ★ 전체 여정 연결 → 네이버 예약 들어옴 → 2 → 6단계 × (휴대폰 · PC · 글자 크게 · 키보드만) + 화면마다 접근성 실측 (#118)
+  journey.ego.js      ★ 전체 여정 네이버 예약 들어옴 → 알림톡 링크 → 이름 · 번호 연결 → 2 → 6단계 × (휴대폰 · PC · 글자 크게 · 키보드만) + 화면마다 접근성 실측 (#118)
   check.ego.js        상담 전 체크 첫 길 (휴대폰: 불편한 곳으로 시작 끝까지 · 새로 고침 이어서 · PC: 가운데 한 칸 · 불편한 곳 없어요 · 내 정보 동의)
 scripts/
   check-removable.sh  mock · demo · test를 지운 사본에 대역 boot를 넣고 타입 검사 + 빌드 + 빌드 결과 시연 흔적 검사
@@ -148,7 +150,7 @@ docs/                 전달 문서 (API 묶음 · 걷어 내기 · 실행 · �
 ```ts
 interface PharmacyApi {
   booking: BookingApi;   // 네이버 예약 읽기: 내 예약 · 상담받는 분 바꾸기 (예약 · 바꾸기 · 취소는 네이버 예약)
-  link: LinkApi;         // 2단계 앱 연결: 인증번호 요청 · 확인 · 앱 동의 저장 · 바꾸기
+  link: LinkApi;         // 2단계 앱 연결: 알림톡 링크 열기 · 이름 · 번호로 연결하기(인증번호 없음) · 앱 동의 저장 · 바꾸기
   check: CheckApi;       // 2단계 상담 전 체크: 이어서 하기 저장 · 보내기 · 보호자 동의 요청 · 상태
   course: CourseApi;     // 6단계 복약 중: 복약 문서 · 점검 답 · 지금 컨디션 · 질문 · 답 읽음 · 이어서 받기 광고 동의
 }
@@ -156,7 +158,7 @@ interface PharmacyApi {
 
 채워진 영역 (함수 28개 — 자세히는 [docs/api-bundle.md](docs/api-bundle.md)):
 - `booking` 2: mine · changeTarget (규칙 `rules/booking.ts`)
-- `link` 6: status · requestCode · confirm · consent · saveConsent · updateOptional
+- `link` 6: status · openLink · connect · consent · saveConsent · updateOptional
 - `check` 8: status · draft · saveDraft · submit · guardian · requestGuardian · resendGuardian · agreeGuardianHere (답 모양 `src/api/check.ts`의 `CheckAnswers`)
 - `course` 12: current · ask · questions · markAnswerRead · continueMarketing · setContinueMarketing · hold · checkIns · submitCheckIn · submitCondition · alerts · report
 - 화면 안 알림 카드는 없다 (#123 범위 · 2026-12-15 "원문에 없으면 빼": 원문은 예약 확정 · 답 도착 같은 소식을 앱 밖 알림톡으로 보낸다). 알림(문자 · 푸시)은 회사가 정한다 — api-bundle '알림을 보낼 만한 때'
@@ -186,7 +188,7 @@ interface PharmacyApi {
 
 - 화면 시험: `renderApp({ path, now })` → 화면을 누르고 보이는 글을 본다. 미리 채운 가짜 구현으로 그리거나 새로 고침을 흉내 내려면 `renderApp({ mock })`(같은 `mock`으로 다시 그림). 반환값 `api`로 결과를 확인하고, `demo`로 상담실 동작을 흉내 내고, `store`로 미리 채운다. 컴포넌트 내부는 보지 않는다 (설계서 #102 '시험 결정').
 - 규칙 모듈(점검 일정 · 안전 신호와 경보 · 체크 순서)만 단위 시험을 둔다.
-- 전체 여정 하나는 API 묶음 위에서: `src/mock/journey.test.ts` (연결 → 네이버 예약 들어옴 → 체크 → 보내기 → 수령 완료 → 점검 → 경보 → 연락 완료 → 경과 리포트).
+- 전체 여정 하나는 API 묶음 위에서: `src/mock/journey.test.ts` (네이버 예약 들어옴 → 알림톡 링크 → 이름 · 번호로 연결 → 체크 → 보내기 → 수령 완료 → 점검 → 경보 → 연락 완료 → 경과 리포트).
 - e2e: `e2e/이름.ego.js`를 더하고 `globalThis.E2E = { app, shots }`를 읽어 단계마다 `OK` / `FAIL`, 끝에 `RESULT PASS|FAIL`을 찍는다. `skeleton.ego.js`의 `device()` · `measure()`(가장 작은 글자 · 누르는 곳 · 가로 넘침)를 가져다 쓴다.
 
 ## 디자인 토큰 · 기본 부품 (티켓 #104 · 원문 얼굴 #121)

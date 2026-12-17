@@ -95,7 +95,7 @@ export function PartsGallery() {
         <Section title="입력 칸">
           <div className="ui-stack">
             <TextField label="휴대폰 번호" hint="- 없이 숫자만 넣어 주세요" inputMode="numeric" placeholder="01012345678" />
-            <TextField label="인증번호" inputMode="numeric" defaultValue="12" error="숫자 6자리를 넣어 주세요" />
+            <TextField label="생년월일" inputMode="numeric" defaultValue="1990" error="숫자 8자리를 넣어 주세요" />
           </div>
         </Section>
 

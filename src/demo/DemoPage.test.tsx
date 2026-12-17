@@ -33,30 +33,44 @@ describe("시연 조정 페이지 /demo", () => {
     expect(screen.queryByTestId("main-nav")).toBeNull();
   });
 
-  it("[네이버 예약 들어옴] — 연결 전이면 안내만, 연결 뒤에는 고른 날짜 · 시간의 확정 예약이 지금 상태에 보인다 (기본 내일 11:00)", async () => {
+  it("[네이버 예약 들어옴] — 이름 · 번호 · 날짜 · 시간으로 확정 예약과 그 예약의 알림톡 링크 단추(/r/예약코드)가 생기고, 지금 상태에 보인다 (기본 내일 11:00)", async () => {
     const mock = createMemoryMock({ now: MON_0900_KST });
     const { user } = renderApp({ path: "/demo", mock });
     await screen.findByText("앱 연결 전");
     const group = screen.getByRole("group", { name: "네이버 예약" });
+    expect(within(group).getByLabelText("예약자 이름")).toHaveValue("김민지");
+    expect(within(group).getByLabelText("예약자 휴대폰 번호")).toHaveValue("010-1234-5678");
     expect(within(group).getByLabelText("날짜")).toHaveValue("2026-12-15");
     expect(within(group).getByLabelText("시간")).toHaveValue("11:00");
-    await user.click(within(group).getByRole("button", { name: "네이버 예약 들어옴" }));
-    expect(screen.getByTestId("demo-result")).toHaveTextContent("먼저 앱을 연결해 주세요");
+    expect(within(group).queryByRole("link")).toBeNull();
 
-    await act(async () => {
-      mock.store.set("link.status", { linked: true, name: "김지수", phone: "010-1234-5678" });
-      mock.notify();
-    });
-    await screen.findByText("2단계 (앱 연결됨 · 수령 전)");
+    await user.clear(within(group).getByLabelText("예약자 이름"));
+    await user.click(within(group).getByRole("button", { name: "네이버 예약 들어옴" }));
+    expect(screen.getByTestId("demo-result")).toHaveTextContent("이름을 두 글자 이상 넣어 주세요");
+    expect(within(group).queryByRole("link")).toBeNull();
+
+    await user.type(within(group).getByLabelText("예약자 이름"), "김지수");
     fireEvent.change(within(group).getByLabelText("날짜"), { target: { value: "2026-12-17" } });
     fireEvent.change(within(group).getByLabelText("시간"), { target: { value: "15:30" } });
     await user.click(within(group).getByRole("button", { name: "네이버 예약 들어옴" }));
-    expect(screen.getByTestId("demo-result")).toHaveTextContent("12월 17일 (목) 15:30 확정");
+    expect(screen.getByTestId("demo-result")).toHaveTextContent("12월 17일 (목) 15:30 확정 · 김지수");
     expect(await screen.findByText("확정 · 12월 17일 (목) 15:30 · 김지수")).toBeInTheDocument();
-    // '처음으로' 뒤에는 날짜 · 시간도 처음 값으로
+    const link = within(group).getByRole("link", { name: "알림톡 링크 열기" });
+    expect(link.getAttribute("href")).toMatch(/^\/r\/[a-z0-9]{8}$/);
+    expect(link).toHaveAttribute("href", mock.demo.latestLink());
+    expect(link).toHaveAttribute("target", "_blank");
+    // '처음으로' 뒤에는 칸도 처음 값으로 · 링크 단추는 없어진다
     await user.click(screen.getByRole("button", { name: "처음으로" }));
-    expect(within(screen.getByRole("group", { name: "네이버 예약" })).getByLabelText("날짜")).toHaveValue("2026-12-15");
-    expect(within(screen.getByRole("group", { name: "네이버 예약" })).getByLabelText("시간")).toHaveValue("11:00");
+    const fresh = screen.getByRole("group", { name: "네이버 예약" });
+    expect(within(fresh).getByLabelText("예약자 이름")).toHaveValue("김민지");
+    expect(within(fresh).getByLabelText("날짜")).toHaveValue("2026-12-15");
+    expect(within(fresh).getByLabelText("시간")).toHaveValue("11:00");
+    expect(within(fresh).queryByRole("link")).toBeNull();
+  });
+
+  it("처음으로 note에 인증번호가 없다", () => {
+    renderApp({ path: "/demo", now: MON_0900_KST });
+    expect(document.body.textContent).not.toMatch(/인증번호/);
   });
 
   it("조작하면 지금 상태가 바뀐다: 수령 완료 → 6단계 1일째 → 날짜 넘기기 → 2일째", async () => {

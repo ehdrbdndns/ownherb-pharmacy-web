@@ -8,4 +8,5 @@ window.scrollTo = (() => {}) as typeof window.scrollTo;
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  sessionStorage.clear(); // 알림톡 링크 예약코드 (app/onboarding/linkCode.ts)
 });

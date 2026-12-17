@@ -1,22 +1,17 @@
-// 단계별 온보딩 흐름 (이슈 #120 → #123 → #124 → #126) — 첫 방문 → 앱 시작(두 단추) · 연결 · 동의 → 예약 없는 홈('상담 예약하기' 칸 → 네이버 예약)
-// → 네이버 예약이 들어옴(시연 [네이버 예약 들어옴]) → 상담까지 n일 + 체크 칸 → 수령(탭). 앱 안 예약은 없다 (ADR 0003).
+// 단계별 온보딩 흐름 (이슈 #120 → #123 → #124 → #126 → #127) — 네이버 예약이 들어옴(시연 [네이버 예약 들어옴]) → 예약 확정 알림톡 링크(/r/예약코드)
+// → 앱 시작(두 단추) → 이름 · 번호(인증번호 없음) → 동의 → 상담까지 n일 + 체크 칸 → 수령(탭). 앱 안 예약은 없다 (ADR 0003).
 // API 묶음(메모리 가짜 구현) 위에서 화면을 눌러 확인한다.
 import { act, screen, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { NAVER_BOOKING_URL } from "../../config";
 import { createMemoryMock } from "../../mock";
-import { linkedMock, onboard } from "../../test/onboard";
+import { fromLink, linkedMock, onboard } from "../../test/onboard";
 import { renderApp } from "../../test/renderApp";
 
 // 2026-12-14 (월) 14:00 KST
 const NOW = new Date("2026-12-14T05:00:00Z");
 
 const nav = () => screen.queryByRole("navigation", { name: "주 메뉴" });
-
-/** 시연 판 [네이버 예약 들어옴] — 기본 내일(12월 15일) 11:00 */
-async function demoNaver(user: UserEvent) {
-  await user.click(within(screen.getByRole("group", { name: "네이버 예약" })).getByRole("button", { name: "네이버 예약 들어옴" }));
-}
 
 /** 네이버 예약으로 새 탭에서 여는 링크인가 */
 function expectNaver(link: HTMLElement) {
@@ -25,15 +20,23 @@ function expectNaver(link: HTMLElement) {
   expect(link).toHaveAttribute("rel", "noopener noreferrer");
 }
 
-describe("1 · 앱 처음 연 사람 → 앱 시작 → 연결 → 동의 (탭 없음)", () => {
-  it("앱 시작: 원문 글 · 단추 둘([아직 예약 전이에요 · 네이버 예약] → 네이버 예약 새 탭, [이름 · 전화번호로 시작] → 연결) · 로고는 화면 안 OWNHERB 하나", async () => {
+const NOTE = "이름 · 번호가 네이버 예약과 같은지 확인해 주세요. 그래도 안 되면 약국에 말씀해 주세요.";
+
+/** 이름 · 번호 화면에서 넣고 [확인하고 시작] */
+async function login(user: UserEvent, name: string, phone: string) {
+  await user.type(await screen.findByRole("textbox", { name: "이름" }), name);
+  await user.type(screen.getByRole("textbox", { name: "휴대폰 번호" }), phone);
+  await user.click(screen.getByRole("button", { name: "확인하고 시작" }));
+}
+
+describe("1 · 앱 처음 연 사람 → 앱 시작 → 이름 · 번호 → 동의 (탭 없음)", () => {
+  it("앱 시작: 원문 글(:18590~18592) · 단추 둘([아직 예약 전이에요 · 네이버 예약] → 네이버 예약 새 탭, [이름 · 전화번호로 시작] → 이름 · 번호) · 로고는 화면 안 OWNHERB 하나", async () => {
     renderApp({ now: NOW });
     const start = await screen.findByTestId("start");
     expect(within(start).getByRole("heading", { level: 1, name: "상담 예약부터 복용 경과까지 한곳에서" })).toBeInTheDocument();
     expect(start).toHaveTextContent("한약국 · 현대백화점 판교점");
-    expect(start).not.toHaveTextContent("예약하신 이름과 전화번호로 시작해요."); // 단추와 같은 말이라 뺐다 (#124 C13)
-    // 안전 안내는 홈과 같은 문구 (StageHome SAFETY_NOTE, QA 12)
-    expect(screen.getByText("진단이 아닌 상담 참고용이에요. 숨쉬기 어렵거나 가슴이 아프면 바로 119에 연락하세요.")).toBeInTheDocument();
+    expect(start).toHaveTextContent("예약하신 이름과 전화번호로 시작해요."); // 원문 :18590 그대로 (#127)
+    expect(within(start).getByText("진단이 아닌 상담 참고용이에요. 불편하면 의료기관을 찾아 주세요.")).toBeInTheDocument(); // 원문 :18591
     // 원문 :18592 글 그대로 → 네이버 예약
     expectNaver(within(start).getByRole("link", { name: "아직 예약 전이에요 · 네이버 예약" }));
     expect(within(start).getByRole("link", { name: "이름 · 전화번호로 시작" })).toHaveAttribute("href", "/start/link");
@@ -58,17 +61,14 @@ describe("1 · 앱 처음 연 사람 → 앱 시작 → 연결 → 동의 (탭 �
     }
   });
 
-  it("[이름 · 전화번호로 시작] → 연결 → 동의(필수 셋이 있어야) → 예약이 없으면 예약 없는 홈(날짜 · 시간 화면 아님) · 탭 넷", async () => {
-    const { user, api } = renderApp({ now: NOW });
-    await screen.findByTestId("start");
+  it("알림톡 링크(/r/예약코드) → 앱 시작 → 이름 · 번호 → 동의(필수 셋이 있어야) → '김지수 님 · 상담까지 1일' · 탭 넷", async () => {
+    const { user, api } = fromLink({ now: NOW });
+    expect(await screen.findByTestId("start")).toBeInTheDocument();
+    expect(nav()).toBeNull();
 
     await user.click(screen.getByRole("link", { name: "이름 · 전화번호로 시작" }));
-    expect(await screen.findByRole("heading", { level: 1, name: "앱 연결" })).toBeInTheDocument();
-    await user.type(screen.getByRole("textbox", { name: "이름" }), "김지수");
-    await user.type(screen.getByRole("textbox", { name: "휴대폰 번호" }), "01012345678");
-    await user.click(screen.getByRole("button", { name: "인증번호 받기" }));
-    await user.type(await screen.findByRole("textbox", { name: "인증번호 6자리" }), "123456");
-    await user.click(screen.getByRole("button", { name: "확인" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "예약하신 이름과 전화번호를 넣어 주세요" })).toBeInTheDocument();
+    await login(user, "김지수", "01012345678");
 
     expect(await screen.findByRole("heading", { level: 1, name: "김지수 님, 동의 설정을 해 주세요" })).toBeInTheDocument();
     expect(screen.getByText(/여기서 한 번만 받아요/)).toBeInTheDocument();
@@ -80,45 +80,133 @@ describe("1 · 앱 처음 연 사람 → 앱 시작 → 연결 → 동의 (탭 �
     await user.click(screen.getByRole("checkbox", { name: /건강 관련 민감정보/ }));
     await user.click(start);
 
-    expect(await screen.findByRole("heading", { level: 1, name: "아직 예약이 없어요" })).toBeInTheDocument();
-    expect(screen.queryByRole("group", { name: "날짜" })).toBeNull();
-    expectNaver(screen.getByRole("link", { name: "상담 예약하기" }));
+    const hero = await screen.findByTestId("stage-confirmed");
+    expect(hero).toHaveTextContent("김지수 님");
+    expect(within(hero).getByRole("heading", { level: 1, name: "상담까지 1일" })).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/예약 확인 중/);
+    expect(await api.link.status()).toEqual({ linked: true, name: "김지수", phone: "010-1234-5678" });
     expect(await api.link.consent()).toMatchObject({ req: { age: true, basic: true, sens: true }, opt: { mkt: false } });
     expect(await screen.findByRole("navigation", { name: "주 메뉴" })).toBeInTheDocument();
-    // 1단계 소개 화면 · 서랍은 없다
-    expect(screen.queryByRole("link", { name: "맞춤 한약 상담 예약" })).toBeNull();
-    expect(screen.queryByText(/약 17/)).toBeNull();
-    expect(screen.queryByRole("button", { name: /이런 분들이 찾아요|투명하게 공개해요|방문 흐름/ })).toBeNull();
   });
 
-  it("다시 연결하는 사람(동의 기록 있음)은 동의 화면 없이 바로 예약 없는 홈", async () => {
+  it("이름 · 번호 화면: 원문 글 · 칸 · 안내 카드 그대로(:18595~18601), 인증번호 · '예약 정보로 채우기 (시험)' 없음", async () => {
+    const { user } = fromLink({ now: NOW });
+    await user.click(await screen.findByRole("link", { name: "이름 · 전화번호로 시작" }));
+    await screen.findByRole("heading", { level: 1, name: "예약하신 이름과 전화번호를 넣어 주세요" });
+    expect(screen.getByText("네이버 예약 때 쓰신 그대로요. 처음이면 연결, 다시 오셨으면 로그인이에요. 방법은 같아요.")).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "이름" })).toHaveAttribute("placeholder", "예) 김민지");
+    const phone = screen.getByRole("textbox", { name: "휴대폰 번호" });
+    expect(phone).toHaveAttribute("placeholder", "010-1234-5678");
+    expect(phone).toHaveAttribute("inputmode", "tel");
+    expect(screen.getByText("연결이 안 되면")).toBeInTheDocument();
+    expect(screen.getByText(NOTE)).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/인증번호|예약 정보로 채우기/);
+    expect(screen.queryByRole("button", { name: /인증번호|예약 정보로 채우기/ })).toBeNull();
+    expect(screen.getByRole("link", { name: /이전/ })).toHaveAttribute("href", "/start");
+  });
+
+  it("[확인하고 시작]은 이름 2자 미만이거나 번호 모양(01[016789] + 7~8자리)이 틀리면 눌리지 않는다", async () => {
+    const { user } = fromLink({ now: NOW });
+    await user.click(await screen.findByRole("link", { name: "이름 · 전화번호로 시작" }));
+    const name = await screen.findByRole("textbox", { name: "이름" });
+    const phone = screen.getByRole("textbox", { name: "휴대폰 번호" });
+    const ok = screen.getByRole("button", { name: "확인하고 시작" });
+    expect(ok).toBeDisabled();
+    await user.type(name, "김");
+    await user.type(phone, "010-1234-5678");
+    expect(ok).toBeDisabled();
+    await user.type(name, "지수");
+    expect(ok).toBeEnabled();
+    for (const bad of ["010-1234", "020-1234-5678", "012-1234-5678"]) {
+      await user.clear(phone);
+      await user.type(phone, bad);
+      expect(ok, bad).toBeDisabled();
+    }
+    await user.clear(phone);
+    await user.type(phone, "011 234 5678");
+    expect(ok).toBeEnabled();
+  });
+
+  it("이름 · 번호가 링크의 예약과 다르면 연결하지 않고, 원문 안내 카드 글을 알린다 (role=alert) — 고쳐 넣으면 이어진다", async () => {
+    const { user, api } = fromLink({ now: NOW });
+    await user.click(await screen.findByRole("link", { name: "이름 · 전화번호로 시작" }));
+    await login(user, "김지우", "010-1234-5678");
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("연결이 안 되면");
+    expect(alert).toHaveTextContent(NOTE);
+    expect(screen.getAllByText(NOTE)).toHaveLength(1); // 같은 글을 두 번 그리지 않는다
+    expect(screen.getByRole("heading", { level: 1, name: "예약하신 이름과 전화번호를 넣어 주세요" })).toBeInTheDocument();
+    expect((await api.link.status()).linked).toBe(false);
+
+    const name = screen.getByRole("textbox", { name: "이름" });
+    await user.clear(name);
+    await user.type(name, "김지수");
+    await user.click(screen.getByRole("button", { name: "확인하고 시작" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "김지수 님, 동의 설정을 해 주세요" })).toBeInTheDocument();
+  });
+
+  it("틀린 · 취소된 · 오래된 링크는 오류 없이 일반 시작 화면 — 링크 없이 처음인 사람은 이어지지 않는다", async () => {
     const mock = createMemoryMock({ now: NOW });
-    const { user } = renderApp({ mock });
+    mock.demo.naverBooking({ name: "김지수", phone: "010-1234-5678", date: "2026-12-15", time: "11:00" });
+    const link = mock.demo.latestLink()!;
+    const cancelled = () => mock.store.set("booking.list", mock.store.get<{ status: string }[]>("booking.list")!.map((b) => ({ ...b, status: "취소" })));
+    for (const [label, path, before] of [
+      ["틀린 링크", "/r/zzzzzzzz", () => {}],
+      ["취소된 예약", link, cancelled],
+    ] as const) {
+      before();
+      const { unmount } = renderApp({ mock, path });
+      expect(await screen.findByTestId("start"), label).toBeInTheDocument();
+      expect(screen.queryByRole("alert"), label).toBeNull();
+      unmount();
+    }
+    // 취소된 예약의 링크로 연 뒤 이름 · 번호를 넣어도 이어지지 않는다
+    const { user, api } = renderApp({ mock, path: link });
+    await user.click(await screen.findByRole("link", { name: "이름 · 전화번호로 시작" }));
+    await login(user, "김지수", "010-1234-5678");
+    expect(await screen.findByRole("alert")).toHaveTextContent(NOTE);
+    expect((await api.link.status()).linked).toBe(false);
+  });
+
+  it("날짜가 지난 예약의 링크도 일반 시작 화면", async () => {
+    const mock = createMemoryMock({ now: NOW });
+    mock.demo.naverBooking({ name: "김지수", phone: "010-1234-5678", date: "2026-12-15", time: "11:00" });
+    const link = mock.demo.latestLink()!;
+    mock.demo.advanceDays(2);
+    const { user, api } = renderApp({ mock, path: link });
+    await user.click(await screen.findByRole("link", { name: "이름 · 전화번호로 시작" }));
+    await login(user, "김지수", "010-1234-5678");
+    expect(await screen.findByRole("alert")).toHaveTextContent(NOTE);
+    expect((await api.link.status()).linked).toBe(false);
+  });
+
+  it("이미 연결한 사람이 링크를 열면 홈", async () => {
+    const mock = linkedMock({ now: NOW });
+    mock.demo.naverBooking({ date: "2026-12-15", time: "11:00" });
+    renderApp({ mock, path: mock.demo.latestLink()! });
+    expect(await screen.findByTestId("stage-confirmed")).toBeInTheDocument();
+  });
+
+  it("다시 오는 고객(동의 기록 있음)은 같은 화면으로 로그인 — 링크 없이도, 동의 화면 없이 바로 홈", async () => {
+    const mock = createMemoryMock({ now: NOW });
+    const { user } = fromLink({ mock });
     await onboard(user); // 처음 연결 · 동의
     // 연결만 풀린 상태(다른 기기 · 다시 로그인) 흉내: 동의 기록은 남는다
     await act(async () => {
       mock.store.set("link.status", { linked: false });
       mock.demo.advanceDays(0);
     });
-    // 연결이 풀리면 홈은 앱 시작
+    // 연결이 풀리면 홈은 앱 시작 — 링크 없이 같은 화면으로
     await user.click(await screen.findByRole("link", { name: "이름 · 전화번호로 시작" }));
-    await user.type(await screen.findByRole("textbox", { name: "이름" }), "김지수");
-    await user.type(screen.getByRole("textbox", { name: "휴대폰 번호" }), "01012345678");
-    await user.click(screen.getByRole("button", { name: "인증번호 받기" }));
-    await user.type(await screen.findByRole("textbox", { name: "인증번호 6자리" }), "123456");
-    await user.click(screen.getByRole("button", { name: "확인" }));
-    expect(await screen.findByRole("heading", { level: 1, name: "아직 예약이 없어요" })).toBeInTheDocument();
+    await login(user, "김지수", "010-1234-5678");
+    expect(await screen.findByTestId("stage-confirmed")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /동의 설정/ })).toBeNull();
   });
 
   it("앱 동의에 '만 14세 이상입니다'가 필수로 있고, 14세 미만을 건너뛰는 링크는 없다 (원문 ap73 동의 설정)", async () => {
-    const { user, api } = renderApp({ now: NOW });
+    const { user, api } = fromLink({ now: NOW });
     await user.click(await screen.findByRole("link", { name: "이름 · 전화번호로 시작" }));
-    await user.type(await screen.findByRole("textbox", { name: "이름" }), "김지수");
-    await user.type(screen.getByRole("textbox", { name: "휴대폰 번호" }), "01012345678");
-    await user.click(screen.getByRole("button", { name: "인증번호 받기" }));
-    await user.type(await screen.findByRole("textbox", { name: "인증번호 6자리" }), "123456");
-    await user.click(screen.getByRole("button", { name: "확인" }));
+    await login(user, "김지수", "01012345678");
     await screen.findByRole("heading", { level: 1, name: /동의 설정을 해 주세요/ });
     expect(screen.queryByRole("link", { name: /만 14세 미만/ })).toBeNull();
     expect(screen.getByRole("checkbox", { name: /\[필수\] 만 14세 이상입니다/ })).toBeInTheDocument();
@@ -132,13 +220,9 @@ describe("1 · 앱 처음 연 사람 → 앱 시작 → 연결 → 동의 (탭 �
   });
 
   it("'필수 항목만 모두 동의'는 필수 셋은 켜고 선택은 모두 끈다. 이미 필수만 켜져 있으면 필수 셋을 끈다 (QA 9)", async () => {
-    const { user, api } = renderApp({ now: NOW });
+    const { user, api } = fromLink({ now: NOW });
     await user.click(await screen.findByRole("link", { name: "이름 · 전화번호로 시작" }));
-    await user.type(await screen.findByRole("textbox", { name: "이름" }), "김지수");
-    await user.type(screen.getByRole("textbox", { name: "휴대폰 번호" }), "01012345678");
-    await user.click(screen.getByRole("button", { name: "인증번호 받기" }));
-    await user.type(await screen.findByRole("textbox", { name: "인증번호 6자리" }), "123456");
-    await user.click(screen.getByRole("button", { name: "확인" }));
+    await login(user, "김지수", "01012345678");
     await screen.findByRole("heading", { level: 1, name: /동의 설정을 해 주세요/ });
     const all = screen.getByRole("checkbox", { name: "전체 동의 (선택 포함)" });
     const reqOnly = screen.getByRole("checkbox", { name: "필수 항목만 모두 동의" });
@@ -174,13 +258,13 @@ describe("1 · 앱 처음 연 사람 → 앱 시작 → 연결 → 동의 (탭 �
     await user.click(mkt);
     expect(reqOnly).not.toBeChecked();
     await user.click(start);
-    expect(await screen.findByRole("heading", { level: 1, name: "아직 예약이 없어요" })).toBeInTheDocument();
+    expect(await screen.findByTestId("stage-confirmed")).toBeInTheDocument();
     expect(await api.link.consent()).toMatchObject({ req: { age: true, basic: true, sens: true }, opt: { mkt: true, noti: false } });
   });
 
-  it("탭 없는 틀(앱 연결)의 머리는 로고(OWNHERB / PHARMACY) 한 줄 — 글자 크게 보기 · 내 정보가 없다 (2026-12-15)", async () => {
+  it("탭 없는 틀(이름 · 번호)의 머리는 로고(OWNHERB / PHARMACY) 한 줄 — 글자 크게 보기 · 내 정보가 없다 (2026-12-15)", async () => {
     renderApp({ now: NOW, path: "/start/link" });
-    await screen.findByRole("heading", { level: 1, name: "앱 연결" });
+    await screen.findByRole("heading", { level: 1, name: "예약하신 이름과 전화번호를 넣어 주세요" });
     const head = within(screen.getByTestId("onboarding-frame")).getAllByRole("banner")[0]; // 틀 머리 (본문 화면에도 header가 있다)
     expect(within(head).getByRole("link", { name: "오너브 처음 화면" })).toHaveTextContent("OWNHERBPHARMACY");
     expect(within(head).queryByRole("checkbox")).toBeNull();
@@ -207,9 +291,8 @@ describe("3 · 확정된 네이버 예약이 없으면 — 예약 없는 홈 · 
 
 describe("4 · 네이버 예약이 들어오면 → 'OOO 님 · 상담까지 n일' → 상담 전 체크 칸", () => {
   it("확정되면 '김지수 님 · 상담까지 1일' · 큰 시각 · 장소 · 체크 칸(링크), 동의는 앞에서 받아 체크에 동의 화면이 없다", async () => {
-    const { user } = renderApp({ now: NOW });
+    const { user } = fromLink({ now: NOW });
     await onboard(user);
-    await demoNaver(user);
 
     const hero = await screen.findByTestId("stage-confirmed");
     expect(hero).toHaveTextContent("김지수 님");
@@ -266,9 +349,8 @@ describe("4 · 네이버 예약이 들어오면 → 'OOO 님 · 상담까지 n�
 
 describe("5 · 수령 완료 뒤 → 6단계, 탭 넷", () => {
   it("수령 완료 → 탭 넷 · 복약 중 홈. 다음 상담 카드 [네이버 예약 열기]는 네이버로, 다음 네이버 예약이 들어오면 탭은 그대로 홈 위에 '다음 상담까지 n일'", async () => {
-    const { user, demo } = renderApp({ now: NOW });
+    const { user, demo } = fromLink({ now: NOW });
     await onboard(user);
-    await demoNaver(user);
     await screen.findByTestId("stage-confirmed");
     // 상담 날(12월 15일) 오후 — 상담을 마치고 약을 받는다
     await user.click(screen.getByRole("button", { name: "날짜 넘기기" }));

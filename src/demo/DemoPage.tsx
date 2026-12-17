@@ -10,7 +10,7 @@ import { openAlerts } from "../rules/course/checkin";
 import { dayNumber } from "../rules/course/schedule";
 import { kstDate } from "../rules/date";
 import { Button } from "../ui";
-import { DEMO_CODE, type DemoControls } from "../mock";
+import type { DemoControls } from "../mock";
 import { NaverBookingDemo } from "./NaverBookingDemo";
 import { PickupDemo } from "./PickupDemo";
 import { announceReset } from "./sync";
@@ -95,7 +95,7 @@ export function DemoActions({ controls }: { controls: DemoControls }) {
       </div>
       <div role="group" aria-label="처음으로" className="demo-section" data-testid="demo-start-over">
         <p className="demo-title">처음으로</p>
-        <p className="demo-note">저장된 데이터를 모두 지우고 시계도 처음으로. 열린 고객 탭은 처음 화면으로 간다. 인증번호 {DEMO_CODE}</p>
+        <p className="demo-note">저장된 데이터를 모두 지우고 시계도 처음으로. 열린 고객 탭은 처음 화면으로 간다.</p>
         <div className="demo-row">
           <Button
             variant="secondary"
@@ -118,12 +118,13 @@ export function DemoActions({ controls }: { controls: DemoControls }) {
 }
 
 /** 지금 상태 한눈에: 오늘 날짜 · 단계 · 예약 상태 (고객 탭에서 바꿔도 storage 이벤트로 다시 읽는다) */
-function DemoState() {
+function DemoState({ controls }: { controls: DemoControls }) {
   const now = useNow();
   const { data } = useApiData(async (api) => {
+    // 예약은 연결 전에도 보이게 약국에 들어온 것 전부 (api.booking.mine은 연결한 사람 것만)
     const [link, bookings, course, check, alerts] = await Promise.all([
       api.link.status(),
-      api.booking.mine(),
+      controls.allBookings(),
       api.course.current(),
       api.check.status(),
       api.course.alerts(),
@@ -192,7 +193,7 @@ export function DemoPage({ controls }: { controls: DemoControls }) {
           고객 화면 새 탭으로 열기
         </a>
       </header>
-      <DemoState />
+      <DemoState controls={controls} />
       <DemoActions controls={controls} />
     </main>
   );
