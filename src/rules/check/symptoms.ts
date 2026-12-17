@@ -128,7 +128,8 @@ export function groupsOf(ri: number, sex: CheckSex | null): { g: string; items: 
 
 /** 원문 topR(ri, sex, 8) (:22121) — 부위의 '많이 고른 증상' 8개(원문 성별 기준 · 숨긴 증상도 들어 있음) */
 export function popularOf(ri: number, sex: CheckSex | null): SymRow[] {
-  const all = origGroups(ri, sex).flatMap((g) => g.items);
+  // 성별을 아직 모르면 여자 목록 (symVisible과 같은 기준)
+  const all = origGroups(ri, sex ?? "여").flatMap((g) => g.items);
   return all.filter((o, i) => all.findIndex((x) => x.id === o.id) === i).sort((a, b) => b.pop - a.pop).slice(0, 8);
 }
 /**
@@ -154,7 +155,7 @@ export function searchSyms(ri: number, sex: CheckSex | null, q: string): Sym[] |
   const t = q.trim();
   if (!t) return null;
   const shown = new Set(symsOf(ri, sex).map((s) => s.id));
-  return origGroups(ri, sex)
+  return origGroups(ri, sex ?? "여")
     .flatMap((g) => g.items)
     .filter((o) => shown.has(o.id) && o.t.includes(t))
     .map((o) => SYM_BY_ID[o.id]);

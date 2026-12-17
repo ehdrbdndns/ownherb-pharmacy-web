@@ -1,8 +1,8 @@
 // 증상 찾기 (티켓 #131) — 원문 listHTML :22163-22164 · 입력 :22226-22227. 실행 화면에서 읽은 결과(runtime-pin.json search)와 맞춘다.
 import pin from "./original/runtime-pin.json";
-import { SEARCH_LABEL, searchLine, searchPlaceholder, searchSyms } from "./symptoms";
+import { SEARCH_LABEL, searchLine, searchPlaceholder, searchSyms, topOf } from "./symptoms";
 
-const ids = (ri: number, sex: "여" | "남", q: string) => searchSyms(ri, sex, q)?.map((s) => s.id) ?? null;
+const ids = (ri: number, sex: "여" | "남" | null, q: string) => searchSyms(ri, sex, q)?.map((s) => s.id) ?? null;
 
 describe("증상 찾기 규칙", () => {
   it("빈 칸 · 띄어쓰기만이면 찾지 않는다(목록을 그대로 보인다)", () => {
@@ -24,6 +24,11 @@ describe("증상 찾기 규칙", () => {
     expect(searchLine("눈", searchSyms(0, "여", "눈")!.length)).toBe("‘눈’ 1개");
     expect(searchLine("쥐", 0)).toBe("‘쥐’ 이 부위에서 찾지 못했어요 · 아래 ‘그 밖에’에 써 주세요");
     expect(searchLine(" 속 ", 2)).toBe("‘속’ 2개");
+  });
+
+  it("성별을 아직 모르면 여자 목록으로 찾고 고른다 (목록 symsOf와 같은 기준)", () => {
+    expect(ids(4, null, "생리")).toEqual(ids(4, "여", "생리"));
+    expect(topOf(4, null).map((s) => s.id)).toEqual(topOf(4, "여").map((s) => s.id));
   });
 
   it("입력 칸 안내 글은 부위마다 원문 예시 (:22180)", () => {
