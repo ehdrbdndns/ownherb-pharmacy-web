@@ -51,6 +51,8 @@ export interface Screen {
   eyebrow?: string;
   /** 몸 그림 부위 화면 · 그 부위 증상의 자세히 화면이면 부위 번호 (찾는 글 · 많이 고른 더하기가 이것으로 옮김을 가른다, bodySession.ts) */
   region?: number;
+  /** 진행 'n / N'에서 한 칸으로 세는 묶음 (#134 — 원문 ikPos :3664는 단계로 센다: 몸 그림 k10은 부위 · 증상 화면이 몇 개든 한 칸). 없으면 화면 id */
+  unit?: string;
 }
 
 /** 답해야 다음: 통과면 null, 아니면 화면에 보일 안내 */
@@ -74,6 +76,8 @@ export interface StepDef {
   show?: (f: Facts) => boolean;
   check?: Rule;
   expand?: (f: Facts) => ScreenSpec[];
+  /** 진행 칸 묶음 (Screen.unit) */
+  unit?: string;
 }
 
 export function newAnswers(): CheckAnswers {
@@ -302,26 +306,39 @@ export const CHECK_STEPS: StepDef[] = [
     title: (f) => `${f.answers.goal ? GOAL_BY_KEY[f.answers.goal].t : "분야"}에서 해당하는 것`,
     lead: "해당하는 것을 모두 골라 주세요. 없으면 그대로 [다음]을 눌러 주세요.",
     when: { branch: "goal" },
+    unit: "goal-check",
     show: (f) => !!f.answers.goal && goalsFor(f.age, f.sex).includes(f.answers.goal),
   },
-  { step: "chk-detail", when: { branch: "goal" }, expand: chkDetail },
+  { step: "chk-detail", unit: "goal-check", when: { branch: "goal" }, expand: chkDetail },
   {
     step: "body",
+    unit: "body",
     title: (f) => bodyTitle(f),
     // 불편한 곳으로 시작: 원문 최종 화면은 제목만 (#132 — 안내 줄 :22174 span은 :35585에서 숨김)
     lead: (f) => (f.branch === "goal" ? "분야 체크에 없던 불편이 있으면 골라 주세요. 겹쳐도 괜찮아요." : ""),
     check: (f) => (f.answers.body.none || f.answers.body.regions.length ? null : "불편한 부위를 고르거나 '불편한 곳 없어요'를 눌러 주세요"),
   },
-  { step: "body-detail", expand: bodyDetail },
+  { step: "body-detail", unit: "body", expand: bodyDetail },
   // #132 '다른 부위는 어떠세요?' (원문 b81 ph 'more' :22174) — 고른 부위를 모두 마친 뒤. 제목은 몸 그림과 같고 화면 안에 '다른 부위는 어떠세요?'
-  // 새로 고른 부위는 그 부위 화면으로 (CheckPage), 답한 부위를 누르면 고치러 연다. 확인 체크 2개(원문 최종 :22200 자리)는 #134 확인 화면 몫
+  // 새로 고른 부위는 그 부위 화면으로 (CheckPage), 답한 부위를 누르면 고치러 연다. 확인 칸 2개는 원문 okInline(:26909)처럼 여기에도 있다
   {
     step: "more",
+    unit: "body",
     title: (f) => bodyTitle(f),
     show: (f) => !f.answers.body.none && f.answers.body.regions.length > 0,
   },
+  // #134 몸 그림 확인 '이렇게 보낼게요' (원문 b81 'map' :22194-22200 · 꾸밈 decoOk :35774). v12.58에서 확인을 앞 화면에 합쳐(:26908)
+  // 앞으로 갈 때는 건너뛰고(CheckPage — :27385 [다음]이 바로 다음 단계), 다음 화면에서 [이전]으로 오면 보인다. 같은 몸 그림 단계라 진행 칸은 그대로
+  {
+    step: "map",
+    unit: "body",
+    title: (f) => bodyTitle(f),
+    show: (f) => !f.answers.body.none && f.answers.body.regions.length > 0,
+  },
+  // 몸 그림에서 고른 증상이 둘 이상일 때만 보여서, 진행 칸은 몸 그림과 한 칸으로 센다 (#134 — 증상을 고르면 칸 수가 뛰지 않게, 판단)
   {
     step: "pri",
+    unit: "body",
     title: "가장 불편한 것 하나",
     lead: "방금 고른 증상 가운데 가장 불편한 것 하나를 골라 주세요. 복약 중 경과를 볼 때 기준이 돼요.",
     show: (f) => pickedIds(f.answers).length >= 2,
@@ -361,8 +378,8 @@ export const CHECK_STEPS: StepDef[] = [
     check: safetyCheck,
   },
   // ← #111: 추가 안전 확인(분야로 시작했을 때만) · 생리 · 임신 · 수유(여자 만 15~55세)
-  { step: "extra-safety", when: { branch: "goal" }, expand: extraSafety },
-  { step: "period-preg", when: { sex: "여", minAge: 15, maxAge: 56 }, expand: periodPreg },
+  { step: "extra-safety", unit: "extra-safety", when: { branch: "goal" }, expand: extraSafety },
+  { step: "period-preg", unit: "period-preg", when: { sex: "여", minAge: 15, maxAge: 56 }, expand: periodPreg },
   { step: "review", title: "마지막으로 확인해 주세요" },
 ];
 
@@ -386,9 +403,10 @@ function build(ctx: CheckContext, steps: StepDef[]): ScreenSpec[] {
   return steps
     .filter((d) => visible(d, f))
     .flatMap((d) =>
-      d.expand
+      (d.expand
         ? d.expand(f)
-        : [{ id: d.step, step: d.step, title: kidPrefix(f) + text(d.title, f), lead: text(d.lead, f) || undefined, check: d.check }],
+        : [{ id: d.step, step: d.step, title: kidPrefix(f) + text(d.title, f), lead: text(d.lead, f) || undefined, check: d.check }]
+      ).map((s) => (d.unit ? { ...s, unit: d.unit } : s)),
     );
 }
 
@@ -405,6 +423,22 @@ export function canNext(ctx: CheckContext, id: string, steps: StepDef[] = CHECK_
   if (!s) return { ok: false, reason: "지금 답으로는 없는 질문이에요" };
   const reason = failOf(s, factsOf(ctx));
   return reason ? { ok: false, reason } : { ok: true };
+}
+
+/**
+ * 진행 'n / N' (#134 버그 고침: 칸 수가 뛰지 않게). 원문 ikPos(:3664)처럼 단계로 센다 — 같은 묶음(unit)의 화면은 한 칸.
+ * 몸 그림(부위 고르기 · 부위 · 증상 자세히 · 다른 부위 · 확인), 분야 체크와 그 자세히, 추가 안전 확인, 생리 · 임신 · 수유가 한 칸씩이라
+ * 부위 · 증상을 고르거나 임신 답으로 질문이 늘고 줄어도 N이 그대로다
+ */
+export function progressOf(ctx: CheckContext, id: string, steps: StepDef[] = CHECK_STEPS): { n: number; total: number } {
+  const units: string[] = [];
+  for (const s of build(ctx, steps)) {
+    const u = s.unit ?? s.id;
+    if (units[units.length - 1] !== u) units.push(u);
+  }
+  const s = build(ctx, steps).find((x) => x.id === id);
+  const i = s ? units.indexOf(s.unit ?? s.id) : -1;
+  return { n: i + 1, total: units.length };
 }
 
 /** 다음 화면 id (마지막이면 null) */

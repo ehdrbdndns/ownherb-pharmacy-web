@@ -5,12 +5,13 @@ import { withBody } from "./body";
 import type { Cell } from "./cells";
 import { EXTRA_QS, cellIds, cellOn } from "./goals";
 
-const keepNotFromGoalCheck = (picks: CheckAnswers["body"]["picks"]) => Object.fromEntries(Object.entries(picks).filter(([, v]) => !v.fromGoalCheck));
-
-/** 분야 고르기. 바뀌면 앞 분야로 고른 칸 · 증상(fromGoalCheck) · 추가 안전 확인 답을 지운다 */
+/**
+ * 분야 고르기. 바뀌면 앞 분야의 체크만 하는 칸 · 추가 안전 확인 답을 지운다.
+ * 고른 증상 · 그 답은 남긴다 (#134 버그 고침 — 확인 화면에서 분야를 바꾸면 증상이 사라졌다. 원문은 분야 체크 답이 몸 그림 증상과 같은 자리라 분야를 바꿔도 남는다, N:56832-56835)
+ */
 export function setGoal(a: CheckAnswers, goal: GoalKey): CheckAnswers {
   if (a.goal === goal) return a;
-  return withBody({ ...a, goal, chk: [], extra: {} }, { ...a.body, picks: keepNotFromGoalCheck(a.body.picks) });
+  return withBody({ ...a, goal, chk: [], extra: {} }, a.body);
 }
 
 const addPicks = (a: CheckAnswers, ids: string[]): CheckAnswers => {

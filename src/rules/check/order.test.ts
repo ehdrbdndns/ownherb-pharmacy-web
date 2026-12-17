@@ -2,7 +2,7 @@
 import type { CheckAnswers } from "../../api/check";
 import { answerPick, setEtc, toggleUrgent, togglePick } from "./body";
 import { clearClock, paintHour, setAllNo, setDx, setSafety, setThy } from "./life";
-import { canNext, checkScreens, firstIncomplete, newAnswers, nextScreen, prevScreen, resumeAt, submitError, syncPri, type CheckContext, type StepDef } from "./order";
+import { canNext, checkScreens, firstIncomplete, newAnswers, nextScreen, prevScreen, progressOf, resumeAt, submitError, syncPri, type CheckContext, type StepDef } from "./order";
 
 const TODAY = "2026-12-14";
 const ctx = (a: Partial<CheckAnswers> = {}, consented = true): CheckContext => ({ answers: { ...newAnswers(), ...a }, consented, today: TODAY });
@@ -37,6 +37,7 @@ describe("체크 순서 — 불편한 곳으로 시작", () => {
       "tod:6.1.0",
       "sev:6.1.0",
       "more",
+      "map", // #134 몸 그림 확인 — 앞으로 갈 때는 CheckPage가 건너뛴다
       "pri",
       ...TAIL,
       "review",
@@ -173,7 +174,9 @@ describe("옮기기 · 이어서 하기", () => {
     const c = ctx({ ...ADULT, body });
     expect(nextScreen(c, "start")).toBe("body");
     expect(nextScreen(c, "sev:0.0.0")).toBe("more");
-    expect(nextScreen(c, "more")).toBe("clock");
+    expect(nextScreen(c, "more")).toBe("map");
+    expect(nextScreen(c, "map")).toBe("clock");
+    expect(prevScreen(c, "clock")).toBe("map");
     expect(nextScreen(c, "safety")).toBe("review");
     expect(prevScreen(c, "body")).toBe("start");
     expect(prevScreen(c, "birth")).toBe("who");
@@ -226,7 +229,7 @@ describe("체크 순서 — 하루 시계 · 생활 4화면 · 건강 · 안전 
 
   it("1순위 고민 뒤: 하루 시계 → 생활 4화면 → 건강 · 질병 → 안전 7문항 → 확인 (하루 시계는 생활 앞)", () => {
     const s = ids(ctx({ ...ADULT, body: oneSym }));
-    expect(s.slice(s.indexOf("sev:0.0.0") + 1)).toEqual(["more", "clock", "life:a", "life:b", "life:c", "life:d", "dx", "safety", "review"]);
+    expect(s.slice(s.indexOf("sev:0.0.0") + 1)).toEqual(["more", "map", "clock", "life:a", "life:b", "life:c", "life:d", "dx", "safety", "review"]);
   });
 
   it("'불편한 곳 없어요'여도 하루 시계 · 생활 · 건강 · 안전은 묻는다", () => {
@@ -282,5 +285,24 @@ describe("바로 진료가 먼저인 증상 · 그 밖에 · 직접 쓰기 — �
   it("그 밖에 · 직접 쓰기로 적은 부위도 넘어간다", () => {
     const a = setEtc({ ...newAnswers(), ...ADULT }, 0, "눈이 자주 시려요");
     expect(canNext(regionOnly(a), "region:0").ok).toBe(true);
+  });
+});
+
+describe("진행 칸 (#134 — 원문 ikPos :3664처럼 단계로 센다)", () => {
+  it("몸 그림(부위 · 증상 · 다른 부위 · 확인 · 1순위 고민)은 한 칸 — 부위 · 증상을 골라도 N이 그대로", () => {
+    const none = ctx({ ...ADULT, body: { none: false, regions: [], picks: {} } });
+    const many = ctx({ ...ADULT, body: { none: false, regions: [0, 6], picks: { "0.0.0": {}, "6.1.0": {} } } });
+    expect(progressOf(many, "body").total).toBe(progressOf(none, "body").total);
+    const n = progressOf(many, "body").n;
+    for (const id of ["region:0", "since:0.0.0", "sev:6.1.0", "more", "map", "pri"]) expect(progressOf(many, id)).toEqual(progressOf(many, "body"));
+    expect(progressOf(many, "clock").n).toBe(n + 1);
+    expect(progressOf(many, "review")).toEqual({ n: progressOf(many, "review").total, total: progressOf(many, "review").total });
+  });
+  it("생리 · 임신 · 수유는 한 칸 — 임신 '예'로 질문이 줄어도 N이 그대로", () => {
+    const W = { ...ADULT, sex: "여" as const };
+    const a = ctx(W);
+    const b = ctx({ ...W, preg: { now: 1 } });
+    expect(checkScreens(b).length).toBeLessThan(checkScreens(a).length);
+    expect(progressOf(b, "mens").total).toBe(progressOf(a, "mens").total);
   });
 });

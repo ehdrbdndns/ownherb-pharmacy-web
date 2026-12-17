@@ -10,8 +10,9 @@ import type { CheckAnswers, CheckSex } from "../../api/check";
 import { FIG_HEAT, FIG_PIECES } from "./figureData";
 import type { FigurePiece } from "./original/extractFigure";
 import { SYM_DATA } from "./symptomData";
-import { regionOf } from "./symptoms";
+import { REGIONS, regionOf } from "./symptoms";
 import { doneOf } from "./body";
+import { picksIn } from "./order";
 import { cellIds, cellOn, cellsOf } from "./goals";
 import { figureInk as ink } from "../../design/tokens";
 
@@ -80,6 +81,23 @@ export function figureParts(a: CheckAnswers, mode: "pick" | "more"): Record<stri
       return [p.k, st];
     }),
   );
+}
+
+/**
+ * 몸 그림 확인 '이렇게 보낼게요'의 부위 줄 (#134, 원문 :22196 · decoOk :35774-35787).
+ * rows = 증상을 고르고 마친 부위마다 한 줄: 이름(증상이 든 조각 이름들, 없으면 부위 이름) · 부위 이름(이름과 같으면 없음) · 가장 센 값(원문 regMax).
+ * empty = 고른 부위 가운데 고른 증상이 없는 부위 ('머리 · 얼굴 · 고른 증상 없음')
+ */
+export function mapRows(a: CheckAnswers): { rows: { ri: number; name: string; region?: string; value: number | null }[]; empty: number[] } {
+  const done = doneRegions(a);
+  const any = done.filter((ri) => picksIn(a, ri).length > 0);
+  const rows = any.map((ri) => {
+    const vals = picksIn(a, ri).map((id) => a.body.picks[id].intensity).filter((v): v is number => v != null);
+    const pn = FIG_PARTS.filter((p) => p.ri === ri && partMax(a, p).n > 0).map((p) => p.n);
+    const name = pn.length ? pn.join(" · ") : REGIONS[ri].t;
+    return { ri, name, ...(pn.length && name !== REGIONS[ri].t ? { region: REGIONS[ri].t } : {}), value: vals.length ? Math.max(...vals) : null };
+  });
+  return { rows, empty: a.body.regions.filter((ri) => !any.includes(ri)) };
 }
 
 const tintOf = (s: number | undefined) => (s == null ? ink.preNone : s >= 7 ? ink.preHigh : s >= 4 ? ink.preMid : ink.preLow);

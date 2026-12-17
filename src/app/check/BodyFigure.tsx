@@ -1,6 +1,6 @@
 // 몸 그림 — 목각인형 모양 SVG (티켓 #132). 원문 body() :22134-22146을 그대로 옮긴다: 받침대 → 몸 바탕 → 조각 12 → 윤기 → 윤곽 · 안쪽 선 → 마디 선 · 관절 → 경락 → 경혈 점.
 // 원문 최종 화면에서 숨긴 것(경혈 · 경락 이름 글자 .b95-p text, 부위 글자 .b100-lb)은 그리지 않는다.
-// 조각 색은 부르는 쪽이 정한다(parts) — 부위 고르기 · 다른 부위 · 확인 화면(#134)이 같이 쓴다. onPick이 있으면 조각이 단추(원문 role=button · tabindex · aria-pressed).
+// 조각 색은 부르는 쪽이 정한다(parts) — 부위 고르기 · 다른 부위 · 몸 그림 확인 '이렇게 보낼게요'(#134)가 같이 쓴다. onPick이 있으면 조각이 단추(원문 role=button · tabindex · aria-pressed).
 // 끝없는 반짝임(원문 b81glow · b81on)은 멈춘 모양으로 둔다 (#121 '끝없는 애니메이션 없음').
 import { useId, type CSSProperties, type KeyboardEvent, type SVGProps } from "react";
 import { figureInk as ink } from "../../design/tokens";
@@ -10,7 +10,7 @@ import { FIG_PARTS, partLabel, type PartState } from "../../rules/check/figure";
 export interface BodyFigureProps {
   /** 조각 키(head · face …)마다 상태 */
   parts: Record<string, PartState>;
-  /** 조각을 누르면 그 부위 번호로 부른다. 없으면 그림만 (확인 화면 #134) */
+  /** 조각을 누르면 그 부위 번호로 부른다. 없으면 그림만 */
   onPick?: (ri: number) => void;
   className?: string;
 }

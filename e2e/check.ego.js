@@ -534,6 +534,31 @@ try {
       await press("없어요 · 몸 그림 확인"); // 원문 b81None: 고른 부위는 남긴 채 넘어간다
       return `${dz} / ${dAdd}`;
     });
+    await step(`${S.name}: (#134) 1순위에서 [이전] → 몸 그림 확인 '이렇게 보낼게요' — 강도 색 그림 · 부위 줄 · 범례 · 확인 칸 2개 · 진행 칸 그대로`, async () => {
+      await waitH1("가장 불편한 것 하나");
+      const before = await ev(() => document.querySelector(".check-count")?.textContent || "");
+      await press("‹ 이전");
+      await p.waitForFunction(() => document.querySelector("main .check-more-title")?.textContent === "이렇게 보낼게요", null, { timeout: 10000 });
+      const v = await ev(() => ({
+        count: document.querySelector(".check-count")?.textContent || "",
+        rows: [...document.querySelectorAll("main .check-map-row")].map((e) => e.getAttribute("aria-label")),
+        sw: [...document.querySelectorAll("main .check-legend-sw i")].map((e) => getComputedStyle(e).backgroundColor),
+        checks: [...document.querySelectorAll("main .ui-check-label")].map((e) => e.textContent.trim()),
+        done: document.querySelector("main .check-map-done")?.textContent || "",
+        head: document.querySelector('main svg.fig [data-part="head"]')?.getAttribute("aria-label"),
+      }));
+      if (v.count !== before) throw new Error(`진행 칸이 뛰었어요: ${before} → ${v.count}`);
+      if (v.rows.length < 2 || !v.rows.some((r) => /가장 센 값 \d+ · 눌러서 답 고치기$/.test(r))) throw new Error("부위 줄: " + JSON.stringify(v.rows));
+      if (v.sw.length !== 10 || new Set(v.sw).size !== 10) throw new Error("범례 10칸: " + JSON.stringify(v.sw));
+      if (v.checks.join(",") !== "표시된 부위와 답이 맞아요,진단이 아닌 상담 참고임을 확인했어요") throw new Error("확인 칸: " + JSON.stringify(v.checks));
+      if (v.done !== "확인했어요 · 아래 ‘다음’을 눌러 주세요") throw new Error("마친 확인: " + v.done);
+      if (!/^머리 頭 · 가장 센 \d+$/.test(v.head || "")) throw new Error("강도 색 조각: " + v.head);
+      const dz = await checkDesign("몸 그림 확인");
+      await p.screenshot({ path: `${SHOTS}/check-${S.key}-6d-map.png`, fullPage: true });
+      await next();
+      await waitH1("가장 불편한 것 하나");
+      return `${v.count} · 줄 ${v.rows.length} · ${dz}`;
+    });
     await step(`${S.name}: 1순위 고민(값 = 몸 그림 강도) → 확인 → 보내기 → 홈 '체크를 보냈어요'`, async () => {
       await waitH1("가장 불편한 것 하나");
       if (!(await nextBtn()).disabled) throw new Error("고르지 않고 다음이 열려 있어요");

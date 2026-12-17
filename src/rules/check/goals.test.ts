@@ -95,12 +95,14 @@ describe("분야 체크 85칸", () => {
     expect(setNone(a).body.none).toBe(true);
   });
 
-  it("분야를 바꾸면 앞 분야로 고른 것은 지운다 (몸 그림에서 직접 고른 증상은 남김)", () => {
-    let a = toggleCell(goalAnswers(), cell("dg.bloat"));
+  it("버그(#134): 분야를 바꿔도 고른 증상 · 답은 남는다 — 체크만 하는 칸 · 추가 안전 확인 답만 지운다", () => {
+    let a = toggleCell(goalAnswers({ chk: ["dg.etc"], extra: { purge: 0 } }), cell("dg.bloat"));
+    a = { ...a, body: { ...a.body, picks: { ...a.body.picks, "2.3.0": { ...a.body.picks["2.3.0"], since: 1, intensity: 5 } } } };
     a = togglePick(a, "0.0.0");
     a = setGoal(a, "수면");
     expect(a.goal).toBe("수면");
-    expect(Object.keys(a.body.picks)).toEqual(["0.0.0"]);
+    expect(a.body.picks).toEqual({ "2.3.0": { fromGoalCheck: true, since: 1, intensity: 5 }, "0.0.0": {} });
     expect(a.chk).toEqual([]);
+    expect(a.extra).toEqual({});
   });
 });

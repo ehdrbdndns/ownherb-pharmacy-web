@@ -6,7 +6,8 @@ import { Checkbox, Chip, TextField } from "../../ui";
 import { BMI_SCALE, BMI_TICKS, KID_BMI_NOTE, birthMessage, birthMonthText, birthState, birthText, bmiOf, bmiPos, bmiZone, hwExample, parseSize, settleSize, showBmiBar, sizeBad } from "../../rules/check/basic";
 import { answerPick, choosePri, regionTap, setNone, setSex, togglePick, toggleRegion, toggleTod, undoneRegions } from "../../rules/check/body";
 import { pickedIds } from "../../rules/check/order";
-import { FIG_PARTS, doneRegions, figureParts, missedFor, preList } from "../../rules/check/figure";
+import { FIG_PARTS, doneRegions, figureParts, mapRows, missedFor, preList } from "../../rules/check/figure";
+import { FIG_HEAT } from "../../rules/check/figureData";
 import { BodyFigure } from "./BodyFigure";
 import { AGE_BY_GUARDIAN_NOTE, APP_CONS, APP_CONS_RETRACT, APP_CONS_SENS_NOTE, APP_OPT, APP_REQ, isReqOnly, reqItems, toggleReqOnly } from "../../rules/check/consent";
 import { setExtra, setGoal, toggleCell, toggleSub } from "../../rules/check/goalCheckLink";
@@ -560,6 +561,82 @@ export function MoreScreen({ facts, answers, onChange, onOpen, onMiss, onNone }:
   );
 }
 
+/** 강도 색 범례 (원문 legend :22145 · 최종 모양 :35690-35695 — '없음' 칸은 숨김, 10칸 막대 한 줄 + 양 끝 글) */
+function HeatLegend() {
+  return (
+    <div className="check-legend" role="img" aria-label="강도 색 범례 · 1 가벼움 ~ 10 견디기 힘듦">
+      <span className="check-legend-sw" aria-hidden="true">
+        {FIG_HEAT.map((c, i) => (
+          <i key={i} style={{ background: c }} />
+        ))}
+      </span>
+      <span className="check-legend-ends" aria-hidden="true">
+        <em>1 가벼움</em>
+        <em>10 견디기 힘듦</em>
+      </span>
+    </div>
+  );
+}
+
+/**
+ * 몸 그림 확인 '이렇게 보낼게요' (#134, 원문 b81 'map' :22194-22200 · 최종 꾸밈 decoOk :35774-35787 · 모양 :35670-35697).
+ * 강도 색 몸 그림(누르면 그 부위를 고치러) · 부위 줄(조각 이름 · 막대 · 가장 센 값) · 앞에서 답한 불편 · 범례 · 바로 진료 경고 · 확인 칸 2개.
+ * confirmed(원문 b.done): 마친 확인이면 '확인했어요 · 아래 ‘다음’을 눌러 주세요', 고치고 돌아왔으면 '다른 부위 더 고르기'(아래 단추는 '확인했어요')
+ */
+export function MapScreen({ answers, onChange, onOpen, onMore, confirmed }: ScreenProps & { onOpen: (ri: number) => void; onMore: () => void; confirmed: boolean }) {
+  const { rows, empty } = mapRows(answers);
+  const urgent = urgentPicked(answers);
+  return (
+    <div className="check-body">
+      <div className="check-map-h">
+        <h2 className="check-more-title">이렇게 보낼게요</h2>
+        <p className="check-map-sub">부위를 누르면 답을 고칠 수 있어요</p>
+      </div>
+      <div className="check-fig check-fig--map">
+        <BodyFigure parts={partsWithPre(answers, "more")} onPick={onOpen} />
+        <div className="check-map-sum" data-n={rows.length > 4 ? "many" : "few"}>
+          {rows.map((r) => (
+            <button
+              key={r.ri}
+              type="button"
+              className="check-map-row"
+              aria-label={r.value ? `${r.name} 가장 센 값 ${r.value} · 눌러서 답 고치기` : `${r.name} · 눌러서 답 고치기`}
+              onClick={() => onOpen(r.ri)}
+            >
+              <b>
+                {r.name}
+                {r.region && <small>{r.region}</small>}
+              </b>
+              {r.value != null && (
+                <span aria-hidden="true">
+                  <em className="check-map-trk">
+                    <i style={{ width: `${r.value * 10}%` }} />
+                  </em>
+                  <b className={r.value >= 7 ? "check-map-v is-hi" : "check-map-v"}>
+                    {r.value}
+                  </b>
+                </span>
+              )}
+            </button>
+          ))}
+          {empty.length > 0 && <p className="check-map-empty">{empty.map((ri) => REGIONS[ri].t).join(" · ")} · 고른 증상 없음</p>}
+        </div>
+      </div>
+      <PreList answers={answers} />
+      <HeatLegend />
+      {urgent.length > 0 && <p className="check-map-warn">바로 진료가 먼저인 증상 {urgent.length}개를 고르셨어요 · 한약사가 상담 때 먼저 확인해요</p>}
+      <OkChecks answers={answers} onChange={onChange} ok1 />
+      {confirmed ? (
+        <p className="check-map-done">확인했어요 · 아래 ‘다음’을 눌러 주세요</p>
+      ) : (
+        <button type="button" className="ui-btn ui-btn--secondary ui-btn--block check-map-more" onClick={onMore}>
+          다른 부위 더 고르기
+        </button>
+      )}
+    </div>
+  );
+}
+
 /**
  * 부위 화면 — 증상 찾기(원문 :22180) + 찾는 동안은 결과만, 아니면 자주 고르는 증상 · 묶음.
  * 찾는 글 · '많이 고른' 더하기는 화면 사이에 이어지는 값이라 CheckPage가 들고 있다(bodySession.ts — 이전으로 가도 남고, 부위를 끝내면 비움).
@@ -748,13 +825,14 @@ export function PriScreen({ answers, onChange }: ScreenProps) {
   );
 }
 
-/** 증상 한 줄: '잠들기 어려움 · 1년 넘게 · 매일 · 강도 9' */
+/** 증상 한 줄: '잠들기 어려움 · 1년 넘게 · 매일 · 밤 · 강도 9' (하루 중 언제는 #132 → #134) */
 export function symptomLine(a: CheckAnswers, id: string): string {
   const v = a.body.picks[id] ?? {};
   return [
     SYM_BY_ID[id].t,
     v.since != null ? SINCE[v.since] : null,
     v.days != null ? DAYS.find(([d]) => d === v.days)?.[1] : null,
+    ...(v.tod ?? []).map((i) => TOD[i]),
     v.intensity != null ? `강도 ${v.intensity}` : null,
     v.direction != null ? A01O[v.direction] : null,
     v.shape != null ? `대변 ${A02O[v.shape]}` : null,

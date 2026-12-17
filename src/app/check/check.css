@@ -1195,3 +1195,185 @@ a.home-check:hover .home-check-title {
   display: grid;
   gap: var(--space-2);
 }
+
+/* ── 몸 그림 확인 '이렇게 보낼게요' (#134) — 원문 b81 'map' :22194-22200 · 최종 모양 :35670-35697 · decoOk :35774-35787 ── */
+/* 머리: '이렇게 보낼게요'(.b81-h b) 왼쪽 · 안내(.b81-h span 13 → 14) 오른쪽 한 줄 */
+.check-map-h {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.check-map-sub {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.check-fig--map .fig {
+  height: var(--exact-map-fig-h);
+}
+
+/* 부위 줄: 조각 이름 · 부위 이름 · › / 막대 · 가장 센 값 (원문 .b81-sr :35680-35689) */
+.check-map-sum {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-2); /* 원문 6 → 누르는 곳 사이 8 */
+  min-width: 0;
+}
+
+.check-map-row {
+  display: grid;
+  grid-template-areas: "n c" "m c";
+  grid-template-columns: minmax(0, 1fr) var(--space-4);
+  align-items: center;
+  gap: var(--exact-legend-gap) var(--space-1);
+  width: 100%;
+  min-height: var(--control-height);
+  padding: var(--exact-fig-row-pad-y) var(--exact-map-row-pad-x);
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  box-shadow: var(--shadow-hairline);
+  color: var(--color-text-control);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.check-map-row::after {
+  content: "›";
+  grid-area: c;
+  color: var(--color-text-subtle);
+  font-size: var(--font-size-h2);
+  line-height: 1;
+}
+
+.check-map-row:hover {
+  box-shadow: inset 0 calc(-1 * var(--border-width)) 0 var(--color-line-strong);
+}
+
+.check-map-row:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: calc(-1 * var(--focus-width));
+}
+
+.check-map-row > b {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  grid-area: n;
+  min-width: 0;
+  color: var(--color-text);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-heading);
+}
+
+.check-map-row > b small {
+  color: var(--color-text-control);
+  font-size: var(--font-size-small); /* 원문 13 → 14 */
+  font-weight: var(--font-weight-medium);
+}
+
+.check-map-row > span {
+  display: flex;
+  grid-area: m;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.check-map-trk {
+  display: block;
+  flex: 1 1 auto;
+  height: var(--space-2);
+  overflow: hidden;
+  background: color-mix(in srgb, var(--color-accent) 14%, transparent);
+}
+
+.check-map-trk i {
+  display: block;
+  height: 100%;
+  background: var(--color-accent);
+}
+
+.check-map-v {
+  flex: none;
+  min-width: var(--exact-map-value-w);
+  color: var(--color-text-body);
+  font-size: var(--font-size-lead);
+  font-weight: var(--font-weight-medium);
+  text-align: right;
+}
+
+.check-map-v.is-hi {
+  color: var(--color-danger);
+}
+
+/* 많으면(5줄 이상) 줄을 낮추고 부위 이름을 숨긴다 (원문 data-n many :35674-35677) */
+.check-map-sum[data-n="many"] .check-map-row {
+  min-height: var(--control-height);
+  padding-top: var(--exact-map-row-pad-y-many);
+  padding-bottom: var(--exact-map-row-pad-y-many);
+}
+
+.check-map-sum[data-n="many"] .check-map-row > b small {
+  display: none;
+}
+
+.check-map-empty {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+/* 범례: 10칸 막대 한 줄 + 양 끝 글 (원문 .b81-lg :35690-35695 · 칸 색은 원문 HEAT) */
+.check-legend {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+
+.check-legend-sw {
+  display: flex;
+  gap: var(--exact-legend-gap);
+}
+
+.check-legend-sw i {
+  flex: 1 1 0;
+  height: var(--exact-legend-h);
+}
+
+.check-legend-ends {
+  display: flex;
+  justify-content: space-between;
+}
+
+.check-legend-ends em {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small); /* 원문 13 → 14 */
+  font-style: normal;
+}
+
+.check-map-warn {
+  margin: 0;
+  color: var(--color-danger);
+  font-size: var(--font-size-small);
+}
+
+.check-map-done {
+  margin: 0;
+  color: var(--color-accent);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-medium);
+}
+
+/* 다른 부위 더 고르기 (원문 .b81-f.f123 .b81-b min-height 52 · 16 · 굵게 :35697) */
+.check-map-more.ui-btn {
+  min-height: var(--exact-map-more-h);
+}
