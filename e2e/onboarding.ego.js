@@ -127,8 +127,9 @@ const linkAndConsent = async (shotLink, shotConsent) => {
   // 예약과 다른 이름 → 연결 안 됨 · 원문 안내 카드를 알림으로
   await p.click("loc=role:button[name='확인하고 시작']", { label: "확인하고 시작 (틀린 이름)" });
   await p.waitForSelector('[data-testid="start-help"][role="alert"]', { state: "visible", timeout: 10000 });
-  // 글은 그대로 · 테만 틀림 색 (눈으로도 알게)
-  if (!(await has('[data-testid="start-help"].start-help--miss'))) throw new Error("안내 카드에 틀림 표시가 없어요");
+  // 머리 띠 (원문 :18594): 제목 '연결 · 로그인' · 뒤로 → 앱 시작
+  const bar = await ev(() => { const b = document.querySelector('[data-testid="onb-bar"]'); const a = b?.querySelector('a[aria-label="뒤로"]'); return b && { title: b.textContent.trim(), back: a?.getAttribute("href") }; });
+  if (!bar || !bar.title.includes("연결 · 로그인") || bar.back !== "/start") throw new Error("머리 띠 " + JSON.stringify(bar));
   const focused = await ev(() => document.activeElement?.getAttribute("data-testid"));
   if (focused !== "start-help") throw new Error("알림 카드로 초점이 가지 않았어요: " + focused);
   if (shotLink) await shotLink();

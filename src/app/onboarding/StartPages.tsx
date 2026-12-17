@@ -11,7 +11,7 @@
 // 원문과 다른 점: '예약 정보로 채우기 (시험)' 단추(:18599)는 시험용이라 넣지 않는다(#125) — 같은 일은 알림톡 링크가 한다.
 //   번호 칸의 '-' 자동 넣기(fmtPh :18575)는 #129.
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link, Navigate, useNavigate } from "react-router";
+import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import { useApi, useApiData } from "../../api/context";
 import { ApiError, errorMessage } from "../../api/errors";
 import type { AppConsentInput } from "../../api/types";
@@ -72,14 +72,33 @@ export function StartScreen() {
   );
 }
 
-/** /start/link — 이미 연결했으면 다시 열지 않는다: 동의를 안 했으면 동의로, 했거나 복약 중이면 홈으로 (/start와 같다) */
+/**
+ * 원문 머리 띠 (.ph-bar): 뒤로(‹) · 제목. 뒤로는 aria-label '뒤로' · 누르는 곳 44.
+ * againState를 넘기면 이미 연결한 사람도 이름 · 번호 화면을 다시 본다 (동의 화면의 뒤로)
+ */
+function OnbBar({ title, back, againState }: { title: string; back: string; againState?: boolean }) {
+  return (
+    <div className="onb-bar" data-testid="onb-bar">
+      <Link to={back} state={againState ? { again: true } : undefined} className="onb-bar-back" aria-label="뒤로">
+        <span aria-hidden="true">‹</span>
+      </Link>
+      <span className="onb-bar-title">{title}</span>
+    </div>
+  );
+}
+
+/**
+ * /start/link — 이미 연결했으면 다시 열지 않는다: 동의를 안 했으면 동의로, 했거나 복약 중이면 홈으로 (/start와 같다).
+ * 다만 동의 화면의 뒤로(원문 :18603 back → login)로 왔으면 동의 전인 사람에게 이름 · 번호 화면을 다시 보인다
+ */
 export function StartLinkPage() {
+  const again = !!(useLocation().state as { again?: boolean } | null)?.again;
   const { data } = useApiData(async (a) => {
     const [link, consent, course] = await Promise.all([a.link.status(), a.link.consent(), a.course.current()]);
     return { linked: link.linked, done: reqDone(consent) || !!course };
   });
   if (data === undefined) return <SkeletonScreen label="앱을 여는 중" />;
-  if (data.linked) return <Navigate to={data.done ? "/" : START_CONSENT_PATH} replace />;
+  if (data.linked && (data.done || !again)) return <Navigate to={data.done ? "/" : START_CONSENT_PATH} replace />;
   return <ConnectScreen />;
 }
 
@@ -119,11 +138,8 @@ function ConnectScreen() {
 
   return (
     <section className="start start--form">
-      <p>
-        <Link to={START_PATH} className="ui-btn ui-btn--quiet">
-          ‹ 이전
-        </Link>
-      </p>
+      {/* 원문 :18594 title '연결 · 로그인' · back → start (화면 글 그대로) */}
+      <OnbBar title="연결 · 로그인" back={START_PATH} />
       <h1>
         예약하신 이름과 <br />
         전화번호를 넣어 주세요
@@ -132,8 +148,8 @@ function ConnectScreen() {
       <form className="start-connect ui-stack" onSubmit={submit} noValidate>
         <TextField label="이름" autoComplete="name" placeholder="예) 김민지" value={name} onChange={(e) => setName(e.target.value)} />
         <TextField label="휴대폰 번호" type="tel" inputMode="tel" autoComplete="tel" placeholder="010-1234-5678" value={phone} onChange={(e) => setPhone(e.target.value)} />
-        {/* 원문 안내 카드 — 늘 보인다. 맞지 않으면 같은 카드를 알림(role=alert)으로 다시 그리고 초점을 옮긴다. 글은 그대로, 테만 틀림 색(눈으로도 알게) */}
-        <div key={missed} ref={helpRef} className={missed ? "start-help start-help--miss" : "start-help"} role={missed ? "alert" : undefined} tabIndex={missed ? -1 : undefined} data-testid="start-help">
+        {/* 원문 안내 카드 — 늘 보인다. 맞지 않으면 같은 카드를 알림(role=alert)으로 다시 그리고 초점을 옮긴다 (모양은 그대로, 2026-12-17 사용자) */}
+        <div key={missed} ref={helpRef} className="start-help" role={missed ? "alert" : undefined} tabIndex={missed ? -1 : undefined} data-testid="start-help">
           <b>{CONNECT_HELP_TITLE}</b>
           <span>{CONNECT_HELP}</span>
         </div>
@@ -191,6 +207,8 @@ export function ConsentStep({ next }: { next: string }) {
 
   return (
     <section className="start start--form">
+      {/* 원문 :18603 title '동의 설정' · back → 필수 셋을 켰으면 home, 아니면 login */}
+      <OnbBar title="동의 설정" back={ok ? next : START_LINK_PATH} againState={!ok} />
       {/* 원문 :18604 — 가린 이름(maskName) · '님,' 뒤에서 줄 바꿈 */}
       <h1>
         {maskName(data.link.name)} 님, <br />

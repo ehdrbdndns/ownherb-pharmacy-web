@@ -112,14 +112,40 @@
   font-size: var(--font-size-body);
 }
 
-/* 이름 · 번호가 맞지 않음: 같은 카드 · 같은 글, 안쪽 테만 틀림 색 (글을 더하지 않는다) */
-.start-help--miss {
-  box-shadow: inset 0 0 0 2px var(--color-danger);
-}
-
 .start-help:focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 2px;
+}
+
+/* 원문 머리 띠 (.ph-bar :117): 뒤로 ‹ · 제목이 왼쪽에 이어짐 · 아래 줄 */
+.onb-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  border-bottom: 1px solid var(--color-line);
+}
+
+.onb-bar-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--color-text);
+  font-size: var(--font-size-h2);
+  text-decoration: none;
+}
+
+.onb-bar-back:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.onb-bar-title {
+  color: var(--color-text);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
 }
 
 .start-foot {

@@ -108,11 +108,14 @@ describe("1 · 앱 처음 연 사람 → 앱 시작 → 이름 · 번호 → 동
     expect(phone).toHaveAttribute("inputmode", "tel");
     expect(screen.getByText("연결이 안 되면")).toBeInTheDocument();
     expect(screen.getByText(NOTE)).toBeInTheDocument();
-    expect(screen.getByTestId("start-help")).not.toHaveClass("start-help--miss");
     expect(screen.queryByRole("alert")).toBeNull();
     expect(document.body.textContent).not.toMatch(/인증번호|예약 정보로 채우기/);
     expect(screen.queryByRole("button", { name: /인증번호|예약 정보로 채우기/ })).toBeNull();
-    expect(screen.getByRole("link", { name: /이전/ })).toHaveAttribute("href", "/start");
+    // 원문 :18594 머리 띠: 제목 '연결 · 로그인' · 뒤로 → 앱 시작
+    const bar = screen.getByTestId("onb-bar");
+    expect(bar).toHaveTextContent("연결 · 로그인");
+    expect(within(bar).getByRole("link", { name: "뒤로" })).toHaveAttribute("href", "/start");
+    expect(screen.queryByRole("link", { name: /이전/ })).toBeNull();
   });
 
   it("[확인하고 시작]은 이름 2자 미만이거나 번호 모양(01[016789] + 7~8자리)이 틀리면 눌리지 않는다", async () => {
@@ -145,7 +148,7 @@ describe("1 · 앱 처음 연 사람 → 앱 시작 → 이름 · 번호 → 동
     expect(alert).toHaveTextContent("연결이 안 되면");
     expect(alert).toHaveTextContent(NOTE);
     expect(screen.getAllByText(NOTE)).toHaveLength(1); // 같은 글을 두 번 그리지 않는다
-    expect(alert).toHaveClass("start-help--miss"); // 글은 그대로 · 테만 틀림 색 (눈으로도 알게)
+    expect(alert).not.toHaveClass("start-help--miss"); // 틀림 테는 두지 않는다 (2026-12-17 사용자) — 알림 · 초점만
     expect(alert).toHaveFocus();
     expect(screen.getByRole("heading", { level: 1, name: "예약하신 이름과 전화번호를 넣어 주세요" })).toBeInTheDocument();
     expect((await api.link.status()).linked).toBe(false);
@@ -230,6 +233,24 @@ describe("1 · 앱 처음 연 사람 → 앱 시작 → 이름 · 번호 → 동
     // 이어지고(동의는 이미 받음) 예약이 취소됐으니 예약 없는 홈
     expect(await screen.findByTestId("stage-none")).toBeInTheDocument();
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("동의 화면 머리 띠: 제목 '동의 설정' · 뒤로 — 필수 셋 전이면 이름 · 번호 화면, 필수 셋을 켰으면 홈 (원문 :18603)", async () => {
+    const { user } = fromLink({ now: NOW });
+    await user.click(await screen.findByRole("link", { name: "이름 · 전화번호로 시작" }));
+    await login(user, "김지수", "01012345678");
+    await screen.findByRole("heading", { level: 1, name: /동의 설정을 해 주세요/ });
+    const bar = screen.getByTestId("onb-bar");
+    expect(bar).toHaveTextContent("동의 설정");
+    expect(within(bar).getByRole("link", { name: "뒤로" })).toHaveAttribute("href", "/start/link");
+    await user.click(screen.getByRole("checkbox", { name: "필수 항목만 모두 동의" }));
+    expect(within(screen.getByTestId("onb-bar")).getByRole("link", { name: "뒤로" })).toHaveAttribute("href", "/");
+    await user.click(screen.getByRole("checkbox", { name: "필수 항목만 모두 동의" }));
+    // 필수 전 뒤로 → 이름 · 번호 화면이 다시 보인다 (이미 연결했어도) → 같은 이름 · 번호로 다시 동의 화면
+    await user.click(within(screen.getByTestId("onb-bar")).getByRole("link", { name: "뒤로" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "예약하신 이름과 전화번호를 넣어 주세요" })).toBeInTheDocument();
+    await login(user, "김지수", "01012345678");
+    expect(await screen.findByRole("heading", { level: 1, name: /동의 설정을 해 주세요/ })).toBeInTheDocument();
   });
 
   it("앱 동의에 '만 14세 이상입니다'가 필수로 있고, 14세 미만을 건너뛰는 링크는 없다 (원문 ap73 동의 설정)", async () => {
