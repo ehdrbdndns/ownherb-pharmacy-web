@@ -121,6 +121,17 @@ describe("생리 · 임신 · 수유 — 나이 · 성별 규칙 (여자 만 15~
     expect(pregIds({ birth: "19710101", sex: "여" })).toEqual(ALL); // 만 55세
     expect(pregIds({ birth: bornAt(19), sex: "여" })).toEqual(ALL);
   });
+  it("버그: 임신 중 '예'면 '임신 준비 중인가요?'를 다시 묻지 않는다 (아니요 · 모름이면 묻는다)", () => {
+    expect(pregIds({ ...WOMAN, preg: { now: 1 } })).toEqual(["mens", "preg:now", "preg:lact", "preg:ivf", "preg:maybe"]);
+    expect(pregIds({ ...WOMAN, preg: { now: 0 } })).toEqual(ALL);
+    expect(pregIds({ ...WOMAN, preg: { now: 2 } })).toEqual(ALL);
+  });
+  it("버그: 준비 중을 답한 뒤 임신 중을 '예'로 바꾸면 준비 중 답은 보내는 데 걸리지 않는다", () => {
+    const health = setAllNo({ answers: setDx(newAnswers(), "없음"), age: 36, sex: "여" }).health;
+    const base = { ...WOMAN, start: "body" as const, body: { none: true, regions: [], picks: {} }, height: 162, weight: 55.5, health, mens: 2 };
+    expect(submitError(ctx({ ...base, preg: { now: 1, lact: 0, ivf: 0, maybe: 0 } }))).toBeNull();
+    expect(submitError(ctx({ ...base, preg: { now: 0, lact: 0, ivf: 0, maybe: 0 } }))).toBe("임신 준비 중인지 골라 주세요");
+  });
   it("만 15~18세 여자는 '임신 가능성이 있나요?' 한 문항만", () => {
     for (const age of [15, 18]) {
       expect(pregIds({ birth: bornAt(age), sex: "여" })).toEqual(["mens", "preg:maybe"]);
@@ -144,15 +155,15 @@ describe("생리 · 임신 · 수유 — 나이 · 성별 규칙 (여자 만 15~
   });
   it("보낼 때도 걸린다: 만 15~18세는 '가능성'만 답하면 보낼 수 있다", () => {
     const health = setAllNo({ answers: setDx(newAnswers(), "없음"), age: 16, sex: "여" }).health; // 건강 · 안전은 다 답한 것 (#110)
-    const base = { birth: bornAt(16), sex: "여" as const, start: "body" as const, body: { none: true, regions: [], picks: {} }, height: null, weight: null, health };
+    const base = { birth: bornAt(16), sex: "여" as const, start: "body" as const, body: { none: true, regions: [], picks: {} }, height: 162, weight: 55.5, health };
     expect(submitError(ctx({ ...base }))).toBe("지난 생리 양을 골라 주세요");
     expect(submitError(ctx({ ...base, mens: 2 }))).toBe("임신 가능성을 골라 주세요");
     expect(submitError(ctx({ ...base, mens: 2, preg: { maybe: 0 } }))).toBeNull();
   });
 });
 
-describe("키 · 몸무게 — 나이별 범위 (N:1754)", () => {
-  const size = (age: number, height: number | null, weight: number | null) => canNext(ctx({ birth: bornAt(age), sex: "여", height, weight }), "size").ok;
+describe("기본정보 — 성별 · 키 · 몸무게 한 화면, 나이별 범위 (원문 :59067-59078)", () => {
+  const size = (age: number, height: number | null, weight: number | null) => canNext(ctx({ birth: bornAt(age), sex: "여", height, weight }), "basic").ok;
   it("만 13세 이상: 키 120~220cm · 몸무게 30~200kg", () => {
     expect(size(30, 120, 30)).toBe(true);
     expect(size(30, 220, 200)).toBe(true);
@@ -170,7 +181,19 @@ describe("키 · 몸무게 — 나이별 범위 (N:1754)", () => {
     expect(size(12, 100, 2)).toBe(false);
     expect(size(12, 100, 151)).toBe(false);
   });
-  it("비워 두면(모름) 통과한다", () => {
-    expect(size(30, null, null)).toBe(true);
+  it("원문처럼 키 · 몸무게를 적어야 다음 (비워 두면 막힘, 원문 :54597-54602)", () => {
+    expect(canNext(ctx({ birth: bornAt(30), sex: "여" }), "basic")).toEqual({ ok: false, reason: "키와 몸무게를 적어 주세요" });
+    expect(canNext(ctx({ birth: bornAt(30), height: 162, weight: 55.5 }), "basic")).toEqual({ ok: false, reason: "성별을 골라 주세요" });
+  });
+  it("소수 한 자리도 그대로 통과 (55.5kg · 162.5cm)", () => {
+    expect(size(30, 162.5, 55.5)).toBe(true);
+  });
+  it("성별 · 키 · 몸무게는 화면 하나 '기본정보' (원문 :3034 · 꼬리표 ik-basic)", () => {
+    const list = checkScreens(ctx(WOMAN));
+    const s = list.find((x) => x.id === "basic");
+    expect(s?.title).toBe("기본정보");
+    expect(s?.lead).toBe("용량과 주의 사항을 정하는 데 쓰여요.");
+    expect(list.map((x) => x.id)).not.toContain("sex");
+    expect(list.map((x) => x.id)).not.toContain("size");
   });
 });

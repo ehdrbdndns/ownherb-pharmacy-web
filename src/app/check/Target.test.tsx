@@ -101,7 +101,7 @@ describe("휴대폰 없는 아이", () => {
     await h1("생년월일");
     await user.type(screen.getByRole("textbox", { name: /생년월일 8자리/ }), "19900501");
     await user.click(screen.getByRole("button", { name: "다음" }));
-    await h1("성별");
+    await h1("기본정보");
     expect((await api.check.draft())?.birth).toBe("19900501");
 
     // 처음으로 돌아가 아이로

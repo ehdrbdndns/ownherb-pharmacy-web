@@ -31,6 +31,8 @@ it("네이버 예약 → 링크 → 연결 → 동의 → 체크 → 보내기 �
     ...newAnswers(),
     birth: "19900501",
     sex: "남",
+    height: 140,
+    weight: 35,
     start: "body",
     body: { none: false, regions: [6], picks: { "6.1.0": { since: 2, days: 2, intensity: 4 } } },
     priority: { id: "6.1.0", value: 4 },

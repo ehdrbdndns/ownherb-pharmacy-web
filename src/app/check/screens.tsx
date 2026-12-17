@@ -1,13 +1,13 @@
 // 상담 전 체크 화면 본문 — 한 화면 한 질문 (시안 선택 ①-A). 틀(제목 · 진행 · 이전 / 다음)은 CheckPage가 그린다.
 // 몸 그림은 시안에 없어서 #104 부품(Chip)으로 만든다: 부위 7개를 큰 줄 단추로, 부위 안 증상은 Chip 부품으로. 고름은 ✓ + aria-pressed(색만으로 전하지 않음).
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import type { CheckAnswers } from "../../api/types";
 import { Checkbox, Chip, TextField } from "../../ui";
-import { birthMessage, birthState, birthText, sizeError } from "../../rules/check/basic";
+import { BMI_SCALE, BMI_TICKS, KID_BMI_NOTE, birthMessage, birthState, birthText, bmiOf, bmiPos, bmiZone, hwExample, parseSize, settleSize, showBmiBar, sizeError } from "../../rules/check/basic";
 import { answerPick, choosePri, setNone, setSex, togglePick, toggleRegion } from "../../rules/check/body";
 import { AGE_BY_GUARDIAN_NOTE, APP_CONS, APP_CONS_RETRACT, APP_CONS_SENS_NOTE, APP_OPT, APP_REQ, isReqOnly, reqItems, toggleReqOnly } from "../../rules/check/consent";
 import { setExtra, setGoal, toggleCell, toggleSub } from "../../rules/check/goalCheckLink";
-import { GOAL_BY_KEY, MENS_OPTIONS, cardExamples, cellOn, cellsOf, extraList, extraVal, goalsFor, pregAsk, pregList } from "../../rules/check/goals";
+import { GOAL_BY_KEY, MENS_OPTIONS, cardExamples, cellOn, cellsOf, extraList, extraVal, goalsFor, pregAsk, pregAsked, setPreg } from "../../rules/check/goals";
 import { bySev, picksIn, type Facts, type Screen } from "../../rules/check/order";
 import { GUARDIAN_AGE } from "../../rules/check/guardian";
 import { CELLS } from "../../rules/check/cells";
@@ -62,7 +62,8 @@ function OneOf({ legend, sub, options, value, onPick, scale }: { legend: string;
 
 const indexed = (xs: string[]): [number, string][] => xs.map((t, i) => [i, t]);
 
-export function BirthScreen({ facts, answers, onChange }: ScreenProps) {
+/** onEnter: 칸에서 Enter = [다음] (버그 고침 #133 — 원문은 Enter에 아무 일도 없음). [다음]과 같은 길이라 다 넣기 전에는 넘어가지 않는다 */
+export function BirthScreen({ facts, answers, onChange, onEnter }: ScreenProps & { onEnter?: () => void }) {
   const st = birthState(answers.birth, facts.today);
   return (
     <div className="check-body">
@@ -75,6 +76,11 @@ export function BirthScreen({ facts, answers, onChange }: ScreenProps) {
         value={answers.birth}
         error={st === "bad" ? "날짜를 다시 확인해 주세요" : undefined}
         onChange={(e) => onChange({ ...answers, birth: e.target.value.replace(/\D/g, "").slice(0, 8) })}
+        onKeyDown={(e) => {
+          if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+          e.preventDefault();
+          onEnter?.();
+        }}
       />
       {st !== "bad" && (
         <p className="check-note" aria-live="polite">
@@ -162,30 +168,128 @@ export function ConsentDetail({ item }: { item: (typeof APP_CONS)[number] }) {
   );
 }
 
-export function SexScreen({ answers, onChange }: ScreenProps) {
+/** 키 · 몸무게 칸 하나 — 칸 안 오른쪽에 단위 (원문 .hw54 :20000). 치는 글은 그대로 두고(55. 의 점이 사라지지 않게) 수는 소수 한 자리로 저장 */
+function SizeInput({ field, label, unit, value, example, invalid, onValue }: { field: "height" | "weight"; label: string; unit: string; value: number | null; example: number; invalid: boolean; onValue: (v: number | null) => void }) {
+  const id = useId();
+  const [text, setText] = useState(value == null ? "" : String(value));
+  // 밖에서 값이 바뀌면(대상 바꾸기 · 다시 불러오기) 칸 글도 따라간다
+  useEffect(() => {
+    setText((t) => (parseSize(t) === value ? t : value == null ? "" : String(value)));
+  }, [value]);
   return (
-    <fieldset className="check-q">
-      <legend className="ui-visually-hidden">성별</legend>
-      <div className="check-rows">
-        {(["여", "남"] as const).map((s) => (
-          <Choice key={s} title={s === "여" ? "여자" : "남자"} selected={answers.sex === s} onPick={() => onChange(setSex(answers, s))} />
-        ))}
+    <div className="check-basic-fld">
+      <label className="check-basic-label" htmlFor={id}>
+        {label}
+      </label>
+      <div className="check-hw">
+        <input
+          id={id}
+          className="check-hw-input"
+          type="text"
+          inputMode="decimal"
+          autoComplete="off"
+          placeholder={`예: ${example}`}
+          aria-invalid={invalid || undefined}
+          value={text}
+          onChange={(e) => {
+            const t = e.target.value.replace(/[^\d.,]/g, "");
+            setText(t);
+            onValue(parseSize(t));
+          }}
+          // 칸을 떠날 때 원문처럼 끝값 안으로 · 소수 한 자리로 (:59042-59044)
+          onBlur={() => {
+            const v = settleSize(field, parseSize(text));
+            setText(v == null ? "" : String(v));
+            if (v !== value) onValue(v);
+          }}
+        />
+        <span className="check-hw-unit" aria-hidden="true">
+          {unit}
+        </span>
       </div>
-    </fieldset>
+    </div>
   );
 }
 
-export function SizeScreen({ facts, answers, onChange }: ScreenProps) {
-  const num = (v: string) => {
-    const d = v.replace(/\D/g, "").slice(0, 3);
-    return d ? Number(d) : null;
-  };
-  const hErr = sizeError(answers.height, null, facts.age) ?? undefined;
-  const wErr = sizeError(null, answers.weight, facts.age) ?? undefined;
+/** 키·몸무게 지수 막대 (원문 G-ik3 bmiHTML :35392-35400): 15~35를 네 칸(18.5 · 23 · 25)으로, 내 칸만 켜고 손잡이 · 경계 글자 셋 */
+function BmiBar({ height, weight }: { height: number | null; weight: number | null }) {
+  const v = bmiOf(height, weight);
+  const on = bmiZone(v);
+  const aria = v == null ? "키·몸무게 지수 값 없음" : `키·몸무게 지수 ${v} (구간 경계 18.5 · 23 · 25)`;
   return (
-    <div className="check-body check-size">
-      <TextField label="키 (cm)" inputMode="numeric" value={answers.height ?? ""} error={hErr} onChange={(e) => onChange({ ...answers, height: num(e.target.value) })} />
-      <TextField label="몸무게 (kg)" inputMode="numeric" value={answers.weight ?? ""} error={wErr} onChange={(e) => onChange({ ...answers, weight: num(e.target.value) })} />
+    <div className="check-bmi" role="img" aria-label={aria}>
+      <div className="check-bmi-h">
+        <span>키·몸무게 지수</span>
+        <b>{v == null ? "-" : v.toFixed(1)}</b>
+      </div>
+      <div className="check-bmi-z">
+        <div className="check-bmi-track">
+          {[0, 1, 2, 3].map((i) => (
+            <i key={i} className={i === on ? "check-bmi-seg is-on" : "check-bmi-seg"} style={{ flexGrow: BMI_SCALE[i + 1] - BMI_SCALE[i] }} />
+          ))}
+        </div>
+        {v != null && <span className="check-bmi-knob" style={{ left: `${bmiPos(v)}%` }} />}
+        <div className="check-bmi-ticks">
+          {BMI_TICKS.map((x) => (
+            <em key={x} style={{ left: `${bmiPos(x)}%` }}>
+              {x}
+            </em>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** 작성 · 생년월일 · 나이 줄 (원문 G-ik3 decoBasic :35402-35411 · 작성 글 :29034) */
+const WRITER: Record<string, string> = { self: "복용하실 분 본인", kid: "보호자", other: "복용하실 분 본인" };
+
+/**
+ * 기본정보 한 화면 (원문 IK basic :3034 + G-ik3 :35214-35421): 작성 · 생년월일 · 나이 → 성별 → 키 · 몸무게 → 키·몸무게 지수.
+ * 만 18세 이하는 막대 대신 안내 한 줄 (고-3 :54423-54432)
+ */
+export function BasicScreen({ facts, answers, onChange }: ScreenProps) {
+  const [exH, exW] = hwExample(facts.age, answers.sex);
+  const kid = facts.target === "kid";
+  const born = answers.birth.length === 8 ? `${+answers.birth.slice(0, 4)}년 ${+answers.birth.slice(4, 6)}월생` : "-";
+  const hBad = sizeError(answers.height, null, facts.age) != null;
+  const wBad = sizeError(null, answers.weight, facts.age) != null;
+  return (
+    <div className="check-body check-basic">
+      <dl className="check-basic-who" role="list" aria-label="작성 · 생년월일 · 나이">
+        {(
+          [
+            ["작성", WRITER[facts.target]],
+            ["생년월일", born],
+            ["나이", facts.age != null ? `만 ${facts.age}세` : "-"],
+          ] as const
+        ).map(([k, v]) => (
+          <div key={k} role="listitem">
+            <dt>{k}</dt>
+            <dd>{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <fieldset className="check-q check-basic-fld">
+        <legend className="check-basic-label">{kid ? "아이 성별" : "성별"}</legend>
+        <div className="check-basic-sex">
+          {(["여", "남"] as const).map((s) => (
+            <Choice key={s} title={s === "여" ? "여자" : "남자"} selected={answers.sex === s} onPick={() => onChange(setSex(answers, s))} />
+          ))}
+        </div>
+      </fieldset>
+      <div className="check-basic-hw">
+        <SizeInput field="height" label="키" unit="cm" value={answers.height} example={exH} invalid={hBad} onValue={(v) => onChange({ ...answers, height: v })} />
+        <SizeInput field="weight" label="몸무게" unit="kg" value={answers.weight} example={exW} invalid={wBad} onValue={(v) => onChange({ ...answers, weight: v })} />
+      </div>
+      {showBmiBar(facts.age) ? (
+        <BmiBar height={answers.height} weight={answers.weight} />
+      ) : (
+        <p className="check-kidbmi" role="note">
+          <i aria-hidden="true">i</i>
+          <span>{KID_BMI_NOTE}</span>
+        </p>
+      )}
     </div>
   );
 }
@@ -298,13 +402,13 @@ export function MensScreen({ answers, onChange }: ScreenProps) {
 
 /** 임신 · 수유 질문 하나 (아니요 · 예 · 모름) */
 export function PregScreen({ screen, facts, answers, onChange }: ScreenProps) {
-  const q = pregList(facts.age, facts.sex).find((p) => p.id === screen.arg)!;
+  const q = pregAsked(facts.age, facts.sex, answers.preg).find((p) => p.id === screen.arg)!;
   return (
     <Answer
       legend={q.q}
       options={[["아니요", 0], ["예", 1], ["모름", 2]]}
       value={answers.preg[q.id]}
-      onPick={(v) => onChange({ ...answers, preg: { ...answers.preg, [q.id]: v as 0 | 1 | 2 } })}
+      onPick={(v) => onChange(setPreg(answers, q.id, v as 0 | 1 | 2))}
     />
   );
 }
@@ -553,8 +657,8 @@ export function ReviewScreen({ facts, answers, onEdit }: Omit<ScreenProps, "onCh
   return (
     <dl className="check-review">
       {row("생년월일", `${birthText(answers.birth)}${facts.age != null ? ` (만 ${facts.age}세)` : ""}`, "birth")}
-      {row("성별", answers.sex === "여" ? "여자" : answers.sex === "남" ? "남자" : "—", "sex")}
-      {row("키 · 몸무게", answers.height || answers.weight ? `${answers.height ?? "—"}cm · ${answers.weight ?? "—"}kg` : "모름", "size")}
+      {row("성별", answers.sex === "여" ? "여자" : answers.sex === "남" ? "남자" : "—", "basic")}
+      {row("키 · 몸무게", answers.height || answers.weight ? `${answers.height ?? "—"}cm · ${answers.weight ?? "—"}kg` : "모름", "basic")}
       {row("무엇부터", answers.start === "goal" ? "고민 분야로 시작" : "불편한 곳으로 시작", "start")}
       {answers.start === "goal" && answers.goal && row("고민 분야", GOAL_BY_KEY[answers.goal].t, "goal")}
       {answers.start === "goal" && answers.goal && answers.chk.length > 0 && row("분야 체크(체크만 한 칸)", answers.chk.map((k) => CELLS.find((c) => c.key === k)?.label ?? k).join(" · "), "goal-check")}
@@ -591,7 +695,7 @@ export function ReviewScreen({ facts, answers, onEdit }: Omit<ScreenProps, "onCh
       {pregAsk(facts.age, facts.sex) &&
         row(
           "생리 · 임신 · 수유",
-          [`지난 생리 양 ${answers.mens != null ? MENS_OPTIONS[answers.mens] : "—"}`, ...pregList(facts.age, facts.sex).map((p) => `${p.q} ${["아니요", "예", "모름"][answers.preg[p.id] ?? -1] ?? "—"}`)].join(" / "),
+          [`지난 생리 양 ${answers.mens != null ? MENS_OPTIONS[answers.mens] : "—"}`, ...pregAsked(facts.age, facts.sex, answers.preg).map((p) => `${p.q} ${["아니요", "예", "모름"][answers.preg[p.id] ?? -1] ?? "—"}`)].join(" / "),
           "mens",
         )}
       {answers.priority && row("가장 불편한 것", `${SYM_BY_ID[answers.priority.id].t} · ${answers.priority.value} / 10`, picks.length >= 2 ? "pri" : "body")}

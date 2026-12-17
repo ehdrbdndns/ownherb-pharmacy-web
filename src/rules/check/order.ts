@@ -13,13 +13,13 @@
 // 자리: #112 대상 · 보호자 동의 = birth 앞뒤 / #111 고민 분야 갈래 = start 뒤 · body 앞 (when.branch "goal")
 //       · 추가 안전 확인 · 생리 · 임신 · 수유 = #110 건강 뒤 / #110 하루 시계 · 생활 4화면 · 건강 · 안전 7문항 = pri 뒤 · review 앞
 import type { CheckAnswers, CheckSex, CheckStart, CheckTarget } from "../../api/check";
-import { ageOf, birthState, sizeError } from "./basic";
+import { ageOf, basicError, birthState } from "./basic";
 import { LIFE_SCREENS, dxCheck, safetyCheck } from "./life";
 import { urgentIn } from "./body";
 import { reqMissText } from "./consent";
 import { guardianFirst, needsGuardian } from "./guardian";
 import { WHO_LEAD, WHO_TITLE } from "./target";
-import { GOAL_BY_KEY, MENS_OPTIONS, extraList, extraVal, goalsFor, pregList } from "./goals";
+import { GOAL_BY_KEY, MENS_OPTIONS, extraList, extraVal, goalsFor, pregAsked } from "./goals";
 import { A01O, A02O, BOWEL, COLD_HOT, DAYS, REGIONS, SINCE, SYM_BY_ID, regionOf } from "./symptoms";
 
 export interface CheckContext {
@@ -220,7 +220,7 @@ function periodPreg(f: Facts): ScreenSpec[] {
       eyebrow: "생리 · 임신 · 수유",
       check: (g) => (g.answers.mens != null && g.answers.mens >= 0 && g.answers.mens < MENS_OPTIONS.length ? null : "지난 생리 양을 골라 주세요"),
     },
-    ...pregList(f.age, f.sex).map((p) => ({
+    ...pregAsked(f.age, f.sex, f.answers.preg).map((p) => ({
       id: `preg:${p.id}`,
       step: "preg",
       arg: p.id,
@@ -261,12 +261,12 @@ export const CHECK_STEPS: StepDef[] = [
     show: (f) => !f.consented,
     check: (f) => (f.consented ? null : reqMissText(minorSelf(f))),
   },
-  { step: "sex", title: "성별", lead: "약을 고르고 용량을 정하는 데 써요.", check: (f) => (f.sex ? null : "성별을 골라 주세요") },
+  // #133 기본정보 한 화면 (원문 IK basic :3034 · G-ik3 :35214-35421): 작성 · 생년월일 · 나이 줄 → 성별 → 키 · 몸무게 → 키·몸무게 지수 막대
   {
-    step: "size",
-    title: "키와 몸무게",
-    lead: "모르면 비워 두고 [다음]을 눌러 주세요.",
-    check: (f) => sizeError(f.answers.height, f.answers.weight, f.age),
+    step: "basic",
+    title: "기본정보",
+    lead: "용량과 주의 사항을 정하는 데 쓰여요.",
+    check: (f) => basicError(f.answers, f.age),
   },
   {
     step: "start",

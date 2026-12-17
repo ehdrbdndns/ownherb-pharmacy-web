@@ -25,6 +25,8 @@ function filled(): CheckAnswers {
     ...newAnswers(),
     birth: "19900501",
     sex: "여",
+    height: 140,
+    weight: 35,
     start: "body",
     body: {
       none: false,

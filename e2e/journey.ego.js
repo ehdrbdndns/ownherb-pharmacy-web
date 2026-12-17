@@ -439,7 +439,13 @@ async function runCheck() {
       for (const n of ["만 14세 이상입니다", "앱 이용 · 개인정보 수집", "건강 관련 민감정보"]) await tapCheckbox(n);
       await seen("체크 · 앱 동의 고름");
       await next();
-    } else if (t === "성별") { await tapText("남자"); await next(); }
+    } else if (t === "기본정보") { // #133 성별 · 키 · 몸무게 한 화면 — 몸무게는 소수로
+      await tapText("남자");
+      await typeInto("키", R.who === "kid" ? "140" : "174");
+      await typeInto("몸무게", R.who === "kid" ? "35.5" : "72.5");
+      await seen("체크 · 기본정보 넣음");
+      await next();
+    }
     else if (t === "무엇부터 이야기할까요?") { await tapText(R.start === "goal" ? "고민 분야로 시작" : "불편한 곳으로 시작", { exact: false }); await next(); }
     else if (t === "어느 분야가 가장 신경 쓰이세요?") { await tapSel("main .check-rows .check-choice", 0, "첫 분야"); await next(); }
     else if (t.endsWith("에서 해당하는 것")) { await tapSel("main fieldset button.check-choice, main .check-choice", 0, "첫 칸"); await answerAndNext(); }

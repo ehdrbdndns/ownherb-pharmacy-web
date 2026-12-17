@@ -14,6 +14,7 @@ import { needsGuardian } from "../../rules/check/guardian";
 import { moveBodySession, newBodySession } from "../../rules/check/bodySession";
 import { canNext, checkScreens, factsOf, firstIncomplete, minorSelf, newAnswers, nextScreen, pickedIds, prevScreen, resumeAt, type CheckContext } from "../../rules/check/order";
 import {
+  BasicScreen,
   BirthScreen,
   BodyScreen,
   ConsentScreen,
@@ -25,8 +26,6 @@ import {
   PriScreen,
   RegionScreen,
   ReviewScreen,
-  SexScreen,
-  SizeScreen,
   StartScreen,
   SymptomScreen,
   isSymptomStep,
@@ -201,13 +200,11 @@ function CheckFlow({
       case "guardian":
         return <GuardianScreen facts={props.facts} guardian={guardian} reload={reload} own={me.phone} />;
       case "birth":
-        return <BirthScreen {...props} />;
+        return <BirthScreen {...props} onEnter={onNext} />;
       case "consent":
         return <ConsentScreen value={consentInput} onChange={setConsentInput} minor={minor} />;
-      case "sex":
-        return <SexScreen {...props} />;
-      case "size":
-        return <SizeScreen {...props} />;
+      case "basic":
+        return <BasicScreen {...props} />;
       case "start":
         return <StartScreen {...props} />;
       case "goal":

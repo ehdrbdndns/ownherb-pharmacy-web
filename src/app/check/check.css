@@ -230,7 +230,6 @@
   color: var(--color-text);
   font-size: var(--font-size-h3);
   font-weight: var(--font-weight-medium);
-  letter-spacing: var(--tracking-label);
 }
 
 .check-none .check-q-sub {
@@ -380,9 +379,226 @@
   padding: 0 0 var(--space-4);
 }
 
-/* 키 · 몸무게 */
-.check-size {
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+/* 기본정보 한 화면 (#133) — 원문 G-ik3 :35230-35257 (B-8 얼굴로 칠한 값). 칸 사이 24 · 이름표 15/500 보조색 */
+.check-basic {
+  gap: var(--space-6);
+}
+
+.check-basic-fld {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.check-basic-label {
+  margin: 0;
+  padding: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-medium);
+}
+
+/* 작성 · 생년월일 · 나이 줄 (원문 .g3-who 1.5fr 1.3fr .8fr · 위 작은 글 · 아래 값) */
+.check-basic-who {
+  display: grid;
+  grid-template-columns: 1.5fr 1.3fr 0.8fr;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+}
+
+.check-basic-who > div {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+}
+
+.check-basic-who dt {
+  color: var(--color-text-subtle);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-medium);
+}
+
+.check-basic-who dd {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-medium);
+}
+
+/* 성별 두 칸 나란히 (원문 .cg.c2) */
+.check-basic-sex {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+/* 키 · 몸무게 두 칸 나란히 · 사이 12 (원문 :35243) */
+.check-basic-hw {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+/* 칸: 아래 선 · 높이 72 · 큰 숫자 + 칸 안 단위 (원문 .hw54 :35244-35246) */
+.check-hw {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: calc(var(--space-12) + var(--space-6));
+  padding: 0 var(--space-4);
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.check-hw:hover {
+  border-bottom-color: var(--color-accent);
+}
+
+.check-hw:has(.check-hw-input[aria-invalid="true"]) {
+  border-bottom-color: var(--color-danger);
+  border-bottom-width: var(--border-width-strong);
+}
+
+.check-hw-input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-display);
+  font-weight: var(--font-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.check-hw-input::placeholder {
+  color: var(--color-text-subtle);
+  opacity: 1;
+}
+
+.check-hw-input:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: var(--focus-offset);
+}
+
+.check-hw-unit {
+  color: var(--color-text-body);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-medium);
+}
+
+/* 키·몸무게 지수 (원문 .g3-bmi :35247-35257): 헤어라인 칸 · 큰 금색 명조 숫자 · 네 칸 막대 · 손잡이 · 경계 글자 */
+.check-bmi {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--color-line);
+}
+
+.check-bmi-h {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.check-bmi-h span {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-medium);
+}
+
+.check-bmi-h b {
+  color: var(--color-accent);
+  font-family: var(--font-family-serif);
+  font-size: var(--font-size-numeral);
+  font-weight: var(--font-weight-light);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.check-bmi-z {
+  position: relative;
+  margin-top: var(--space-3);
+}
+
+.check-bmi-track {
+  display: flex;
+  height: var(--space-4);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.check-bmi-seg {
+  flex-basis: 0;
+  background: var(--color-surface-sunken);
+}
+
+/* 칸 사이 2 (원문 gap 2px) */
+.check-bmi-seg + .check-bmi-seg {
+  border-left: 2px solid var(--color-bg);
+}
+
+.check-bmi-seg.is-on {
+  background: var(--color-accent);
+}
+
+/* 손잡이: 바탕색 원 + 굵은 테 (원문 26px · 테 4 · 막대 14 — 4의 배수로 24 · 막대 16) */
+.check-bmi-knob {
+  position: absolute;
+  top: calc(-1 * var(--space-1));
+  width: var(--space-6);
+  height: var(--space-6);
+  margin-left: calc(-1 * var(--space-3));
+  border: 4px solid var(--color-line);
+  border-radius: var(--radius-pill);
+  background: var(--color-bg);
+  box-sizing: border-box;
+}
+
+.check-bmi-ticks {
+  position: relative;
+  height: var(--space-5);
+  margin-top: var(--space-2);
+}
+
+.check-bmi-ticks em {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  font-style: normal;
+  font-weight: var(--font-weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 만 18세 이하: 막대 대신 안내 한 줄 (원문 .f3-kidbmi :54269-54270) */
+.check-kidbmi {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--color-line);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-medium);
+}
+
+.check-kidbmi i {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--space-6);
+  height: var(--space-6);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-hover);
+  font-size: var(--font-size-small);
+  font-style: normal;
+  font-weight: var(--font-weight-bold);
 }
 
 /* 확인 */
@@ -733,7 +949,6 @@ a.home-check:hover .home-check-title {
   min-height: calc(var(--control-height) + var(--space-4));
   font-size: var(--font-size-display);
   font-weight: var(--font-weight-medium);
-  letter-spacing: var(--tracking-label);
 }
 
 /* 찾기 결과 줄 — 알림 자리는 늘 있고, 비었을 때는 ui-visually-hidden으로 자리를 차지하지 않는다 (#131) */

@@ -69,7 +69,7 @@ describe("아이 체크 — 보호자 휴대폰으로 동의 요청", () => {
     await user.type(screen.getByRole("textbox", { name: /생년월일 8자리/ }), "20150301");
     expect(screen.getByText("만 11세")).toBeInTheDocument();
     await user.click(next());
-    expect(await h1("아이: 성별")).toBeInTheDocument();
+    expect(await h1("아이: 기본정보")).toBeInTheDocument();
     expect(await api.check.draft()).toMatchObject({ target: "kid", under14: true, birth: "20150301" });
   });
 
@@ -189,7 +189,7 @@ describe("경로와 상관없이 만 14세 미만이면", () => {
     await demoAgree(again.user);
     expect(await screen.findByText("✓ 보호자 동의 완료")).toBeInTheDocument();
     await again.user.click(next());
-    expect(await h1("성별")).toBeInTheDocument();
+    expect(await h1("기본정보")).toBeInTheDocument();
     expect(await mock.api.check.draft()).toMatchObject({ target: "self", birth: "20121215" });
   });
 
@@ -218,7 +218,7 @@ describe("경로와 상관없이 만 14세 미만이면", () => {
     await user.click(screen.getByRole("checkbox", { name: /건강 관련 민감정보/ }));
     expect(agree).toBeEnabled();
     await user.click(agree);
-    expect(await h1("성별")).toBeInTheDocument();
+    expect(await h1("기본정보")).toBeInTheDocument();
     expect(await api.link.consent()).toMatchObject({ req: { age: false, basic: true, sens: true }, ageByGuardian: true });
   });
 
@@ -237,6 +237,6 @@ describe("경로와 상관없이 만 14세 미만이면", () => {
     await user.type(screen.getByRole("textbox", { name: /생년월일 8자리/ }), "20121214");
     expect(screen.getByText("만 14세")).toBeInTheDocument();
     await user.click(next());
-    expect(await h1("성별")).toBeInTheDocument();
+    expect(await h1("기본정보")).toBeInTheDocument();
   });
 });

@@ -22,7 +22,7 @@ async function started(birth: string, sex: "여" | "남", extra = {}) {
   mock.store.set("booking.list", [{ id: "b1", code: "1234", date: "2026-12-15", time: "11:00", status: "확정", target: "본인", ...ME, requestedAt: NOW.toISOString() }]);
   await mock.api.link.saveConsent(REQ_ONLY);
   if (+birth.slice(0, 4) >= 2012) await mock.api.check.agreeGuardianHere(); // #112 만 14세 미만은 보호자 동의 뒤에만 저장된다
-  await mock.api.check.saveDraft({ ...newAnswers(), birth, sex, start: "goal", at: "goal", ...extra });
+  await mock.api.check.saveDraft({ ...newAnswers(), birth, sex, height: 140, weight: 35, start: "goal", at: "goal", ...extra });
   return mock;
 }
 
@@ -185,9 +185,9 @@ describe("상담 전 체크 — 고민 분야로 시작", () => {
 
 describe("상담 전 체크 — 나이 · 성별 표기", () => {
   it("성별은 나이와 상관없이 '여자 · 남자' 두 가지다 (만 13세 미만도 여아 · 남아가 아님)", async () => {
-    const mock = await started("20150101", "여", { sex: null, at: "sex" });
+    const mock = await started("20150101", "여", { sex: null, at: "basic" });
     renderApp({ now: NOW, path: "/check", mock });
-    expect(await h1("성별")).toBeInTheDocument();
+    expect(await h1("기본정보")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "여자" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "남자" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /여아|남아|여성|남성/ })).toBeNull();
@@ -201,25 +201,5 @@ describe("상담 전 체크 — 나이 · 성별 표기", () => {
     await user.click(next());
     expect(await h1("마지막으로 확인해 주세요")).toBeInTheDocument();
   });
-
-  it("키 · 몸무게는 나이별 범위 밖이면 다음으로 못 가고, 만 13세 미만은 범위가 따로다", async () => {
-    const adult = await started("19900501", "여", { at: "size" });
-    const a = renderApp({ now: NOW, path: "/check", mock: adult });
-    expect(await h1("키와 몸무게")).toBeInTheDocument();
-    await a.user.type(screen.getByRole("textbox", { name: /키/ }), "110");
-    expect(screen.getAllByText("키는 120~220cm 안에서 넣어 주세요").length).toBeGreaterThan(0);
-    expect(next()).toBeDisabled();
-    a.unmount();
-
-    const kid = await started("20150101", "여", { at: "size" });
-    const k = renderApp({ now: NOW, path: "/check", mock: kid });
-    expect(await h1("키와 몸무게")).toBeInTheDocument();
-    await k.user.type(screen.getByRole("textbox", { name: /키/ }), "110");
-    await k.user.type(screen.getByRole("textbox", { name: /몸무게/ }), "20");
-    expect(next()).toBeEnabled();
-    await k.user.clear(screen.getByRole("textbox", { name: /몸무게/ }));
-    await k.user.type(screen.getByRole("textbox", { name: /몸무게/ }), "2");
-    expect(screen.getAllByText("몸무게는 3~150kg 안에서 넣어 주세요").length).toBeGreaterThan(0);
-    expect(next()).toBeDisabled();
-  });
+  // 키 · 몸무게 범위 · 문구는 CheckBasic.test.tsx (#133)
 });

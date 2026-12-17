@@ -21,6 +21,8 @@ const done = (birth: string, target: CheckTarget = "self", more: Partial<CheckAn
   target,
   birth,
   sex: "남",
+  height: 140,
+  weight: 35,
   start: "body",
   body: { none: true, regions: [], picks: {} },
   // 건강 · 안전은 다 답한 것 (#110): 질환 없음 · 안전 문항 모두 아니요 — 문항은 나이로 달라진다
@@ -68,7 +70,7 @@ describe("체크 순서 — 보호자 동의", () => {
   it("본인 · 다른 분: 생년월일이 만 14세 미만이면 생년월일 바로 뒤에 보호자 동의", () => {
     for (const target of ["self", "other"] as const) {
       const s = ids(ctx(done("20121215", target)));
-      expect(s.slice(0, 4)).toEqual(["who", "birth", "guardian", "sex"]);
+      expect(s.slice(0, 4)).toEqual(["who", "birth", "guardian", "basic"]);
     }
   });
 
@@ -97,7 +99,7 @@ describe("체크 순서 — 보호자 동의", () => {
     const a = done("20121215");
     expect(canNext(ctx(a), "guardian")).toEqual({ ok: false, reason: "보호자 동의를 받아야 다음으로 갈 수 있어요" });
     expect(canNext(ctx(a, true), "guardian")).toEqual({ ok: true });
-    expect(nextScreen(ctx(a, true), "guardian")).toBe("sex");
+    expect(nextScreen(ctx(a, true), "guardian")).toBe("basic");
   });
 
   it("만 14세 미만이면 어떤 대상 · 어떤 갈래든 보호자 동의 없이 보낼 수 없다", () => {

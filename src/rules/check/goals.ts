@@ -103,3 +103,12 @@ export function pregList(age: number | null, sex: CheckSex | null): PregQ[] {
   if (!pregAsk(age, sex)) return [];
   return age! <= 18 ? [{ id: "maybe", q: "임신 가능성이 있나요?" }] : PREG_ALL;
 }
+/** 지금 답으로 물을 임신 질문 — 버그 고침(#133): 임신 중 '예'면 '임신 준비 중인가요?'를 다시 묻지 않는다 (원문은 둘 다 물음 :55909) */
+export const pregAsked = (age: number | null, sex: CheckSex | null, preg: CheckAnswers["preg"]): PregQ[] =>
+  pregList(age, sex).filter((p) => !(p.id === "plan" && preg.now === 1));
+/** 임신 질문 답 넣기 — 임신 중 '예'면 앞서 답한 준비 중 답을 지운다 (묻지 않는 답이 남지 않게) */
+export function setPreg(a: CheckAnswers, id: PregId, v: 0 | 1 | 2): CheckAnswers {
+  const preg = { ...a.preg, [id]: v };
+  if (id === "now" && v === 1) delete preg.plan;
+  return { ...a, preg };
+}

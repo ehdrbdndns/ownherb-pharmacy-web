@@ -1,0 +1,178 @@
+// 상담 전 체크 — 기본정보 · BMI 막대 (티켓 #133). 원문 v13.15R 기본정보 한 화면(IK basic :3034 · G-ik3 :35214-35421 · 한-17 :54580-54603 · 고-3 :54423-54432)
+// 과 버그 셋(몸무게 소수 · 임신 중 '예'면 준비 중 다시 묻지 않음 · 생년월일 Enter)을 API 묶음(메모리 가짜 구현) 위에서 눌러 본다.
+import { screen, within } from "@testing-library/react";
+import type { AppConsentInput, CheckAnswers } from "../../api/types";
+import { createMemoryMock } from "../../mock";
+import { setAllNo, setDx } from "../../rules/check/life";
+import { newAnswers } from "../../rules/check/order";
+import { renderApp } from "../../test/renderApp";
+
+const NOW = new Date("2026-12-14T05:00:00Z");
+const ME = { name: "김지수", phone: "010-1234-5678" };
+const REQ_ONLY: AppConsentInput = {
+  req: { age: true, basic: true, sens: true },
+  opt: { noti: false, track: false, hq: false, mkt: false, wear: false },
+};
+
+/** 앱 연결 · 동의 · 확정 예약까지 마치고 체크를 at 화면에서 여는 가짜 구현 */
+async function at(where: string, a: Partial<CheckAnswers> = {}) {
+  const mock = createMemoryMock({ now: NOW });
+  mock.store.set("link.status", { linked: true, ...ME });
+  mock.store.set("booking.list", [{ id: "b1", code: "1234", date: "2026-12-15", time: "11:00", status: "확정", target: "본인", ...ME, requestedAt: NOW.toISOString() }]);
+  await mock.api.link.saveConsent(REQ_ONLY);
+  const birth = a.birth ?? "19900501";
+  if (+birth.slice(0, 4) >= 2012) await mock.api.check.agreeGuardianHere();
+  await mock.api.check.saveDraft({ ...newAnswers(), birth, at: where, ...a });
+  return renderApp({ now: NOW, path: "/check", mock });
+}
+
+const h1 = (name: string | RegExp) => screen.findByRole("heading", { level: 1, name });
+const next = () => screen.getByRole("button", { name: /^다음( · 확인으로)?$/ });
+const field = (name: RegExp) => screen.getByRole("textbox", { name });
+const healthy = (age: number, sex: "여" | "남") => setAllNo({ answers: setDx(newAnswers(), "없음"), age, sex }).health;
+
+describe("기본정보 — 원문 한 화면 (작성 · 생년월일 · 나이 → 성별 → 키 · 몸무게 → 키·몸무게 지수)", () => {
+  it("제목 · 도움말 · 위 줄 · 성별 · 키 · 몸무게 칸이 원문 문구 그대로", async () => {
+    await at("basic");
+    expect(await h1("기본정보")).toBeInTheDocument();
+    expect(screen.getByText("용량과 주의 사항을 정하는 데 쓰여요.")).toBeInTheDocument();
+    const who = screen.getByRole("list", { name: "작성 · 생년월일 · 나이" });
+    expect(within(who).getByText("작성")).toBeInTheDocument();
+    expect(within(who).getByText("복용하실 분 본인")).toBeInTheDocument();
+    expect(within(who).getByText("1990년 5월생")).toBeInTheDocument();
+    expect(within(who).getByText("만 36세")).toBeInTheDocument();
+    const sex = screen.getByRole("group", { name: "성별" });
+    expect(within(sex).getByRole("button", { name: "여자" })).toBeInTheDocument();
+    expect(within(sex).getByRole("button", { name: "남자" })).toBeInTheDocument();
+    // 빈 칸 + 옅은 예시 글 '예: 162' · '예: 56' (원문 :54590), 단위는 칸 안 cm · kg
+    expect(field(/^키/)).toHaveAttribute("placeholder", "예: 162");
+    expect(field(/^몸무게/)).toHaveAttribute("placeholder", "예: 56");
+    expect(field(/^키/)).toHaveAttribute("inputmode", "decimal");
+    expect(screen.getByText("cm")).toBeInTheDocument();
+    expect(screen.getByText("kg")).toBeInTheDocument();
+  });
+
+  it("키 · 몸무게를 적기 전에는 [다음]이 막힌다 — '키와 몸무게를 적어 주세요' → '성별을 골라 주세요'", async () => {
+    const { user } = await at("basic");
+    expect(await h1("기본정보")).toBeInTheDocument();
+    expect(next()).toBeDisabled();
+    expect(screen.getByText("키와 몸무게를 적어 주세요")).toBeInTheDocument();
+    await user.type(field(/^키/), "162");
+    await user.type(field(/^몸무게/), "55.5");
+    expect(screen.getByText("성별을 골라 주세요")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "여자" }));
+    expect(next()).toBeEnabled();
+  });
+
+  it("범위 밖이면 원문 문구 '키를 다시 확인해 주세요 · 120~220cm' · 만 13세 미만은 범위가 따로", async () => {
+    const a = await at("basic", { sex: "여" });
+    expect(await h1("기본정보")).toBeInTheDocument();
+    await a.user.type(field(/^키/), "110");
+    await a.user.type(field(/^몸무게/), "50");
+    expect(screen.getByText("키를 다시 확인해 주세요 · 120~220cm")).toBeInTheDocument();
+    expect(next()).toBeDisabled();
+    a.unmount();
+
+    const k = await at("basic", { birth: "20150101", sex: "여" });
+    expect(await h1(/기본정보/)).toBeInTheDocument();
+    await k.user.type(field(/^키/), "110");
+    await k.user.type(field(/^몸무게/), "2");
+    expect(screen.getByText("몸무게를 다시 확인해 주세요 · 3~150kg")).toBeInTheDocument();
+    expect(next()).toBeDisabled();
+    await k.user.type(field(/^몸무게/), "0");
+    expect(next()).toBeEnabled();
+  });
+});
+
+describe("버그: 몸무게 55.5가 55.5로 들어간다 (키도 소수 한 자리 — 원문 step 0.1)", () => {
+  it("한 글자씩 쳐도 점이 사라지지 않고, 저장도 55.5 · 162.5", async () => {
+    const { user, api } = await at("basic", { sex: "여" });
+    expect(await h1("기본정보")).toBeInTheDocument();
+    await user.type(field(/^몸무게/), "55.5");
+    expect(field(/^몸무게/)).toHaveValue("55.5");
+    await user.type(field(/^키/), "162.5");
+    expect(field(/^키/)).toHaveValue("162.5");
+    await user.click(next());
+    expect(await h1("무엇부터 이야기할까요?")).toBeInTheDocument();
+    expect(await api.check.draft()).toMatchObject({ height: 162.5, weight: 55.5 });
+  });
+});
+
+describe("BMI 막대 — '키·몸무게 지수' 15~35, 경계 18.5 · 23 · 25 (원문 :35387-35400)", () => {
+  it("값이 없으면 '-' · 경계 글자 셋", async () => {
+    await at("basic", { sex: "여" });
+    expect(await h1("기본정보")).toBeInTheDocument();
+    const bar = screen.getByRole("img", { name: "키·몸무게 지수 값 없음" });
+    expect(within(bar).getByText("키·몸무게 지수")).toBeInTheDocument();
+    expect(within(bar).getByText("-")).toBeInTheDocument();
+    expect(["18.5", "23", "25"].map((t) => within(bar).getByText(t))).toHaveLength(3);
+  });
+
+  it("키 162 · 몸무게 55.5 → 21.1, 18.5~23 칸이 켜지고 손잡이가 30.5%", async () => {
+    const { user } = await at("basic", { sex: "여" });
+    expect(await h1("기본정보")).toBeInTheDocument();
+    await user.type(field(/^키/), "162");
+    await user.type(field(/^몸무게/), "55.5");
+    const bar = screen.getByRole("img", { name: "키·몸무게 지수 21.1 (구간 경계 18.5 · 23 · 25)" });
+    expect(within(bar).getByText("21.1")).toBeInTheDocument();
+    const segs = bar.querySelectorAll(".check-bmi-seg");
+    expect(segs).toHaveLength(4);
+    expect([...segs].map((s) => s.classList.contains("is-on"))).toEqual([false, true, false, false]);
+    expect((bar.querySelector(".check-bmi-knob") as HTMLElement).style.left).toBe("30.5%");
+  });
+
+  it("만 18세 이하는 막대 대신 '아이는 나이 · 성별 기준으로 한약사가 봐요' (원문 :54423-54432)", async () => {
+    await at("basic", { birth: "20100601", sex: "여", height: 160, weight: 50 });
+    expect(await h1(/기본정보/)).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: /키·몸무게 지수/ })).toBeNull();
+    expect(screen.getByRole("note")).toHaveTextContent("아이는 나이 · 성별 기준으로 한약사가 봐요");
+  });
+});
+
+describe("버그: 생년월일 화면에서 Enter로 다음으로 넘어간다", () => {
+  it("8자리를 다 넣고 Enter → 다음 화면 · 7자리에서 Enter는 그대로", async () => {
+    const { user } = await at("birth", { birth: "" });
+    expect(await h1("생년월일")).toBeInTheDocument();
+    const box = screen.getByRole("textbox", { name: /생년월일 8자리/ });
+    await user.type(box, "1990050{Enter}");
+    expect(screen.getByRole("heading", { level: 1, name: "생년월일" })).toBeInTheDocument();
+    await user.type(box, "1{Enter}");
+    expect(await h1("기본정보")).toBeInTheDocument();
+  });
+});
+
+describe("버그: 임신 중 '예'면 임신 준비 중을 다시 묻지 않는다", () => {
+  const WOMAN = { birth: "19900501", sex: "여" as const, height: 162, weight: 56, start: "body" as const, body: { none: true, regions: [], picks: {} }, health: healthy(36, "여"), mens: 2 };
+
+  it("'임신 중인가요?' 예 → 다음은 '현재 수유 중인가요?'", async () => {
+    const { user } = await at("preg:now", WOMAN);
+    expect(await h1("임신 중인가요?")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "예" }));
+    await user.click(next());
+    expect(await h1("현재 수유 중인가요?")).toBeInTheDocument();
+  });
+
+  it("아니요면 그대로 '임신 준비 중인가요?'를 묻는다", async () => {
+    const { user } = await at("preg:now", WOMAN);
+    expect(await h1("임신 중인가요?")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "아니요" }));
+    await user.click(next());
+    expect(await h1("임신 준비 중인가요?")).toBeInTheDocument();
+  });
+
+  it("준비 중을 답한 뒤 돌아가 임신 중을 '예'로 바꾸면 확인 화면에도 준비 중이 없고 보낼 수 있다", async () => {
+    const { user, api } = await at("preg:now", { ...WOMAN, preg: { now: 0, plan: 1, lact: 0, ivf: 0, maybe: 0 } });
+    expect(await h1("임신 중인가요?")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "예" }));
+    await user.click(next());
+    for (const t of ["현재 수유 중인가요?", "난임 시술 중인가요?", /임신 가능성이 있나요/]) {
+      expect(await h1(t)).toBeInTheDocument();
+      await user.click(next());
+    }
+    expect(await h1("마지막으로 확인해 주세요")).toBeInTheDocument();
+    expect(screen.queryByText(/임신 준비 중인가요/)).toBeNull();
+    expect(await api.check.draft()).not.toHaveProperty("preg.plan");
+    await user.click(screen.getByRole("button", { name: "보내기" }));
+    expect(await screen.findByTestId("check-card")).toHaveAttribute("data-state", "sent");
+  });
+});

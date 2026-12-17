@@ -1,9 +1,9 @@
 // ego-browser e2e: 상담 전 체크 — 두 갈래 (티켓 #109 불편한 곳으로 시작 · #111 고민 분야로 시작). 휴대폰 390×844 · PC 1440×900.
 //   (#123 · #126) 앱 시작 → 연결 → 앱 동의 → 예약 없는 홈 → 시연 페이지 '네이버 예약 들어옴' → 홈 '상담까지 n일' · 체크 칸 열림 (탭 넷)
 //   (#130) 체크 맨 앞 '누가 상담받으세요?' — 본인이 골라져 있음 → [다음]. 끝에 '다른 분이 방문할 거예요'(이름 · 번호 '-' 저절로 → 사전 체크 전달하기 → 보낸 뒤 → 앱 홈 잠긴 칸)
-//   휴대폰: (연결 때 필수 동의만) → 대상(본인) → 생년월일 → 성별 → 키 · 몸무게 → 불편한 곳으로 시작
+//   휴대폰: (연결 때 필수 동의만) → 대상(본인) → 생년월일(Enter로 다음) → 기본정보(성별 · 키 · 몸무게 · BMI 막대, #133) → 불편한 곳으로 시작
 //          → 몸 그림(건너뛰기 막힘) → 부위 2곳 → 증상마다 언제부터 · 며칠 · 강도(답해야 다음) → 새로 고침 뒤 이어서 → 1순위 고민 → 확인 → 보내기 → 홈 '체크를 보냈어요'
-//   PC:   (연결 때 필수 동의만) 같은 예약 → 체크 가운데 한 칸 → 동의 화면 없이 성별(동의는 처음 한 번) → '불편한 곳 없어요' → 확인 → 보내기 → 내 정보에서 선택 동의 바꾸기
+//   PC:   (연결 때 필수 동의만) 같은 예약 → 체크 가운데 한 칸 → 동의 화면 없이 기본정보(동의는 처음 한 번) → '불편한 곳 없어요' → 확인 → 보내기 → 내 정보에서 선택 동의 바꾸기
 //   #110 확장: 부위 화면의 '바로 진료가 먼저인 증상'(안내) · '그 밖에 · 직접 쓰기' → 1순위 고민 뒤 하루 시계 → 생활 4화면(해당 없으면 한 번에) → 건강 · 질병 → 안전 7문항 → 확인 → 보냄(핵심 18문항 · 불편 합계 · 안전 답 확인)
 //   고민 분야로 시작(#111) 휴대폰(연결 때 필수 동의): 여자 만 36세 · 소화 — 분야 카드 6칸 → 분야 체크(칸 · '어느 쪽') → 고른 증상 자세히 → 그 밖에 불편한 곳(분야 체크 증상 표시) → 1순위 → (#110 하루 시계 · 생활 · 건강 · 안전) → 생리 양 → 임신 5문항 → 확인 → 보내기
 //                         PC(앱 동의 건너뜀 → 체크 안에서): 여자 만 36세 · 다이어트 — 분야 카드 → 분야 체크 → 자세히 → 그 밖에 → (#110 하루 시계 · 생활 · 건강 · 안전) → 추가 안전 확인(먹고 토함) → 생리 · 임신 → 보내기
@@ -166,7 +166,7 @@ async function bookAndApprove(S, onb) {
   });
 }
 
-/** 생년월일 → (동의) → 성별 → 키 · 몸무게 → 시작 갈래 */
+/** 생년월일 → (동의) → 기본정보(성별 · 키 · 몸무게) → 시작 갈래 */
 async function basics(S, { consent, sex = "남자", start = "불편한 곳으로 시작" }) {
   await step(`${S.name}: 누가 상담받으세요?(본인이 골라져 있음) → [다음]`, async () => {
     await p.click(`a${tid("check-card")}`, { label: "체크 시작하기" });
@@ -196,7 +196,7 @@ async function basics(S, { consent, sex = "남자", start = "불편한 곳으로
     await next();
     return `${cards} · 가운데(위 ${lay.top} · 아래 ${lay.bottom}) · ${dw}`;
   });
-  await step(`${S.name}: 생년월일${consent ? " → 앱 동의(필수 3 · 선택 5)" : " → 동의 화면 없이 성별"}`, async () => {
+  await step(`${S.name}: 생년월일(Enter로 다음)${consent ? " → 앱 동의(필수 3 · 선택 5)" : " → 동의 화면 없이 기본정보"}`, async () => {
     await waitH1("생년월일");
     const before = await nextBtn();
     if (!before.disabled) throw new Error("생년월일 없이 다음이 열려 있어요");
@@ -204,8 +204,9 @@ async function basics(S, { consent, sex = "남자", start = "불편한 곳으로
     await p.waitForSelector("text=만 36세", { state: "visible", timeout: 5000 });
     const d1 = await checkDesign("생년월일");
     await p.screenshot({ path: `${SHOTS}/check-${S.key}-1-birth.png`, fullPage: true });
-    await next();
-    if (!consent) { await waitH1("성별"); return d1; }
+    // 버그 고침 #133: 생년월일 칸에서 Enter = [다음]
+    await p.press('main input[inputmode="numeric"]', "Enter");
+    if (!consent) { await waitH1("기본정보"); return d1; }
     await waitH1("동의 설정을 해 주세요");
     const saved = await ev(() => localStorage.getItem("pharmacy-web:check.drafts"));
     if (saved) throw new Error("동의 전에 답이 저장됐어요: " + saved);
@@ -216,16 +217,40 @@ async function basics(S, { consent, sex = "남자", start = "불편한 곳으로
     const d2 = await checkDesign("앱 동의");
     await p.screenshot({ path: `${SHOTS}/check-${S.key}-2-consent.png`, fullPage: true });
     await next();
-    await waitH1("성별");
+    await waitH1("기본정보");
     const after = await ev(() => JSON.parse(localStorage.getItem("pharmacy-web:check.drafts") || "{}"));
     if (!Object.values(after).some((a) => a.birth === "19900501")) throw new Error("동의 뒤 생년월일 저장 안 됨");
     return `체크 칸 ${boxes}개 · ${d2}`;
   });
-  await step(`${S.name}: 성별(${sex}) → 키 · 몸무게(비워 둠) → '${start}'`, async () => {
+  await step(`${S.name}: 기본정보 — 성별(${sex}) · 키 162 · 몸무게 55.5 → BMI 막대 21.1 → '${start}'`, async () => {
+    const empty = await nextBtn();
+    if (!empty.disabled) throw new Error("키 · 몸무게 없이 다음이 열려 있어요");
+    const hint0 = await ev(() => document.querySelector("main .check-hint")?.textContent);
+    if (hint0 !== "키와 몸무게를 적어 주세요") throw new Error("빈 칸 안내 " + hint0);
     await press(sex);
-    await next();
-    await waitH1("키와 몸무게");
-    const dz = await checkDesign("키 · 몸무게");
+    // 버그 고침 #133: 몸무게 55.5가 555가 아니라 55.5로 (한 글자씩 친다)
+    for (const [i, v] of [[0, "162"], [1, "55.5"]]) {
+      await ev((i) => document.querySelectorAll("main .check-hw-input")[i].scrollIntoView({ block: "center" }), i);
+      await p.focus(`main .check-hw-input >> nth=${i}`);
+      await p.keyboard.type(v);
+    }
+    const bmi = await ev(() => {
+      const w = document.querySelectorAll("main .check-hw-input")[1].value;
+      const bar = document.querySelector("main .check-bmi");
+      const R = (e) => e.getBoundingClientRect();
+      const segs = [...bar.querySelectorAll(".check-bmi-seg")], knob = bar.querySelector(".check-bmi-knob"), track = bar.querySelector(".check-bmi-track");
+      if (!knob) return { w, h: document.querySelectorAll("main .check-hw-input")[0].value, aria: bar.getAttribute("aria-label") };
+      return {
+        w, aria: bar.getAttribute("aria-label"), v: bar.querySelector(".check-bmi-h b").textContent,
+        on: segs.map((s) => (s.classList.contains("is-on") ? 1 : 0)).join(""),
+        ticks: [...bar.querySelectorAll(".check-bmi-ticks em")].map((e) => e.textContent).join(","),
+        knobAt: Math.round(((R(knob).left + R(knob).width / 2 - R(track).left) / R(track).width) * 1000) / 10,
+        widths: segs.map((s) => Math.round(R(s).width)),
+      };
+    });
+    if (bmi.w !== "55.5" || bmi.v !== "21.1" || bmi.on !== "0100" || bmi.ticks !== "18.5,23,25" || Math.abs(bmi.knobAt - 30.5) > 1.5) throw new Error("BMI " + JSON.stringify(bmi));
+    const dz = await checkDesign("기본정보");
+    await p.screenshot({ path: `${SHOTS}/check-${S.key}-2b-basic.png`, fullPage: true });
     await next();
     await waitH1("무엇부터 이야기할까요?");
     await press(start, { exact: false });
@@ -233,7 +258,7 @@ async function basics(S, { consent, sex = "남자", start = "불편한 곳으로
     await p.screenshot({ path: `${SHOTS}/check-${S.key}-3-start.png`, fullPage: true });
     await next();
     await waitH1(start.startsWith("고민") ? "어느 분야가 가장 신경 쓰이세요?" : "어디가 불편하세요?");
-    return `${dz} / ${d2}`;
+    return `몸무게 ${bmi.w} · BMI ${bmi.v} · 칸 ${bmi.widths.join("/")} · ${dz} / ${d2}`;
   });
 }
 

@@ -363,7 +363,7 @@ describe("4 · 네이버 예약이 들어오면 → 'OOO 님 · 상담까지 n�
     expect(await screen.findByRole("heading", { level: 1, name: "생년월일" })).toBeInTheDocument();
     await user.type(screen.getByRole("textbox", { name: /생년월일 8자리/ }), "19900501");
     await user.click(screen.getByRole("button", { name: "다음" }));
-    expect(await screen.findByRole("heading", { level: 1, name: "성별" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "기본정보" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /동의 설정/ })).toBeNull();
 
     // 하던 중이면 칸 글이 '이어서 하기'

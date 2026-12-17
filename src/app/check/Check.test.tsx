@@ -89,14 +89,15 @@ describe("상담 전 체크 — 불편한 곳으로 시작", () => {
     await user.click(screen.getByRole("checkbox", { name: /건강 관련 민감정보/ }));
     await user.click(agree);
 
-    expect(await h1("성별")).toBeInTheDocument();
+    expect(await h1("기본정보")).toBeInTheDocument();
     expect(await api.link.consent()).toMatchObject({ req: { age: true, basic: true, sens: true }, opt: { mkt: false } });
     expect(await api.check.draft()).toMatchObject({ birth: "19900501" });
+    // 기본정보 한 화면 (#133): 성별 · 키 · 몸무게를 다 적어야 다음
     await user.click(screen.getByRole("button", { name: "남자" })); // 여자 만 15~55세는 생리 · 임신 화면이 더 붙는다 (CheckGoal.test.tsx)
+    expect(next()).toBeDisabled();
+    await user.type(screen.getByRole("textbox", { name: /^키/ }), "174");
+    await user.type(screen.getByRole("textbox", { name: /^몸무게/ }), "72.5");
     await user.click(next());
-
-    expect(await h1("키와 몸무게")).toBeInTheDocument();
-    await user.click(next()); // 모르면 비워 둔다
 
     expect(await h1("무엇부터 이야기할까요?")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /불편한 곳으로 시작/ }));
@@ -176,7 +177,7 @@ describe("상담 전 체크 — 불편한 곳으로 시작", () => {
   it("'불편한 곳 없어요'는 따로 저장되고, 고른 뒤 바로 확인으로 간다", async () => {
     const mock = withBooking();
     await mock.api.link.saveConsent(REQ_ONLY);
-    await mock.api.check.saveDraft({ ...newAnswers(), birth: "19900501", sex: "남", start: "body", at: "body" });
+    await mock.api.check.saveDraft({ ...newAnswers(), birth: "19900501", sex: "남", height: 174, weight: 72, start: "body", at: "body" });
     const { user, api } = renderApp({ now: NOW, path: "/check", mock });
 
     expect(await h1("어디가 불편하세요?")).toBeInTheDocument();
@@ -194,7 +195,7 @@ describe("상담 전 체크 — 불편한 곳으로 시작", () => {
   it("새로 고침 뒤에도 답이 남아 그 질문부터 이어서 한다", async () => {
     const mock = withBooking();
     await mock.api.link.saveConsent(REQ_ONLY);
-    await mock.api.check.saveDraft({ ...newAnswers(), birth: "19900501", sex: "여", start: "body", body: { none: false, regions: [2], picks: { "2.3.1": {} } }, at: "since:2.3.1" });
+    await mock.api.check.saveDraft({ ...newAnswers(), birth: "19900501", sex: "여", height: 162, weight: 56, start: "body", body: { none: false, regions: [2], picks: { "2.3.1": {} } }, at: "since:2.3.1" });
     const first = renderApp({ now: NOW, path: "/check", mock });
 
     expect(await h1("속쓰림")).toBeInTheDocument();
@@ -220,7 +221,7 @@ describe("상담 전 체크 — 불편한 곳으로 시작", () => {
     expect(await h1("생년월일")).toBeInTheDocument();
     await first.user.type(screen.getByRole("textbox", { name: /생년월일 8자리/ }), "19900501");
     await first.user.click(next());
-    expect(await h1("성별")).toBeInTheDocument(); // 동의 화면 없이
+    expect(await h1("기본정보")).toBeInTheDocument(); // 동의 화면 없이
 
     // 6단계 전 틀에는 위 띠의 '내 정보'가 없다 (2026-12-15) — 주소 /me로 연다(같은 저장 데이터)
     first.unmount();

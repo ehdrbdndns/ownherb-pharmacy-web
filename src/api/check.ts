@@ -73,7 +73,7 @@ export interface CheckAnswers {
   /** 생년월일 8자리 YYYYMMDD (없으면 ""). 앱 동의 전에는 저장하지 않는다 */
   birth: string;
   sex: CheckSex | null;
-  /** 키 cm · 몸무게 kg (모르면 null) */
+  /** 키 cm · 몸무게 kg, 소수 한 자리까지 (적기 전 null — 기본정보 화면은 둘 다 적어야 다음, #133) */
   height: number | null;
   weight: number | null;
   start: CheckStart | null;

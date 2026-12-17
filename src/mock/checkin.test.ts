@@ -18,6 +18,8 @@ async function sendCheck(mock: Mock, over: Partial<CheckAnswers> = {}) {
     ...newAnswers(),
     birth: "19900501",
     sex: "여",
+    height: 140,
+    weight: 35,
     start: "body",
     body: { none: false, regions: [6], picks: { "6.1.0": { since: 2, days: 2, intensity: 4 } } },
     priority: { id: "6.1.0", value: 4 },

@@ -9,7 +9,7 @@ const ctx = (a: Partial<CheckAnswers> = {}, consented = true): CheckContext => (
 const ids = (c: CheckContext, steps?: StepDef[]) => checkScreens(c, steps).map((s) => s.id);
 
 /** 1990-05-01생 남자, 불편한 곳으로 시작 (여자 만 15~55세에게는 생리 · 임신 화면이 더 붙는다 — branches.test.ts) */
-const ADULT: Partial<CheckAnswers> = { birth: "19900501", sex: "남", start: "body" };
+const ADULT: Partial<CheckAnswers> = { birth: "19900501", sex: "남", height: 174, weight: 72, start: "body" };
 const full = { since: 2, days: 3, intensity: 7 };
 /** 1순위 고민 뒤 ~ 확인 앞: 하루 시계 · 생활 4화면 · 건강 · 안전 (#110) */
 const TAIL = ["clock", "life:a", "life:b", "life:c", "life:d", "dx", "safety"];
@@ -23,8 +23,7 @@ describe("체크 순서 — 불편한 곳으로 시작", () => {
       "who",
       "birth",
       "consent",
-      "sex",
-      "size",
+      "basic",
       "start",
       "body",
       "region:0",
@@ -48,7 +47,7 @@ describe("체크 순서 — 불편한 곳으로 시작", () => {
 
   it("'불편한 곳 없어요'면 부위 · 증상 · 1순위 고민 화면 없이 확인으로 간다", () => {
     const c = ctx({ ...ADULT, body: { none: true, regions: [], picks: {} } });
-    expect(ids(c)).toEqual(["who", "birth", "sex", "size", "start", "body", ...TAIL, "review"]);
+    expect(ids(c)).toEqual(["who", "birth", "basic", "start", "body", ...TAIL, "review"]);
   });
 
   it("고른 증상이 하나면 1순위 고민을 묻지 않고 그 증상 · 강도로 정한다", () => {
@@ -92,7 +91,7 @@ describe("다음으로 가기 (답해야 다음)", () => {
 
   it("앱 동의는 필수 셋을 해야 다음 (동의 기록이 있어야)", () => {
     expect(canNext(ctx(ADULT, false), "consent")).toEqual({ ok: false, reason: "필수 항목 세 가지에 동의해 주세요" });
-    expect(nextScreen(ctx(ADULT, true), "birth")).toBe("sex");
+    expect(nextScreen(ctx(ADULT, true), "birth")).toBe("basic");
   });
 
   it("몸 그림은 건너뛸 수 없다: 부위를 고르거나 '불편한 곳 없어요'", () => {

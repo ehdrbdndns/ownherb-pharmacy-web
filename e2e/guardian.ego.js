@@ -3,8 +3,8 @@
 //   휴대폰: 본인 예약 → 체크 → '누가 상담받으세요?'(#130) 휴대폰 없는 아이 → 아이 이름 → [아이 이름으로 시작하기](예약이 아이로) → 같은 화면 '아이가 만 14세 미만인가요?' 예
 //          → 보호자 동의(다음 막힘) → 보호자 없이 → 이름 · 번호(연결한 내 번호는 막힘, #130) → 요청
 //          → 기다림(1/3) · 답 저장 안 됨 → 다시 보내기 2번(3/3, 단추 꺼짐) → 홈에 갔다 다시 와도 요청 그대로 → 시연 페이지 '보호자 동의함' → 완료
-//          → 그 자리에서 아이 생년월일 → (앱 동의는 연결 때 받음) '아이: 성별' · 저장된 답 대상 kid
-//   PC:   본인 예약 → 대상 본인 그대로 → 생년월일이 만 10세 → 생년월일 아래 안내 → 보호자 동의 → '보호자가 함께 있어요' → [필수] 보호자 동의 체크 → 성별(앱 동의는 연결 때 받음) · 가운데 한 칸
+//          → 그 자리에서 아이 생년월일 → (앱 동의는 연결 때 받음) '아이: 기본정보' · 저장된 답 대상 kid
+//   PC:   본인 예약 → 대상 본인 그대로 → 생년월일이 만 10세 → 생년월일 아래 안내 → 보호자 동의 → '보호자가 함께 있어요' → [필수] 보호자 동의 체크 → 기본정보(앱 동의는 연결 때 받음) · 가운데 한 칸
 //   화면마다: 가장 작은 글자 ≥ 14 · 입력 글자 ≥ 16 · 누르는 곳 ≥ 44 · 누르는 곳 사이 ≥ 8 · 대비 ≥ 4.5 · 가로 넘침 없음
 //   링크 만료(10분)는 시연 페이지가 분 단위로 시계를 못 넘겨 단위 · 화면 시험(src/mock/guardian.test.ts · Guardian.test.tsx)이 맡는다.
 // 실행: e2e/run-e2e.sh guardian   (다른 worktree가 5180을 쓰면 APP=http://localhost:51xx)
@@ -251,7 +251,7 @@ try {
       if (!(await mainText()).includes("· 3/3번째")) throw new Error("횟수가 이어지지 않음");
       return "기다림 · 3/3번째 그대로";
     });
-    await step(`${S.name}: 시연 페이지 '보호자 동의함' → 완료 → 그 자리에서 아이 생년월일 · 성별, 답은 아이 대상`, async () => {
+    await step(`${S.name}: 시연 페이지 '보호자 동의함' → 완료 → 그 자리에서 아이 생년월일 · 기본정보, 답은 아이 대상`, async () => {
       const r = await demo("demo-guardian-agree");
       await waitText("✓ 보호자 동의 완료").catch(async () => { throw new Error(`완료가 안 보여요 · 시연 페이지: ${r} · 화면: ${(await mainText()).slice(0, 160)}`); });
       const dz = await checkDesign("보호자 동의 완료");
@@ -261,7 +261,7 @@ try {
       await p.fill('main input[inputmode="numeric"]', "20150301");
       await waitText("만 11세");
       await next();
-      await waitH1("아이: 성별"); // 앱 동의는 연결 때 받았으니 체크에서 다시 묻지 않는다 (#120)
+      await waitH1("아이: 기본정보"); // 앱 동의는 연결 때 받았으니 체크에서 다시 묻지 않는다 (#120)
       const ds = await drafts();
       if (!ds.some((a) => a.target === "kid" && a.birth === "20150301" && a.under14 === true)) throw new Error(JSON.stringify(ds));
       await p.screenshot({ path: `${SHOTS}/guardian-${S.key}-7-sex.png`, fullPage: true });
@@ -292,7 +292,7 @@ try {
       if (r.w > 560 || Math.abs(r.center - r.mainCenter) > 2) throw new Error(JSON.stringify(r));
       return `${dz} · 가운데 한 칸 ${r.w}px`;
     });
-    await step(`${S.name}: '보호자가 함께 있어요' → [필수] 보호자 동의 체크 → 성별`, async () => {
+    await step(`${S.name}: '보호자가 함께 있어요' → [필수] 보호자 동의 체크 → 기본정보`, async () => {
       await press("보호자가 함께 있어요", { exact: false });
       const dz = await checkDesign("보호자 함께 PC");
       await p.screenshot({ path: `${SHOTS}/guardian-${S.key}-2-here.png`, fullPage: true });
@@ -301,7 +301,7 @@ try {
       await p.waitForSelector("main .guardian-item input:checked", { state: "attached", timeout: 10000 }); // 진짜 input은 투명 칸이라 'attached'
       await p.screenshot({ path: `${SHOTS}/guardian-${S.key}-3-done.png`, fullPage: true });
       await next();
-      await waitH1("성별"); // 앱 동의는 연결 때 받았다 — 체크에서 다시 묻지 않는다
+      await waitH1("기본정보"); // 앱 동의는 연결 때 받았다 — 체크에서 다시 묻지 않는다
       const g = await ev(() => Object.values(JSON.parse(localStorage.getItem("pharmacy-web:check.guardian") || "{}"))[0]);
       if (g?.how !== "here" || !g.agreedAt) throw new Error(JSON.stringify(g));
       return `${dz} · 기록 ${g.how} ${g.agreedAt}`;

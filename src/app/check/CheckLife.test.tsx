@@ -19,7 +19,7 @@ async function seeded(answers: Partial<CheckAnswers>) {
   mock.store.set("booking.list", [{ id: "b1", code: "1234", date: "2026-12-15", time: "11:00", status: "확정", target: "본인", ...ME, requestedAt: NOW.toISOString() }]);
   await mock.api.link.saveConsent(REQ_ONLY);
   if (+(answers.birth ?? "1990").slice(0, 4) >= 2012) await mock.api.check.agreeGuardianHere(); // #112 만 14세 미만은 보호자 동의 뒤에만 저장된다
-  await mock.api.check.saveDraft({ ...newAnswers(), birth: "19900501", sex: "여", start: "body", body: { none: true, regions: [], picks: {}, urgent: [], etc: {} }, ...answers });
+  await mock.api.check.saveDraft({ ...newAnswers(), birth: "19900501", sex: "여", height: 162, weight: 56, start: "body", body: { none: true, regions: [], picks: {}, urgent: [], etc: {} }, ...answers });
   return mock;
 }
 
@@ -61,7 +61,7 @@ describe("하루 시계", () => {
 
   it("생활 화면의 [시계 고치기]는 하루 시계로 돌아간다", async () => {
     const mock = await seeded({ at: "life:b" });
-    await mock.api.check.saveDraft({ ...newAnswers(), birth: "19900501", sex: "여", start: "body", body: { none: true, regions: [], picks: {} }, clock: { h: { "1": "slp", "2": "slp", "3": "slp", "4": "slp", "5": "slp", "6": "slp" }, bad: [], edited: true }, at: "life:b" });
+    await mock.api.check.saveDraft({ ...newAnswers(), birth: "19900501", sex: "여", height: 162, weight: 56, start: "body", body: { none: true, regions: [], picks: {} }, clock: { h: { "1": "slp", "2": "slp", "3": "slp", "4": "slp", "5": "slp", "6": "slp" }, bad: [], edited: true }, at: "life:b" });
     const { user } = renderApp({ now: NOW, path: "/check", mock });
     expect(await h1("수면 · 운동 · 스트레스")).toBeInTheDocument();
     expect(screen.getByText(/하루 시계에서 가져왔어요 · ‘잠’ 6시간/)).toBeInTheDocument();
