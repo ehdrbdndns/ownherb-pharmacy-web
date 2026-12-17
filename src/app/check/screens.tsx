@@ -5,7 +5,8 @@ import type { CheckAnswers, CheckTarget } from "../../api/types";
 import { Checkbox, Chip, TextField } from "../../ui";
 import { BMI_SCALE, BMI_TICKS, KID_BMI_NOTE, birthMessage, birthMonthText, birthState, birthText, bmiOf, bmiPos, bmiZone, hwExample, parseSize, settleSize, showBmiBar, sizeBad } from "../../rules/check/basic";
 import { answerPick, choosePri, regionTap, setNone, setSex, togglePick, toggleRegion, toggleTod, undoneRegions } from "../../rules/check/body";
-import { FIG_PARTS, doneRegions, figureParts, missedFor, preCount, preTint } from "../../rules/check/figure";
+import { pickedIds } from "../../rules/check/order";
+import { FIG_PARTS, doneRegions, figureParts, missedFor, preList } from "../../rules/check/figure";
 import { BodyFigure } from "./BodyFigure";
 import { AGE_BY_GUARDIAN_NOTE, APP_CONS, APP_CONS_RETRACT, APP_CONS_SENS_NOTE, APP_OPT, APP_REQ, isReqOnly, reqItems, toggleReqOnly } from "../../rules/check/consent";
 import { setExtra, setGoal, toggleCell, toggleSub } from "../../rules/check/goalCheckLink";
@@ -420,6 +421,19 @@ export function PregScreen({ screen, facts, answers, onChange }: ScreenProps) {
 export interface BodyNav {
   /** 부위 화면으로 (답한 부위 고치기 · 새로 고른 부위) */
   onOpen: (ri: number) => void;
+  /** '없어요 · 몸 그림 확인' · 고른 뒤 '불편한 곳이 없어요' (원문 b81None) — 고른 부위 · 답은 그대로 두고 넘어간다 */
+  onNone: () => void;
+}
+
+/** 몸 그림 확인 칸 (원문 okInline :26909-26916) — 다음을 막지 않는다 (:27385). ok1은 답한 부위가 있을 때만 */
+function OkChecks({ answers, onChange, ok1 }: { answers: CheckAnswers; onChange: ScreenProps["onChange"]; ok1: boolean }) {
+  const set = (k: "ok1" | "ok2") => onChange({ ...answers, body: { ...answers.body, [k]: !answers.body[k] } });
+  return (
+    <div className="check-ok">
+      {ok1 && <Checkbox label="표시된 부위와 답이 맞아요" checked={!!answers.body.ok1} onChange={() => set("ok1")} />}
+      <Checkbox label="진단이 아닌 상담 참고임을 확인했어요" checked={!!answers.body.ok2} onChange={() => set("ok2")} />
+    </div>
+  );
 }
 
 /** 부위 줄 7개 — 원문 pieceRows (:22174 .b100-rl): 이름 + 답했으면 'n가지 답함' (마음은 그림에 없어 줄로만 고른다) */
@@ -445,23 +459,23 @@ function RegionRows({ answers, onTap }: { answers: CheckAnswers; onTap: (ri: num
 }
 
 /** 부위 줄 · 조각을 누름 — 답한 부위는 지우지 않고 고치러 연다 (버그 고침 #132) */
-const tapper = (answers: CheckAnswers, onChange: ScreenProps["onChange"], onOpen: BodyNav["onOpen"]) => (ri: number) => {
-  const r = regionTap(answers, ri);
+const tapper = (answers: CheckAnswers, onChange: ScreenProps["onChange"], onOpen: BodyNav["onOpen"], mode: "pick" | "more") => (ri: number) => {
+  const r = regionTap(answers, ri, mode);
   if (r.kind === "open") onOpen(ri);
   else onChange(r.answers);
 };
 
-/** 고민 분야로 시작했을 때 '앞에서 답한 불편 n개' (원문 v1.5 preMap :59165-59200) */
+/** 고민 분야로 시작했을 때 '앞에서 답한 불편 n개' — 부위마다 가장 센 칸 한 줄 (원문 v1.5 preMap :59165-59200) */
 function PreList({ answers }: { answers: CheckAnswers }) {
-  const pre = preTint(answers);
-  if (!pre.length) return null;
+  const pre = preList(answers);
+  if (!pre.rows.length) return null;
   return (
     <div className="check-pre">
-      <b>앞에서 답한 불편 {preCount(answers)}개</b>
-      {pre.map((x) => (
+      <b>앞에서 답한 불편 {pre.n}개</b>
+      {pre.rows.map((x) => (
         <span key={x.ri} style={{ ["--pz" as string]: x.color }}>
           <i aria-hidden="true" />
-          {REGIONS[x.ri].t} · {SYM_BY_ID[x.id].t.replace(/\s*\(.+\)$/, "")}
+          {REGIONS[x.ri].t} · {x.t}
           {x.value ? ` · ${x.value}/10` : ""}
         </span>
       ))}
@@ -473,16 +487,16 @@ function PreList({ answers }: { answers: CheckAnswers }) {
 /** 그림 상태 + 분야 체크 답 색 (고민 분야로 시작) */
 function partsWithPre(answers: CheckAnswers, mode: "pick" | "more") {
   const parts = figureParts(answers, mode);
-  for (const x of preTint(answers)) for (const p of FIG_PARTS) if (p.ri === x.ri && !parts[p.k].color) parts[p.k] = { ...parts[p.k], tint: x.color };
+  for (const x of preList(answers).rows) for (const p of FIG_PARTS) if (p.ri === x.ri && !parts[p.k].color) parts[p.k] = { ...parts[p.k], tint: x.color };
   return parts;
 }
 
 /** 어디가 불편하세요? — 원문 b81 'body' (:22174-22178 · 최종 모양 G-ik4 :35580-35612): 왼쪽 몸 그림 · 오른쪽 부위 줄 */
-export function BodyScreen({ facts, answers, onChange, onOpen }: ScreenProps & BodyNav) {
+export function BodyScreen({ facts, answers, onChange, onOpen, onNone }: ScreenProps & BodyNav) {
   const noneLabel = facts.branch === "goal" ? "더 이상 불편한 곳이 없어요" : "불편한 곳 없어요";
   const noneHint = facts.branch === "goal" ? "앞에서 답한 것 말고 없다면 이것만 누르고 다음으로" : "아픈 곳이 없다면 이것만 누르고 다음으로";
   const hintId = useId();
-  const tap = tapper(answers, onChange, onOpen);
+  const tap = tapper(answers, onChange, onOpen, "pick");
   const picked = answers.body.regions.length > 0;
   return (
     <div className="check-body">
@@ -492,10 +506,11 @@ export function BodyScreen({ facts, answers, onChange, onOpen }: ScreenProps & B
       </div>
       <PreList answers={answers} />
       {picked ? (
-        <button type="button" className="ui-btn ui-btn--secondary ui-btn--block check-fig-none" onClick={() => onChange(setNone(answers))}>
+        <button type="button" className="ui-btn ui-btn--secondary ui-btn--block check-fig-none" onClick={onNone}>
           불편한 곳이 없어요
         </button>
       ) : (
+        <>
         <div className="check-none">
           <Chip selected={answers.body.none} onChange={() => onChange(setNone(answers))} className="check-none-btn" aria-describedby={hintId}>
             {noneLabel}
@@ -504,14 +519,17 @@ export function BodyScreen({ facts, answers, onChange, onOpen }: ScreenProps & B
             {noneHint}
           </p>
         </div>
+        <OkChecks answers={answers} onChange={onChange} ok1={false} />
+        </>
       )}
     </div>
   );
 }
 
 /** 다른 부위는 어떠세요? — 원문 b81 'more' (:22174-22178): 답한 조각은 강도 색, 자주 놓치는 것, 없어요 · 몸 그림 확인 */
-export function MoreScreen({ facts, answers, onChange, onOpen, onMiss, onNone }: ScreenProps & BodyNav & { onMiss: (ri: number, q: string) => void; onNone: () => void }) {
-  const tap = tapper(answers, onChange, onOpen);
+export function MoreScreen({ facts, answers, onChange, onOpen, onMiss, onNone }: ScreenProps & BodyNav & { onMiss: (ri: number, q: string) => void }) {
+  const tap = tapper(answers, onChange, onOpen, "more");
+  const undone = undoneRegions(answers).length > 0;
   const missId = useId();
   return (
     <div className="check-body">
@@ -524,16 +542,19 @@ export function MoreScreen({ facts, answers, onChange, onOpen, onMiss, onNone }:
         <b id={missId}>자주 놓치는 것</b>
         <div className="check-miss-chips">
           {missedFor(facts.sex).map((m) => (
-            <button key={m.t} type="button" className="ui-chip check-miss-chip" onClick={() => onMiss(m.ri, m.q)}>
+            <Chip key={m.t} selected={false} onChange={() => onMiss(m.ri, m.q)} className="check-miss-chip">
               {m.t}
-            </button>
+            </Chip>
           ))}
         </div>
       </div>
-      {undoneRegions(answers).length > 0 && (
+      {/* 새로 고른 부위가 있으면 '없어요 · 몸 그림 확인', 없으면 확인 칸 (원문 okInline은 아래 단추가 b81None일 때만) */}
+      {undone ? (
         <button type="button" className="ui-btn ui-btn--secondary ui-btn--block check-fig-none" onClick={onNone}>
           없어요 · 몸 그림 확인
         </button>
+      ) : (
+        <OkChecks answers={answers} onChange={onChange} ok1={doneRegions(answers).length > 0 && pickedIds(answers).length > 0} />
       )}
     </div>
   );

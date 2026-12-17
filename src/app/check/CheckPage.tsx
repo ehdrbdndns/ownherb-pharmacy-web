@@ -12,7 +12,7 @@ import { kstDate } from "../../rules/date";
 import { emptyConsent, reqDone, reqMissText } from "../../rules/check/consent";
 import { needsGuardian } from "../../rules/check/guardian";
 import { moveBodySession, newBodySession } from "../../rules/check/bodySession";
-import { markDone, toggleRegion, undoneRegions } from "../../rules/check/body";
+import { doneOf, finishBody, markDone, toggleRegion, undoneRegions } from "../../rules/check/body";
 import { canNext, checkScreens, factsOf, firstIncomplete, minorSelf, newAnswers, nextScreen, pickedIds, prevScreen, resumeAt, type CheckContext } from "../../rules/check/order";
 import {
   BasicScreen,
@@ -212,6 +212,18 @@ function CheckFlow({
   const props: ScreenProps = { screen, facts: factsOf(ctx), answers, onChange: setAnswers };
   /** 부위 화면을 연다 — 답한 부위 고치기 · 자주 놓치는 것 (찾는 글은 비우고, '많이 고른'은 세지 않는다) */
   const openRegion = (ri: number) => go(`region:${ri}`, "edit");
+  /** '없어요 · 몸 그림 확인' · 고른 뒤 '불편한 곳이 없어요' (원문 b81None :22209) — 고른 부위 · 답은 그대로, 남은 부위는 마친 것으로 두고 넘어간다.
+   *  아직 답한 곳이 하나도 없으면 지우지 않고 알림만 (원문 :28375-28379) */
+  const finishFigure = () => {
+    if (!doneOf(answers).length && !pickedIds(answers).length) {
+      setToast("불편한 부위를 누르거나 ‘불편한 곳 없어요’를 눌러 주세요");
+      return;
+    }
+    const a = finishBody(answers);
+    setAnswers(a);
+    const to = nextScreen({ ...ctx, answers: a }, "more");
+    if (to) go(to);
+  };
   const who = useWho({ facts: props.facts, answers, setAnswers, booking, me, reload, onHandoff: reload, setError, notify: setToast });
   const body = (() => {
     switch (screen.step) {
@@ -232,7 +244,7 @@ function CheckFlow({
       case "goal-check":
         return <GoalCheckScreen {...props} />;
       case "body":
-        return <BodyScreen {...props} onOpen={openRegion} />;
+        return <BodyScreen {...props} onOpen={openRegion} onNone={finishFigure} />;
       case "more":
         return (
           <MoreScreen
@@ -244,13 +256,7 @@ function CheckFlow({
               openRegion(ri);
               setBodySession((s) => ({ ...s, q }));
             }}
-            onNone={() => {
-              // 없어요 · 몸 그림 확인: 새로 고른(아직 안 한) 부위는 빼고 넘어간다
-              const a = undone.reduce((x, ri) => toggleRegion(x, ri), answers);
-              setAnswers(a);
-              const to = nextScreen({ ...ctx, answers: a }, screen.id);
-              if (to) go(to);
-            }}
+            onNone={finishFigure}
           />
         );
       case "region":

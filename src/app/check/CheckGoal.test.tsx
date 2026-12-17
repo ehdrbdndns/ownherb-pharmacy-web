@@ -95,7 +95,7 @@ describe("상담 전 체크 — 고민 분야로 시작", () => {
     expect(await h1("그 밖에 불편한 곳")).toBeInTheDocument();
     // 원문 v1.5 preMap (:59165-59200): '앞에서 답한 불편 n개' + 부위마다 가장 센 것 · 그 부위 조각에 색
     expect(screen.getByText("앞에서 답한 불편 2개")).toBeInTheDocument();
-    expect(screen.getByText("가슴 · 배 · 신물이 올라옴 · 8/10")).toBeInTheDocument();
+    expect(screen.getByText("가슴 · 배 · 트림·신물이 올라옴 · 8/10")).toBeInTheDocument(); // 칸 글 그대로 (원문 CHK[g][i] :59194)
     expect(screen.getByText("이미 답한 곳이에요 · 그 밖에 불편한 곳만 더 골라 주세요")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /더 이상 불편한 곳이 없어요/ }));
     await user.click(next());

@@ -111,9 +111,9 @@ describe("다음으로 가기 (답해야 다음)", () => {
     expect(canNext(ctx({ ...ADULT, body: { none: false, regions: [2], picks: { "2.3.1": {} } } }), "region:2").ok).toBe(true);
   });
 
-  it("증상 자세히는 답해야 다음: 언제부터 0~4 · 며칠 1~4 · 강도 1~10", () => {
+  it("증상 자세히는 답해야 다음: 며칠 1~4 · 강도 1~10 — 언제부터는 막지 않는다 (원문 must :55979)", () => {
     const at = (a: object) => ctx({ ...ADULT, body: { none: false, regions: [0], picks: { "0.0.0": a } } });
-    expect(canNext(at({}), "since:0.0.0").ok).toBe(false);
+    expect(canNext(at({}), "since:0.0.0").ok).toBe(true);
     expect(canNext(at({ since: 4 }), "since:0.0.0").ok).toBe(true);
     expect(canNext(at({ days: 0 }), "days:0.0.0").ok).toBe(false);
     expect(canNext(at({ days: 4 }), "days:0.0.0").ok).toBe(true);

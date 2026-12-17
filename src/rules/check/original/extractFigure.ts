@@ -1,24 +1,22 @@
 // 원문 v13.15R에서 몸 그림(목각인형 SVG) 자료를 뽑는다 (티켓 #132). scripts/gen-body-figure.ts · figureData.test.ts가 같이 쓴다.
 // 뽑는 곳 (원문 줄):
-//   :22128 const BODY = { S 몸 윤곽 · PC 조각별 자르기 다각형 · D 안쪽 선 · G 윤기 · SE 마디 선 · JC 관절 · MER 경락 · PT 경혈 · ML 경락 이름 · LB 부위 글자 · ST 받침대 · vb }
+//   :22128 const BODY = { S 몸 윤곽 · PC 조각별 자르기 다각형 · D 안쪽 선 · G 윤기 · SE 마디 선 · JC 관절 · MER 경락 · PT 경혈 · ST 받침대 · vb } (그리는 데 쓰는 것만)
 //   :22107-22112 const PIECES = [{ k, n, ri, hz, g }] — 조각 12 + 몸 전체 (조각 = 부위 안 증상 묶음)
 //   :22131 const HEAT = 강도 1~10 색 (1 파랑 → 10 빨강)
 // 그리는 방법(원문 body() :22134-22146)은 BodyFigure.tsx가 그대로 따른다.
 
+/** 몸 그림이 그리는 데 쓰는 것만 (원문 최종 화면에서 숨긴 경락 이름 ML · 부위 글자 LB · 경혈 이름, 안 쓰는 R · dots · ST.base는 뺌) */
 export interface FigureBody {
   S: string;
-  R: Record<string, string[]>;
   D: string[];
   G: string[];
-  dots: [number, number, number][];
-  ST: { base: string; rod: string };
+  ST: { rod: string };
   vb: [number, number, number, number];
   MER: [string, string][];
-  PT: [number, number, string, number][];
-  ML: [number, number, string, number][];
+  /** 경혈 점 x · y */
+  PT: [number, number][];
   SE: string[];
   JC: [number, number, number][];
-  LB: [number, number, string][];
   PC: Record<string, string[]>;
 }
 
@@ -44,7 +42,19 @@ const after = (html: string, marker: string) => {
 export function extractFigure(html: string): { body: FigureBody; pieces: FigurePiece[]; heat: string[] } {
   // BODY는 JSON 한 덩어리 (:22128)
   const bodyText = after(html, " const BODY=");
-  const body = JSON.parse(bodyText.slice(0, jsonEnd(bodyText))) as FigureBody;
+  const raw = JSON.parse(bodyText.slice(0, bracketEnd(bodyText)));
+  const body: FigureBody = {
+    S: raw.S,
+    D: raw.D,
+    G: raw.G,
+    ST: { rod: raw.ST.rod },
+    vb: raw.vb,
+    MER: raw.MER,
+    PT: raw.PT.map(([x, y]: [number, number]) => [x, y]),
+    SE: raw.SE,
+    JC: raw.JC,
+    PC: raw.PC,
+  };
   // PIECES · HEAT는 자바스크립트 배열 글 — 이름 · 숫자 · 글자만 들어 있다
   const pcText = after(html, " const PIECES=");
   const pieces = new Function(`return ${pcText.slice(0, bracketEnd(pcText))}`)() as FigurePiece[];
@@ -73,4 +83,3 @@ function bracketEnd(s: string): number {
   }
   throw new Error("괄호 짝이 맞지 않음");
 }
-const jsonEnd = bracketEnd;

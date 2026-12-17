@@ -127,7 +127,14 @@
   --exact-fig-glow: 3px;
   --exact-fig-glow-wide: 7px;
   --exact-miss-pad-x: 10px;
+  --exact-miss-label-w: 52px;
+  --exact-miss-chip-h: 52px;
+  --exact-miss-chip-pad-y: 6px;
   --exact-miss-chip-pad-x: 2px;
+  --exact-pre-gap-y: 6px;
+  --exact-pre-gap-x: 10px;
+  --exact-pre-dot: 10px;
+  --exact-pre-item-gap: 6px;
 
   /* 크기 */
   --tap-min: 44px;

@@ -3,7 +3,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { FIG_BODY, FIG_HEAT, FIG_PIECES, FIG_SOURCE } from "./figureData";
+import { FIG_BODY, FIG_DATA_SHA256, FIG_HEAT, FIG_PIECES, FIG_SOURCE } from "./figureData";
 import { extractFigure } from "./original/extractFigure";
 import { SYM_SOURCE } from "./symptomData";
 
@@ -12,6 +12,11 @@ const HAS_ORIGINAL = existsSync(ORIGINAL);
 
 it("증상 자료와 같은 원문 파일에서 뽑았다", () => {
   expect(FIG_SOURCE).toEqual({ file: SYM_SOURCE.file, sha256: SYM_SOURCE.sha256 });
+});
+
+it("figureData.ts는 만든 그대로다 — 자료 해시 고정값 (원문 파일이 없어도 손으로 고친 것을 잡는다)", () => {
+  const sha = createHash("sha256").update(JSON.stringify({ pieces: FIG_PIECES, heat: FIG_HEAT, body: FIG_BODY })).digest("hex");
+  expect(sha).toBe(FIG_DATA_SHA256);
 });
 
 describe.skipIf(!HAS_ORIGINAL)(`원문 파일 다시 뽑기 (${FIG_SOURCE.file} 있을 때만)`, () => {

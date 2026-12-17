@@ -20,7 +20,7 @@ import { reqMissText } from "./consent";
 import { guardianFirst, needsGuardian } from "./guardian";
 import { WHO_LEAD, WHO_TITLE } from "./target";
 import { GOAL_BY_KEY, MENS_OPTIONS, extraList, extraVal, goalsFor, pregAsked } from "./goals";
-import { A01O, A02O, BOWEL, COLD_HOT, DAYS, REGIONS, SINCE, SYM_BY_ID, regionOf } from "./symptoms";
+import { A01O, A02O, BOWEL, COLD_HOT, DAYS, REGIONS, SYM_BY_ID, regionOf } from "./symptoms";
 
 export interface CheckContext {
   answers: CheckAnswers;
@@ -125,7 +125,8 @@ function detailSpecs(id: string, eyebrow: string, region?: number): ScreenSpec[]
     check: (x) => (ok(x.answers.body.picks[id] ?? {}) ? null : msg),
   });
   return [
-    q("since", (v) => inRange(v.since, 0, SINCE.length - 1), "언제부터인지 골라 주세요"),
+    // 언제부터는 막지 않는다 (원문 최종 '답해야 다음' must :55979 — 며칠 · 강도(며칠>0) · 방향 · 대변 모양만, 나머지는 :27401에서 풀림)
+    q("since", () => true, ""),
     q("days", (v) => inRange(v.days, DAYS[0][0], DAYS[DAYS.length - 1][0]), "며칠 있었는지 골라 주세요"),
     // 하루 중 언제 (#132, 원문 :22189) — 여러 개, 막지 않는다 (원문 최종 '답해야 다음' must :55978은 며칠 · 강도 · 방향 · 대변 모양만)
     q("tod", () => true, ""),
@@ -154,8 +155,9 @@ function bodyDetail(f: Facts): ScreenSpec[] {
       lead: "해당하는 증상을 모두 골라 주세요.",
       eyebrow: `부위 ${n + 1} / ${regions.length}`,
       region: ri,
+      // '없어요 · 몸 그림 확인'으로 마친 부위는 고른 증상이 없어도 된다 (원문 b81None은 고른 부위를 남김 — 확인에서 '고른 증상 없음' :22196)
       check: (x) =>
-        picksIn(x.answers, ri).length || urgentIn(x.answers, ri).length || x.answers.body.etc?.[String(ri)]?.trim()
+        picksIn(x.answers, ri).length || urgentIn(x.answers, ri).length || x.answers.body.etc?.[String(ri)]?.trim() || x.answers.body.done?.includes(ri)
           ? null
           : "이 부위에서 불편한 증상을 하나 이상 골라 주세요",
     };

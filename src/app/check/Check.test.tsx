@@ -118,10 +118,10 @@ describe("상담 전 체크 — 불편한 곳으로 시작", () => {
     await user.click(within(screen.getByRole("group", { name: "자주 고르는 증상" })).getByRole("button", { name: "두통" }));
     await user.click(next());
 
-    // 증상 자세히: 답해야 다음
+    // 증상 자세히: 며칠 · 강도는 답해야 다음, 언제부터는 막지 않는다 (원문 must :55979)
     expect(await h1("두통")).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "언제부터 그랬나요?" })).toBeInTheDocument();
-    expect(next()).toBeDisabled();
+    expect(next()).toBeEnabled();
     await user.click(screen.getByRole("button", { name: "1달 안" }));
     await user.click(next());
     expect(screen.getByRole("group", { name: /지난 7일 가운데 며칠/ })).toBeInTheDocument();

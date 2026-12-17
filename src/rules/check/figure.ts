@@ -10,7 +10,10 @@ import type { CheckAnswers, CheckSex } from "../../api/check";
 import { FIG_HEAT, FIG_PIECES } from "./figureData";
 import type { FigurePiece } from "./original/extractFigure";
 import { SYM_DATA } from "./symptomData";
-import { SYM_BY_ID, regionOf } from "./symptoms";
+import { regionOf } from "./symptoms";
+import { doneOf } from "./body";
+import { cellIds, cellOn, cellsOf } from "./goals";
+import { figureInk as ink } from "../../design/tokens";
 
 /** 몸 그림에 그려진 조각 12개 (몸 전체 = 마음은 그림에 없다) */
 export const FIG_PARTS: FigurePiece[] = FIG_PIECES.filter((p) => p.g);
@@ -35,8 +38,8 @@ export interface PartState {
 /** 강도 1~10 → 색 (1 파랑 → 10 빨강, 원문 heat :22132) */
 export const heatOf = (v: number) => FIG_HEAT[Math.max(1, Math.min(10, Math.round(v))) - 1];
 
-/** 답한 부위 (원문 doneR) */
-export const doneRegions = (a: CheckAnswers) => (a.body.done ?? []).filter((ri) => a.body.regions.includes(ri));
+/** 답한 부위 (원문 doneR — 옛 저장은 답이 있는 부위) */
+export const doneRegions = (a: CheckAnswers) => doneOf(a).filter((ri) => a.body.regions.includes(ri));
 
 /** 증상이 드는 조각 (원문 piecesOf) */
 const ROW = Object.fromEntries(SYM_DATA.map((o) => [o.id, o]));
@@ -79,27 +82,40 @@ export function figureParts(a: CheckAnswers, mode: "pick" | "more"): Record<stri
   );
 }
 
-/** 분야 체크 답 색 (원문 preMap C: 강도 없음 · 7 이상 · 4 이상 · 그 밑) */
-export const PRE_TINT = { none: "#E0A458", high: "#E5533D", mid: "#F08C3A", low: "#E8C35A" } as const;
-const tintOf = (s: number | undefined) => (s == null ? PRE_TINT.none : s >= 7 ? PRE_TINT.high : s >= 4 ? PRE_TINT.mid : PRE_TINT.low);
+const tintOf = (s: number | undefined) => (s == null ? ink.preNone : s >= 7 ? ink.preHigh : s >= 4 ? ink.preMid : ink.preLow);
+
+/** 칸 글로 부위 찾기 (원문 preMap RX :59168 — 몸 그림 증상과 안 이어진 칸) */
+const RX: [number, RegExp][] = [
+  [0, /피부|트러블|뾰루지|안색|다크서클|얼굴|두통|머리|모발|탈모|눈|입|입술|코/],
+  [1, /어깨|목(?!표)/],
+  [3, /손톱|손발|팔|손/],
+  [4, /생리|아랫배|허리|대변|변이|변비|소변|골반|냉/],
+  [5, /다리|발|종아리|붓/],
+  [2, /소화|더부룩|트림|신물|가스|식욕|야식|간식|폭식|체중|배|가슴|두근|숨|속/],
+  [6, /잠|깸|수면|스트레스|불안|우울|짜증|피곤|피로|기운|기력|활력|개운|집중/],
+];
 
 /**
- * 고민 분야로 시작했을 때 몸 그림에 미리 칠하는 '앞에서 답한 불편' — 부위마다 가장 센 것 하나 (부위 번호 순).
- * 원문은 분야 체크 칸(k.chk)에서 읽고, 이 앱은 분야 체크로 고른 증상(fromGoalCheck)에서 읽는다.
+ * 고민 분야로 시작했을 때 '앞에서 답한 불편 n개' (원문 v1.5 preMap :59165-59200).
+ * n = 켠 분야 체크 칸 가운데 부위를 찾은 것 모두. rows = 부위마다 가장 센 칸 하나 (칸 글 · 강도), 부위 번호 순 — 그 부위 조각도 이 색으로 칠한다.
+ * 부위: 몸 그림 증상과 이어진 칸은 고른 증상의 부위(원문은 칸 글로 증상을 찾음 B81.find), 아니면 칸 글로(RX). 강도: 이어진 증상 가운데 가장 센 것.
  */
-export function preTint(a: CheckAnswers): { ri: number; id: string; value?: number; color: string }[] {
-  if (a.start !== "goal") return [];
-  const best = new Map<number, { id: string; value?: number }>();
-  for (const [id, v] of Object.entries(a.body.picks)) {
-    if (!v.fromGoalCheck || !SYM_BY_ID[id]) continue;
-    const ri = regionOf(id);
-    const cur = best.get(ri);
-    if (!cur || (v.intensity ?? 0) > (cur.value ?? 0)) best.set(ri, { id, value: v.intensity });
+export function preList(a: CheckAnswers): { n: number; rows: { ri: number; t: string; value?: number; color: string }[] } {
+  if (a.start !== "goal" || !a.goal) return { n: 0, rows: [] };
+  const L: { ri: number; t: string; s?: number }[] = [];
+  for (const c of cellsOf(a.goal, a.sex)) {
+    if (!cellOn(a, c)) continue;
+    const ids = cellIds(c).filter((id) => a.body.picks[id]);
+    const ri = ids.length ? regionOf(ids[0]) : RX.find(([, re]) => re.test(c.label))?.[0];
+    if (ri == null) continue;
+    const vals = ids.map((id) => a.body.picks[id].intensity).filter((v): v is number => v != null);
+    L.push({ ri, t: c.label.replace(/\s*\(.+\)$/, ""), ...(vals.length ? { s: Math.max(...vals) } : {}) });
   }
-  return [...best.entries()].sort(([x], [y]) => x - y).map(([ri, x]) => ({ ri, id: x.id, ...(x.value != null ? { value: x.value } : {}), color: tintOf(x.value) }));
+  const best = new Map<number, (typeof L)[number]>();
+  for (const x of L) if (!best.has(x.ri) || (x.s ?? 0) > (best.get(x.ri)!.s ?? 0)) best.set(x.ri, x);
+  const rows = [...best.values()].sort((x, y) => x.ri - y.ri).map((x) => ({ ri: x.ri, t: x.t, ...(x.s != null ? { value: x.s } : {}), color: tintOf(x.s) }));
+  return { n: L.length, rows };
 }
-/** 분야 체크로 고른 증상 수 (원문 '앞에서 답한 불편 n개') */
-export const preCount = (a: CheckAnswers) => (a.start === "goal" ? Object.entries(a.body.picks).filter(([id, v]) => v.fromGoalCheck && SYM_BY_ID[id]).length : 0);
 
 /** '자주 놓치는 것' — 누르면 그 부위에서 그 말로 찾는다 (생리는 여자만) */
 const MISSED: { t: string; ri: number; q: string; sex?: CheckSex }[] = [

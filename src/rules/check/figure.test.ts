@@ -4,7 +4,8 @@
 import type { CheckAnswers } from "../../api/check";
 import { newAnswers } from "./order";
 import { FIG_BODY, FIG_HEAT, FIG_PIECES } from "./figureData";
-import { FIG_PARTS, PRE_TINT, figureParts, heatOf, missedFor, partLabel, preTint, regionOfPart } from "./figure";
+import { figureInk } from "../../design/tokens";
+import { FIG_PARTS, figureParts, heatOf, missedFor, partLabel, preList, regionOfPart } from "./figure";
 
 const withBody = (body: Partial<CheckAnswers["body"]>, extra: Partial<CheckAnswers> = {}): CheckAnswers => ({
   ...newAnswers(),
@@ -55,7 +56,7 @@ describe("조각 상태 (원문 bodyState :22172)", () => {
   });
 
   it("아직 답하지 않은 부위(새로 고른 곳)는 색이 없다", () => {
-    const a = withBody({ regions: [0], picks: { "0.0.0": { intensity: 6 } } });
+    const a = withBody({ regions: [0], picks: { "0.0.0": { intensity: 6 } }, done: [] });
     expect(figureParts(a, "more").head).toEqual({ pressed: true });
   });
 
@@ -67,19 +68,25 @@ describe("조각 상태 (원문 bodyState :22172)", () => {
 });
 
 describe("고민 분야로 시작: 분야 체크에서 답한 부위에 색 (원문 preMap :59165-59200)", () => {
-  it("부위마다 가장 센 답 하나 · 강도 7 이상 빨강 · 4 이상 주황 · 그 밑 노랑", () => {
+  it("켠 분야 체크 칸을 모두 센다 · 부위마다 가장 센 칸 한 줄(칸 글 그대로) · 7 이상 빨강 · 4 이상 주황 · 그 밑 노랑 · 값 없으면 귤색", () => {
+    // 소화: 식후 더부룩함(4) · 트림·신물이 올라옴(신물 8) · 배에 가스가 참(강도 없음)
     const a = withBody(
-      { picks: { "2.3.0": { fromGoalCheck: true, intensity: 4 }, "2.3.3": { fromGoalCheck: true, intensity: 8 }, "6.1.0": { fromGoalCheck: true, intensity: 2 }, "0.0.0": { intensity: 9 } } },
-      { start: "goal" },
+      { picks: { "2.3.0": { fromGoalCheck: true, intensity: 4 }, "2.3.3": { fromGoalCheck: true, intensity: 8 }, "2.5.0": { fromGoalCheck: true } } },
+      { start: "goal", goal: "소화" },
     );
-    expect(preTint(a)).toEqual([
-      { ri: 2, id: "2.3.3", value: 8, color: PRE_TINT.high },
-      { ri: 6, id: "6.1.0", value: 2, color: PRE_TINT.low },
-    ]);
+    expect(preList(a)).toEqual({ n: 3, rows: [{ ri: 2, t: "트림·신물이 올라옴", value: 8, color: figureInk.preHigh }] });
+  });
+
+  it("몸 그림과 안 이어진 칸(체크만 하는 칸)도 칸 글로 부위를 찾아 센다 (원문 RX :59168) · 끝 괄호는 뺀다", () => {
+    const a = withBody({ picks: { "4.4.0": { fromGoalCheck: true, intensity: 2 } } }, { start: "goal", goal: "여성", sex: "여", chk: ["fm.heavy", "fm.etc"] });
+    // 생리통이 있음(2) · 생리량이 많아짐(값 없음) — 같은 부위(아랫배 · 허리), '기타'는 부위를 못 찾아 안 셈
+    expect(preList(a)).toEqual({ n: 2, rows: [{ ri: 4, t: "생리통이 있음", value: 2, color: figureInk.preLow }] });
+    const b = withBody({}, { start: "goal", goal: "여성", sex: "여", chk: ["fm.heavy"] });
+    expect(preList(b).rows).toEqual([{ ri: 4, t: "생리량이 많아짐", color: figureInk.preNone }]);
   });
 
   it("불편한 곳으로 시작하면 없다", () => {
-    expect(preTint(withBody({ picks: { "2.3.0": { fromGoalCheck: true, intensity: 4 } } }, { start: "body" }))).toEqual([]);
+    expect(preList(withBody({ picks: { "2.3.0": { fromGoalCheck: true, intensity: 4 } } }, { start: "body" }))).toEqual({ n: 0, rows: [] });
   });
 });
 

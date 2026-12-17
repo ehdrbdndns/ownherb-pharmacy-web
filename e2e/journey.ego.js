@@ -89,6 +89,8 @@ async function kbFocus(id) {
         const st = getComputedStyle(a);
         const ring = (s) => s.outlineStyle !== "none" && parseFloat(s.outlineWidth) >= 2;
         let visible = (a.matches(":focus-visible") || a.matches('input[type="date"]')) && (ring(st) || st.boxShadow !== "none");
+        // 몸 그림 조각(#132)은 테 대신 그 조각을 밝게 칠한다 — 칠이 초점 색인지 본다
+        if (!visible && a.matches(".fig-part:focus-visible")) visible = getComputedStyle(a.querySelector("path")).fill === "rgb(243, 235, 218)";
         // 투명 체크 칸(.ui-check-input)은 옆 상자가 포커스를 보인다
         if (!visible && a.matches(".ui-check-input") && a.nextElementSibling) { const b = getComputedStyle(a.nextElementSibling); visible = ring(b) || b.boxShadow !== "none"; }
         const r = a.getBoundingClientRect();

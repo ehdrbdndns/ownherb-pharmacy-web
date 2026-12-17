@@ -424,7 +424,10 @@ try {
       await p.waitForFunction(() => document.querySelector('main svg.fig [data-part="head"]')?.getAttribute("aria-pressed") === "false", null, { timeout: 5000 });
       await p.press('main svg.fig [data-part="face"]', "Enter");
       await p.waitForFunction(() => document.querySelector('main svg.fig [data-part="head"]')?.getAttribute("aria-pressed") === "true", null, { timeout: 5000 });
-      // 키보드 초점: 그 조각만 밝게 칠한다 (테는 전역 :focus-visible)
+      // 고른 조각: 칠 #1E4A47 · 금 선 2.4 (원문 B-8 테마 :58176-58177)
+      const on = await ev(() => { const s = getComputedStyle(document.querySelector('main svg.fig [data-part="head"] path')); return `${s.fill}|${s.stroke}|${s.strokeWidth}`; });
+      if (on !== "rgb(30, 74, 71)|rgb(216, 184, 120)|2.4px") throw new Error("고른 조각 색: " + on);
+      // 키보드 초점: 그 조각만 밝게 칠한다 (그림 전체 테 없음)
       const focusFill = await ev(() => getComputedStyle(document.querySelector('main svg.fig [data-part="face"] path')).fill);
       const otherFill = await ev(() => getComputedStyle(document.querySelector('main svg.fig [data-part="chest"] path')).fill);
       if (focusFill !== "rgb(243, 235, 218)" || otherFill === focusFill) throw new Error(`초점 조각 색: ${focusFill} / 다른 조각 ${otherFill}`);
@@ -459,10 +462,12 @@ try {
       await p.screenshot({ path: `${SHOTS}/check-${S.key}-5-region.png`, fullPage: true });
       await next();
       await waitH1("두통");
-      if ((await nextBtn()).disabled !== true) throw new Error("답 없이 다음이 열려 있어요");
+      // 언제부터는 막지 않고(원문 must :55979) 며칠은 답해야 다음
+      if ((await nextBtn()).disabled) throw new Error("언제부터가 다음을 막아요");
       await press("1달 안");
       await next();
       await waitLegend("지난 7일 가운데 며칠");
+      if ((await nextBtn()).disabled !== true) throw new Error("며칠 답 없이 다음이 열려 있어요");
       await press("3~4일");
       await next();
       // 하루 중 언제 (#132, 원문 :22189) — 여러 개 · '때 없음'은 혼자
@@ -526,7 +531,7 @@ try {
       if ((await nextBtn()).text !== "1곳 더 고름 · 증상 고르기") throw new Error("아래 단추: " + (await nextBtn()).text);
       const dAdd = await checkDesign("다른 부위 · 새로 고름");
       await p.screenshot({ path: `${SHOTS}/check-${S.key}-6c-more-add.png`, fullPage: true });
-      await press("없어요 · 몸 그림 확인");
+      await press("없어요 · 몸 그림 확인"); // 원문 b81None: 고른 부위는 남긴 채 넘어간다
       return `${dz} / ${dAdd}`;
     });
     await step(`${S.name}: 1순위 고민(값 = 몸 그림 강도) → 확인 → 보내기 → 홈 '체크를 보냈어요'`, async () => {
@@ -641,7 +646,7 @@ try {
     await step(`${S.name}(분야): 그 밖에 불편한 곳에 분야 체크 증상이 표시 → '더 이상 없어요' → 1순위`, async () => {
       // 원문 v1.5 preMap: '앞에서 답한 불편 n개' + 부위마다 가장 센 것 · 그 부위 조각에 색 (#132)
       const row = await ev(() => document.querySelector("main .check-pre")?.textContent || "");
-      if (!row.includes("앞에서 답한 불편 2개") || !row.includes("가슴 · 배 · 신물이 올라옴 · 8/10")) throw new Error("표시 없음: " + row);
+      if (!row.includes("앞에서 답한 불편 2개") || !row.includes("가슴 · 배 · 트림·신물이 올라옴 · 8/10")) throw new Error("표시 없음: " + row);
       const tint = await ev(() => getComputedStyle(document.querySelector('main svg.fig [data-part="belly"] path')).fill);
       if (tint !== "rgb(229, 83, 61)") throw new Error("분야 체크 답 색: " + tint);
       await press("더 이상 불편한 곳이 없어요", { exact: false });

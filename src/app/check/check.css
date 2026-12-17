@@ -999,8 +999,9 @@ a.home-check:hover .home-check-title {
   fill: var(--color-bg);
 }
 
+/* 고른 조각: 원문 #CFE3E8 + 선 2.4를 B-8 테마가 바꾼 값 — 칠 #1E4A47(--fig-picked, BodyFigure) · 금 선 2.4 (:58176-58177) */
 .fig-part.is-on path {
-  fill: var(--color-accent);
+  fill: var(--fig-picked);
   stroke: var(--color-accent);
   stroke-width: 2.4;
 }
@@ -1026,7 +1027,11 @@ a.home-check:hover .home-check-title {
   cursor: pointer;
 }
 
-/* 키보드 초점: 테(전역 :focus-visible) + 그 조각을 밝게 칠함 — 어느 조각인지 보이게 */
+/* 키보드 초점: 그 조각 자체를 밝게 칠한다 (그림 전체를 감싸는 테는 그리지 않음 — 어느 조각인지 보이게) */
+.fig-part:focus-visible {
+  outline: none;
+}
+
 .fig-part:focus-visible path {
   fill: var(--color-focus);
   fill-opacity: 1;
@@ -1125,7 +1130,7 @@ a.home-check:hover .home-check-title {
 }
 
 .check-miss > b {
-  flex: 0 0 52px;
+  flex: 0 0 var(--exact-miss-label-w);
   color: var(--color-text-subtle);
   font-size: var(--font-size-small);
   font-weight: var(--font-weight-medium);
@@ -1143,8 +1148,8 @@ a.home-check:hover .home-check-title {
   flex: 1 1 0;
   justify-content: center;
   min-width: 0;
-  min-height: 52px;
-  padding: var(--exact-fig-row-pad-y) var(--exact-miss-chip-pad-x);
+  min-height: var(--exact-miss-chip-h);
+  padding: var(--exact-miss-chip-pad-y) var(--exact-miss-chip-pad-x);
   border-color: transparent;
   box-shadow: var(--shadow-hairline);
   color: var(--color-text-body);
@@ -1157,7 +1162,7 @@ a.home-check:hover .home-check-title {
 .check-pre {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--exact-fig-row-pad-y) var(--exact-fig-gap);
+  gap: var(--exact-pre-gap-y) var(--exact-pre-gap-x);
   color: var(--color-text-body);
   font-size: var(--font-size-small);
 }
@@ -1171,16 +1176,22 @@ a.home-check:hover .home-check-title {
 .check-pre span {
   display: inline-flex;
   align-items: center;
-  gap: var(--exact-fig-row-pad-y);
+  gap: var(--exact-pre-item-gap);
 }
 
 .check-pre i {
-  width: var(--exact-fig-gap);
-  height: var(--exact-fig-gap);
+  width: var(--exact-pre-dot);
+  height: var(--exact-pre-dot);
   border-radius: var(--radius-pill);
   background: var(--pz);
 }
 
 .check-pre small {
   font-size: var(--font-size-small);
+}
+
+/* 몸 그림 확인 칸 (원문 okInline .b81-ok :26914) */
+.check-ok {
+  display: grid;
+  gap: var(--space-2);
 }

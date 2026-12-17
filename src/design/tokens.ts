@@ -186,8 +186,16 @@ export const exact = {
   figGlowWide: 7,
   /** '자주 놓치는 것' 칸 좌우 안쪽 (.b81-miss padding 8px 10px :35604). 칩 사이 5는 누르는 곳 사이 8로 올림 */
   missPadX: 10,
-  /** '자주 놓치는 것' 칩 좌우 안쪽 (.b81-c padding 6px 2px :35608) */
+  /** '자주 놓치는 것' 이름표 폭 · 칩 높이 · 칩 위아래 · 좌우 안쪽 (.b81-miss > b flex 52px · .b81-c min-height 52 · padding 6px 2px :35605-35608) */
+  missLabelW: 52,
+  missChipH: 52,
+  missChipPadY: 6,
   missChipPadX: 2,
+  /** '앞에서 답한 불편' 줄 사이 6 · 칸 사이 10 · 색 점 10 · 점과 글 사이 6 (원문 .pre15 :59269-59272) */
+  preGapY: 6,
+  preGapX: 10,
+  preDot: 10,
+  preItemGap: 6,
 } as const;
 
 /**
@@ -211,6 +219,13 @@ export const figureInk = {
   sheen: "#E9DFC92E",
   /** 경혈 점 */
   point: "#B4372A",
+  /** 고른 조각 — 원문 #CFE3E8을 B-8 테마가 바꾼 값 (밝은 칠 → #1E4A47, 선 → 금 2.4, :58176-58177) */
+  pickedFill: "#1E4A47",
+  /** 분야 체크 답 색 (원문 preMap C :59187 — 강도 없음 · 7 이상 · 4 이상 · 그 밑) */
+  preNone: "#E0A458",
+  preHigh: "#E5533D",
+  preMid: "#F08C3A",
+  preLow: "#E8C35A",
 } as const;
 
 /** 크기 (px) */

@@ -53,7 +53,8 @@ describe("두 갈래 — 고민 분야로 시작", () => {
     expect(list.some((x) => x.startsWith("since:"))).toBe(true); // dg.bloat은 몸 그림과 이어진 칸이라 묻는다 (다른 분야 칸이지만 번호가 같음)
     expect(list.filter((x) => x.includes("dt.soft"))).toEqual([]);
     const c = { answers: a, consented: true, today: TODAY };
-    expect(canNext(c, "since:2.3.0").ok).toBe(false);
+    expect(canNext(c, "since:2.3.0").ok).toBe(true); // 언제부터는 막지 않는다 (원문 must :55979)
+    expect(canNext(c, "days:2.3.0").ok).toBe(false);
   });
 
   it("분야 체크로 고른 증상의 자세히는 분야 체크 바로 뒤에서 묻고, 몸 그림 뒤에서 다시 묻지 않는다", () => {

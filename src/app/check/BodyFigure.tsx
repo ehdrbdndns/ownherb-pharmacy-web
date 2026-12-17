@@ -1,8 +1,8 @@
-// 몸 그림 — 목각인형(경락 마네킹) SVG (티켓 #132). 원문 body() :22134-22146을 그대로 옮긴다: 받침대 → 몸 바탕 → 조각 12 → 윤기 → 윤곽 · 안쪽 선 → 마디 선 · 관절 → 경락 → 경혈 점.
+// 몸 그림 — 목각인형 모양 SVG (티켓 #132). 원문 body() :22134-22146을 그대로 옮긴다: 받침대 → 몸 바탕 → 조각 12 → 윤기 → 윤곽 · 안쪽 선 → 마디 선 · 관절 → 경락 → 경혈 점.
 // 원문 최종 화면에서 숨긴 것(경혈 · 경락 이름 글자 .b95-p text, 부위 글자 .b100-lb)은 그리지 않는다.
 // 조각 색은 부르는 쪽이 정한다(parts) — 부위 고르기 · 다른 부위 · 확인 화면(#134)이 같이 쓴다. onPick이 있으면 조각이 단추(원문 role=button · tabindex · aria-pressed).
 // 끝없는 반짝임(원문 b81glow · b81on)은 멈춘 모양으로 둔다 (#121 '끝없는 애니메이션 없음').
-import { useId, type CSSProperties, type KeyboardEvent } from "react";
+import { useId, type CSSProperties, type KeyboardEvent, type SVGProps } from "react";
 import { figureInk as ink } from "../../design/tokens";
 import { FIG_BODY as B } from "../../rules/check/figureData";
 import { FIG_PARTS, partLabel, type PartState } from "../../rules/check/figure";
@@ -20,13 +20,27 @@ const ROD_X = B.ST.rod.split(" ")[0].slice(1);
 export function BodyFigure({ parts, onPick, className }: BodyFigureProps) {
   const u = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const url = (k: string) => `url(#${u}${k})`;
-  const key = (ri: number) => (e: KeyboardEvent) => {
-    if (e.key !== "Enter" && e.key !== " ") return;
-    e.preventDefault();
-    onPick?.(ri);
-  };
+  // 보통 단추처럼: Enter는 누를 때 · Space는 뗄 때, 누르고 있어 되풀이되는 키는 무시
+  const keys = (ri: number): SVGProps<SVGGElement> => ({
+    onKeyDown: (e: KeyboardEvent) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault();
+      if (e.key === "Enter" && !e.repeat) onPick?.(ri);
+    },
+    onKeyUp: (e: KeyboardEvent) => {
+      if (e.key !== " ") return;
+      e.preventDefault();
+      onPick?.(ri);
+    },
+  });
   return (
-    <svg className={["fig", className].filter(Boolean).join(" ")} viewBox="0 0 200 490" role="group" aria-label="몸 그림 · 경락 마네킹">
+    <svg
+      className={["fig", className].filter(Boolean).join(" ")}
+      viewBox="0 0 200 490"
+      role="group"
+      aria-label="몸 그림"
+      style={{ "--fig-picked": ink.pickedFill } as CSSProperties}
+    >
       <defs>
         {Object.entries(B.PC).map(([k, L]) => (
           <clipPath key={k} id={`${u}p${k}`}>
@@ -72,7 +86,7 @@ export function BodyFigure({ parts, onPick, className }: BodyFigureProps) {
             style={vars}
             data-part={p.k}
             {...(onPick
-              ? { role: "button", tabIndex: 0, "aria-pressed": !!(s.pressed ?? s.on), "aria-label": label, onClick: () => onPick(p.ri), onKeyDown: key(p.ri) }
+              ? { role: "button", tabIndex: 0, "aria-pressed": !!(s.pressed ?? s.on), "aria-label": label, onClick: () => onPick(p.ri), ...keys(p.ri) }
               : { role: "img", "aria-label": label })}
           >
             <path d={B.S} clipPath={url(`p${p.k}`)} />

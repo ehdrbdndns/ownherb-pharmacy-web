@@ -1,7 +1,7 @@
 // 몸 그림 '바로 진료가 먼저인 증상'(위험 신호) · '그 밖에 · 직접 쓰기' 시험 (티켓 #110, #109에서 빠진 것).
 // 근거(N:): 부위마다 '바로 진료가 먼저인 증상' + 고르면 안내 N:22182 · 확인 화면 안내 N:22198 · '그 밖에 · 직접 쓰기' N:22183 · 증상 id 'ri.w.n' N:22094.
 import { newAnswers, pickedIds } from "./order";
-import { answerPick, markDone, regionTap, setEtc, setNone, toggleRegion, togglePick, toggleTod, toggleUrgent, undoneRegions, urgentIn, urgentPicked, URGENT_ADVICE, SUICIDE_HOTLINE } from "./body";
+import { answerPick, doneOf, finishBody, markDone, regionTap, setEtc, setNone, toggleRegion, togglePick, toggleTod, toggleUrgent, undoneRegions, urgentIn, urgentPicked, URGENT_ADVICE, SUICIDE_HOTLINE } from "./body";
 import { TOD, URGENT, urgentOf } from "./symptoms";
 
 describe("바로 진료가 먼저인 증상 (위험 신호)", () => {
@@ -88,5 +88,30 @@ describe("답한 부위 (원문 doneR)", () => {
     const b = toggleRegion(newAnswers(), 3);
     expect(regionTap(b, 3)).toEqual({ kind: "toggle", answers: toggleRegion(b, 3) });
     expect(regionTap(newAnswers(), 3)).toEqual({ kind: "toggle", answers: b });
+  });
+
+  it("다른 부위 화면에서는 답한 부위를 증상이 없어도 연다 — 끄지 않는다 (원문 b81R :22207)", () => {
+    const a = markDone(toggleRegion(newAnswers(), 3), 3);
+    expect(regionTap(a, 3, "more")).toEqual({ kind: "open", ri: 3 });
+    expect(regionTap(a, 3, "pick")).toEqual({ kind: "toggle", answers: toggleRegion(a, 3) });
+    const b = toggleRegion(a, 2); // 새로 고른(아직 안 한) 부위는 다른 부위 화면에서도 켜고 끈다
+    const t = regionTap(b, 2, "more");
+    expect(t.kind === "toggle" && t.answers.body.regions).toEqual([3]);
+  });
+
+  it("옛 저장(답한 부위 표시 없음)은 증상 · 바로 진료 · 직접 쓴 글이 있는 부위를 답한 부위로 본다", () => {
+    const a = toggleRegion(setEtc(togglePick(newAnswers(), "0.0.0"), 1, "결림"), 3);
+    expect(a.body.done).toBeUndefined();
+    expect(doneOf(a)).toEqual([0, 1]);
+    expect(undoneRegions(a)).toEqual([3]);
+    expect(markDone(a, 3).body.done).toEqual([0, 1, 3]);
+  });
+
+  it("'없어요 · 몸 그림 확인'(원문 b81None :22209)은 고른 부위 · 답을 지우지 않고 남은 부위를 마친 것으로 둔다", () => {
+    const a = toggleRegion(answerPick(togglePick(newAnswers(), "0.0.0"), "0.0.0", { days: 2 }), 3);
+    const f = finishBody(a);
+    expect(f.body.regions).toEqual([0, 3]);
+    expect(f.body.picks).toEqual(a.body.picks);
+    expect(undoneRegions(f)).toEqual([]);
   });
 });
