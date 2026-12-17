@@ -162,13 +162,13 @@ function bodyDetail(f: Facts): ScreenSpec[] {
  * '누가 상담받으세요?' (원문 :24067). 아이는 같은 화면에서 '만 14세 미만인가요?'를 골라야 다음 (원문 :56990 · :57002).
  * 생년월일을 이미 받았으면 묻지 않는다 (원문 b6ok :57002 — 생년월일이 이긴다)
  */
-const WHO = (): ScreenSpec => ({
+const WHO: ScreenSpec = {
   id: "who",
   step: "who",
   title: WHO_TITLE,
   lead: WHO_LEAD,
-  check: (f) => (f.target === "kid" && askU14(f) && f.answers.under14 == null ? "아이가 만 14세 미만인지 골라 주세요" : null),
-});
+  check: (f) => (askU14(f) && f.answers.under14 == null ? "아이가 만 14세 미만인지 골라 주세요" : null),
+};
 /** 대상 화면에 '만 14세 미만인가요?'를 보이나 — 아이 대상이고 생년월일을 아직 다 받지 않았을 때 */
 export const askU14 = (f: Pick<Facts, "target" | "answers" | "today">) => f.target === "kid" && birthState(f.answers.birth, f.today) !== "ok";
 const GUARDIAN: ScreenSpec = {
@@ -235,7 +235,7 @@ export const minorSelf = (f: Pick<Facts, "answers" | "today" | "target">) => f.t
 export const CHECK_STEPS: StepDef[] = [
   // #130 대상(누가 상담받으세요?) — 늘 맨 앞. 고른 대상은 예약에 올린다(booking.changeTarget → 체크 상태의 대상 → answers.target)
   // 아이 길은 대상 화면 안 '만 14세 미만인가요?' → 보호자 동의 → 아이 생년월일 (원문 :56970-57026) — 그 앞에 생년월일을 받지 않는다
-  { step: "who", expand: () => [WHO()] },
+  { step: "who", expand: () => [WHO] },
   { step: "guardian", show: (f) => guardianFirst(f.answers, f.target), expand: () => [GUARDIAN] },
   {
     step: "birth",

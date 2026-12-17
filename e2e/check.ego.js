@@ -173,10 +173,28 @@ async function basics(S, { consent, sex = "남자", start = "불편한 곳으로
     await waitH1("누가 상담받으세요?");
     const cards = await ev(() => [...document.querySelectorAll("main .who-card")].map((b) => `${b.querySelector(".check-choice-title")?.textContent}${b.getAttribute("aria-pressed") === "true" ? "*" : ""}`).join(","));
     if (cards !== "본인*,휴대폰 없는 아이예요,다른 분이 방문할 거예요") throw new Error("카드 " + cards);
+    // v13.13R(원문 :60155-60164): 제목 · 카드를 화면 가운데로 · 제목 가운데 정렬 · 도움말 위 12 · 제목과 카드 사이 28 · 카드 위아래 20 · 카드 높이 ≥ 104(:34877)
+    const lay = await ev(() => {
+      const q = document.querySelector("main .check-q-head"), h = q.querySelector("h1"), lead = q.querySelector(".check-lead");
+      const cs = [...document.querySelectorAll("main .who-card")], track = document.querySelector("main .check-track"), foot = document.querySelector("main .check-foot");
+      const R = (e) => e.getBoundingClientRect();
+      return {
+        align: getComputedStyle(q).textAlign,
+        leadGap: Math.round(R(lead).top - R(h).bottom),
+        cardGap: Math.round(R(cs[0]).top - R(q).bottom),
+        minH: Math.min(...cs.map((c) => Math.round(R(c).height))),
+        padT: getComputedStyle(cs[0]).paddingTop,
+        top: Math.round(R(q).top - R(track).bottom),
+        bottom: Math.round(R(foot).top - R(cs[2]).bottom),
+      };
+    });
+    if (lay.align !== "center" || lay.leadGap !== 12 || lay.cardGap !== 28 || lay.minH < 104 || lay.padT !== "20px") throw new Error("배치 " + JSON.stringify(lay));
+    // 위아래 빈 곳을 똑같이 (위는 머리 안 사이 8, 아래는 [다음] 띠 앞 28을 빼고 견준다)
+    if (lay.top > 8 && Math.abs(lay.top - 8 - (lay.bottom - 28)) > 2) throw new Error("가운데 아님 " + JSON.stringify(lay));
     const dw = await checkDesign("누가 상담받으세요");
     await p.screenshot({ path: `${SHOTS}/check-${S.key}-0b-who.png`, fullPage: true });
     await next();
-    return `${cards} · ${dw}`;
+    return `${cards} · 가운데(위 ${lay.top} · 아래 ${lay.bottom}) · ${dw}`;
   });
   await step(`${S.name}: 생년월일${consent ? " → 앱 동의(필수 3 · 선택 5)" : " → 동의 화면 없이 성별"}`, async () => {
     await waitH1("생년월일");
@@ -603,6 +621,11 @@ try {
       if (!list.some((x) => x.target === "다른 분" && x.name === "이민수" && x.phone === "01098765432")) throw new Error("예약 " + JSON.stringify(list));
       const dz = await checkDesign("보낸 뒤");
       await p.screenshot({ path: `${SHOTS}/check-${S.key}-other-2-sent.png`, fullPage: true });
+      // 다시 열어도 보낸 뒤 화면 그대로 (원문 :23952-23957 · :23970)
+      await p.reload({ timeout: 30000 });
+      await p.waitForSelector("text=✓ 사전 체크를 보냈어요", { state: "visible", timeout: 10000 });
+      const b2 = await nextBtn();
+      if (!b2.disabled || b2.hint !== "보냈어요 · ‘앱 홈으로’를 눌러 주세요") throw new Error("다시 연 뒤 [다음] " + JSON.stringify(b2));
       await press("앱 홈으로", { kind: "link" });
       await p.waitForFunction(() => document.querySelector('[data-testid="check-card"]')?.dataset.state === "locked", null, { timeout: 10000 });
       const why = await ev(() => document.querySelector('[data-testid="check-card"]')?.textContent || "");

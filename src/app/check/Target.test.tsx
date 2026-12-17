@@ -58,6 +58,8 @@ describe("휴대폰 없는 아이", () => {
     expect(start).toBeEnabled();
     await user.click(start);
 
+    // 알림 (원문 :24134 toast)
+    expect(await screen.findByText("김○○ 님 상담으로 진행해요")).toHaveAttribute("role", "status");
     expect(await screen.findByText(/님 상담으로 진행해요 · 보호자 김○○ 님 휴대폰 · 아이 입장에서 답해 주세요/)).toBeInTheDocument();
     expect(screen.getByText("김○○", { selector: "b" })).toBeInTheDocument();
     expect((await api.booking.mine())[0]).toMatchObject({ target: "아이", name: "김하준", guardianName: "김민지", phone: ME.phone });
@@ -73,8 +75,8 @@ describe("휴대폰 없는 아이", () => {
     await user.click(next);
 
     expect(await h1("보호자 동의")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "보호자로서 동의해요" }));
-    await screen.findByText("보호자 동의 완료");
+    await user.click(screen.getByRole("checkbox", { name: "[필수] 보호자(법정대리인) 동의" }));
+    await screen.findByRole("checkbox", { name: "[필수] 보호자(법정대리인) 동의", checked: true });
     await user.click(screen.getByRole("button", { name: "다음" }));
     expect(await h1("아이: 생년월일")).toBeInTheDocument();
   });
@@ -85,10 +87,10 @@ describe("휴대폰 없는 아이", () => {
     await user.click(card(/휴대폰 없는 아이예요/));
     await user.type(screen.getByRole("textbox", { name: "아이 이름" }), "김하준");
     await user.click(screen.getByRole("button", { name: "아이 이름으로 시작하기" }));
-    await screen.findByText(/님 상담으로 진행해요/);
+    await screen.findByText(/님 상담으로 진행해요 · 보호자/);
     await user.click(screen.getByRole("button", { name: "취소" }));
     expect(await screen.findByRole("button", { name: /^본인/, pressed: true })).toBeInTheDocument();
-    expect(screen.queryByText(/님 상담으로 진행해요/)).toBeNull();
+    expect(screen.queryByText(/님 상담으로 진행해요 · 보호자/)).toBeNull();
     expect((await api.booking.mine())[0]).toMatchObject({ target: "본인", name: ME.name });
   });
 
@@ -147,6 +149,8 @@ describe("다른 분이 방문할 거예요", () => {
     await user.click(send);
 
     expect(await screen.findByText("✓ 사전 체크를 보냈어요")).toBeInTheDocument();
+    // 알림 (원문 :23998 toast, '(시험)'은 뺀다)
+    expect(screen.getByText("이○○ 님께 사전 체크를 보냈어요")).toHaveAttribute("role", "status");
     expect(screen.getByText(/님\(010-\*\*\*\*-5432\)께 카카오 알림톡으로 상담 전 체크 주소를 보냈어요\. 알림톡을 못 받는 번호면 문자로 보내요\./)).toBeInTheDocument();
     expect(screen.getByText(/님으로 바꿨어요 · 11:00 예약/)).toHaveTextContent("예약자 정보도 이○○ 님으로 바꿨어요 · 11:00 예약 · 매장에서는 이○○ 님 휴대폰 번호로 방문 등록해요.");
     expect(screen.getByText("이○○ 님이 체크를 마치면 한약사가 상담 전에 봐요 · 이 휴대폰에서는 더 할 일이 없어요")).toBeInTheDocument();
@@ -156,6 +160,27 @@ describe("다른 분이 방문할 거예요", () => {
 
     await user.click(screen.getByRole("link", { name: "앱 홈으로" }));
     expect(await screen.findByText(/이민수 님 휴대폰에서 앱을 연결하면 상담 전 체크를 할 수 있어요/)).toBeInTheDocument();
+  });
+
+  it("보낸 뒤 체크를 다시 열어도 보낸 뒤 화면 · '앱 홈으로' 안내가 그대로 (원문 :23952-23957 · :23970)", async () => {
+    const mock = withBooking();
+    const first = renderApp({ path: "/check", now: NOW, mock });
+    await h1("누가 상담받으세요?");
+    await first.user.click(card(/다른 분이 방문할 거예요/));
+    await first.user.type(screen.getByRole("textbox", { name: "방문하실 분 이름" }), "이민수");
+    await first.user.type(screen.getByRole("textbox", { name: "방문하실 분 휴대폰 번호" }), "01098765432");
+    await first.user.click(screen.getByRole("button", { name: "사전 체크 전달하기" }));
+    await screen.findByText("✓ 사전 체크를 보냈어요");
+    first.unmount();
+
+    renderApp({ path: "/check", now: NOW, mock });
+    expect(await h1("누가 상담받으세요?")).toBeInTheDocument();
+    expect(screen.getByText("✓ 사전 체크를 보냈어요")).toBeInTheDocument();
+    expect(screen.getByText(/님\(010-\*\*\*\*-5432\)께 카카오 알림톡으로/)).toBeInTheDocument();
+    expect(screen.getByText(/님으로 바꿨어요 · 11:00 예약/)).toHaveTextContent("예약자 정보도 이○○ 님으로 바꿨어요 · 11:00 예약 · 매장에서는 이○○ 님 휴대폰 번호로 방문 등록해요.");
+    expect(screen.getByRole("button", { name: "다음" })).toBeDisabled();
+    expect(screen.getByText("보냈어요 · ‘앱 홈으로’를 눌러 주세요")).toBeInTheDocument();
+    expect(screen.queryByText(/휴대폰으로 연결해 체크해요/)).toBeNull();
   });
 
   it("지금 연결한 내 번호를 넣으면 바꾸지 않고 까닭을 보인다", async () => {
@@ -180,7 +205,7 @@ describe("보호자 동의 — 대상 고르기와 함께 고친 버그", () => 
     await h1("보호자 동의");
   }
 
-  it("보호자 번호가 연결한(로그인한) 번호와 같으면 막는다", async () => {
+  it("보호자 번호가 연결한 번호와 같으면 막는다", async () => {
     const { user } = renderApp({ path: "/check", now: NOW, mock: withBooking() });
     await h1("누가 상담받으세요?");
     await kidUnder14(user);

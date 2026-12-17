@@ -38,11 +38,27 @@ describe("누가 상담받으세요? — 체크 맨 앞", () => {
   });
 });
 
-describe("대상을 바꾸면 그 사람 답을 새로 — 앞사람 생년월일 · 보호자 답이 남지 않는다 (버그)", () => {
-  it("본인 생년월일 · 성별 · 아이 답은 지우고 새 대상으로", () => {
-    const a: CheckAnswers = { ...newAnswers(), birth: "19900501", sex: "여", under14: true, at: "sex" };
-    const b = forTarget(a, "kid");
-    expect(b).toEqual({ ...newAnswers(), target: "kid" });
+describe("대상을 바꿀 때 되돌리는 것 — 원문 relDefaults :3129 + 아이 답 (#130 버그)", () => {
+  const BODY = { none: false, regions: [0], picks: { "0.0.0": { since: 1, days: 2, intensity: 5 } } };
+  const a: CheckAnswers = { ...newAnswers(), birth: "19900501", sex: "여", height: 160, weight: 50, under14: true, goal: "소화", start: "goal", body: BODY, at: "sex" };
+
+  it("생년월일 · 키 · 몸무게 · '만 14세 미만' 답은 지우고, 몸 그림 · 갈래 · 자리 등 나머지는 그대로", () => {
+    const b = forTarget(a, "self");
+    expect(b).toMatchObject({ target: "self", birth: "", height: null, weight: null, start: "goal", body: BODY, at: "sex" });
+    expect(b.under14).toBeUndefined();
+  });
+
+  it("성별은 본인이면 그대로, 아이 · 다른 분이면 지운다", () => {
+    expect(forTarget(a, "self").sex).toBe("여");
+    expect(forTarget(a, "kid").sex).toBeNull();
+    expect(forTarget(a, "other").sex).toBeNull();
+  });
+
+  it("분야: 아이는 '아이' 분야, 그 밖에는 맞지 않는 분야만 뺀다", () => {
+    expect(forTarget(a, "kid").goal).toBe("아이");
+    expect(forTarget(a, "self").goal).toBe("소화");
+    expect(forTarget({ ...a, goal: "아이" }, "self").goal).toBeNull();
+    expect(forTarget({ ...a, goal: "여성" }, "other").goal).toBeNull(); // 성별을 지워서 여성 분야가 맞지 않음
   });
 });
 

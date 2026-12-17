@@ -12,6 +12,9 @@ import { ApiError } from "../api/errors";
 import type { Booking, BookingApi, BookingSlotInput, BookingTarget, LinkApi, LinkStatus } from "../api/types";
 import { type MockContext } from "./context";
 
+/** 보호자 동의 저장 키 (가짜 상담 전 체크 mock/check.ts와 같은 저장소 — 대상을 바꾸면 그 예약 것을 지운다) */
+const GUARDIAN_KEY = "check.guardian";
+
 /** 가짜 서버가 예약에 몰래 붙여 두는 것: 예약자(네이버 예약에 올라온 이름 · 번호 — 예약자 바꾸기로 바뀌지 않음)와 알림톡 링크 예약코드(방문 예약번호 code와 다르다). 화면에는 나가지 않는다 */
 type Stored = Booking & { owner?: { name: string; phone: string }; linkCode?: string };
 
@@ -85,7 +88,11 @@ export function createBookingMock(ctx: MockContext) {
       const { guardianName: _g, ...rest } = b;
       const next: Stored = { ...rest, ...resolveTarget(target, who) };
       if (list().some((x) => x.id !== id && isOpen(x) && !isPastBooking(x, ctx.now()) && targetKey(x) === targetKey(next))) throw new ApiError("conflict", alreadyBooked(next));
-      return update(id, () => next);
+      const changed = update(id, () => next);
+      // 상담받을 사람이 바뀌었으니 앞 대상의 보호자 요청 · 동의를 지운다 — 같은 아이로 돌아와도 새로 받는다 (#130). 이어서 하기 답은 두고, 되돌릴 칸은 화면이 정한다(rules/check/target forTarget)
+      const { [id]: _old, ...guardians } = store.get<Record<string, unknown>>(GUARDIAN_KEY) ?? {};
+      store.set(GUARDIAN_KEY, guardians);
+      return changed;
     },
   };
 

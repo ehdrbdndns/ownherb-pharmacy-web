@@ -72,15 +72,6 @@ export function createMock(store: MockStore, base: () => Date): Mock {
 
   const api: PharmacyApi = {
     ...bookingMock.api,
-    // 대상을 바꾸면 앞 대상의 보호자 동의 · 이어서 하기 답을 지운다 (#130)
-    booking: {
-      ...bookingMock.api.booking,
-      changeTarget: async (id, target) => {
-        const b = await bookingMock.api.booking.changeTarget(id, target);
-        checkMock.targetChanged(id);
-        return b;
-      },
-    },
     link: { ...bookingMock.api.link, ...checkMock.api.link },
     check: checkMock.api.check,
     course: { ...courseMock.api.course, ...askMock.api, ...continueMock.api, ...checkInMock.api, ...reportMock.api },

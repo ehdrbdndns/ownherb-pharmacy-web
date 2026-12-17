@@ -4,7 +4,7 @@
 //          → 보호자 동의(다음 막힘) → 보호자 없이 → 이름 · 번호(연결한 내 번호는 막힘, #130) → 요청
 //          → 기다림(1/3) · 답 저장 안 됨 → 다시 보내기 2번(3/3, 단추 꺼짐) → 홈에 갔다 다시 와도 요청 그대로 → 시연 페이지 '보호자 동의함' → 완료
 //          → 그 자리에서 아이 생년월일 → (앱 동의는 연결 때 받음) '아이: 성별' · 저장된 답 대상 kid
-//   PC:   본인 예약 → 대상 본인 그대로 → 생년월일이 만 10세 → 생년월일 아래 안내 → 보호자 동의 → '보호자가 함께 있어요' → 보호자로서 동의 → 성별(앱 동의는 연결 때 받음) · 가운데 한 칸
+//   PC:   본인 예약 → 대상 본인 그대로 → 생년월일이 만 10세 → 생년월일 아래 안내 → 보호자 동의 → '보호자가 함께 있어요' → [필수] 보호자 동의 체크 → 성별(앱 동의는 연결 때 받음) · 가운데 한 칸
 //   화면마다: 가장 작은 글자 ≥ 14 · 입력 글자 ≥ 16 · 누르는 곳 ≥ 44 · 누르는 곳 사이 ≥ 8 · 대비 ≥ 4.5 · 가로 넘침 없음
 //   링크 만료(10분)는 시연 페이지가 분 단위로 시계를 못 넘겨 단위 · 화면 시험(src/mock/guardian.test.ts · Guardian.test.tsx)이 맡는다.
 // 실행: e2e/run-e2e.sh guardian   (다른 worktree가 5180을 쓰면 APP=http://localhost:51xx)
@@ -207,9 +207,9 @@ try {
       return `${dz} / 보호자 동의 ${await checkDesign("보호자 동의 · 함께")}`;
     });
     await step(`${S.name}: 보호자 없이 → 이름 · 번호(연결한 내 번호는 막힘) → 요청 → 기다림 1/3 · 답 저장 안 됨`, async () => {
-      await press("보호자 없이 하고 있어요", { exact: false });
+      await press("보호자 없이 왔어요", { exact: false });
       await p.fill("loc=role:textbox[name='보호자 이름']", "김보호");
-      // 연결한(로그인한) 번호와 같으면 막힌다 (#130)
+      // 연결한 번호와 같으면 막힌다 (#130)
       await p.fill("loc=role:textbox[name='보호자 휴대폰 번호']", "01012345678");
       await waitText("지금 연결한 휴대폰 번호예요 · 보호자가 곁에 있으면 ‘보호자가 함께 있어요’를 골라 주세요");
       const sameOff = await ev(() => [...document.querySelectorAll("main button")].find((b) => b.textContent.trim() === "보호자 휴대폰으로 동의 요청 보내기")?.disabled);
@@ -220,7 +220,7 @@ try {
       await press("보호자 휴대폰으로 동의 요청 보내기");
       await waitText("보호자 동의를 기다리는 중이에요");
       const t = await mainText();
-      if (!t.includes("김보호 님 · 010-2222-3333") || !/까지 · 3번 중 1번/.test(t)) throw new Error(t.slice(0, 200));
+      if (!/김보호 님 · 010-2222-3333 · \d\d:\d\d 보냄 · 10분 유효 · 1\/3번째/.test(t)) throw new Error(t.slice(0, 200));
       if ((await nextBtn()).disabled !== true) throw new Error("기다림 중에 다음이 열려 있어요");
       const ds = await drafts();
       if (ds.some((a) => a.under14 != null)) throw new Error("동의 전에 아이 답 저장: " + JSON.stringify(ds));
@@ -229,12 +229,12 @@ try {
     });
     await step(`${S.name}: 다시 보내기 2번 → 3/3 · 단추 꺼짐 · 안내`, async () => {
       await press("다시 보내기");
-      await waitText("3번 중 2번");
+      await waitText("· 2/3번째");
       await press("다시 보내기");
-      await waitText("3번 중 3번");
+      await waitText("· 3/3번째");
       const off = await ev(() => [...document.querySelectorAll("main button")].find((b) => b.textContent.trim() === "다시 보내기")?.disabled);
       if (off !== true) throw new Error("4번째 단추가 켜져 있어요");
-      await waitText("3번 보냈어요 · 그래도 답이 없으면 보호자와 함께 다시 해 주세요");
+      await waitText("3번 보냈어요 · 그래도 답이 없으면 “보호자와 함께 다시 와 주세요”");
       await p.screenshot({ path: `${SHOTS}/guardian-${S.key}-5-limit.png`, fullPage: true });
       return await checkDesign("3번 보냄");
     });
@@ -248,12 +248,12 @@ try {
       await next();
       await waitH1("보호자 동의");
       await waitText("보호자 동의를 기다리는 중이에요");
-      if (!(await mainText()).includes("3번 중 3번")) throw new Error("횟수가 이어지지 않음");
-      return "기다림 · 3번 중 3번 그대로";
+      if (!(await mainText()).includes("· 3/3번째")) throw new Error("횟수가 이어지지 않음");
+      return "기다림 · 3/3번째 그대로";
     });
     await step(`${S.name}: 시연 페이지 '보호자 동의함' → 완료 → 그 자리에서 아이 생년월일 · 성별, 답은 아이 대상`, async () => {
       const r = await demo("demo-guardian-agree");
-      await waitText("보호자 동의 완료").catch(async () => { throw new Error(`완료가 안 보여요 · 시연 페이지: ${r} · 화면: ${(await mainText()).slice(0, 160)}`); });
+      await waitText("✓ 보호자 동의 완료").catch(async () => { throw new Error(`완료가 안 보여요 · 시연 페이지: ${r} · 화면: ${(await mainText()).slice(0, 160)}`); });
       const dz = await checkDesign("보호자 동의 완료");
       await p.screenshot({ path: `${SHOTS}/guardian-${S.key}-6-done.png`, fullPage: true });
       await next();
@@ -292,12 +292,13 @@ try {
       if (r.w > 560 || Math.abs(r.center - r.mainCenter) > 2) throw new Error(JSON.stringify(r));
       return `${dz} · 가운데 한 칸 ${r.w}px`;
     });
-    await step(`${S.name}: '보호자가 함께 있어요' → 보호자로서 동의 → 성별`, async () => {
+    await step(`${S.name}: '보호자가 함께 있어요' → [필수] 보호자 동의 체크 → 성별`, async () => {
       await press("보호자가 함께 있어요", { exact: false });
       const dz = await checkDesign("보호자 함께 PC");
       await p.screenshot({ path: `${SHOTS}/guardian-${S.key}-2-here.png`, fullPage: true });
-      await press("보호자로서 동의해요");
-      await waitText("보호자 동의 완료");
+      // 원문 :28197 — 위 [필수] 보호자(법정대리인) 동의를 보호자가 직접 누른다
+      await p.click(`loc=role:checkbox[name*="보호자(법정대리인) 동의"]`, { label: "[필수] 보호자(법정대리인) 동의" });
+      await p.waitForSelector("main .guardian-item input:checked", { state: "attached", timeout: 10000 }); // 진짜 input은 투명 칸이라 'attached'
       await p.screenshot({ path: `${SHOTS}/guardian-${S.key}-3-done.png`, fullPage: true });
       await next();
       await waitH1("성별"); // 앱 동의는 연결 때 받았다 — 체크에서 다시 묻지 않는다

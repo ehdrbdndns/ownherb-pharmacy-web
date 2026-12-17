@@ -5,7 +5,7 @@
 //   · 칸 안 단추를 아래 [다음] 자리로 합침 + 그 안내 :35040-35053 (G-ik2, 칸은 고른 카드 바로 아래 :35035-35037 · 아이콘 :35017-35033)
 //   · 아이 확정 뒤 '아이가 만 14세 미만인가요?'를 같은 화면에 붙임 :56990 · :57002 · :57026 · 다른 분에게 보낸 뒤 화면 :23952-23957
 import type { CheckAnswers, CheckTarget } from "../../api/check";
-import { newAnswers } from "./order";
+import { goalsFor } from "./goals";
 
 export const WHO_TITLE = "누가 상담받으세요?";
 export const WHO_LEAD = "상담받으실 분이 직접 와서, 그분 입장에서 답해요.";
@@ -34,8 +34,17 @@ export const otherInputError = (name: string, digits: string) =>
 /** 아이 확정 뒤 '만 14세 미만인가요?' (원문 :56990) */
 export const U14 = { q: "아이가 만 14세 미만인가요?", sub: "생년월일은 보호자 동의를 받은 뒤에 넣어요", yes: "예 · 만 14세 미만", no: "아니요" } as const;
 
+/** 분야를 거를 때 쓰는 어른 나이 — 원문은 대상의 연령대 가운데 해(medianYear :3505, 19~54세)로 거른다. 우리는 그 가운데 값 36세로 (판단) */
+const ADULT_MEDIAN_AGE = 36;
+
 /**
- * 대상을 바꿀 때 답을 새로 시작한다 — 상담받을 사람이 바뀌었으니 앞사람의 생년월일 · 성별 · 아이 답이 남지 않게 (#130 버그 고침).
- * 원문 relDefaults :3129는 생년월일 · 성별 · 키 · 몸무게만 되돌리고 보호자 칸(g184)은 남겨 두었다 — 우리는 답 전체를 비운다(판단)
+ * 대상을 바꿀 때 되돌리는 칸 — 원문 relDefaults :3129를 따른다: 생년월일 · 키 · 몸무게를 지우고, 본인이 아니면 성별도 지우고,
+ * 분야는 맞지 않는 것만 뺀다(아이는 '아이' 분야). 몸 그림 · 갈래 · 생활 답 · 자리는 그대로.
+ * 원문에 없는 '만 14세 미만' 답도 지운다 (#130 버그 — 앞 대상의 아이 답이 남지 않게). 보호자 요청 · 동의는 서버가 지운다(booking.changeTarget)
  */
-export const forTarget = (_a: CheckAnswers, target: CheckTarget): CheckAnswers => ({ ...newAnswers(), target });
+export function forTarget(a: CheckAnswers, target: CheckTarget): CheckAnswers {
+  const sex = target === "self" ? a.sex : null;
+  const goal = target === "kid" ? "아이" : a.goal && goalsFor(ADULT_MEDIAN_AGE, sex).includes(a.goal) ? a.goal : null;
+  const { under14: _u, ...rest } = a;
+  return { ...rest, target, birth: "", sex, height: null, weight: null, goal };
+}

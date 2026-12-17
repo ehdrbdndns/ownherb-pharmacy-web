@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useApi, useApiData, useNow } from "../../api/context";
 import { errorMessage } from "../../api/errors";
-import type { AppConsentInput, Booking, CheckAnswers, CheckTarget, GuardianConsent } from "../../api/types";
+import type { AppConsentInput, CheckAnswers, CheckTarget, GuardianConsent } from "../../api/types";
 import { Card, SkeletonScreen } from "../../ui";
 import { kstDate } from "../../rules/date";
 import { emptyConsent, reqDone, reqMissText } from "../../rules/check/consent";
@@ -32,13 +32,10 @@ import {
   type ScreenProps,
 } from "./screens";
 import { ClockScreen, DxScreen, LifeScreen, SafetyScreen } from "./screensLife";
-import { elsewhereText } from "./CheckSlot";
 import { GuardianScreen } from "./GuardianScreen";
-import { HANDOFF_HINT, HandoffBody, useWho, type WhoBooking } from "./WhoScreen";
+import { HANDOFF_HINT, HandoffBody, useWho, type Me, type WhoBooking } from "./WhoScreen";
 import { QuestionFrame } from "./QuestionFrame";
 import "./check.css";
-
-type FlowProps = Omit<Parameters<typeof CheckFlow>[0], "handoff" | "onHandoff">;
 
 export function CheckPage() {
   const { data, reload } = useApiData(async (api) => {
@@ -47,42 +44,37 @@ export function CheckPage() {
     const guardian = status.state === "ready" || status.state === "in-progress" ? await api.check.guardian() : null;
     return { status, consent, draft, guardian, link, bookings };
   });
-  /** '다른 분'에게 보냄 (#130) — 예약 상태가 '다른 분'으로 바뀌어도 보낸 뒤 화면을 그대로 둔다 */
-  const [handoff, setHandoff] = useState<Booking | null>(null);
-  const last = useRef<FlowProps | null>(null);
-  if (handoff && last.current) return <CheckFlow key={last.current.booking.id} {...last.current} handoff={handoff} onHandoff={setHandoff} />;
   if (!data) return <SkeletonScreen label="상담 전 체크를 불러오는 중" />;
-  if (data.status.state === "no-booking" || data.status.state === "sent" || data.status.state === "elsewhere")
+  const { status } = data;
+  // '다른 분'에게 보낸 예약은 보낸 뒤 화면을 그대로 보인다 (원문 :23952-23957 · 다시 열어도 같음)
+  const sent = status.state === "elsewhere" ? data.bookings.find((x) => x.id === status.bookingId) : undefined;
+  if (status.state === "no-booking" || status.state === "sent" || (status.state === "elsewhere" && !sent))
     return (
       <section className="check">
         <h1>상담 전 체크</h1>
         <Card>
-          <p>
-            {data.status.state === "sent"
-              ? "체크를 보냈어요. 한약사가 상담 전에 미리 살펴봐요."
-              : data.status.state === "elsewhere"
-                ? elsewhereText(data.status.name)
-                : "예약이 확정되면 상담 전 체크를 할 수 있어요."}
-          </p>
+          <p>{status.state === "sent" ? "체크를 보냈어요. 한약사가 상담 전에 미리 살펴봐요." : "예약이 확정되면 상담 전 체크를 할 수 있어요."}</p>
           <Link to="/" className="ui-btn ui-btn--secondary ui-btn--block">
             홈으로
           </Link>
         </Card>
       </section>
     );
-  const { bookingId, target } = data.status;
-  const b = data.bookings.find((x) => x.id === bookingId);
-  const props: FlowProps = {
-    initial: data.draft,
-    consented: reqDone(data.consent),
-    target,
-    guardian: data.guardian ?? { state: "none", sentCount: 0 },
-    booking: { id: bookingId, time: b?.time ?? "", name: b?.name ?? "", guardianName: b?.guardianName, target: b?.target ?? "본인" },
-    me: data.link.linked ? { name: data.link.name, phone: data.link.phone } : { name: "", phone: "" },
-    reload,
-  };
-  last.current = props;
-  return <CheckFlow key={bookingId} {...props} handoff={null} onHandoff={setHandoff} />;
+  const { bookingId } = status;
+  const b = sent ?? data.bookings.find((x) => x.id === bookingId);
+  return (
+    <CheckFlow
+      key={bookingId}
+      initial={data.draft}
+      consented={reqDone(data.consent)}
+      target={status.state === "elsewhere" ? "other" : status.target}
+      guardian={data.guardian ?? { state: "none", sentCount: 0 }}
+      booking={{ id: bookingId, time: b?.time ?? "", name: b?.name ?? "", phone: b?.phone ?? "", guardianName: b?.guardianName, target: b?.target ?? "본인" }}
+      me={data.link.linked ? { name: data.link.name, phone: data.link.phone } : { name: "", phone: "" }}
+      handoff={!!sent}
+      reload={reload}
+    />
+  );
 }
 
 function CheckFlow({
@@ -94,7 +86,6 @@ function CheckFlow({
   me,
   reload,
   handoff,
-  onHandoff,
 }: {
   initial: CheckAnswers | null;
   consented: boolean;
@@ -103,12 +94,11 @@ function CheckFlow({
   guardian: GuardianConsent;
   /** 체크할 예약 (대상 고르기 #130) */
   booking: WhoBooking;
-  /** 연결한(로그인한) 이름 · 휴대폰 — 보호자 번호와 견준다 (#130) */
-  me: { name: string; phone: string };
+  /** 연결한 이름 · 휴대폰 — 보호자 번호와 견준다 (#130) */
+  me: Me;
   reload: () => Promise<void>;
-  /** '다른 분'에게 보낸 예약 (보낸 뒤 화면) */
-  handoff: Booking | null;
-  onHandoff: (b: Booking) => void;
+  /** '다른 분'에게 보낸 예약이면 보낸 뒤 화면 (대상 화면 자리) */
+  handoff: boolean;
 }) {
   const api = useApi();
   const navigate = useNavigate();
@@ -118,10 +108,12 @@ function CheckFlow({
   const [consentInput, setConsentInput] = useState<AppConsentInput>(emptyConsent);
   const guardianOk = guardian.state === "agreed";
   const ctx: CheckContext = { answers, consented, today, guardianOk };
-  const [at, setAt] = useState(() => (initial ? resumeAt(ctx) : checkScreens(ctx)[0].id));
+  const [at, setAt] = useState(() => (handoff ? "who" : initial ? resumeAt(ctx) : checkScreens(ctx)[0].id));
   const [fromReview, setFromReview] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  /** 잠깐 보이는 알림 (원문 toast — 2.2초 뒤 · 화면이 바뀌면 사라짐) */
+  const [toast, setToast] = useState("");
   const headingRef = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
 
@@ -145,9 +137,15 @@ function CheckFlow({
   // 이어서 하기 저장 — 앱 동의 뒤부터. 만 14세 미만이면 보호자 동의 뒤부터 (#112, 서버도 거절)
   const holdForGuardian = needsGuardian(answers, today) && !guardianOk;
   useEffect(() => {
-    if (!consented || holdForGuardian) return;
+    if (!consented || holdForGuardian || handoff) return;
     api.check.saveDraft({ ...answers, at: screen.id }).catch((e) => setError(errorMessage(e)));
-  }, [api, answers, consented, holdForGuardian, screen.id]);
+  }, [api, answers, consented, holdForGuardian, handoff, screen.id]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(""), 2200);
+    return () => clearTimeout(t);
+  }, [toast]);
 
   // 화면이 바뀌면 제목으로 초점 · 맨 위로 (화면 읽기 프로그램이 새 질문을 읽는다)
   useEffect(() => {
@@ -159,6 +157,7 @@ function CheckFlow({
   const go = (id: string) => {
     moved.current = true;
     setError("");
+    setToast("");
     setAt(id);
   };
 
@@ -190,11 +189,11 @@ function CheckFlow({
   };
 
   const props: ScreenProps = { screen, facts: factsOf(ctx), answers, onChange: setAnswers };
-  const who = useWho({ facts: props.facts, answers, setAnswers, booking, me, reload, onHandoff, setError });
+  const who = useWho({ facts: props.facts, answers, setAnswers, booking, me, reload, onHandoff: reload, setError, notify: setToast });
   const body = (() => {
     switch (screen.step) {
       case "who":
-        return handoff ? <HandoffBody booking={handoff} /> : who.body;
+        return handoff ? <HandoffBody booking={booking} /> : who.body;
       case "guardian":
         return <GuardianScreen facts={props.facts} guardian={guardian} reload={reload} own={me.phone} />;
       case "birth":
@@ -261,6 +260,7 @@ function CheckFlow({
   return (
     <QuestionFrame
       titleId="check-title"
+      className={screen.step === "who" ? "check--who" : undefined}
       headingRef={headingRef}
       onPrev={prev ? () => go(prev) : undefined}
       count={`질문 ${index + 1} / ${screens.length}`}
@@ -271,6 +271,7 @@ function CheckFlow({
       lead={screen.lead}
       hint={foot ? foot.hint : verdict.ok ? null : verdict.reason}
       hintId="check-hint"
+      status={toast}
       error={error}
       nextLabel={foot ? foot.label : label}
       nextDisabled={foot ? foot.disabled : !verdict.ok || busy}

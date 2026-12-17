@@ -32,7 +32,7 @@ export const GUARDIAN_SAME_PHONE = "지금 연결한 휴대폰 번호예요 · �
 
 /**
  * 보호자 이름 · 휴대폰 검사 (요청 보내기 전). 통과면 null — 원문대로 이름 2자 이상 · 숫자 10자리 이상(01 앞자리는 보지 않는다, raw :28200 · :28232).
- * own = 연결한(로그인한) 휴대폰 — 보호자 번호가 그 번호와 같으면 막는다 (숫자로 견줌, #130)
+ * own = 연결한 휴대폰 — 보호자 번호가 그 번호와 같으면 막는다 (숫자로 견줌, #130)
  */
 export function guardianInputError(name: string, phone: string, own?: string): string | null {
   if (name.trim().length < 2) return "보호자 이름을 2자 이상 넣어 주세요";

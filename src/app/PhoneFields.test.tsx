@@ -14,7 +14,7 @@ async function guardianField(mock: Mock) {
   await r.user.click(await screen.findByRole("button", { name: /예 · 만 14세 미만/ }));
   await r.user.click(screen.getByRole("button", { name: /^다음( · 확인으로)?$/ }));
   await screen.findByRole("heading", { level: 1, name: "보호자 동의" });
-  await r.user.click(screen.getByRole("button", { name: /보호자 없이 하고 있어요/ }));
+  await r.user.click(screen.getByRole("button", { name: /보호자 없이 왔어요/ }));
   return { ...r, phone: screen.getByRole("textbox", { name: "보호자 휴대폰 번호" }) as HTMLInputElement };
 }
 

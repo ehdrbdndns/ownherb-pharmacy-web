@@ -231,5 +231,12 @@ describe("대상 고르기와 보호자 동의 (#130)", () => {
     await api.booking.changeTarget("b1", { kind: "아이", name: "김하윤" });
     expect(await api.check.guardian()).toEqual({ state: "none", sentCount: 0 });
   });
+
+  it("대상을 바꿔도 이어서 하기 답은 지우지 않는다 (되돌릴 칸은 화면이 정한다)", async () => {
+    const { api } = setup("self");
+    await api.check.saveDraft({ ...newAnswers(), birth: "19900501", at: "sex" });
+    await api.booking.changeTarget("b1", { kind: "아이", name: "김하윤" });
+    expect(await api.check.draft()).toMatchObject({ birth: "19900501", at: "sex" });
+  });
 });
 

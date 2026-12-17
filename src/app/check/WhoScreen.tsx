@@ -15,8 +15,11 @@ import { KID_START, OTHER_SEND, U14, WHO_CARDS, forTarget, kidNameError, otherIn
 import { Chip, TextField, usePhoneInput } from "../../ui";
 import "./who.css";
 
+/** 연결한 이름 · 휴대폰 (아이 대상이면 보호자) */
+export type Me = { name: string; phone: string };
+
 /** 지금 예약 (대상 · 이름 · 보호자 · 시각) */
-export type WhoBooking = Pick<Booking, "id" | "time" | "name" | "guardianName" | "target">;
+export type WhoBooking = Pick<Booking, "id" | "time" | "name" | "phone" | "guardianName" | "target">;
 
 /** 원문 아이콘 (G-ik2 :35017-35022, 선 1.8 · 28px) */
 const ICON: Record<CheckTarget, ReactNode> = {
@@ -56,17 +59,18 @@ interface Args {
   answers: CheckAnswers;
   setAnswers: (a: CheckAnswers) => void;
   booking: WhoBooking;
-  /** 연결한(로그인한) 이름 · 휴대폰 (보호자) */
-  me: { name: string; phone: string };
+  me: Me;
   /** 예약 · 보호자 동의를 다시 불러온다 */
   reload: () => Promise<void>;
-  /** 다른 분에게 보냈다 — 예약자가 그분으로 바뀐 예약 */
-  onHandoff: (b: Booking) => void;
+  /** 다른 분에게 보냈다 — 예약이 '다른 분'으로 바뀐 뒤 (다시 불러오면 보낸 뒤 화면) */
+  onHandoff: () => Promise<void>;
   setError: (e: string) => void;
+  /** 잠깐 보이는 알림 (원문 toast) */
+  notify: (msg: string) => void;
 }
 
 /** 대상 화면의 상태 · 동작. body = 본문, foot = 아래 [다음] 자리 바꾸기(칸이 열렸을 때만) */
-export function useWho({ facts, answers, setAnswers, booking, me, reload, onHandoff, setError }: Args): { body: ReactNode; foot: WhoFoot | null } {
+export function useWho({ facts, answers, setAnswers, booking, me, reload, onHandoff, setError, notify }: Args): { body: ReactNode; foot: WhoFoot | null } {
   const api = useApi();
   /** 열린 칸: 아이 이름 · 다른 분 이름 · 번호 (원문 kidOpen118 · other117) */
   const [open, setOpen] = useState<"kid" | "other" | null>(null);
@@ -93,9 +97,11 @@ export function useWho({ facts, answers, setAnswers, booking, me, reload, onHand
   /** 예약 대상을 바꾸고 답을 새로 (아이 · 본인). 다른 분은 handoff */
   const toTarget = (t: "self" | "kid", name = "") =>
     run(async () => {
-      await api.booking.changeTarget(booking.id, t === "kid" ? { kind: "아이", name: name.trim() } : { kind: "본인" });
+      const b = await api.booking.changeTarget(booking.id, t === "kid" ? { kind: "아이", name: name.trim() } : { kind: "본인" });
       setAnswers(forTarget(answers, t));
       setOpen(null);
+      // 원문 :24134
+      if (t === "kid") notify(`${maskName(b.name)} 님 상담으로 진행해요`);
       await reload();
     });
 
@@ -120,7 +126,9 @@ export function useWho({ facts, answers, setAnswers, booking, me, reload, onHand
             onNext: () =>
               void run(async () => {
                 const b = await api.booking.changeTarget(booking.id, { kind: "다른 분", name: otherName.trim(), phone: otherPhone });
-                onHandoff(b);
+                // 원문 :23998 ('(시험)'은 시연 표시라 뺀다)
+                notify(`${maskName(b.name)} 님께 사전 체크를 보냈어요`);
+                await onHandoff();
               }),
           }
         : null;
@@ -190,7 +198,7 @@ export function useWho({ facts, answers, setAnswers, booking, me, reload, onHand
 }
 
 /** 다른 분에게 보낸 뒤 (원문 :23952-23957). 이 휴대폰에서는 더 할 일이 없다 */
-export function HandoffBody({ booking }: { booking: Booking }) {
+export function HandoffBody({ booking }: { booking: WhoBooking }) {
   const nm = maskName(booking.name);
   return (
     <div className="check-body who-sent" role="status">

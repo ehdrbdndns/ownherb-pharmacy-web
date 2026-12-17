@@ -105,7 +105,7 @@ export function createCheckMock(ctx: MockContext, deps: CheckMockDeps) {
     },
     requestGuardian: async (input) => {
       const b = await mustBooking();
-      // 보호자 번호가 연결한(로그인한) 번호와 같으면 막는다 (#130)
+      // 보호자 번호가 연결한 번호와 같으면 막는다 (#130)
       const who = await deps.linkStatus();
       const err = guardianInputError(input.name, input.phone, who.linked ? who.phone : undefined);
       if (err) throw new ApiError("invalid-input", err);
@@ -219,16 +219,5 @@ export function createCheckMock(ctx: MockContext, deps: CheckMockDeps) {
     },
   };
 
-  /**
-   * 예약 대상이 바뀌었다 (booking.changeTarget 뒤, #130) — 앞 대상의 보호자 요청 · 동의와 이어서 하기 답을 지운다.
-   * 상담받을 사람이 바뀌었으니 같은 아이로 돌아와도 새로 받는다 (서버 몫: docs/api-bundle.md)
-   */
-  const targetChanged = (bookingId: string) => {
-    const { [bookingId]: _g, ...gs } = guardians();
-    store.set("check.guardian", gs);
-    const { [bookingId]: _d, ...ds } = drafts();
-    store.set("check.drafts", ds);
-  };
-
-  return { api: { check, link }, demo, targetChanged };
+  return { api: { check, link }, demo };
 }

@@ -273,10 +273,11 @@ describe("'다른 분' 예약 — 예약자는 그분이라 이 기기에서는 
     expect(screen.getByTestId("stage-confirmed").querySelector(".stage-name")).toHaveTextContent(/^김지수 님$/);
   });
 
-  it("/check로 와도 질문을 열지 않고 같은 안내, 답 저장도 거절", async () => {
+  it("/check로 와도 질문을 열지 않고 보낸 뒤 화면(원문 :23952-23957), 답 저장도 거절", async () => {
     const mock = otherBooking();
     renderApp({ now: NOW, mock, path: "/check" });
-    expect(await screen.findByText(/이민수 님 휴대폰에서 앱을 연결하면/)).toBeInTheDocument();
+    expect(await screen.findByText("✓ 사전 체크를 보냈어요")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "다음" })).toBeDisabled();
     expect(screen.queryByRole("heading", { level: 1, name: "생년월일" })).not.toBeInTheDocument();
     expect(await mock.api.check.status()).toMatchObject({ state: "elsewhere", name: "이민수" });
     await mock.api.link.saveConsent(REQ_ONLY);

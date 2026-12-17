@@ -1,5 +1,5 @@
 // 아이 체크 · 보호자 동의 화면 (티켓 #112). API 묶음(메모리 가짜 구현) 위에서 화면을 눌러 확인한다.
-// 근거: 아이 길 대상 화면 안 '만 14세 미만인가요?'(#130) → 보호자 동의 → 생년월일 N:56973, 보호자 동의 방법 2가지 · 링크 10분 · 최대 3번 N:1855 · N:28186-28230.
+// 근거: 아이 길 대상 화면 안 '만 14세 미만인가요?'(#130) → 보호자 동의 → 생년월일 N:56973, 보호자 동의 방법 2가지 · 링크 10분 · 최대 3번 N:1855 · N:28164 · N:28186-28230.
 import { act, screen, within } from "@testing-library/react";
 import { createMemoryMock, type Mock } from "../../mock";
 import { renderApp } from "../../test/renderApp";
@@ -29,7 +29,7 @@ async function demoAgree(user: ReturnType<typeof renderApp>["user"]) {
 }
 
 async function sendRequest(user: ReturnType<typeof renderApp>["user"]) {
-  await user.click(screen.getByRole("button", { name: /보호자 없이 하고 있어요/ }));
+  await user.click(screen.getByRole("button", { name: /보호자 없이 왔어요/ }));
   await user.type(screen.getByRole("textbox", { name: "보호자 이름" }), "김보호");
   await user.type(screen.getByRole("textbox", { name: "보호자 휴대폰 번호" }), "01022223333");
   await user.click(screen.getByRole("button", { name: "보호자 휴대폰으로 동의 요청 보내기" }));
@@ -50,15 +50,17 @@ describe("아이 체크 — 보호자 휴대폰으로 동의 요청", () => {
     await sendRequest(user);
 
     expect(await screen.findByText("보호자 동의를 기다리는 중이에요")).toBeInTheDocument();
-    expect(screen.getByText(/김보호 님 · 010-2222-3333/)).toBeInTheDocument();
-    expect(screen.getByText(/14:10까지 · 3번 중 1번/)).toBeInTheDocument();
+    // 원문 :28200 한 줄
+    expect(screen.getByText("김보호 님 · 010-2222-3333 · 14:00 보냄 · 10분 유효 · 1/3번째")).toBeInTheDocument();
+    expect(screen.queryByText("보호자가 동의하면 여기서 이어서 해요.")).toBeNull();
     expect(next()).toBeDisabled();
     // 동의 전에는 아이 답을 저장하지 않는다 (빈 답 · 화면 자리만 남을 수 있음)
     expect((await api.check.draft())?.under14).toBeUndefined();
 
     await demoAgree(user);
-    expect(await screen.findByText("보호자 동의 완료")).toBeInTheDocument();
-    expect(screen.getByText(/김보호 님 휴대폰 · 14:00/)).toBeInTheDocument();
+    expect(await screen.findByText("✓ 보호자 동의 완료")).toBeInTheDocument();
+    expect(screen.getByText("김보호 님 휴대폰 · 14:00 · 완료 문자를 보냈어요")).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "[필수] 보호자(법정대리인) 동의" })).toBeChecked();
     expect(next()).toBeEnabled();
     await user.click(next());
 
@@ -79,11 +81,11 @@ describe("아이 체크 — 보호자 휴대폰으로 동의 요청", () => {
     await sendRequest(user);
     const again = await screen.findByRole("button", { name: "다시 보내기" });
     await user.click(again);
-    expect(await screen.findByText(/3번 중 2번/)).toBeInTheDocument();
+    expect(await screen.findByText(/· 2\/3번째$/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "다시 보내기" }));
-    expect(await screen.findByText(/3번 중 3번/)).toBeInTheDocument();
+    expect(await screen.findByText(/· 3\/3번째$/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "다시 보내기" })).toBeDisabled();
-    expect(screen.getByText("3번 보냈어요 · 그래도 답이 없으면 보호자와 함께 다시 해 주세요")).toBeInTheDocument();
+    expect(screen.getByText("3번 보냈어요 · 그래도 답이 없으면 “보호자와 함께 다시 와 주세요”")).toBeInTheDocument();
   });
 
   it("링크 10분이 지나면 만료 안내 — 다시 보내면 다시 기다림", async () => {
@@ -102,7 +104,7 @@ describe("아이 체크 — 보호자 휴대폰으로 동의 요청", () => {
     expect(await screen.findByText("링크가 닫혔어요 (10분이 지났어요)")).toBeInTheDocument();
     expect(next()).toBeDisabled();
     await user.click(screen.getByRole("button", { name: "다시 보내기" }));
-    expect(await screen.findByText(/14:21까지 · 3번 중 2번/)).toBeInTheDocument();
+    expect(await screen.findByText("김보호 님 · 010-2222-3333 · 14:11 보냄 · 10분 유효 · 2/3번째")).toBeInTheDocument();
   });
 
   it("번호 바꾸기: 새 번호로 1번째부터 다시 보낸다", async () => {
@@ -118,19 +120,41 @@ describe("아이 체크 — 보호자 휴대폰으로 동의 요청", () => {
     await user.type(phone, "01044445555");
     await user.click(screen.getByRole("button", { name: "보호자 휴대폰으로 동의 요청 보내기" }));
     expect(await screen.findByText(/010-4444-5555/)).toBeInTheDocument();
-    expect(screen.getByText(/3번 중 1번/)).toBeInTheDocument();
+    expect(screen.getByText(/· 1\/3번째$/)).toBeInTheDocument();
   });
 });
 
 describe("보호자가 곁에 있으면", () => {
-  it("아이 대상은 '보호자가 함께 있어요'가 기본 — 보호자가 직접 동의하면 이어서 진행", async () => {
+  it("원문 문구: [필수] 보호자(법정대리인) 동의 · 동의 방법 두 가지 · 나이 · 보호자 칸 (원문 :28164 · :28194-28207)", async () => {
+    const { user } = renderApp({ path: "/check", now: NOW, mock: withBooking("kid") });
+    await user.click(await screen.findByRole("button", { name: /예 · 만 14세 미만/ }));
+    await user.click(next());
+    await h1("보호자 동의");
+    const guard = screen.getByRole("checkbox", { name: "[필수] 보호자(법정대리인) 동의" });
+    expect(guard).toHaveAccessibleDescription("만 14세 미만 · 보호자가 동의해야 상담을 이어 가요");
+    expect(screen.getByText("만 14세 미만 아동의 개인정보는 법정대리인(보호자) 동의가 필요해요 (개인정보 보호법 제22조의2).")).toBeInTheDocument();
+    expect(screen.getByText("보호자가 함께 있으면 여기서 체크하고, 없으면 보호자 휴대폰으로 동의 요청을 보내요.")).toBeInTheDocument();
+    expect(screen.getByText("동의 전에는 보호자 이름 · 휴대폰 번호만 받아요. 생년월일은 나이 확인에만 써요.")).toBeInTheDocument();
+    const how = screen.getByRole("group", { name: /보호자 동의 방법/ });
+    expect(within(how).getByText("만 14세 미만")).toBeInTheDocument();
+    expect(within(how).getByRole("button", { name: /보호자가 함께 있어요.*보호자가 여기서 직접 체크/ })).toBeInTheDocument();
+    expect(within(how).getByRole("button", { name: /보호자 없이 왔어요.*보호자 휴대폰으로 동의 요청/ })).toBeInTheDocument();
+    expect(screen.getByText(/를 보호자가 직접 눌러 주세요\./)).toHaveTextContent("위 [필수] 보호자(법정대리인) 동의를 보호자가 직접 눌러 주세요.");
+    await user.click(within(how).getByRole("button", { name: /보호자 없이 왔어요/ }));
+    expect(screen.getByRole("textbox", { name: "보호자 이름" })).toHaveAttribute("placeholder", "예: 김보호");
+    expect(screen.getByRole("textbox", { name: "보호자 휴대폰 번호" })).toHaveAttribute("placeholder", "010-1234-5678");
+    expect(screen.getByText("동의 전에는 보호자 이름 · 휴대폰 번호만 받아요. 링크는 10분 동안 열려요.")).toBeInTheDocument();
+  });
+
+  it("아이 대상은 '보호자가 함께 있어요'가 기본 — 보호자가 [필수] 보호자 동의를 직접 누르면 이어서 진행", async () => {
     const { user, api } = renderApp({ path: "/check", now: NOW, mock: withBooking("kid") });
     await user.click(await screen.findByRole("button", { name: /예 · 만 14세 미만/ }));
     await user.click(next());
     await h1("보호자 동의");
     expect(screen.getByRole("button", { name: /보호자가 함께 있어요/ })).toHaveAttribute("aria-pressed", "true");
-    await user.click(screen.getByRole("button", { name: "보호자로서 동의해요" }));
-    expect(await screen.findByText("보호자 동의 완료")).toBeInTheDocument();
+    const guard = screen.getByRole("checkbox", { name: "[필수] 보호자(법정대리인) 동의" });
+    await user.click(guard);
+    expect(await screen.findByRole("checkbox", { name: "[필수] 보호자(법정대리인) 동의", checked: true })).toBeInTheDocument();
     expect(await api.check.guardian()).toMatchObject({ state: "agreed", how: "here" });
     await user.click(next());
     expect(await h1("아이: 생년월일")).toBeInTheDocument();
@@ -160,10 +184,10 @@ describe("경로와 상관없이 만 14세 미만이면", () => {
     await again.user.type(screen.getByRole("textbox", { name: /생년월일 8자리/ }), "20121215");
     await again.user.click(next());
     expect(await screen.findByText("보호자 동의를 기다리는 중이에요")).toBeInTheDocument();
-    expect(screen.getByText(/3번 중 1번/)).toBeInTheDocument();
+    expect(screen.getByText(/· 1\/3번째$/)).toBeInTheDocument();
 
     await demoAgree(again.user);
-    expect(await screen.findByText("보호자 동의 완료")).toBeInTheDocument();
+    expect(await screen.findByText("✓ 보호자 동의 완료")).toBeInTheDocument();
     await again.user.click(next());
     expect(await h1("성별")).toBeInTheDocument();
     expect(await mock.api.check.draft()).toMatchObject({ target: "self", birth: "20121215" });
@@ -179,9 +203,11 @@ describe("경로와 상관없이 만 14세 미만이면", () => {
     await user.type(screen.getByRole("textbox", { name: /생년월일 8자리/ }), "20130301"); // 만 13세
     await user.click(next());
     expect(await h1("보호자 동의")).toBeInTheDocument();
+    // 나이를 알면 '만 N세 · 만 14세 미만' (원문 :28207)
+    expect(within(screen.getByRole("group", { name: /보호자 동의 방법/ })).getByText("만 13세 · 만 14세 미만")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /보호자가 함께 있어요/ }));
-    await user.click(screen.getByRole("button", { name: "보호자로서 동의해요" }));
-    await screen.findByText("보호자 동의 완료");
+    await user.click(screen.getByRole("checkbox", { name: "[필수] 보호자(법정대리인) 동의" }));
+    await screen.findByRole("checkbox", { name: "[필수] 보호자(법정대리인) 동의", checked: true });
     await user.click(next());
 
     expect(await h1("동의 설정을 해 주세요")).toBeInTheDocument();

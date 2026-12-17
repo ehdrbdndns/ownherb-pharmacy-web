@@ -1,5 +1,5 @@
 // 아이 체크 · 보호자 동의 화면 (티켓 #112). 틀(제목 · 진행 · 이전 / 다음)은 CheckPage가 그린다.
-// 원문: '만 14세 미만인가요?'는 대상 화면 안 (#130, WhoScreen) · 보호자 동의 방법 2가지 · 요청 → 기다림 → 완료 · 다시 보내기 · 번호 바꾸기 N:28186-28230.
+// 원문: '만 14세 미만인가요?'는 대상 화면 안 (#130, WhoScreen) · [필수] 보호자 동의 N:28164 · 보호자 동의 방법 2가지 · 요청 → 기다림 → 완료 · 다시 보내기 · 번호 바꾸기 N:28186-28230.
 // 실제 문자 발송 · 보호자 링크 페이지는 서버 몫 — 여기는 요청 · 기다림 · 완료만. 시연에서는 시연 페이지 '보호자 동의함'이 보호자 대신 누른다.
 import { useEffect, useState } from "react";
 import { useApi } from "../../api/context";
@@ -8,14 +8,14 @@ import type { GuardianConsent, GuardianHow } from "../../api/types";
 import { GUARDIAN_LINK_MIN, GUARDIAN_MAX_SEND, GUARDIAN_SAME_PHONE, canResend, guardianInputError } from "../../rules/check/guardian";
 import { formatPhoneGuardian, phoneDigits } from "../../rules/phone";
 import { kstTime } from "../../rules/date";
-import { Button, Notice, TextField, usePhoneInput } from "../../ui";
+import { Button, Checkbox, Notice, TextField, usePhoneInput } from "../../ui";
 import { Choice, type ScreenProps } from "./screens";
 import "./guardian.css";
 
 /** 기다리는 동안 몇 초마다 다시 불러온다 (보호자가 휴대폰에서 동의하면 저절로 '완료'로) */
 const POLL_MS = 5000;
 
-/** own = 연결한(로그인한) 휴대폰 — 보호자 번호가 같으면 막는다 (#130) */
+/** own = 연결한 휴대폰 — 보호자 번호가 같으면 막는다 (#130) */
 export function GuardianScreen({ facts, guardian, reload, own }: Pick<ScreenProps, "facts"> & { guardian: GuardianConsent; reload: () => Promise<void>; own?: string }) {
   const api = useApi();
   const [how, setHow] = useState<GuardianHow | null>(guardian.how ?? (facts.target === "kid" ? "here" : null));
@@ -48,48 +48,67 @@ export function GuardianScreen({ facts, guardian, reload, own }: Pick<ScreenProp
     }
   };
 
-  if (guardian.state === "agreed")
-    return (
-      <div className="check-body">
-        <Notice tone="ok" title="보호자 동의 완료">
-          <p>
-            {guardian.how === "phone"
-              ? `${guardian.name} 님 휴대폰 · ${kstTime(guardian.agreedAt!)} · 보호자에게 완료 문자를 보냈어요`
-              : `보호자가 함께 동의 · ${kstTime(guardian.agreedAt!)}`}
-          </p>
-        </Notice>
-      </div>
-    );
-
+  const agreed = guardian.state === "agreed";
   const sent = (guardian.state === "waiting" || guardian.state === "expired") && how === "phone" && !editing;
   const inputErr = guardianInputError(name, phone, own);
+  const sendLine = () => `${guardian.name} 님 · ${formatPhoneGuardian(guardian.phone)} · ${kstTime(guardian.sentAt!)} 보냄`;
+  const nth = `${guardian.sentCount}/${GUARDIAN_MAX_SEND}번째`;
 
   return (
     <div className="check-body guardian">
-      <fieldset className="check-q">
-        <legend className="check-q-legend">보호자 동의 방법</legend>
+      {/* [필수] 보호자(법정대리인) 동의 — 원문 동의 항목 guard (:28164). 보호자가 함께 있으면 보호자가 직접 누른다 */}
+      <div className="check-consent-item guardian-item">
+        <Checkbox
+          label={GUARD_ITEM.t}
+          description={GUARD_ITEM.d}
+          checked={agreed}
+          disabled={busy || agreed}
+          onChange={() => {
+            setHow("here");
+            void run(() => api.check.agreeGuardianHere());
+          }}
+        />
+        {/* 원문은 [보기]로 여는 내용 (:3115 ikView) — 동의 화면의 '자세히 보기'와 같은 모양 */}
+        <details className="check-detail">
+          <summary>자세히 보기 · {GUARD_ITEM.t}</summary>
+          <ul className="guardian-terms">
+            {GUARD_ITEM.body.map((x) => (
+              <li key={x}>{x}</li>
+            ))}
+          </ul>
+        </details>
+      </div>
+
+      <fieldset className="check-q guardian-how">
+        <legend className="check-q-legend">
+          보호자 동의 방법 <small>{facts.age != null ? `만 ${facts.age}세 · 만 14세 미만` : "만 14세 미만"}</small>
+        </legend>
         <div className="check-rows">
-          <Choice selected={how === "here"} onPick={() => setHow("here")} title="보호자가 함께 있어요" desc="보호자가 이 화면에서 직접 동의" />
-          <Choice selected={how === "phone"} onPick={() => setHow("phone")} title="보호자 없이 하고 있어요" desc="보호자 휴대폰으로 동의 요청" />
+          <Choice selected={how === "here"} onPick={() => setHow("here")} title="보호자가 함께 있어요" desc="보호자가 여기서 직접 체크" />
+          <Choice selected={how === "phone"} onPick={() => setHow("phone")} title="보호자 없이 왔어요" desc="보호자 휴대폰으로 동의 요청" />
         </div>
       </fieldset>
 
       {how === "here" && (
-        <div className="guardian-here">
-          <p className="check-note">아래 내용을 보호자가 읽고 직접 눌러 주세요.</p>
-          <GuardianTerms />
-          <Button variant="secondary" block disabled={busy} onClick={() => run(() => api.check.agreeGuardianHere())}>
-            보호자로서 동의해요
-          </Button>
-        </div>
+        <p className="check-note">
+          위 <b>{GUARD_ITEM.t}</b>를 보호자가 직접 눌러 주세요.
+        </p>
       )}
 
-      {how === "phone" && !sent && (
+      {how === "phone" && agreed && guardian.how === "phone" && (
+        <Notice tone="ok" title="✓ 보호자 동의 완료">
+          <p>
+            {guardian.name} 님 휴대폰 · {kstTime(guardian.agreedAt!)} · 완료 문자를 보냈어요
+          </p>
+        </Notice>
+      )}
+
+      {how === "phone" && !agreed && !sent && (
         <div className="guardian-form ui-stack">
-          <TextField label="보호자 이름" autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} />
+          <TextField label="보호자 이름" placeholder="예: 김보호" autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} />
           <TextField
             label="보호자 휴대폰 번호"
-            hint="예: 010-1234-5678"
+            placeholder="010-1234-5678"
             inputMode="numeric"
             autoComplete="off"
             error={inputErr === GUARDIAN_SAME_PHONE ? inputErr : undefined}
@@ -107,17 +126,14 @@ export function GuardianScreen({ facts, guardian, reload, own }: Pick<ScreenProp
           {guardian.state === "waiting" ? (
             <Notice tone="info" title="보호자 동의를 기다리는 중이에요">
               <p>
-                {guardian.name} 님 · {formatPhoneGuardian(guardian.phone)}
+                {sendLine()} · {GUARDIAN_LINK_MIN}분 유효 · {nth}
               </p>
-              <p>
-                {kstTime(guardian.sentAt!)} 보냄 · {kstTime(guardian.expiresAt!)}까지 · {GUARDIAN_MAX_SEND}번 중 {guardian.sentCount}번
-              </p>
-              <p>보호자가 동의하면 여기서 이어서 해요.</p>
             </Notice>
           ) : (
+            // 원문에 없는 상태 — 링크 10분이 지나 서버가 닫음 (#112)
             <Notice tone="warn" title={`링크가 닫혔어요 (${GUARDIAN_LINK_MIN}분이 지났어요)`}>
               <p>
-                {guardian.name} 님 · {formatPhoneGuardian(guardian.phone)} · {GUARDIAN_MAX_SEND}번 중 {guardian.sentCount}번
+                {sendLine()} · {nth}
               </p>
               <p>다시 보내면 새 링크가 {GUARDIAN_LINK_MIN}분 동안 열려요.</p>
             </Notice>
@@ -132,7 +148,7 @@ export function GuardianScreen({ facts, guardian, reload, own }: Pick<ScreenProp
           </div>
           {guardian.sentCount >= GUARDIAN_MAX_SEND && (
             <p className="check-note" role="status">
-              {GUARDIAN_MAX_SEND}번 보냈어요 · 그래도 답이 없으면 보호자와 함께 다시 해 주세요
+              {GUARDIAN_MAX_SEND}번 보냈어요 · 그래도 답이 없으면 “보호자와 함께 다시 와 주세요”
             </p>
           )}
         </div>
@@ -147,15 +163,13 @@ export function GuardianScreen({ facts, guardian, reload, own }: Pick<ScreenProp
   );
 }
 
-/** 보호자에게 보이는 동의 내용 (원문 보호자 링크 페이지 N:28212 그대로) */
-function GuardianTerms() {
-  return (
-    <ul className="guardian-terms">
-      <li>개인정보: 이름 · 휴대폰 번호 · 생년월일 · 성별</li>
-      <li>건강정보(민감정보): 증상 · 생활습관 · 복용 약 · 질환 · 알레르기</li>
-      <li>목적: 한약 상담 · 조제 안전 확인 · 복약 안내</li>
-      <li>보관: 마지막 방문 후 5년</li>
-      <li>동의하지 않으면 상담 · 조제를 할 수 없어요.</li>
-    </ul>
-  );
-}
+/** 원문 동의 항목 guard (v12.84 덮어쓰기 :28164) */
+const GUARD_ITEM = {
+  t: "[필수] 보호자(법정대리인) 동의",
+  d: "만 14세 미만 · 보호자가 동의해야 상담을 이어 가요",
+  body: [
+    "만 14세 미만 아동의 개인정보는 법정대리인(보호자) 동의가 필요해요 (개인정보 보호법 제22조의2).",
+    "보호자가 함께 있으면 여기서 체크하고, 없으면 보호자 휴대폰으로 동의 요청을 보내요.",
+    "동의 전에는 보호자 이름 · 휴대폰 번호만 받아요. 생년월일은 나이 확인에만 써요.",
+  ],
+};

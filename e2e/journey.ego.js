@@ -381,7 +381,7 @@ async function resetAndBook() {
 // ───────────── 2단계: 상담 전 체크 ─────────────
 async function guardianScreen() {
   if (R.guardian === "phone") {
-    await tapText("보호자 없이 하고 있어요", { exact: false });
+    await tapText("보호자 없이 왔어요", { exact: false });
     await typeInto("보호자 이름", "김보호");
     await typeInto("보호자 휴대폰 번호", "01022223333");
     await seen("보호자 번호 넣기");
@@ -389,11 +389,12 @@ async function guardianScreen() {
     await waitText("보호자 동의를 기다리는 중이에요");
     await seen("보호자 동의 기다림");
     const r = await demo("demo-guardian-agree");
-    await waitText("보호자 동의 완료").catch(() => { throw new Error("시연 페이지 동의 뒤 완료가 안 보여요: " + r); });
+    await waitText("✓ 보호자 동의 완료").catch(() => { throw new Error("시연 페이지 동의 뒤 완료가 안 보여요: " + r); });
   } else {
+    // 원문 :28197 — 보호자가 위 [필수] 보호자(법정대리인) 동의를 직접 누른다
     await tapText("보호자가 함께 있어요", { exact: false });
-    await tapText("보호자로서 동의해요");
-    await waitText("보호자 동의 완료");
+    await tapCheckbox("[필수] 보호자(법정대리인) 동의");
+    await waitFn(() => !!document.querySelector("main .guardian-item input:checked"), null);
   }
   await seen("보호자 동의 완료");
   await shot("3-guardian");
@@ -427,7 +428,7 @@ async function runCheck() {
       await next();
     }
     else if (t === "보호자 동의") {
-      if (!(await mainText()).includes("보호자 동의 완료")) await guardianScreen();
+      if (!(await ev(() => !!document.querySelector("main .guardian-item input:checked")))) await guardianScreen();
       await next();
     } else if (t === "생년월일") {
       await typeInto('main input[inputmode="numeric"]', R.who === "kid" ? BIRTH_KID : "19900501");

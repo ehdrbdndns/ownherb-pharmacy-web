@@ -1,5 +1,5 @@
 // 한 화면 한 질문 틀 (시안 선택 ①-A) — 상담 전 체크(CheckPage)와 점검 · 지금 컨디션(CheckInFlow)이 함께 쓴다.
-// 위: ‹ 이전(첫 화면은 ‹ 홈) · 진행 n / N · 진행 줄 · 머리글 · 질문(h1, 화면이 바뀌면 초점) · 도움말 / 가운데: 본문 / 아래: 안내 · 오류 · 다음 단추.
+// 위: ‹ 이전(첫 화면은 ‹ 홈) · 진행 n / N · 진행 줄 · 머리글 · 질문(h1, 화면이 바뀌면 초점) · 도움말 / 가운데: 본문 / 아래: 안내 · 알림 · 오류 · 다음 단추.
 import type { ReactNode, RefObject } from "react";
 import { Link } from "react-router";
 import { Button } from "../../ui";
@@ -24,6 +24,8 @@ export interface QuestionFrameProps {
   hint: string | null;
   hintId: string;
   error?: string;
+  /** 잠깐 보이는 알림 (원문 toast) — 화면 읽기 프로그램이 읽는다 */
+  status?: string;
   nextLabel: string;
   nextDisabled: boolean;
   onNext: () => void;
@@ -66,6 +68,11 @@ export function QuestionFrame(p: QuestionFrameProps) {
         {p.hint && (
           <p className="check-hint" id={p.hintId}>
             {p.hint}
+          </p>
+        )}
+        {p.status && (
+          <p className="check-status" role="status">
+            {p.status}
           </p>
         )}
         {p.error && (

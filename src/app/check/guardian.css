@@ -28,3 +28,12 @@
   flex: 1 1 40%;
   min-height: var(--tap-min);
 }
+
+/* '보호자 동의 방법' 옆 나이 (원문 .g184-h small) */
+.guardian-how .check-q-legend small {
+  margin-left: var(--space-2);
+  font-family: var(--font-family);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-muted);
+}
