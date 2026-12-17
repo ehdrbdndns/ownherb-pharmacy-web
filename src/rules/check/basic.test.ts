@@ -1,5 +1,5 @@
 // 기본정보 · BMI 막대 규칙 (티켓 #133). 원문 v13.15R G-ik3 :35387-35400 · 한-17 :54580-54603 · 입력 :19990-20000 · :59040-59044 · 범위 :59067-59078.
-import { BMI_TICKS, SIZE_CLAMP, basicError, birthMonthText, bmiOf, bmiPos, bmiZone, hwExample, parseSize, settleSize, showBmiBar, sizeError, sizeBad } from "./basic";
+import { ADULT_KID_ERROR, BMI_TICKS, SIZE_CLAMP, basicError, birthMonthText, bmiOf, bmiPos, bmiZone, hwExample, parseSize, settleSize, showBmiBar, sizeError, sizeBad } from "./basic";
 
 describe("BMI 값 — 몸무게 ÷ 키(m)², 소수 한 자리 (원문 :35387-35390)", () => {
   it("키 · 몸무게가 둘 다 있어야 값이 있다", () => {
@@ -73,6 +73,14 @@ describe("기본정보 [다음] — 원문 순서와 문구 (:54597-54602 → �
   it("키 · 몸무게를 적기 전에는 '키와 몸무게를 적어 주세요'", () => {
     expect(basicError({ sex: null, height: null, weight: null }, 36)).toBe("키와 몸무게를 적어 주세요");
     expect(basicError({ sex: "여", height: 162, weight: null }, 36)).toBe("키와 몸무게를 적어 주세요");
+  });
+  it("아이 대상인데 만 19세 이상이면 원문 문구로 막는다 (:3056 — minor = 만 19세 미만 :2799)", () => {
+    expect(ADULT_KID_ERROR).toBe("성인 자녀는 본인 동의가 필요해요 · 동의 단계에서 체크해 주세요");
+    expect(basicError({ target: "kid", sex: "여", height: 162, weight: 55.5 }, 19)).toBe(ADULT_KID_ERROR);
+    expect(basicError({ target: "kid", sex: null, height: 162, weight: 55.5 }, 25)).toBe("성별을 골라 주세요"); // 성별이 먼저
+    expect(basicError({ target: "kid", sex: "여", height: 162, weight: 55.5 }, 18)).toBeNull(); // 만 19세 미만은 그대로
+    expect(basicError({ target: "self", sex: "여", height: 162, weight: 55.5 }, 30)).toBeNull();
+    expect(basicError({ target: "other", sex: "여", height: 162, weight: 55.5 }, 30)).toBeNull();
   });
   it("그다음 성별", () => {
     expect(basicError({ sex: null, height: 162, weight: 55.5 }, 36)).toBe("성별을 골라 주세요");

@@ -56,13 +56,21 @@ export function sizeError(height: number | null, weight: number | null, age: num
   return null;
 }
 
+/** 성인 자녀는 본인 동의 (원문 ikCan basic :3056 글 그대로). 원문 '동의 단계'(대리 동의)는 휴대폰 아이 길에서 숨으므로(:24072),
+ * 우리 앱에서는 '‹ 이전'으로 대상 화면('누가 상담받으세요?')에 가서 본인 · 다른 분으로 바꾸는 것이 나가는 길이다 (#133 사용자 결정) */
+export const ADULT_KID_ERROR = "성인 자녀는 본인 동의가 필요해요 · 동의 단계에서 체크해 주세요";
+
 /**
- * 기본정보 화면 [다음] (원문 순서): 키 · 몸무게 비었으면 '키와 몸무게를 적어 주세요'(한-17 :54597-54602) → 성별(ikCan basic :3056 — 같은 줄의 '성인 자녀는 본인 동의가 필요해요'는 넣지 않음: 원문도 휴대폰 아이 길(kid118)에는 그 동의 칸을 숨겨(:24072) 막다른 길이 된다)
- * → 범위(:59067-59078). 통과면 null
+ * 기본정보 화면 [다음] (원문 순서): 키 · 몸무게 비었으면 '키와 몸무게를 적어 주세요'(한-17 :54597-54602) → 성별(ikCan basic :3056)
+ * → 아이 대상인데 만 19세 이상(minor :2799)이면 ADULT_KID_ERROR(같은 줄 :3056) → 범위(:59067-59078). 통과면 null
  */
-export function basicError(a: { sex: string | null; height: number | null; weight: number | null }, age: number | null): string | null {
+export function basicError(
+  a: { target?: string; sex: string | null; height: number | null; weight: number | null },
+  age: number | null,
+): string | null {
   if (a.height == null || a.weight == null) return "키와 몸무게를 적어 주세요";
   if (!a.sex) return "성별을 골라 주세요";
+  if (a.target === "kid" && age != null && age >= 19) return ADULT_KID_ERROR;
   return sizeError(a.height, a.weight, age);
 }
 

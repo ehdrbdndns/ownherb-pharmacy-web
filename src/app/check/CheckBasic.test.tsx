@@ -129,6 +129,31 @@ describe("BMI 막대 — '키·몸무게 지수' 15~35, 경계 18.5 · 23 · 25 
     expect(within(screen.getByRole("list", { name: "작성 · 생년월일 · 나이" })).getByText("보호자")).toBeInTheDocument();
   });
 
+  it("아이 대상이 만 19세 이상이면 [다음]이 원문 문구로 막히고, ‹ 이전으로 대상 화면에 가 '본인'을 고르면 다시 진행된다 (:3056)", async () => {
+    const { user } = await at("basic", { target: "kid", birth: "20060101", sex: "여", height: 162, weight: 55.5 });
+    expect(await h1("아이의 기본정보")).toBeInTheDocument(); // 만 20세 — '아이: '는 붙지 않음
+    expect(screen.getByText("성인 자녀는 본인 동의가 필요해요 · 동의 단계에서 체크해 주세요")).toBeInTheDocument();
+    expect(next()).toBeDisabled();
+    for (let i = 0; i < 5 && !screen.queryByRole("heading", { level: 1, name: "누가 상담받으세요?" }); i++) {
+      await user.click(screen.getByRole("button", { name: /이전/ }));
+    }
+    expect(await h1("누가 상담받으세요?")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /^본인/ }));
+    await user.click(await screen.findByRole("button", { name: /^다음$/ }));
+    expect(await h1("생년월일")).toBeInTheDocument(); // 대상을 바꾸면 생년월일 · 키 · 몸무게를 지운다 (relDefaults :3129)
+    await user.type(field(/생년월일/), "19900501{Enter}");
+    expect(await h1("기본정보")).toBeInTheDocument();
+    expect(screen.queryByText(/성인 자녀는/)).toBeNull();
+  });
+
+  it("아이 대상이 만 18세면 막지 않는다", async () => {
+    const { user } = await at("basic", { target: "kid", under14: false, birth: "20080101", sex: "여", height: 160, weight: 50 });
+    expect(await h1("아이: 아이의 기본정보")).toBeInTheDocument();
+    expect(screen.queryByText(/성인 자녀는/)).toBeNull();
+    await user.click(next());
+    expect(await h1("아이: 무엇부터 이야기할까요?")).toBeInTheDocument();
+  });
+
   it("만 18세 이하는 막대 대신 '아이는 나이 · 성별 기준으로 한약사가 봐요' (원문 :54423-54432)", async () => {
     await at("basic", { birth: "20100601", sex: "여", height: 160, weight: 50 });
     expect(await h1(/기본정보/)).toBeInTheDocument();
