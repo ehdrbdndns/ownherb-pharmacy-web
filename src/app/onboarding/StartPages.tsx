@@ -17,7 +17,7 @@ import { ApiError, errorMessage } from "../../api/errors";
 import type { AppConsentInput } from "../../api/types";
 import { emptyConsent, reqDone, reqMissText } from "../../rules/check/consent";
 import { CONNECT_HELP, CONNECT_HELP_TITLE, connectReady, maskName } from "../../rules/link";
-import { Button, SkeletonScreen, TextField } from "../../ui";
+import { Button, SkeletonScreen, TextField, usePhoneInput } from "../../ui";
 import { ConsentScreen } from "../check/screens";
 import { Logo } from "../Logo";
 import { NaverLink } from "../NaverLink";
@@ -113,6 +113,8 @@ function ConnectScreen() {
   const [missed, setMissed] = useState(0);
   const [error, setError] = useState("");
   const helpRef = useRef<HTMLDivElement>(null);
+  /** 번호는 숫자만 든다. 칸에는 '-'를 넣어 보인다 (#129) */
+  const phoneInput = usePhoneInput(phone, setPhone);
   const ok = connectReady(name, phone);
   useEffect(() => {
     if (missed) helpRef.current?.focus();
@@ -147,7 +149,7 @@ function ConnectScreen() {
       <p className="stage-lead">네이버 예약 때 쓰신 그대로요. 처음이면 연결, 다시 오셨으면 로그인이에요. 방법은 같아요.</p>
       <form className="start-connect ui-stack" onSubmit={submit} noValidate>
         <TextField label="이름" autoComplete="name" placeholder="예) 김민지" value={name} onChange={(e) => setName(e.target.value)} />
-        <TextField label="휴대폰 번호" type="tel" inputMode="tel" autoComplete="tel" placeholder="010-1234-5678" value={phone} onChange={(e) => setPhone(e.target.value)} />
+        <TextField label="휴대폰 번호" type="tel" inputMode="tel" autoComplete="tel" placeholder="010-1234-5678" {...phoneInput} />
         {/* 원문 안내 카드 — 늘 보인다. 맞지 않으면 같은 카드를 알림(role=alert)으로 다시 그리고 초점을 옮긴다 (모양은 그대로, 2026-12-17 사용자) */}
         <div key={missed} ref={helpRef} className="start-help" role={missed ? "alert" : undefined} tabIndex={missed ? -1 : undefined} data-testid="start-help">
           <b>{CONNECT_HELP_TITLE}</b>

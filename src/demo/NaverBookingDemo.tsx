@@ -4,11 +4,12 @@
 import { useId, useState } from "react";
 import type { DemoControls } from "../mock";
 import { addDays } from "../rules/date";
-import { Button } from "../ui";
+import { Button, usePhoneInput } from "../ui";
 
 export function NaverBookingDemo({ controls, onResult }: { controls: DemoControls; onResult: (text: string) => void }) {
   const [name, setName] = useState("김민지");
-  const [phone, setPhone] = useState("010-1234-5678");
+  const [phone, setPhone] = useState("01012345678");
+  const phoneInput = usePhoneInput(phone, setPhone);
   // 비어 있으면 '내일'(시계가 가리키는 날 다음 날)을 쓴다 — 날짜를 넘겨도 늘 내일
   const [date, setDate] = useState("");
   const [time, setTime] = useState("11:00");
@@ -39,7 +40,7 @@ export function NaverBookingDemo({ controls, onResult }: { controls: DemoControl
           <label htmlFor={phoneId} className="demo-label">
             예약자 휴대폰 번호
           </label>
-          <input id={phoneId} className="demo-input" type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} data-testid="demo-naver-phone" />
+          <input id={phoneId} className="demo-input" type="tel" inputMode="tel" {...phoneInput} data-testid="demo-naver-phone" />
         </span>
         <span className="demo-pair">
           <label htmlFor={dateId} className="demo-label">

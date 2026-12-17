@@ -41,7 +41,7 @@ type BookingTarget = { kind: "본인" } | { kind: "아이"; name: string } | { k
 | `status` | `BookingStatus` | 예 | — |
 | `target` | `BookingTargetKind` | 예 | 대상. 한 연결(휴대폰)에 대상마다 진행 중 예약이 하나씩 있을 수 있다 |
 | `name` | `string` | 예 | 예약에 올라 있는 이름 · 휴대폰 (예약자). 본인 = 연결한 이름 · 휴대폰, 아이 = 아이 이름 + 보호자(연결한) 휴대폰, 다른 분 = 그분 이름 · 휴대폰 |
-| `phone` | `string` | 예 | — |
+| `phone` | `string` | 예 | 숫자만 (01012345678). '-'는 화면이 보일 때 넣는다 (#129) |
 | `guardianName` | `string` | 아니오 | 대상이 아이일 때 보호자 (연결한 사람) 이름 |
 | `requestedAt` | `string` | 예 | 예약이 들어온 때 ISO 문자열 (목록 순서) |
 
@@ -63,7 +63,7 @@ type BookingTarget = { kind: "본인" } | { kind: "아이"; name: string } | { k
 
 ### `LinkStatus`
 
-앱 연결 상태. 연결하면 이름 · 휴대폰이 예약자가 된다
+앱 연결 상태. 연결하면 이름 · 휴대폰이 예약자가 된다. 휴대폰은 숫자만 (#129)
 
 ```ts
 type LinkStatus = { linked: false } | { linked: true; name: string; phone: string };
@@ -77,7 +77,7 @@ type LinkStatus = { linked: false } | { linked: true; name: string; phone: strin
 |---|---|---|---|
 | `linkCode` | `string \| null` | 예 | — |
 | `name` | `string` | 예 | — |
-| `phone` | `string` | 예 | — |
+| `phone` | `string` | 예 | 숫자만 (01012345678) — 화면은 '-' 없이 보낸다 (#129) |
 
 ### `LinkApi`
 
@@ -536,7 +536,7 @@ type GuardianHow = "here" | "phone";
 |---|---|---|---|
 | `state` | `"none" \| "waiting" \| "expired" \| "agreed"` | 예 | — |
 | `how` | `GuardianHow` | 아니오 | — |
-| `name` | `string` | 아니오 | 휴대폰 요청: 보호자 이름 · 휴대폰 (동의 전에는 이 둘만 받는다) |
+| `name` | `string` | 아니오 | 휴대폰 요청: 보호자 이름 · 휴대폰(숫자만, #129) (동의 전에는 이 둘만 받는다) |
 | `phone` | `string` | 아니오 | — |
 | `sentCount` | `number` | 예 | 이 번호로 보낸 횟수 (최대 3) |
 | `sentAt` | `string` | 아니오 | 마지막으로 보낸 때 · 링크가 닫히는 때 (ISO) |
@@ -548,7 +548,7 @@ type GuardianHow = "here" | "phone";
 | 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
 | `name` | `string` | 예 | — |
-| `phone` | `string` | 예 | — |
+| `phone` | `string` | 예 | 숫자만 (01012345678) — 화면은 '-' 없이 보낸다 (#129) |
 
 ## src/api/report.ts
 

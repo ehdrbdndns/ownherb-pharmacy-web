@@ -92,7 +92,7 @@ describe("1 · 앱 처음 연 사람 → 앱 시작 → 이름 · 번호 → 동
     expect(hero).toHaveTextContent("김지수 님");
     expect(within(hero).getByRole("heading", { level: 1, name: "상담까지 1일" })).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/예약 확인 중/);
-    expect(await api.link.status()).toEqual({ linked: true, name: "김지수", phone: "010-1234-5678" });
+    expect(await api.link.status()).toEqual({ linked: true, name: "김지수", phone: "01012345678" });
     expect(await api.link.consent()).toMatchObject({ req: { age: true, basic: true, sens: true }, opt: { mkt: false } });
     expect(await screen.findByRole("navigation", { name: "주 메뉴" })).toBeInTheDocument();
   });

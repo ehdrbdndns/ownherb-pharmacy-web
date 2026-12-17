@@ -44,7 +44,7 @@ describe("보호자 동의 요청 → 기다림 → 완료", () => {
     expect(await api.check.guardian()).toEqual({ state: "none", sentCount: 0 });
 
     const g = await api.check.requestGuardian(GUARD);
-    expect(g).toMatchObject({ state: "waiting", how: "phone", name: "김보호", phone: "010-2222-3333", sentCount: 1 });
+    expect(g).toMatchObject({ state: "waiting", how: "phone", name: "김보호", phone: "01022223333", sentCount: 1 });
     expect(g.sentAt).toBe(NOW.toISOString());
     expect(g.expiresAt).toBe(new Date(NOW.getTime() + 10 * MIN).toISOString());
 
@@ -120,7 +120,7 @@ describe("다시 보내기 제한 (최대 3번)", () => {
     await api.check.requestGuardian(GUARD);
     await api.check.resendGuardian();
     const g = await api.check.requestGuardian({ name: "김보호", phone: "01044445555" });
-    expect(g).toMatchObject({ state: "waiting", phone: "010-4444-5555", sentCount: 1 });
+    expect(g).toMatchObject({ state: "waiting", phone: "01044445555", sentCount: 1 });
     expect(demo.agreeGuardian()).toBe("보호자가 휴대폰에서 동의했어요");
   });
 
@@ -193,7 +193,7 @@ describe("아이 체크 답은 아이 대상으로 저장된다", () => {
     await api.check.submit(kidAnswers({ target: "self" })); // 화면이 대상을 잘못 보내도 예약 대상이 이긴다
     const st = await api.check.status();
     expect(st).toMatchObject({ state: "sent", bookingId: "b1", answers: { target: "kid", birth: "20150301" } });
-    expect(st.state === "sent" && st.guardian).toMatchObject({ how: "phone", name: "김보호", phone: "010-2222-3333", agreedAt: NOW.toISOString() });
+    expect(st.state === "sent" && st.guardian).toMatchObject({ how: "phone", name: "김보호", phone: "01022223333", agreedAt: NOW.toISOString() });
   });
 
   it("보호자 동의가 필요 없는 체크는 보호자 기록 없이 보낸다", async () => {

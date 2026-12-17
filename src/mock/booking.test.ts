@@ -49,7 +49,7 @@ describe("예약 (가짜 구현)", () => {
     await linked(mock.api, mock.demo);
     const [b] = await mock.api.booking.mine();
     const next = await mock.api.booking.changeTarget(b.id, { kind: "다른 분", name: "이민수", phone: "01099998888" });
-    expect(next).toMatchObject({ target: "다른 분", name: "이민수", phone: "010-9999-8888", date: "2026-12-15", time: "11:00", status: "확정" });
+    expect(next).toMatchObject({ target: "다른 분", name: "이민수", phone: "01099998888", date: "2026-12-15", time: "11:00", status: "확정" });
     expect(await mock.api.booking.mine()).toMatchObject([{ id: b.id, target: "다른 분" }]);
   });
 });
@@ -84,12 +84,12 @@ describe("앱 연결 — 알림톡 링크 열기 · 이름 · 번호로 연결 (
     expect(await mock.api.link.openLink(code)).toBe(false);
   });
 
-  it("연결하기 — 링크의 예약과 이름 · 번호가 맞으면 연결 · 내 예약이 보인다 (번호는 '-' 없이 넣어도 된다)", async () => {
+  it("연결하기 — 링크의 예약과 이름 · 번호가 맞으면 연결 · 내 예약이 보인다 (번호는 '-' 없이 넣어도 된다 · 저장은 숫자만 #129)", async () => {
     const mock = createMemoryMock({ now: NOW });
     const { code } = book(mock);
-    expect(await mock.api.link.connect({ linkCode: code, name: " 김민지 ", phone: "01012345678" })).toEqual({ linked: true, name: "김민지", phone: "010-1234-5678" });
-    expect(await mock.api.link.status()).toEqual({ linked: true, name: "김민지", phone: "010-1234-5678" });
-    expect(await mock.api.booking.mine()).toMatchObject([{ date: "2026-12-15", time: "11:00", status: "확정", target: "본인", name: "김민지", phone: "010-1234-5678" }]);
+    expect(await mock.api.link.connect({ linkCode: code, name: " 김민지 ", phone: "01012345678" })).toEqual({ linked: true, name: "김민지", phone: "01012345678" });
+    expect(await mock.api.link.status()).toEqual({ linked: true, name: "김민지", phone: "01012345678" });
+    expect(await mock.api.booking.mine()).toMatchObject([{ date: "2026-12-15", time: "11:00", status: "확정", target: "본인", name: "김민지", phone: "01012345678" }]);
   });
 
   it("연결하기 — 이름이나 번호가 예약과 다르면 no-match(원문 안내 글), 연결하지 않는다", async () => {

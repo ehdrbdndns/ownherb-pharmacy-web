@@ -10,8 +10,8 @@ import { ApiError } from "../api/errors";
 import type { Booking, BookingApi, BookingSlotInput, BookingTarget, LinkApi, LinkStatus } from "../api/types";
 import { type MockContext } from "./context";
 
+/** 휴대폰은 숫자만 저장 · 비교한다 (#129) — '-'는 화면이 보일 때 넣는다(src/rules/phone formatPhone) */
 const phoneDigits = (p: string) => p.replace(/\D/g, "");
-const fmtPhone = (p: string) => phoneDigits(p).replace(/^(\d{3})(\d{3,4})(\d{4})$/, "$1-$2-$3");
 /** 가짜 서버가 예약에 몰래 붙여 두는 것: 예약자(네이버 예약에 올라온 이름 · 번호 — 예약자 바꾸기로 바뀌지 않음)와 알림톡 링크 예약코드(방문 예약번호 code와 다르다). 화면에는 나가지 않는다 */
 type Stored = Booking & { owner?: { name: string; phone: string }; linkCode?: string };
 
@@ -41,7 +41,7 @@ function resolveTarget(target: BookingTarget | undefined, who: { name: string; p
   if (t.name.trim().length < 2) throw new ApiError("invalid-input", "방문하실 분 이름을 두 글자 이상 넣어 주세요");
   if (!/^01\d{8,9}$/.test(phoneDigits(t.phone))) throw new ApiError("invalid-input", "방문하실 분 휴대폰 번호를 확인해 주세요 (예: 010-1234-5678)");
   if (phoneDigits(t.phone) === phoneDigits(who.phone)) throw new ApiError("invalid-input", "지금 예약자 번호예요 · 본인이면 ‘본인’을 골라 주세요");
-  return { target: "다른 분", name: t.name.trim(), phone: fmtPhone(t.phone) };
+  return { target: "다른 분", name: t.name.trim(), phone: phoneDigits(t.phone) };
 }
 
 export interface BookingDemo {
@@ -107,7 +107,7 @@ export function createBookingMock(ctx: MockContext) {
       const booking = linkCode ? linkOf(linkCode) : undefined;
       const ok = booking ? !!booking.owner && same(booking.owner, name, phone) : accounts.some((a) => same(a, name, phone));
       if (!ok) throw new ApiError("no-match", CONNECT_HELP);
-      const status: LinkStatus = { linked: true, name: name.trim(), phone: fmtPhone(phone) };
+      const status: LinkStatus = { linked: true, name: name.trim(), phone: phoneDigits(phone) };
       if (!accounts.some((a) => same(a, name, phone))) store.set("link.accounts", [...accounts, { name: status.name, phone: status.phone }]);
       store.set("link.status", status);
       return status;
@@ -136,7 +136,7 @@ export function createBookingMock(ctx: MockContext) {
       // 같은 사람(예약자 휴대폰)의 진행 중 본인 예약은 하나만. 예약자가 없는 예약은 연결한 사람 것
       const ownerPhone = (b: Stored) => b.owner?.phone ?? (me.linked ? me.phone : "");
       if (bs.some((b) => isOpen(b) && !isPastBooking(b, ctx.now()) && b.target === "본인" && phoneDigits(ownerPhone(b)) === phoneDigits(who.phone))) return fail("이미 진행 중인 예약이 있어요");
-      const owner = { name: who.name, phone: fmtPhone(who.phone) };
+      const owner = { name: who.name, phone: phoneDigits(who.phone) };
       const b: Stored = {
         id: ctx.newId("b"),
         code: String(1000 + (((bs.length + 1) * 7919) % 9000)),

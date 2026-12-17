@@ -12,7 +12,7 @@ export type GuardianHow = "here" | "phone";
 export interface GuardianConsent {
   state: "none" | "waiting" | "expired" | "agreed";
   how?: GuardianHow;
-  /** 휴대폰 요청: 보호자 이름 · 휴대폰 (동의 전에는 이 둘만 받는다) */
+  /** 휴대폰 요청: 보호자 이름 · 휴대폰(숫자만, #129) (동의 전에는 이 둘만 받는다) */
   name?: string;
   phone?: string;
   /** 이 번호로 보낸 횟수 (최대 3) */
@@ -26,5 +26,6 @@ export interface GuardianConsent {
 
 export interface GuardianRequestInput {
   name: string;
+  /** 숫자만 (01012345678) — 화면은 '-' 없이 보낸다 (#129) */
   phone: string;
 }

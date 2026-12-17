@@ -41,6 +41,7 @@ export interface Booking {
    * 본인 = 연결한 이름 · 휴대폰, 아이 = 아이 이름 + 보호자(연결한) 휴대폰, 다른 분 = 그분 이름 · 휴대폰
    */
   name: string;
+  /** 숫자만 (01012345678). '-'는 화면이 보일 때 넣는다 (#129) */
   phone: string;
   /** 대상이 아이일 때 보호자 (연결한 사람) 이름 */
   guardianName?: string;
@@ -61,13 +62,14 @@ export interface BookingApi {
   changeTarget(id: string, target: BookingTarget): Promise<Booking>;
 }
 
-/** 앱 연결 상태. 연결하면 이름 · 휴대폰이 예약자가 된다 */
+/** 앱 연결 상태. 연결하면 이름 · 휴대폰이 예약자가 된다. 휴대폰은 숫자만 (#129) */
 export type LinkStatus = { linked: false } | { linked: true; name: string; phone: string };
 
 /** 앱 연결하기 입력. linkCode = 예약 확정 알림톡 링크(/r/예약코드)의 예약코드(방문 예약번호 Booking.code와 다르다), 링크 없이 시작했으면 null */
 export interface ConnectInput {
   linkCode: string | null;
   name: string;
+  /** 숫자만 (01012345678) — 화면은 '-' 없이 보낸다 (#129) */
   phone: string;
 }
 

@@ -5,9 +5,10 @@ import { useEffect, useState } from "react";
 import { useApi } from "../../api/context";
 import { errorMessage } from "../../api/errors";
 import type { GuardianConsent, GuardianHow } from "../../api/types";
-import { GUARDIAN_LINK_MIN, GUARDIAN_MAX_SEND, canResend, guardianInputError, phoneText } from "../../rules/check/guardian";
+import { GUARDIAN_LINK_MIN, GUARDIAN_MAX_SEND, canResend, guardianInputError } from "../../rules/check/guardian";
+import { formatPhone, phoneDigits } from "../../rules/phone";
 import { kstTime } from "../../rules/date";
-import { Button, Notice, TextField } from "../../ui";
+import { Button, Notice, TextField, usePhoneInput } from "../../ui";
 import { Choice, type ScreenProps } from "./screens";
 import "./guardian.css";
 
@@ -29,7 +30,9 @@ export function GuardianScreen({ facts, guardian, reload }: Pick<ScreenProps, "f
   const [how, setHow] = useState<GuardianHow | null>(guardian.how ?? (facts.target === "kid" ? "here" : null));
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(guardian.name ?? "");
-  const [phone, setPhone] = useState(guardian.phone ?? "");
+  /** 번호는 숫자만 든다. 칸에는 '-'를 넣어 보인다 (#129) */
+  const [phone, setPhone] = useState(phoneDigits(guardian.phone));
+  const phoneInput = usePhoneInput(phone, setPhone);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const waiting = guardian.state === "waiting";
@@ -98,8 +101,7 @@ export function GuardianScreen({ facts, guardian, reload }: Pick<ScreenProps, "f
             hint="예: 010-1234-5678"
             inputMode="numeric"
             autoComplete="off"
-            value={phoneText(phone)}
-            onChange={(e) => setPhone(e.target.value.replace(/\D/g, "").slice(0, 11))}
+            {...phoneInput}
           />
           <p className="check-note">동의 전에는 보호자 이름 · 휴대폰 번호만 받아요. 링크는 {GUARDIAN_LINK_MIN}분 동안 열려요.</p>
           <Button variant="secondary" block disabled={busy || !!inputErr} onClick={() => run(() => api.check.requestGuardian({ name, phone }))}>
@@ -113,7 +115,7 @@ export function GuardianScreen({ facts, guardian, reload }: Pick<ScreenProps, "f
           {guardian.state === "waiting" ? (
             <Notice tone="info" title="보호자 동의를 기다리는 중이에요">
               <p>
-                {guardian.name} 님 · {guardian.phone}
+                {guardian.name} 님 · {formatPhone(guardian.phone)}
               </p>
               <p>
                 {kstTime(guardian.sentAt!)} 보냄 · {kstTime(guardian.expiresAt!)}까지 · {GUARDIAN_MAX_SEND}번 중 {guardian.sentCount}번
@@ -123,7 +125,7 @@ export function GuardianScreen({ facts, guardian, reload }: Pick<ScreenProps, "f
           ) : (
             <Notice tone="warn" title={`링크가 닫혔어요 (${GUARDIAN_LINK_MIN}분이 지났어요)`}>
               <p>
-                {guardian.name} 님 · {guardian.phone} · {GUARDIAN_MAX_SEND}번 중 {guardian.sentCount}번
+                {guardian.name} 님 · {formatPhone(guardian.phone)} · {GUARDIAN_MAX_SEND}번 중 {guardian.sentCount}번
               </p>
               <p>다시 보내면 새 링크가 {GUARDIAN_LINK_MIN}분 동안 열려요.</p>
             </Notice>

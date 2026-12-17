@@ -33,11 +33,5 @@ export function guardianInputError(name: string, phone: string): string | null {
   return null;
 }
 
-/** 휴대폰 표시 010-1234-5678 (넣는 중에도 같은 꼴 — 원문 phFmt N:28189) */
-export const phoneText = (p: string) => {
-  const d = p.replace(/\D/g, "").slice(0, 11);
-  return d.length > 7 ? `${d.slice(0, 3)}-${d.slice(3, 7)}-${d.slice(7)}` : d.length > 3 ? `${d.slice(0, 3)}-${d.slice(3)}` : d;
-};
-
 /** 다시 보낼 수 있나 */
 export const canResend = (g: GuardianConsent) => (g.state === "waiting" || g.state === "expired") && g.sentCount < GUARDIAN_MAX_SEND;

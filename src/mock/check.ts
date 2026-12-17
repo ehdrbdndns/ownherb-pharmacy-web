@@ -5,7 +5,8 @@
 import { nextBookings } from "../rules/booking";
 import { ApiError } from "../api/errors";
 import type { AppConsent, Booking, CheckAnswers, CheckApi, CheckStatus, CheckTarget, GuardianConsent, LinkApi, LinkStatus } from "../api/types";
-import { GUARDIAN_LINK_MIN, GUARDIAN_MAX_SEND, guardianInputError, needsGuardian, phoneText } from "../rules/check/guardian";
+import { GUARDIAN_LINK_MIN, GUARDIAN_MAX_SEND, guardianInputError, needsGuardian } from "../rules/check/guardian";
+import { phoneDigits } from "../rules/phone";
 import { birthState } from "../rules/check/basic";
 import { APP_CONS_VERSION, APP_OPT, APP_REQ, reqDone, reqMissText } from "../rules/check/consent";
 import { ageOf } from "../rules/check/basic";
@@ -108,9 +109,9 @@ export function createCheckMock(ctx: MockContext, deps: CheckMockDeps) {
       if (err) throw new ApiError("invalid-input", err);
       const old = guardians()[b.id];
       notAgreed(old);
-      const phone = phoneText(input.phone);
+      const phone = phoneDigits(input.phone); // 저장 · 비교는 숫자만 (#129)
       // 같은 번호면 다시 보내기 (횟수 이어짐) · 번호가 바뀌면 먼저 보낸 링크는 닫히고 1번째부터 (원문 '번호 바꾸기' N:28224)
-      if (old?.how === "phone" && old.phone === phone) return resend(b.id, { ...old, name: input.name.trim() });
+      if (old?.how === "phone" && phoneDigits(old.phone) === phone) return resend(b.id, { ...old, name: input.name.trim() });
       const g = send({ how: "phone", name: input.name.trim(), phone, sentCount: 1 });
       putGuardian(b.id, g);
       return viewGuardian(g);
