@@ -100,6 +100,8 @@ describe("1 · 앱 처음 연 사람 → 앱 시작 → 이름 · 번호 → 동
     expect(phone).toHaveAttribute("inputmode", "tel");
     expect(screen.getByText("연결이 안 되면")).toBeInTheDocument();
     expect(screen.getByText(NOTE)).toBeInTheDocument();
+    expect(screen.getByTestId("start-help")).not.toHaveClass("start-help--miss");
+    expect(screen.queryByRole("alert")).toBeNull();
     expect(document.body.textContent).not.toMatch(/인증번호|예약 정보로 채우기/);
     expect(screen.queryByRole("button", { name: /인증번호|예약 정보로 채우기/ })).toBeNull();
     expect(screen.getByRole("link", { name: /이전/ })).toHaveAttribute("href", "/start");
@@ -135,6 +137,8 @@ describe("1 · 앱 처음 연 사람 → 앱 시작 → 이름 · 번호 → 동
     expect(alert).toHaveTextContent("연결이 안 되면");
     expect(alert).toHaveTextContent(NOTE);
     expect(screen.getAllByText(NOTE)).toHaveLength(1); // 같은 글을 두 번 그리지 않는다
+    expect(alert).toHaveClass("start-help--miss"); // 글은 그대로 · 테만 틀림 색 (눈으로도 알게)
+    expect(alert).toHaveFocus();
     expect(screen.getByRole("heading", { level: 1, name: "예약하신 이름과 전화번호를 넣어 주세요" })).toBeInTheDocument();
     expect((await api.link.status()).linked).toBe(false);
 

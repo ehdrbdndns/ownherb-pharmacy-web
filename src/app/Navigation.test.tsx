@@ -102,3 +102,22 @@ describe("/start/link — 연결 뒤에는 다시 열지 않는다 (QA 10)", () 
     expect(screen.getByRole("textbox", { name: "이름" })).toBeInTheDocument();
   });
 });
+
+describe("/r/예약코드 — 링크를 여는 동안 틀 머리 로고 줄이 끼지 않는다 (#127)", () => {
+  it("링크를 확인하는 동안에도 앱 시작처럼 머리 로고 줄이 없다 → 처음 화면(/)", async () => {
+    const mock = createMemoryMock({ now: NOW });
+    mock.demo.naverBooking({ name: "김지수", phone: "010-1234-5678", date: "2026-12-15", time: "11:00" });
+    const link = mock.demo.latestLink()!;
+    let open: (v: boolean) => void = () => {};
+    const real = mock.api.link.openLink;
+    mock.api.link.openLink = () => new Promise((r) => (open = (v) => r(v)));
+    const { where } = draw(mock, link);
+    // 틀(Frame)은 다 그렸고 링크 확인만 기다리는 중
+    await screen.findByTestId("onboarding-frame");
+    expect(within(screen.getByTestId("onboarding-frame")).getByRole("status", { name: "앱을 여는 중" })).toBeInTheDocument();
+    expect(document.querySelector(".onb-head")).toBeNull();
+    await act(async () => open(await real(link.slice(3))));
+    expect(await screen.findByTestId("start")).toBeInTheDocument();
+    expect(where()).toBe("/");
+  });
+});

@@ -123,8 +123,8 @@ function LoginScreen() {
       <form className="start-login ui-stack" onSubmit={submit} noValidate>
         <TextField label="이름" autoComplete="name" placeholder="예) 김민지" value={name} onChange={(e) => setName(e.target.value)} />
         <TextField label="휴대폰 번호" type="tel" inputMode="tel" autoComplete="tel" placeholder="010-1234-5678" value={phone} onChange={(e) => setPhone(e.target.value)} />
-        {/* 원문 안내 카드 — 늘 보인다. 맞지 않으면 같은 카드를 알림(role=alert)으로 다시 그리고 초점을 옮긴다 */}
-        <div key={missed} ref={helpRef} className="start-help" role={missed ? "alert" : undefined} tabIndex={missed ? -1 : undefined} data-testid="start-help">
+        {/* 원문 안내 카드 — 늘 보인다. 맞지 않으면 같은 카드를 알림(role=alert)으로 다시 그리고 초점을 옮긴다. 글은 그대로, 테만 틀림 색(눈으로도 알게) */}
+        <div key={missed} ref={helpRef} className={missed ? "start-help start-help--miss" : "start-help"} role={missed ? "alert" : undefined} tabIndex={missed ? -1 : undefined} data-testid="start-help">
           <b>연결이 안 되면</b>
           <span>이름 · 번호가 네이버 예약과 같은지 확인해 주세요. 그래도 안 되면 약국에 말씀해 주세요.</span>
         </div>
