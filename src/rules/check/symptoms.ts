@@ -2,8 +2,7 @@
 // 자료: symptomData.ts = 원문 window.SYM81 :22077 601개 + 바로 진료 21 + 분야 체크 새 번호 7 (scripts/gen-symptoms.ts가 뽑음, 원문 줄은 original/extract.ts).
 // 이 파일은 그 자료로 고객 화면 묶음 · 많이 고른 증상 · 증상 찾기를 원문 규칙대로 만든다. 대조 시험: symptomData.test.ts · symptomSearch.test.ts.
 // 증상 id(부위.묶음.번호)는 원문 그대로 둔다 — 한약사 PC · 처방 연결 · 분야 체크(#111)와 맞추려고.
-// 바뀐 것: 증상마다 묻는 것 = 언제부터 5칸 · 지난 7일 중 며칠 4칸(1~2 · 3~4 · 5~6일 · 매일 = 1~4) · 강도 1~10 (N:32808 · N:1854).
-//          옛 '얼마나 자주(주 1~2일 · 주 3일 이상)' · '하루 중 언제'는 묻지 않는다.
+// 증상마다 묻는 것 = 언제부터 5칸 · 지난 7일 중 며칠 4칸(1~2 · 3~4 · 5~6일 · 매일 = 1~4) · 하루 중 언제 6칸(여러 개, #132) · 강도 1~10 (N:32808 · N:1854 · :22089).
 import type { CheckSex } from "../../api/check";
 import { SYM_DATA, type SymRow } from "./symptomData";
 
@@ -195,6 +194,9 @@ export const DAYS: [number, string][] = [
   [3, "5~6일"],
   [4, "매일"],
 ];
+/** 하루 중 언제 (원문 TOD :22089) — 마지막 '때 없음'은 혼자만 고른다 (:22217) */
+export const TOD = ["아침", "오후", "저녁", "밤", "식후", "때 없음"];
+export const TOD_NONE = 5;
 export const SEV_MIN = 1;
 export const SEV_MAX = 10;
 export const SEV_ENDS = ["아주 가벼움", "견디기 힘듦"];

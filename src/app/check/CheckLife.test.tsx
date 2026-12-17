@@ -24,7 +24,8 @@ async function seeded(answers: Partial<CheckAnswers>) {
 }
 
 const h1 = (name: string) => screen.findByRole("heading", { level: 1, name });
-const next = () => screen.getByRole("button", { name: /^다음( · 확인으로)?$/ });
+/** 아래 단추 — 다음 · 몸 그림의 'n곳 (더) 고름 · 증상 고르기' · '더 없어요 · 다음' (#132) */
+const next = () => screen.getByRole("button", { name: /^(다음( · 확인으로)?|\d+곳 (더 )?고름 · 증상 고르기|더 없어요 · 다음)$/ });
 const pressed = (name: string | RegExp) => screen.getByRole("button", { name }).getAttribute("aria-pressed") === "true";
 
 describe("하루 시계", () => {
@@ -152,7 +153,10 @@ describe("몸 그림 — 바로 진료가 먼저인 증상 · 그 밖에 · 직�
     expect(next()).toBeEnabled();
     expect((await api.check.draft())?.body.urgent).toEqual(["2.w.0"]);
     await user.click(next());
-    expect(await h1("하루 시계")).toBeInTheDocument(); // 증상 자세히 화면 없이 바로
+    // 증상 자세히 화면 없이 바로 '다른 부위는 어떠세요?' (#132)
+    expect(await screen.findByRole("heading", { level: 2, name: "다른 부위는 어떠세요?" })).toBeInTheDocument();
+    await user.click(next());
+    expect(await h1("하루 시계")).toBeInTheDocument();
   });
 
   it("'스스로를 해치고 싶은 생각이 듦'을 고르면 자살예방 상담전화 109 안내가 더해진다", async () => {

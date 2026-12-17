@@ -171,6 +171,46 @@ export const exact = {
   /** 아이 안내 위아래 · 사이 (.f3-kidbmi padding 14 16 · gap 10) */
   kidPadY: 14,
   kidGap: 10,
+  /** 몸 그림 높이 — 부위 고르기 · 다른 부위 (#132, 원문 휴대폰 화면에서 잰 값: svg 163×400 · 150×367, G-ik4 :35600-35602) */
+  figH: 400,
+  figHMore: 367,
+  /** 몸 그림과 부위 줄 사이 · 부위 줄 위아래 안쪽 (잰 값 10, .b100-rb padding 6px 8px :35593). 줄 사이 5 · 4는 누르는 곳 사이 8로 올림 */
+  figGap: 10,
+  figRowPadY: 6,
+  /** 부위 줄 높이 — 부위 고르기 53 · 다른 부위 50 (잰 값), 고른 뒤 작은 '불편한 곳이 없어요' 45 */
+  figRowH: 53,
+  figRowHMore: 50,
+  figNoneH: 45,
+  /** 답한 조각 번짐 drop-shadow 3px · 7px (원문 .hot :58495 · .pre15z :59268) */
+  figGlow: 3,
+  figGlowWide: 7,
+  /** '자주 놓치는 것' 칸 좌우 안쪽 (.b81-miss padding 8px 10px :35604). 칩 사이 5는 누르는 곳 사이 8로 올림 */
+  missPadX: 10,
+  /** '자주 놓치는 것' 칩 좌우 안쪽 (.b81-c padding 6px 2px :35608) */
+  missChipPadX: 2,
+} as const;
+
+/**
+ * 몸 그림(목각인형 SVG) 장식 색 (#132) — 원문 휴대폰 화면(A 얼굴 B-8이 칠한 뒤)에서 잰 값 그대로. 그림 안 장식이라 글자 대비와 상관없다.
+ * SVG 속성으로 넣는다 (CSS는 토큰만). 조각의 바탕 · 켜짐 · 포커스는 CSS 토큰(--color-bg · --color-accent · --color-focus).
+ */
+export const figureInk = {
+  /** 받침대 판 · 테두리 · 마디 선 · 경락 선 · 관절 (#D8B878 = accent) */
+  gold: "#D8B878",
+  /** 받침대 막대 */
+  rod: "#9AA9B5",
+  /** 받침대 막대 끝 */
+  cap: "#1E4A47",
+  /** 몸 바탕 · 조각 바탕 (= bg) */
+  body: "#0C3A37",
+  /** 몸 윤곽 */
+  outline: "#7F93A3",
+  /** 안쪽 선 */
+  inner: "#B7C4CE",
+  /** 윤기 · 마디 밑줄 (rgba(233,223,201,.18)) */
+  sheen: "#E9DFC92E",
+  /** 경혈 점 */
+  point: "#B4372A",
 } as const;
 
 /** 크기 (px) */

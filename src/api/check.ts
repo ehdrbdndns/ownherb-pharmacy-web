@@ -19,12 +19,14 @@ export type PregId = "now" | "plan" | "lact" | "ivf" | "maybe";
 export type CheckSex = "여" | "남";
 
 /**
- * 고른 증상 하나의 답. 원문 저장 이름과의 짝: since = sn(언제부터 0~4) · days = bf(지난 7일 중 며칠 1~4) · sev = s(강도 1~10)
+ * 고른 증상 하나의 답. 원문 저장 이름과의 짝: since = sn(언제부터 0~4) · days = bf(지난 7일 중 며칠 1~4) · tod = td(하루 중 언제, 여러 개) · sev = s(강도 1~10)
  * · dir = 추위 · 더위 '어느 쪽' 0~5(증상 6.2.0만) · shape = 대변 모양 0~2(증상 4.2.0만)
  */
 export interface SymptomAnswer {
   since?: number;
   days?: number;
+  /** 하루 중 언제 (#132, 원문 td :22089 TOD) — 0 아침 · 1 오후 · 2 저녁 · 3 밤 · 4 식후 · 5 때 없음(혼자만). 여러 개 · 고른 순 · 비워도 된다 */
+  tod?: number[];
   intensity?: number;
   direction?: number;
   shape?: number;
@@ -41,6 +43,8 @@ export interface CheckBody {
   urgent?: string[];
   /** '그 밖에 · 직접 쓰기': 부위 번호(글자) → 목록에 없는 불편함 (#110, N:22183) */
   etc?: Record<string, string>;
+  /** 답한 부위 번호 (#132, 원문 doneR) — 부위 화면과 그 증상 질문을 마치고 넘어간 부위. '다른 부위는 어떠세요?'에서 색칠 · 'n가지 답함' · 다시 누르면 고치러 연다 */
+  done?: number[];
 }
 
 /** 하루 시계: 한 시(0~23, 글자 키)에 잠 · 식사 · 커피·차 중 하나 + 바깥 줄 '불편이 심한 때'(여럿 가능). edited = 고객이 눌러 내 값으로 정함 (#110, N:1805) */

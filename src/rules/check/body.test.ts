@@ -1,8 +1,8 @@
 // 몸 그림 '바로 진료가 먼저인 증상'(위험 신호) · '그 밖에 · 직접 쓰기' 시험 (티켓 #110, #109에서 빠진 것).
 // 근거(N:): 부위마다 '바로 진료가 먼저인 증상' + 고르면 안내 N:22182 · 확인 화면 안내 N:22198 · '그 밖에 · 직접 쓰기' N:22183 · 증상 id 'ri.w.n' N:22094.
 import { newAnswers, pickedIds } from "./order";
-import { setEtc, setNone, toggleRegion, toggleUrgent, urgentIn, urgentPicked, URGENT_ADVICE, SUICIDE_HOTLINE } from "./body";
-import { URGENT, urgentOf } from "./symptoms";
+import { answerPick, markDone, regionTap, setEtc, setNone, toggleRegion, togglePick, toggleTod, toggleUrgent, undoneRegions, urgentIn, urgentPicked, URGENT_ADVICE, SUICIDE_HOTLINE } from "./body";
+import { TOD, URGENT, urgentOf } from "./symptoms";
 
 describe("바로 진료가 먼저인 증상 (위험 신호)", () => {
   it("부위마다 목록이 있다: 머리 · 얼굴 4 · 목 · 어깨 1 · 가슴 · 배 5 · 팔 · 손 1 · 아랫배 · 허리 5 · 다리 · 발 1 · 마음 4", () => {
@@ -48,5 +48,45 @@ describe("그 밖에 · 직접 쓰기", () => {
 
   it("글자 수는 200자까지", () => {
     expect(setEtc(newAnswers(), 0, "가".repeat(300)).body.etc?.["0"]).toHaveLength(200);
+  });
+});
+
+// ── #132 하루 중 언제 · 답한 부위 · 다시 눌러도 답이 남음 ──
+describe("하루 중 언제 (원문 TOD :22089 · 누르기 :22216-22217)", () => {
+  it("보기는 아침 · 오후 · 저녁 · 밤 · 식후 · 때 없음, 여러 개 고른다", () => {
+    expect(TOD).toEqual(["아침", "오후", "저녁", "밤", "식후", "때 없음"]);
+    let a = togglePick(newAnswers(), "0.0.0");
+    a = toggleTod(toggleTod(a, "0.0.0", 0), "0.0.0", 2);
+    expect(a.body.picks["0.0.0"].tod).toEqual([0, 2]);
+    expect(toggleTod(a, "0.0.0", 0).body.picks["0.0.0"].tod).toEqual([2]);
+  });
+
+  it("'때 없음'은 혼자만: 고르면 다른 때를 지우고, 다른 때를 고르면 '때 없음'이 빠진다", () => {
+    let a = togglePick(newAnswers(), "0.0.0");
+    a = toggleTod(toggleTod(a, "0.0.0", 1), "0.0.0", 5);
+    expect(a.body.picks["0.0.0"].tod).toEqual([5]);
+    expect(toggleTod(a, "0.0.0", 5).body.picks["0.0.0"].tod).toEqual([]);
+    expect(toggleTod(a, "0.0.0", 3).body.picks["0.0.0"].tod).toEqual([3]);
+  });
+});
+
+describe("답한 부위 (원문 doneR)", () => {
+  it("부위를 마치면 답한 부위가 되고, 부위를 빼거나 '불편한 곳 없어요'면 풀린다", () => {
+    let a = markDone(togglePick(newAnswers(), "0.0.0"), 0);
+    expect(a.body.done).toEqual([0]);
+    expect(markDone(a, 0).body.done).toEqual([0]);
+    expect(undoneRegions(toggleRegion(a, 2))).toEqual([2]);
+    expect(toggleRegion(a, 0).body.done).toEqual([]);
+    expect(setNone(a).body.done).toEqual([]);
+  });
+
+  it("버그 고침: 증상을 고른 부위는 다시 눌러도 지우지 않는다 — 고칠 곳으로 연다(원문 '다른 부위' :22206). 아무것도 안 고른 부위만 끈다", () => {
+    const a = answerPick(togglePick(newAnswers(), "0.0.0"), "0.0.0", { since: 1, days: 2, intensity: 6 });
+    expect(regionTap(a, 0)).toEqual({ kind: "open", ri: 0 });
+    expect(regionTap(toggleUrgent(newAnswers(), "2.w.0"), 2)).toEqual({ kind: "open", ri: 2 });
+    expect(regionTap(setEtc(newAnswers(), 1, "결림"), 1)).toEqual({ kind: "open", ri: 1 });
+    const b = toggleRegion(newAnswers(), 3);
+    expect(regionTap(b, 3)).toEqual({ kind: "toggle", answers: toggleRegion(b, 3) });
+    expect(regionTap(newAnswers(), 3)).toEqual({ kind: "toggle", answers: b });
   });
 });

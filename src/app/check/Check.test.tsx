@@ -24,7 +24,8 @@ const REQ_ONLY: AppConsentInput = {
 };
 
 const h1 = (name: string) => screen.findByRole("heading", { level: 1, name });
-const next = () => screen.getByRole("button", { name: /^다음( · 확인으로)?$/ });
+/** 아래 단추 — 다음 · 몸 그림의 'n곳 (더) 고름 · 증상 고르기' · '더 없어요 · 다음' (#132) */
+const next = () => screen.getByRole("button", { name: /^(다음( · 확인으로)?|\d+곳 (더 )?고름 · 증상 고르기|더 없어요 · 다음)$/ });
 
 /** 1순위 고민 뒤 ~ 확인 앞 (#110): 하루 시계 → 생활 4화면 → 건강 · 질병 → 안전 7문항 */
 async function throughHealth(user: UserEvent) {
@@ -109,6 +110,7 @@ describe("상담 전 체크 — 불편한 곳으로 시작", () => {
     expect(screen.getByText("불편한 부위를 고르거나 '불편한 곳 없어요'를 눌러 주세요")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /머리 · 얼굴/ }));
     await user.click(screen.getByRole("button", { name: /^마음/ }));
+    expect(next()).toHaveTextContent("2곳 고름 · 증상 고르기"); // 원문 b81Go (:22178)
     await user.click(next());
 
     expect(await h1("머리 · 얼굴")).toBeInTheDocument();
@@ -126,6 +128,10 @@ describe("상담 전 체크 — 불편한 곳으로 시작", () => {
     expect(next()).toBeDisabled();
     await user.click(screen.getByRole("button", { name: "3~4일" }));
     await user.click(next());
+    // 하루 중 언제 (#132, 원문 :22189) — 여러 개, 비워 둬도 넘어간다
+    expect(screen.getByRole("group", { name: "하루 중 언제 · 여러 개" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "아침" }));
+    await user.click(next());
     expect(screen.getByRole("group", { name: /얼마나 불편했나요/ })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "7" }));
     await user.click(next());
@@ -138,7 +144,13 @@ describe("상담 전 체크 — 불편한 곳으로 시작", () => {
     await user.click(next());
     await user.click(screen.getByRole("button", { name: "매일" }));
     await user.click(next());
+    await user.click(next()); // 하루 중 언제
     await user.click(screen.getByRole("button", { name: "9" }));
+    await user.click(next());
+
+    // 고른 부위를 다 마치면 원문 '다른 부위는 어떠세요?' (#132)
+    expect(await screen.findByRole("heading", { level: 2, name: "다른 부위는 어떠세요?" })).toBeInTheDocument();
+    expect(next()).toHaveTextContent("더 없어요 · 다음");
     await user.click(next());
 
     // 1순위 고민: 값은 몸 그림 강도 그대로
@@ -163,7 +175,7 @@ describe("상담 전 체크 — 불편한 곳으로 시작", () => {
     expect(st.answers.body).toMatchObject({
       none: false,
       regions: [0, 6],
-      picks: { "0.0.0": { since: 1, days: 2, intensity: 7 }, "6.1.0": { since: 4, days: 4, intensity: 9 } },
+      picks: { "0.0.0": { since: 1, days: 2, tod: [0], intensity: 7 }, "6.1.0": { since: 4, days: 4, intensity: 9 } },
     });
     // 핵심 18문항 · 불편 합계: 잠들기(K05) (4 + 4) / 2 = 4, 나머지 K는 0
     expect(st.answers.core).toMatchObject({ scores: { K05: 4, K01: 0, A01: 2, A02: 1 }, sum: 4 });

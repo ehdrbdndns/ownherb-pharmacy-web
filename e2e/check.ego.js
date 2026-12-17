@@ -338,15 +338,44 @@ const SIZES = [
   { name: "PC", key: "pc", w: 1440, h: 900, mobile: false },
 ];
 
+/** 몸 그림 조각 위 한 점 (화면 좌표) — 조각 자르기 다각형 안을 훑어 그 점에서 실제로 맞는 것(elementFromPoint)이 그 조각인 곳. 없으면 null (#132) */
+const partPoint = (k) => ev((k) => {
+  const g = document.querySelector(`main svg.fig [data-part="${k}"]`);
+  if (!g) return null;
+  g.ownerSVGElement.scrollIntoView({ block: "center" });
+  const id = g.querySelector("path").getAttribute("clip-path").match(/#([^)]+)\)/)[1];
+  const pts = [...document.getElementById(id).querySelectorAll("polygon")].flatMap((pg) => pg.getAttribute("points").trim().split(/\s+/).map((q) => q.split(",").map(Number)));
+  const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.max(0, Math.min(...ys)), Math.min(490, Math.max(...ys))];
+  const m = g.ownerSVGElement.getScreenCTM();
+  const cand = [];
+  for (let i = 1; i < 20; i++) for (let j = 1; j < 20; j++) cand.push([x0 + ((x1 - x0) * i) / 20, y0 + ((y1 - y0) * j) / 20]);
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+  cand.sort((a, b) => Math.hypot(a[0] - cx, a[1] - cy) - Math.hypot(b[0] - cx, b[1] - cy));
+  for (const [x, y] of cand) {
+    const pt = new DOMPoint(x, y).matrixTransform(m);
+    if (document.elementFromPoint(pt.x, pt.y)?.closest("[data-part]")?.getAttribute("data-part") === k) return { x: pt.x, y: pt.y };
+  }
+  return null;
+}, k);
+/** 조각을 손가락(마우스)으로 누른다 — 장식 층이 가로채면 실패 */
+const tapPart = async (k) => {
+  const pt = await partPoint(k);
+  if (!pt) throw new Error(`조각 ${k}을(를) 누를 곳이 없어요 (다른 층이 가로챔)`);
+  await p.mouse.click(pt.x, pt.y, { label: `${k} 조각 누르기` });
+};
+
 // ── 고민 분야로 시작 (#111) 도우미 ──
 const waitH1Starts = (t) => p.waitForFunction((t) => (document.querySelector("main h1")?.textContent || "").startsWith(t), t, { timeout: 15000 });
 const sentAnswers = () => ev(() => Object.values(JSON.parse(localStorage.getItem("pharmacy-web:check.sent") || "{}"))[0]?.answers);
-/** 증상 자세히 세 화면: 언제부터 → 며칠 → 강도 */
+/** 증상 자세히 네 화면: 언제부터 → 며칠 → 하루 중 언제(#132, 비워 둬도 됨) → 강도 */
 const sevPath = async (since, days, sev) => {
   await press(since);
   await next();
   await waitLegend("지난 7일 가운데 며칠");
   await press(days);
+  await next();
+  await waitLegend("하루 중 언제");
   await next();
   await waitLegend("있었던 날, 얼마나 불편했나요?");
   await press(sev);
@@ -383,12 +412,28 @@ try {
     await step(`${S.name}: 몸 그림 — 건너뛸 수 없고, 부위 2곳 고름`, async () => {
       const b = await nextBtn();
       if (!b.disabled || !b.hint.includes("불편한 곳 없어요")) throw new Error(JSON.stringify(b));
-      const regions = await ev(() => document.querySelectorAll("main .check-rows .check-choice").length);
+      const regions = await ev(() => document.querySelectorAll("main .check-fig-rows .check-fig-row").length);
       if (regions !== 7) throw new Error(`부위 ${regions}개`);
-      await press("머리 · 얼굴", { exact: false });
+      // 원문 목각인형 SVG (#132): 조각 12개가 단추(tabindex · 이름 · 눌림) — 조각을 누르면 그 부위를 고른다
+      const parts = await ev(() => [...document.querySelectorAll('main svg.fig [role="button"]')].map((g) => `${g.getAttribute("aria-label")}|${g.tabIndex}|${g.getAttribute("aria-pressed")}`));
+      if (parts.length !== 12 || parts[0] !== "머리 頭|0|false") throw new Error("몸 그림 조각: " + parts.join(","));
+      // 작은 조각(얼굴)을 손가락으로 눌러 고르고 → 다시 눌러 끄고 → 키보드(Enter)로 다시 고른다
+      await tapPart("face");
+      await p.waitForFunction(() => document.querySelector('main svg.fig [data-part="head"]')?.getAttribute("aria-pressed") === "true", null, { timeout: 5000 });
+      await tapPart("face");
+      await p.waitForFunction(() => document.querySelector('main svg.fig [data-part="head"]')?.getAttribute("aria-pressed") === "false", null, { timeout: 5000 });
+      await p.press('main svg.fig [data-part="face"]', "Enter");
+      await p.waitForFunction(() => document.querySelector('main svg.fig [data-part="head"]')?.getAttribute("aria-pressed") === "true", null, { timeout: 5000 });
+      // 키보드 초점: 그 조각만 밝게 칠한다 (테는 전역 :focus-visible)
+      const focusFill = await ev(() => getComputedStyle(document.querySelector('main svg.fig [data-part="face"] path')).fill);
+      const otherFill = await ev(() => getComputedStyle(document.querySelector('main svg.fig [data-part="chest"] path')).fill);
+      if (focusFill !== "rgb(243, 235, 218)" || otherFill === focusFill) throw new Error(`초점 조각 색: ${focusFill} / 다른 조각 ${otherFill}`);
+      await p.screenshot({ path: `${SHOTS}/check-${S.key}-4a-focus.png` });
       await press("마음", { exact: false });
-      const pressed = await ev(() => [...document.querySelectorAll("main .check-choice[aria-pressed=true]")].map((e) => e.querySelector(".ui-chip-mark")?.textContent).join(""));
+      const pressed = await ev(() => [...document.querySelectorAll("main .check-fig-row[aria-pressed=true]")].map((e) => e.querySelector(".ui-chip-mark")?.textContent).join(""));
       if (pressed !== "✓✓") throw new Error("고른 표시(✓)가 없어요: " + pressed);
+      const foot = (await nextBtn()).text;
+      if (foot !== "2곳 고름 · 증상 고르기") throw new Error("아래 단추: " + foot);
       const dz = await checkDesign("몸 그림");
       await p.screenshot({ path: `${SHOTS}/check-${S.key}-4-body.png`, fullPage: true });
       await next();
@@ -420,13 +465,23 @@ try {
       await waitLegend("지난 7일 가운데 며칠");
       await press("3~4일");
       await next();
+      // 하루 중 언제 (#132, 원문 :22189) — 여러 개 · '때 없음'은 혼자
+      await waitLegend("하루 중 언제 · 여러 개");
+      await press("아침");
+      await press("밤");
+      await press("때 없음");
+      const tod = await ev(() => [...document.querySelectorAll("main fieldset button[aria-pressed=true]")].map((b) => b.textContent.replace("✓", "")).join(","));
+      if (tod !== "때 없음") throw new Error("때 없음은 혼자: " + tod);
+      const dTod = await checkDesign("하루 중 언제");
+      await p.screenshot({ path: `${SHOTS}/check-${S.key}-6a-tod.png`, fullPage: true });
+      await next();
       await waitLegend("있었던 날, 얼마나 불편했나요?");
       const d2 = await checkDesign("강도 1~10");
       await p.screenshot({ path: `${SHOTS}/check-${S.key}-6-sev.png`, fullPage: true });
       await press("7");
       await next();
       await waitH1("마음");
-      return `${dz} / 위험 신호 ${dUrg} / 강도 ${d2}`;
+      return `${dz} / 위험 신호 ${dUrg} / 하루 중 언제 ${dTod} / 강도 ${d2}`;
     });
     await step(`${S.name}: 중간에 새로 고침해도 이어서 한다`, async () => {
       await press("잠들기 어려움");
@@ -441,12 +496,40 @@ try {
       if (!l.startsWith("지난 7일 가운데 며칠")) throw new Error("이어서 한 질문: " + l);
       return `${await h1()} · ${l}`;
     });
-    await step(`${S.name}: 1순위 고민(값 = 몸 그림 강도) → 확인 → 보내기 → 홈 '체크를 보냈어요'`, async () => {
+    await step(`${S.name}: 부위를 다 마치면 '다른 부위는 어떠세요?' — 답한 조각 강도 색 · 자주 놓치는 것 · 더 없어요`, async () => {
       await press("매일");
+      await next();
+      await waitLegend("하루 중 언제");
       await next();
       await waitLegend("있었던 날, 얼마나 불편했나요?");
       await press("9");
       await next();
+      await p.waitForFunction(() => document.querySelector("main .check-more-title")?.textContent === "다른 부위는 어떠세요?", null, { timeout: 10000 });
+      const head = await ev(() => document.querySelector('main svg.fig [data-part="head"]')?.getAttribute("aria-label"));
+      if (head !== "머리 頭 · 가장 센 7") throw new Error("답한 조각: " + head);
+      const rows = await ev(() => [...document.querySelectorAll("main .check-fig-row-done")].map((e) => e.textContent).join(","));
+      if (rows !== "1가지 답함,1가지 답함") throw new Error("답한 부위: " + rows);
+      const miss = await ev(() => [...document.querySelectorAll("main .check-miss-chip")].map((e) => e.textContent).join(","));
+      if (miss !== "잠,대변,추위 · 더위,소변") throw new Error("자주 놓치는 것(남자): " + miss);
+      if ((await nextBtn()).text !== "더 없어요 · 다음") throw new Error("아래 단추: " + (await nextBtn()).text);
+      const dz = await checkDesign("다른 부위");
+      await p.screenshot({ path: `${SHOTS}/check-${S.key}-6b-more.png`, fullPage: true });
+      // 강도 색 칠한 조각(머리)을 손가락으로 누르면 답이 남은 채 고치러 들어가고, 끝까지 가면 다시 이 화면
+      await tapPart("head");
+      await waitH1("머리 · 얼굴");
+      for (let i = 0; i < 5; i++) { await next(); await p.waitForTimeout(200); }
+      await p.waitForFunction(() => document.querySelector("main .check-more-title")?.textContent === "다른 부위는 어떠세요?", null, { timeout: 10000 });
+      const kept = await ev(() => Object.values(JSON.parse(localStorage.getItem("pharmacy-web:check.drafts") || "{}"))[0]?.body?.picks?.["0.0.0"]);
+      if (kept?.intensity !== 7 || JSON.stringify(kept.tod) !== "[5]") throw new Error("고치러 다녀온 뒤 답: " + JSON.stringify(kept));
+      // 새 부위를 고르면 'n곳 더 고름' + '없어요 · 몸 그림 확인' (새로 고른 부위는 빼고 넘어간다)
+      await press("팔 · 손");
+      if ((await nextBtn()).text !== "1곳 더 고름 · 증상 고르기") throw new Error("아래 단추: " + (await nextBtn()).text);
+      const dAdd = await checkDesign("다른 부위 · 새로 고름");
+      await p.screenshot({ path: `${SHOTS}/check-${S.key}-6c-more-add.png`, fullPage: true });
+      await press("없어요 · 몸 그림 확인");
+      return `${dz} / ${dAdd}`;
+    });
+    await step(`${S.name}: 1순위 고민(값 = 몸 그림 강도) → 확인 → 보내기 → 홈 '체크를 보냈어요'`, async () => {
       await waitH1("가장 불편한 것 하나");
       if (!(await nextBtn()).disabled) throw new Error("고르지 않고 다음이 열려 있어요");
       await press("잠들기 어려움", { exact: false });
@@ -556,8 +639,11 @@ try {
       return d;
     });
     await step(`${S.name}(분야): 그 밖에 불편한 곳에 분야 체크 증상이 표시 → '더 이상 없어요' → 1순위`, async () => {
-      const row = await ev(() => [...document.querySelectorAll("main .check-choice")].map((e) => e.textContent).find((t) => t.startsWith("가슴 · 배")) || "");
-      if (!row.includes("분야 체크에서 고른 증상 2개")) throw new Error("표시 없음: " + row);
+      // 원문 v1.5 preMap: '앞에서 답한 불편 n개' + 부위마다 가장 센 것 · 그 부위 조각에 색 (#132)
+      const row = await ev(() => document.querySelector("main .check-pre")?.textContent || "");
+      if (!row.includes("앞에서 답한 불편 2개") || !row.includes("가슴 · 배 · 신물이 올라옴 · 8/10")) throw new Error("표시 없음: " + row);
+      const tint = await ev(() => getComputedStyle(document.querySelector('main svg.fig [data-part="belly"] path')).fill);
+      if (tint !== "rgb(229, 83, 61)") throw new Error("분야 체크 답 색: " + tint);
       await press("더 이상 불편한 곳이 없어요", { exact: false });
       const dz = await checkDesign("그 밖에 불편한 곳");
       await p.screenshot({ path: `${SHOTS}/check-${S.key}-goal-3-body.png`, fullPage: true });

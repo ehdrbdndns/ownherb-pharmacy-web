@@ -2,7 +2,7 @@
 // consult-app/src/domain/checkBody.ts(withSym · symPick · symPut · symDel)를 복사해 새 답 모양으로 고침.
 import type { CheckAnswers, CheckSex, SymptomAnswer } from "../../api/check";
 import { pickedIds, syncPri } from "./order";
-import { SYM_BY_ID, regionOf, symVisible, URGENT } from "./symptoms";
+import { SYM_BY_ID, TOD_NONE, regionOf, symVisible, URGENT } from "./symptoms";
 
 /** 몸 그림 답을 바꾸고 1순위 고민을 맞춘다. 후보가 하나라 저절로 정한 것은 후보가 둘 이상이 되면 풀어 고객이 고르게 한다 */
 export const withBody = (a: CheckAnswers, body: CheckAnswers["body"]): CheckAnswers => {
@@ -15,7 +15,7 @@ export const withBody = (a: CheckAnswers, body: CheckAnswers["body"]): CheckAnsw
 /** '불편한 곳 없어요' — 고른 부위 · 증상을 모두 지우고 없음으로 따로 저장 */
 /** (분야 체크 #111로 고른 증상 fromGoalCheck는 남긴다 — '그 밖에 불편한 곳'이 없다는 뜻이라서) */
 const keepFromGoalCheck = (picks: CheckAnswers["body"]["picks"]) => Object.fromEntries(Object.entries(picks).filter(([, v]) => v.fromGoalCheck));
-export const setNone = (a: CheckAnswers): CheckAnswers => withBody(a, { none: true, regions: [], picks: keepFromGoalCheck(a.body.picks), urgent: [], etc: {} });
+export const setNone = (a: CheckAnswers): CheckAnswers => withBody(a, { none: true, regions: [], picks: keepFromGoalCheck(a.body.picks), urgent: [], etc: {}, done: [] });
 
 /** 부위 켜고 끄기. 끄면 그 부위에서 고른 증상도 지운다. 켜면 '없어요'가 풀린다 */
 export function toggleRegion(a: CheckAnswers, ri: number): CheckAnswers {
@@ -24,7 +24,8 @@ export function toggleRegion(a: CheckAnswers, ri: number): CheckAnswers {
     const left = Object.fromEntries(Object.entries(picks).filter(([id, v]) => regionOf(id) !== ri || v.fromGoalCheck));
     const urgent = (a.body.urgent ?? []).filter((id) => regionOf(id) !== ri);
     const { [String(ri)]: _etc, ...etc } = a.body.etc ?? {};
-    return withBody(a, { ...a.body, none: false, regions: regions.filter((r) => r !== ri), picks: left, urgent, etc });
+    const done = (a.body.done ?? []).filter((r) => r !== ri);
+    return withBody(a, { ...a.body, none: false, regions: regions.filter((r) => r !== ri), picks: left, urgent, etc, done });
   }
   return withBody(a, { ...a.body, none: false, regions: [...regions, ri], picks });
 }
@@ -40,7 +41,27 @@ export function togglePick(a: CheckAnswers, id: string): CheckAnswers {
   return withBody(a, { ...a.body, none: false, regions: regions.includes(ri) ? regions : [...regions, ri], picks: { ...picks, [id]: {} } });
 }
 
-/** 고른 증상의 답 고치기 (언제부터 · 며칠 · 강도 · 방향 · 대변 모양) */
+/** 부위 줄 · 몸 그림 조각을 눌렀을 때 (#132). 몸 그림에서 고른 증상(분야 체크로 고른 것 말고) · 바로 진료 · 직접 쓴 글이 있는 부위는 끄지 않고 고칠 곳으로 연다
+ *  (버그 고침: 다시 눌러도 답한 증상이 사라지지 않게 — 원문 '다른 부위' 화면에서 답한 부위를 누르면 고치러 들어가는 것 :22206과 같은 길). 그 밖에는 켜고 끈다 */
+export function regionTap(a: CheckAnswers, ri: number): { kind: "open"; ri: number } | { kind: "toggle"; answers: CheckAnswers } {
+  const has = Object.entries(a.body.picks).some(([id, v]) => regionOf(id) === ri && SYM_BY_ID[id] && !v.fromGoalCheck) || urgentIn(a, ri).length > 0 || !!a.body.etc?.[String(ri)]?.trim();
+  return a.body.regions.includes(ri) && has ? { kind: "open", ri } : { kind: "toggle", answers: toggleRegion(a, ri) };
+}
+
+/** 부위를 마침 (원문 doneR에 넣기 — 그 부위의 마지막 질문에서 앞으로 나갈 때) */
+export const markDone = (a: CheckAnswers, ri: number): CheckAnswers =>
+  (a.body.done ?? []).includes(ri) ? a : { ...a, body: { ...a.body, done: [...(a.body.done ?? []), ri] } };
+/** 골랐지만 아직 마치지 않은 부위 (고른 순) — '다른 부위는 어떠세요?'의 'n곳 더 고름' */
+export const undoneRegions = (a: CheckAnswers) => a.body.regions.filter((ri) => !(a.body.done ?? []).includes(ri));
+
+/** 하루 중 언제 켜고 끄기 — '때 없음'은 혼자만 (원문 :22217) */
+export function toggleTod(a: CheckAnswers, id: string, i: number): CheckAnswers {
+  const cur = a.body.picks[id]?.tod ?? [];
+  const next = i === TOD_NONE ? (cur.includes(i) ? [] : [i]) : cur.includes(i) ? cur.filter((x) => x !== i) : [...cur.filter((x) => x !== TOD_NONE), i];
+  return answerPick(a, id, { tod: next });
+}
+
+/** 고른 증상의 답 고치기 (언제부터 · 며칠 · 하루 중 언제 · 강도 · 방향 · 대변 모양) */
 export const answerPick = (a: CheckAnswers, id: string, patch: SymptomAnswer): CheckAnswers =>
   withBody(a, { ...a.body, picks: { ...a.body.picks, [id]: { ...a.body.picks[id], ...patch } } });
 

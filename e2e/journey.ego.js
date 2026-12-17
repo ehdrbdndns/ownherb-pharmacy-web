@@ -261,7 +261,7 @@ async function next() {
   if (b.disabled) throw new Error(`[${b.text}]가 막혀 있어요 (화면: ${await h1()})`);
   const before = await screenKey();
   await tapSel(".check-foot .ui-btn--primary", 0, b.text);
-  if (b.text === "다음" || b.text === "보호자 동의 완료") await waitFn((k) => {
+  if (b.text === "다음" || b.text === "보호자 동의 완료" || /고름 · 증상 고르기$|^더 없어요 · 다음$/.test(b.text)) await waitFn((k) => {
     const now = [location.pathname, document.querySelector("main h1")?.textContent || "", ...[...document.querySelectorAll("main legend")].map((l) => l.textContent), document.querySelector('[data-testid="checkin-count"]')?.textContent || ""].join("|");
     return now !== k;
   }, before, 10000);
@@ -449,6 +449,7 @@ async function runCheck() {
     else if (t === "무엇부터 이야기할까요?") { await tapText(R.start === "goal" ? "고민 분야로 시작" : "불편한 곳으로 시작", { exact: false }); await next(); }
     else if (t === "어느 분야가 가장 신경 쓰이세요?") { await tapSel("main .check-rows .check-choice", 0, "첫 분야"); await next(); }
     else if (t.endsWith("에서 해당하는 것")) { await tapSel("main fieldset button.check-choice, main .check-choice", 0, "첫 칸"); await answerAndNext(); }
+    else if (await ev(() => !!document.querySelector("main .check-more-title"))) { await seen("체크 · 다른 부위는 어떠세요?"); await next(); } // #132 부위를 다 마친 뒤
     else if (t === "어디가 불편하세요?") { await tapText("머리 · 얼굴", { exact: false }); await seen("체크 · 몸 그림 고름"); await next(); }
     else if (t === "그 밖에 불편한 곳") { await tapText("더 이상 불편한 곳이 없어요", { exact: false }); await next(); }
     else if (t === "가장 불편한 것 하나") { await tapSel("main .check-choice", 0, "첫 고민"); await seen("체크 · 1순위 고름"); await next(); }

@@ -27,7 +27,8 @@ async function started(birth: string, sex: "여" | "남", extra = {}) {
 }
 
 const h1 = (name: string | RegExp) => screen.findByRole("heading", { level: 1, name });
-const next = () => screen.getByRole("button", { name: /^다음( · 확인으로)?$/ });
+/** 아래 단추 — 다음 · 몸 그림의 'n곳 (더) 고름 · 증상 고르기' · '더 없어요 · 다음' (#132) */
+const next = () => screen.getByRole("button", { name: /^(다음( · 확인으로)?|\d+곳 (더 )?고름 · 증상 고르기|더 없어요 · 다음)$/ });
 
 /** 건강 · 안전은 다 답한 것 (#110): 질환 없음 · 안전 문항 모두 아니요. 문항은 나이 · 성별로 달라진다 */
 const healthy = (age: number, sex: "여" | "남") => setAllNo({ answers: setDx(newAnswers(), "없음"), age, sex }).health;
@@ -78,6 +79,7 @@ describe("상담 전 체크 — 고민 분야로 시작", () => {
     await user.click(next());
     await user.click(screen.getByRole("button", { name: "3~4일" }));
     await user.click(next());
+    await user.click(next()); // 하루 중 언제 (#132)
     await user.click(screen.getByRole("button", { name: "4" }));
     await user.click(next());
     expect(await h1("신물이 올라옴")).toBeInTheDocument();
@@ -85,12 +87,16 @@ describe("상담 전 체크 — 고민 분야로 시작", () => {
     await user.click(next());
     await user.click(screen.getByRole("button", { name: "매일" }));
     await user.click(next());
+    await user.click(next());
     await user.click(screen.getByRole("button", { name: "8" }));
     await user.click(next());
 
     // 그 밖에 불편한 곳: 분야 체크로 고른 증상이 가슴 · 배에 표시되어 있다
     expect(await h1("그 밖에 불편한 곳")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /가슴 · 배.*분야 체크에서 고른 증상 2개/ })).toBeInTheDocument();
+    // 원문 v1.5 preMap (:59165-59200): '앞에서 답한 불편 n개' + 부위마다 가장 센 것 · 그 부위 조각에 색
+    expect(screen.getByText("앞에서 답한 불편 2개")).toBeInTheDocument();
+    expect(screen.getByText("가슴 · 배 · 신물이 올라옴 · 8/10")).toBeInTheDocument();
+    expect(screen.getByText("이미 답한 곳이에요 · 그 밖에 불편한 곳만 더 골라 주세요")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /더 이상 불편한 곳이 없어요/ }));
     await user.click(next());
 
@@ -141,6 +147,7 @@ describe("상담 전 체크 — 고민 분야로 시작", () => {
       await user.click(next());
       await user.click(screen.getByRole("button", { name: days }));
       await user.click(next());
+      await user.click(next()); // 하루 중 언제 (#132)
       await user.click(screen.getByRole("button", { name: sev }));
       await user.click(next());
     }
@@ -160,6 +167,7 @@ describe("상담 전 체크 — 고민 분야로 시작", () => {
     await user.click(screen.getByRole("button", { name: "‹ 이전" }));
     await user.click(screen.getByRole("button", { name: "‹ 이전" }));
     await user.click(screen.getByRole("button", { name: "‹ 이전" }));
+    await user.click(screen.getByRole("button", { name: "‹ 이전" })); // 하루 중 언제 (#132)
     expect(await h1("수면·스트레스에서 해당하는 것")).toBeInTheDocument();
     pressed("잠들기 어려움"); // 몸 그림에서 고른 증상이 분야 체크에도 켜짐 (반대 방향)
     pressed("자주 깸");

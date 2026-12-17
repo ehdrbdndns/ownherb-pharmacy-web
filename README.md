@@ -24,6 +24,7 @@ Vite + React + TypeScript · 라우터 `react-router` · 시험 Vitest + Testing
 | 가짜 구현 · 시연 페이지 빼고 빌드되나 (+ 빌드 결과에 시연 흔적 없나) | `npm run check:removable` |
 | API 타입 문서 다시 만들기 | `npm run docs:api` |
 | 증상 자료 다시 뽑기 (원문 v13.15R → `src/rules/check/symptomData.ts`, #131 · Node 22.18 이상) | `npm run gen:symptoms` |
+| 몸 그림 자료 다시 뽑기 (원문 v13.15R 목각인형 SVG → `src/rules/check/figureData.ts`, #132 · Node 22.18 이상) | `npm run gen:figure` |
 | 브라우저 e2e | `npm run e2e` (전부 순서대로) · `bash e2e/run-e2e.sh skeleton` (하나) |
 | 전체 여정 + 접근성 실측 | `bash e2e/run-e2e.sh journey` |
 
@@ -90,7 +91,7 @@ src/
     date.ts             한국 날짜 · 시각 하나뿐인 곳: kstDate · kstTime · addDays · daysBetween
     booking.ts          예약 읽기 규칙: 홈 단계 homeStage(none · confirmed) · 다가오는 예약 · 남은 날 · 대상 이름
     check/              order.ts(체크 순서: 단계 정의 CHECK_STEPS · 보이는 화면 · 답해야 다음 · 이어서 하기 · 보내기 검사 · minorSelf)
-                        · body.ts(몸 그림 답 고치기 · 1순위 고민 맞춤) · symptoms.ts(부위 7개 · 고객 화면 증상 목록 · 많이 고른 증상 · 증상 찾기 — symptomData.ts에서 원문 규칙대로 만듦) · symptomData.ts(원문 증상 601 · 바로 진료 21 · 분야 체크 새 번호 7, `npm run gen:symptoms`가 만든 파일 · 대조 시험 symptomData.test.ts가 original/runtime-pin.json(원문 실행 결과)에 늘 맞추고, 원문 파일이 있으면 다시 뽑아서도 맞춤) · bodySession.ts(몸 그림 화면 사이에 이어지는 찾는 글 · 많이 고른 더하기) · basic.ts(생년월일 · 만 나이 ageOf · 기본정보 [다음] 검사 · 키 · 몸무게 소수 한 자리 · BMI 막대 값 · 구간 · 위치, #133)
+                        · body.ts(몸 그림 답 고치기 · 1순위 고민 맞춤) · symptoms.ts(부위 7개 · 고객 화면 증상 목록 · 많이 고른 증상 · 증상 찾기 — symptomData.ts에서 원문 규칙대로 만듦) · symptomData.ts(원문 증상 601 · 바로 진료 21 · 분야 체크 새 번호 7, `npm run gen:symptoms`가 만든 파일 · 대조 시험 symptomData.test.ts가 original/runtime-pin.json(원문 실행 결과)에 늘 맞추고, 원문 파일이 있으면 다시 뽑아서도 맞춤) · bodySession.ts(몸 그림 화면 사이에 이어지는 찾는 글 · 많이 고른 더하기) · figure.ts(몸 그림 조각 ↔ 부위 · 화면마다 조각 상태 · 강도 색 · 자주 놓치는 것 · 분야 체크 답 색, #132) · figureData.ts(원문 목각인형 SVG 자료, `npm run gen:figure`가 만든 파일) · basic.ts(생년월일 · 만 나이 ageOf · 기본정보 [다음] 검사 · 키 · 몸무게 소수 한 자리 · BMI 막대 값 · 구간 · 위치, #133)
                         · consent.ts(앱 동의 필수 3 · 선택 5 · 만 14세 미만 본인은 보호자 동의로 대신) · core.ts(핵심 18문항 · 점수 coreOf · 불편 합계 · 복용 전 기준 baselineOf · W01 만 12세)
                         · goals.ts · cells.ts · goalCheckLink.ts(분야 체크 ↔ 몸 그림) · life.ts(하루 시계 · 생활 · 건강 · 안전) · guardian.ts(보호자 동의)
     course/             schedule.ts(점검 일정 checkSchedule · checkDate · dayNumber · nextCheck)

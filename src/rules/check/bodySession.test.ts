@@ -33,6 +33,12 @@ describe("'많이 고른' 더하기 (원문 b81Done → popAdd 한 번 :22224)",
     const b = moveBodySession(a, detail("0.0.0"), other("pri"), "next", ["0.0.0", "2.3.1"]);
     expect(b.popAdds).toEqual({ "0.0.0": 1, "2.3.1": 1 });
   });
+  it("#132: 부위를 마치고 '다른 부위는 어떠세요?'로 갈 때는 아직 — 그 화면을 지나 앞으로 나갈 때 더한다", () => {
+    const a = moveBodySession(newBodySession(), detail("0.0.0"), other("more"), "next", ["0.0.0"]);
+    expect(a.popAdds).toEqual({});
+    expect(moveBodySession(a, other("more"), region(2), "next", ["0.0.0"]).popAdds).toEqual({});
+    expect(moveBodySession(a, other("more"), other("pri"), "next", ["0.0.0"]).popAdds).toEqual({ "0.0.0": 1 });
+  });
   it("몸 그림 안에서 옮기거나 뒤로 갈 때는 더하지 않는다", () => {
     expect(moveBodySession(newBodySession(), region(0), detail("0.0.0"), "next", ["0.0.0"]).popAdds).toEqual({});
     expect(moveBodySession(newBodySession(), region(0), other("body"), "prev", ["0.0.0"]).popAdds).toEqual({});

@@ -27,7 +27,7 @@ describe("두 갈래 — 고민 분야로 시작", () => {
     const a = withCell("dg.bloat");
     a.body.none = true;
     const list = ids({ answers: a, consented: true, today: TODAY });
-    inOrder(list, ["start", "goal", "goal-check", "since:2.3.0", "days:2.3.0", "sev:2.3.0", "body", "review"]);
+    inOrder(list, ["start", "goal", "goal-check", "since:2.3.0", "days:2.3.0", "tod:2.3.0", "sev:2.3.0", "body", "review"]);
   });
 
   it("분야를 고르기 전에는 분야 체크가 없다 (분야 카드에서 하나를 골라야 다음)", () => {

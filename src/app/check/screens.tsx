@@ -1,17 +1,19 @@
 // 상담 전 체크 화면 본문 — 한 화면 한 질문 (시안 선택 ①-A). 틀(제목 · 진행 · 이전 / 다음)은 CheckPage가 그린다.
-// 몸 그림은 시안에 없어서 #104 부품(Chip)으로 만든다: 부위 7개를 큰 줄 단추로, 부위 안 증상은 Chip 부품으로. 고름은 ✓ + aria-pressed(색만으로 전하지 않음).
+// 몸 그림은 원문 목각인형 SVG(BodyFigure, #132) + 부위 줄 7개, 부위 안 증상은 Chip 부품으로. 고름은 ✓ + aria-pressed(색만으로 전하지 않음).
 import { useEffect, useId, useState, type ReactNode } from "react";
 import type { CheckAnswers, CheckTarget } from "../../api/types";
 import { Checkbox, Chip, TextField } from "../../ui";
 import { BMI_SCALE, BMI_TICKS, KID_BMI_NOTE, birthMessage, birthMonthText, birthState, birthText, bmiOf, bmiPos, bmiZone, hwExample, parseSize, settleSize, showBmiBar, sizeBad } from "../../rules/check/basic";
-import { answerPick, choosePri, setNone, setSex, togglePick, toggleRegion } from "../../rules/check/body";
+import { answerPick, choosePri, regionTap, setNone, setSex, togglePick, toggleRegion, toggleTod, undoneRegions } from "../../rules/check/body";
+import { FIG_PARTS, doneRegions, figureParts, missedFor, preCount, preTint } from "../../rules/check/figure";
+import { BodyFigure } from "./BodyFigure";
 import { AGE_BY_GUARDIAN_NOTE, APP_CONS, APP_CONS_RETRACT, APP_CONS_SENS_NOTE, APP_OPT, APP_REQ, isReqOnly, reqItems, toggleReqOnly } from "../../rules/check/consent";
 import { setExtra, setGoal, toggleCell, toggleSub } from "../../rules/check/goalCheckLink";
 import { GOAL_BY_KEY, MENS_OPTIONS, cardExamples, cellOn, cellsOf, extraList, extraVal, goalsFor, pregAsk, pregAsked, setPreg } from "../../rules/check/goals";
 import { bySev, picksIn, type Facts, type Screen } from "../../rules/check/order";
 import { GUARDIAN_AGE } from "../../rules/check/guardian";
 import { CELLS } from "../../rules/check/cells";
-import { A01O, A02O, DAYS, REGIONS, SEARCH_LABEL, SINCE, SYM_BY_ID, groupsOf, regionOf, searchLine, searchPlaceholder, searchSyms, topOf, GROUP_PAGE, type PopAdds } from "../../rules/check/symptoms";
+import { A01O, A02O, DAYS, REGIONS, TOD, SEARCH_LABEL, SINCE, SYM_BY_ID, groupsOf, regionOf, searchLine, searchPlaceholder, searchSyms, topOf, GROUP_PAGE, type PopAdds } from "../../rules/check/symptoms";
 import type { AppConsentInput } from "../../api/types";
 import { UrgentAndEtc } from "./screensLife";
 import { SUICIDE_HOTLINE, URGENT_ADVICE, isSelfHarm, urgentPicked } from "../../rules/check/body";
@@ -414,39 +416,125 @@ export function PregScreen({ screen, facts, answers, onChange }: ScreenProps) {
   );
 }
 
-export function BodyScreen({ facts, answers, onChange }: ScreenProps) {
+/** 몸 그림 화면(부위 고르기 · 다른 부위)에서 CheckPage로 옮겨 달라는 것 */
+export interface BodyNav {
+  /** 부위 화면으로 (답한 부위 고치기 · 새로 고른 부위) */
+  onOpen: (ri: number) => void;
+}
+
+/** 부위 줄 7개 — 원문 pieceRows (:22174 .b100-rl): 이름 + 답했으면 'n가지 답함' (마음은 그림에 없어 줄로만 고른다) */
+function RegionRows({ answers, onTap }: { answers: CheckAnswers; onTap: (ri: number) => void }) {
+  const done = doneRegions(answers);
+  return (
+    <fieldset className="check-q check-fig-rows">
+      <legend className="ui-visually-hidden">부위</legend>
+      {REGIONS.map((r) => {
+        const on = answers.body.regions.includes(r.ri);
+        const n = picksIn(answers, r.ri).length;
+        return (
+          <Chip key={r.ri} selected={on} onChange={() => onTap(r.ri)} className="check-fig-row">
+            <span className="check-fig-row-text">
+              <b>{r.t}</b>
+              {on && done.includes(r.ri) && <span className="check-fig-row-done">{n ? `${n}가지 답함` : "답함"}</span>}
+            </span>
+          </Chip>
+        );
+      })}
+    </fieldset>
+  );
+}
+
+/** 부위 줄 · 조각을 누름 — 답한 부위는 지우지 않고 고치러 연다 (버그 고침 #132) */
+const tapper = (answers: CheckAnswers, onChange: ScreenProps["onChange"], onOpen: BodyNav["onOpen"]) => (ri: number) => {
+  const r = regionTap(answers, ri);
+  if (r.kind === "open") onOpen(ri);
+  else onChange(r.answers);
+};
+
+/** 고민 분야로 시작했을 때 '앞에서 답한 불편 n개' (원문 v1.5 preMap :59165-59200) */
+function PreList({ answers }: { answers: CheckAnswers }) {
+  const pre = preTint(answers);
+  if (!pre.length) return null;
+  return (
+    <div className="check-pre">
+      <b>앞에서 답한 불편 {preCount(answers)}개</b>
+      {pre.map((x) => (
+        <span key={x.ri} style={{ ["--pz" as string]: x.color }}>
+          <i aria-hidden="true" />
+          {REGIONS[x.ri].t} · {SYM_BY_ID[x.id].t.replace(/\s*\(.+\)$/, "")}
+          {x.value ? ` · ${x.value}/10` : ""}
+        </span>
+      ))}
+      <small>이미 답한 곳이에요 · 그 밖에 불편한 곳만 더 골라 주세요</small>
+    </div>
+  );
+}
+
+/** 그림 상태 + 분야 체크 답 색 (고민 분야로 시작) */
+function partsWithPre(answers: CheckAnswers, mode: "pick" | "more") {
+  const parts = figureParts(answers, mode);
+  for (const x of preTint(answers)) for (const p of FIG_PARTS) if (p.ri === x.ri && !parts[p.k].color) parts[p.k] = { ...parts[p.k], tint: x.color };
+  return parts;
+}
+
+/** 어디가 불편하세요? — 원문 b81 'body' (:22174-22178 · 최종 모양 G-ik4 :35580-35612): 왼쪽 몸 그림 · 오른쪽 부위 줄 */
+export function BodyScreen({ facts, answers, onChange, onOpen }: ScreenProps & BodyNav) {
   const noneLabel = facts.branch === "goal" ? "더 이상 불편한 곳이 없어요" : "불편한 곳 없어요";
   const noneHint = facts.branch === "goal" ? "앞에서 답한 것 말고 없다면 이것만 누르고 다음으로" : "아픈 곳이 없다면 이것만 누르고 다음으로";
   const hintId = useId();
+  const tap = tapper(answers, onChange, onOpen);
+  const picked = answers.body.regions.length > 0;
   return (
     <div className="check-body">
-      <fieldset className="check-q">
-        <legend className="check-q-legend">불편한 부위 · 여러 개</legend>
-        <div className="check-rows">
-          {REGIONS.map((r) => {
-            const inRegion = picksIn(answers, r.ri);
-            const viaChk = inRegion.filter((id) => answers.body.picks[id].fromGoalCheck).length; // 분야 체크로 고른 증상도 여기에 표시한다
-            const own = inRegion.length - viaChk;
-            return (
-              <Choice
-                key={r.ri}
-                title={r.t}
-                desc={[r.sub, viaChk ? `분야 체크에서 고른 증상 ${viaChk}개` : null, own ? `고른 증상 ${own}개` : null].filter(Boolean).join(" · ")}
-                selected={answers.body.regions.includes(r.ri)}
-                onPick={() => onChange(toggleRegion(answers, r.ri))}
-              />
-            );
-          })}
-        </div>
-      </fieldset>
-      <div className="check-none">
-        <Chip selected={answers.body.none} onChange={() => onChange(setNone(answers))} className="check-choice check-none-btn" aria-describedby={hintId}>
-          {noneLabel}
-        </Chip>
-        <p id={hintId} className="check-q-sub">
-          {noneHint}
-        </p>
+      <div className="check-fig">
+        <BodyFigure parts={partsWithPre(answers, "pick")} onPick={tap} />
+        <RegionRows answers={answers} onTap={tap} />
       </div>
+      <PreList answers={answers} />
+      {picked ? (
+        <button type="button" className="ui-btn ui-btn--secondary ui-btn--block check-fig-none" onClick={() => onChange(setNone(answers))}>
+          불편한 곳이 없어요
+        </button>
+      ) : (
+        <div className="check-none">
+          <Chip selected={answers.body.none} onChange={() => onChange(setNone(answers))} className="check-none-btn" aria-describedby={hintId}>
+            {noneLabel}
+          </Chip>
+          <p id={hintId} className="check-q-sub">
+            {noneHint}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** 다른 부위는 어떠세요? — 원문 b81 'more' (:22174-22178): 답한 조각은 강도 색, 자주 놓치는 것, 없어요 · 몸 그림 확인 */
+export function MoreScreen({ facts, answers, onChange, onOpen, onMiss, onNone }: ScreenProps & BodyNav & { onMiss: (ri: number, q: string) => void; onNone: () => void }) {
+  const tap = tapper(answers, onChange, onOpen);
+  const missId = useId();
+  return (
+    <div className="check-body">
+      <h2 className="check-more-title">다른 부위는 어떠세요?</h2>
+      <div className="check-fig check-fig--more">
+        <BodyFigure parts={partsWithPre(answers, "more")} onPick={tap} />
+        <RegionRows answers={answers} onTap={tap} />
+      </div>
+      <div className="check-miss" role="group" aria-labelledby={missId}>
+        <b id={missId}>자주 놓치는 것</b>
+        <div className="check-miss-chips">
+          {missedFor(facts.sex).map((m) => (
+            <button key={m.t} type="button" className="ui-chip check-miss-chip" onClick={() => onMiss(m.ri, m.q)}>
+              {m.t}
+            </button>
+          ))}
+        </div>
+      </div>
+      {undoneRegions(answers).length > 0 && (
+        <button type="button" className="ui-btn ui-btn--secondary ui-btn--block check-fig-none" onClick={onNone}>
+          없어요 · 몸 그림 확인
+        </button>
+      )}
     </div>
   );
 }
@@ -576,11 +664,29 @@ const QUESTIONS: Record<string, { legend: string; sub?: string; key: "since" | "
   shape: { legend: "대변 모양은 주로 어떤가요?", key: "shape", options: indexed(A02O) },
 };
 
-export const isSymptomStep = (step: string) => step in QUESTIONS;
+export const isSymptomStep = (step: string) => step in QUESTIONS || step === "tod";
+
+/** 하루 중 언제 · 여러 개 (원문 :22189 · '때 없음'은 혼자 :22217) */
+function TodQuestion({ id, answers, onChange }: { id: string; answers: CheckAnswers; onChange: ScreenProps["onChange"] }) {
+  const cur = answers.body.picks[id]?.tod ?? [];
+  return (
+    <fieldset className="check-q">
+      <legend className="check-q-legend">하루 중 언제 · 여러 개</legend>
+      <div className="check-chips">
+        {TOD.map((t, i) => (
+          <Chip key={i} selected={cur.includes(i)} onChange={() => onChange(toggleTod(answers, id, i))}>
+            {t}
+          </Chip>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
 
 export function SymptomScreen({ screen, answers, onChange }: ScreenProps) {
-  const q = QUESTIONS[screen.step];
   const id = screen.arg!;
+  if (screen.step === "tod") return <TodQuestion key={screen.id} id={id} answers={answers} onChange={onChange} />;
+  const q = QUESTIONS[screen.step];
   return (
     <OneOf
       key={screen.id}

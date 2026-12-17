@@ -16,7 +16,8 @@
     "e2e": "bash e2e/run-e2e.sh",
     "check:removable": "bash scripts/check-removable.sh",
     "docs:api": "node scripts/api-docs.mjs",
-    "gen:symptoms": "node scripts/gen-symptoms.ts"
+    "gen:symptoms": "node scripts/gen-symptoms.ts",
+    "gen:figure": "node scripts/gen-body-figure.ts"
   },
   "dependencies": {
     "@fontsource/noto-sans-kr": "^5.3.2",

@@ -116,6 +116,18 @@
   --exact-who-pad-x: 14px;
   --exact-kid-pad-y: 14px;
   --exact-kid-gap: 10px;
+  /* 몸 그림 (#132, tokens.ts exact) */
+  --exact-fig-h: 400px;
+  --exact-fig-h-more: 367px;
+  --exact-fig-gap: 10px;
+  --exact-fig-row-pad-y: 6px;
+  --exact-fig-row-h: 53px;
+  --exact-fig-row-h-more: 50px;
+  --exact-fig-none-h: 45px;
+  --exact-fig-glow: 3px;
+  --exact-fig-glow-wide: 7px;
+  --exact-miss-pad-x: 10px;
+  --exact-miss-chip-pad-x: 2px;
 
   /* 크기 */
   --tap-min: 44px;

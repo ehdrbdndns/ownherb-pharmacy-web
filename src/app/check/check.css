@@ -216,25 +216,36 @@
   font-size: var(--font-size-small);
 }
 
-/* '불편한 곳 없어요' — 따로 떨어진 굵은 테두리 단추 (N:1806 강조) */
-.check-none {
-  padding-top: var(--space-4);
-  border-top: var(--border-width) solid var(--color-line);
-}
-
+/* '불편한 곳 없어요' — 원문 최종(#132): 칸 없이 ○ + 명조 20 · 아래 금빛 안내 */
 .check-none-btn.ui-chip {
   justify-content: center;
-  min-height: calc(var(--control-height) + var(--space-4));
-  border-width: var(--border-width);
-  border-color: var(--color-text);
+  width: 100%;
+  min-height: var(--control-height);
+  border-color: transparent;
+  background: transparent;
   color: var(--color-text);
-  font-size: var(--font-size-h3);
-  font-weight: var(--font-weight-medium);
-  letter-spacing: var(--tracking-label);
+  font-family: var(--font-family-serif);
+  font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-regular);
+}
+
+/* ○ (원문) — 그림 글자라 읽지 않음 */
+.check-none-btn.ui-chip:not([aria-pressed="true"])::before {
+  content: "○" / "";
+}
+
+.check-none-btn.ui-chip[aria-pressed="true"] {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--color-accent-hover);
 }
 
 .check-none .check-q-sub {
-  margin: var(--space-2) 0 0;
+  margin: 0;
+  color: var(--color-accent);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-medium);
   text-align: center;
 }
 
@@ -960,4 +971,216 @@ a.home-check:hover .home-check-title {
 /* 찾기 결과 줄 — 알림 자리는 늘 있고, 비었을 때는 ui-visually-hidden으로 자리를 차지하지 않는다 (#131) */
 .check-body > .check-search-line {
   margin: calc(-1 * var(--space-2)) 0 0;
+}
+
+/* ── 몸 그림 (#132) — 원문 b81 최종 모양 G-ik4 :35580-35612 · body() :22134-22146 ── */
+/* 왼쪽 그림(163 × 400, 다른 부위 150 × 367) · 오른쪽 부위 줄 7개 (사이 10, 줄 사이는 원문 5 · 4 → 누르는 곳 사이 8) */
+.check-fig {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--exact-fig-gap);
+}
+
+.check-fig .fig {
+  flex: none;
+  width: auto;
+  height: var(--exact-fig-h);
+  aspect-ratio: 200 / 490;
+  overflow: visible;
+}
+
+.check-fig--more .fig {
+  height: var(--exact-fig-h-more);
+}
+
+/* 조각: 바탕 · 켜짐(금) · 포커스(밝은 테두리). 답한 조각의 강도 색은 BodyFigure가 칠한다. 반짝임은 멈춘 모양 */
+.fig-part path {
+  fill: var(--color-bg);
+}
+
+.fig-part.is-on path {
+  fill: var(--color-accent);
+  stroke: var(--color-accent);
+  stroke-width: 2.4;
+}
+
+/* 답한 조각: 강도 색 + 번짐 (원문 .b81-z.hot :58495) */
+.fig-part.is-hot path {
+  fill: var(--z);
+  stroke: var(--z);
+  stroke-width: 1.2;
+  filter: drop-shadow(0 0 var(--exact-fig-glow) var(--z)) drop-shadow(0 0 var(--exact-fig-glow-wide) color-mix(in srgb, var(--z) 55%, transparent));
+}
+
+/* 분야 체크 답 색 (고민 분야로 시작, 원문 .b81-z.pre15z :59268) */
+.fig-part.is-pre path {
+  fill: var(--pz);
+  fill-opacity: 0.95;
+  stroke: var(--pz);
+  stroke-width: 1;
+  filter: drop-shadow(0 0 var(--exact-fig-glow) var(--pz));
+}
+
+.fig-part[role="button"] {
+  cursor: pointer;
+}
+
+/* 키보드 초점: 테(전역 :focus-visible) + 그 조각을 밝게 칠함 — 어느 조각인지 보이게 */
+.fig-part:focus-visible path {
+  fill: var(--color-focus);
+  fill-opacity: 1;
+  stroke: var(--color-focus);
+  stroke-width: 2.4;
+}
+
+.fig-deco {
+  pointer-events: none;
+}
+
+.check-fig-rows {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-2); /* 원문 5 → 누르는 곳 사이 8 */
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.check-fig-row.ui-chip {
+  justify-content: center;
+  width: 100%;
+  min-height: var(--exact-fig-row-h);
+  padding: var(--exact-fig-row-pad-y) var(--space-2);
+  border-color: transparent;
+  box-shadow: var(--shadow-hairline);
+  color: var(--color-text);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-medium);
+  text-align: center;
+}
+
+.check-fig--more .check-fig-row.ui-chip {
+  min-height: var(--exact-fig-row-h-more);
+}
+
+.check-fig-row.ui-chip:hover:not(:disabled) {
+  border-color: transparent;
+  box-shadow: inset 0 calc(-1 * var(--border-width)) 0 var(--color-line-strong);
+}
+
+/* 고름: ✓ 금 · 글자 밝은 금 · 금 밑줄 (원문 .b100-rb.on) */
+.check-fig-row.ui-chip[aria-pressed="true"] {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: inset 0 calc(-1 * var(--border-width)) 0 var(--color-accent);
+  color: var(--color-accent-hover);
+}
+
+.check-fig-row .ui-chip-mark {
+  color: var(--color-accent);
+}
+
+.check-fig-row-text {
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+}
+
+.check-fig-row-text b {
+  font-weight: var(--font-weight-medium);
+}
+
+.check-fig-row-done {
+  color: var(--color-accent);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-medium);
+}
+
+/* 고른 뒤 작은 '불편한 곳이 없어요' · 다른 부위의 '없어요 · 몸 그림 확인' */
+.check-fig-none.ui-btn {
+  min-height: var(--exact-fig-none-h);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-medium);
+}
+
+/* 다른 부위는 어떠세요? (원문 .b81-h b) */
+.check-more-title {
+  margin: 0;
+  color: var(--color-text-body);
+  font-family: var(--font-family);
+  font-size: var(--font-size-lead);
+  font-weight: var(--font-weight-medium);
+}
+
+/* 자주 놓치는 것 (원문 .b81-miss :35604-35608) — 이름표 글자는 대비 4.5에 맞춰 밝기만 올림 */
+.check-miss {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--exact-miss-pad-x);
+}
+
+.check-miss > b {
+  flex: 0 0 52px;
+  color: var(--color-text-subtle);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-heading);
+}
+
+.check-miss-chips {
+  display: flex;
+  flex: 1 1 auto;
+  gap: var(--space-2); /* 원문 5 → 누르는 곳 사이 8 */
+  min-width: 0;
+}
+
+.check-miss-chip.ui-chip {
+  flex: 1 1 0;
+  justify-content: center;
+  min-width: 0;
+  min-height: 52px;
+  padding: var(--exact-fig-row-pad-y) var(--exact-miss-chip-pad-x);
+  border-color: transparent;
+  box-shadow: var(--shadow-hairline);
+  color: var(--color-text-body);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-medium);
+  text-align: center;
+}
+
+/* 앞에서 답한 불편 (고민 분야로 시작, 원문 .pre15 :59269-59272) */
+.check-pre {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--exact-fig-row-pad-y) var(--exact-fig-gap);
+  color: var(--color-text-body);
+  font-size: var(--font-size-small);
+}
+
+.check-pre b {
+  width: 100%;
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-medium);
+}
+
+.check-pre span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--exact-fig-row-pad-y);
+}
+
+.check-pre i {
+  width: var(--exact-fig-gap);
+  height: var(--exact-fig-gap);
+  border-radius: var(--radius-pill);
+  background: var(--pz);
+}
+
+.check-pre small {
+  font-size: var(--font-size-small);
 }

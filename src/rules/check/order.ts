@@ -112,7 +112,7 @@ export function syncPri(a: CheckAnswers): CheckAnswers["priority"] {
 
 export const kidPrefix = (f: Facts) => (f.target === "kid" && (f.age == null || f.age < 19) ? "아이: " : "");
 
-/** 고른 증상 하나의 자세히 화면들: 언제부터 · 며칠 · 강도 (+ 추위 · 더위 방향 · 대변 모양) */
+/** 고른 증상 하나의 자세히 화면들: 언제부터 · 며칠 · 하루 중 언제 · 강도 (+ 추위 · 더위 방향 · 대변 모양) */
 function detailSpecs(id: string, eyebrow: string, region?: number): ScreenSpec[] {
   const s = SYM_BY_ID[id];
   const q = (step: string, ok: (v: CheckAnswers["body"]["picks"][string]) => boolean, msg: string): ScreenSpec => ({
@@ -127,6 +127,8 @@ function detailSpecs(id: string, eyebrow: string, region?: number): ScreenSpec[]
   return [
     q("since", (v) => inRange(v.since, 0, SINCE.length - 1), "언제부터인지 골라 주세요"),
     q("days", (v) => inRange(v.days, DAYS[0][0], DAYS[DAYS.length - 1][0]), "며칠 있었는지 골라 주세요"),
+    // 하루 중 언제 (#132, 원문 :22189) — 여러 개, 막지 않는다 (원문 최종 '답해야 다음' must :55978은 며칠 · 강도 · 방향 · 대변 모양만)
+    q("tod", () => true, ""),
     q("sev", (v) => inRange(v.intensity, 1, 10), "얼마나 불편했는지 골라 주세요"),
     ...(id === COLD_HOT ? [q("dir", (v) => inRange(v.direction, 0, A01O.length - 1), "어느 쪽인지 골라 주세요")] : []),
     ...(id === BOWEL ? [q("shape", (v) => inRange(v.shape, 0, A02O.length - 1), "대변 모양을 골라 주세요")] : []),
@@ -235,6 +237,9 @@ function periodPreg(f: Facts): ScreenSpec[] {
 /** 본인 대상인데 만 14세 미만 — 앱 동의의 '만 14세 이상' 대신 보호자 동의를 근거로 한다 */
 export const minorSelf = (f: Pick<Facts, "answers" | "today" | "target">) => f.target === "self" && needsGuardian(f.answers, f.today);
 
+/** 몸 그림 화면 제목 (부위 고르기 · 다른 부위 같음) */
+const bodyTitle = (f: Facts) => (f.branch === "goal" ? "그 밖에 불편한 곳" : "어디가 불편하세요?");
+
 /** 체크 단계 정의 — 위에서 아래 순서. 다음 티켓은 맨 위 주석의 '자리'에 단계를 끼운다 */
 export const CHECK_STEPS: StepDef[] = [
   // #130 대상(누가 상담받으세요?) — 늘 맨 앞. 고른 대상은 예약에 올린다(booking.changeTarget → 체크 상태의 대상 → answers.target)
@@ -300,14 +305,19 @@ export const CHECK_STEPS: StepDef[] = [
   { step: "chk-detail", when: { branch: "goal" }, expand: chkDetail },
   {
     step: "body",
-    title: (f) => (f.branch === "goal" ? "그 밖에 불편한 곳" : "어디가 불편하세요?"),
-    lead: (f) =>
-      f.branch === "goal"
-        ? "분야 체크에 없던 불편이 있으면 골라 주세요. 겹쳐도 괜찮아요."
-        : "불편한 부위를 모두 골라 주세요. 다음 화면에서 부위마다 증상을 골라요.",
+    title: (f) => bodyTitle(f),
+    // 불편한 곳으로 시작: 원문 최종 화면은 제목만 (#132 — 안내 줄 :22174 span은 :35585에서 숨김)
+    lead: (f) => (f.branch === "goal" ? "분야 체크에 없던 불편이 있으면 골라 주세요. 겹쳐도 괜찮아요." : ""),
     check: (f) => (f.answers.body.none || f.answers.body.regions.length ? null : "불편한 부위를 고르거나 '불편한 곳 없어요'를 눌러 주세요"),
   },
   { step: "body-detail", expand: bodyDetail },
+  // #132 '다른 부위는 어떠세요?' (원문 b81 ph 'more' :22174) — 고른 부위를 모두 마친 뒤. 제목은 몸 그림과 같고 화면 안에 '다른 부위는 어떠세요?'
+  // 새로 고른 부위는 그 부위 화면으로 (CheckPage), 답한 부위를 누르면 고치러 연다. 확인 체크 2개(원문 최종 :22200 자리)는 #134 확인 화면 몫
+  {
+    step: "more",
+    title: (f) => bodyTitle(f),
+    show: (f) => !f.answers.body.none && f.answers.body.regions.length > 0,
+  },
   {
     step: "pri",
     title: "가장 불편한 것 하나",
