@@ -47,7 +47,7 @@ export function sizeError(height: number | null, weight: number | null, age: num
 }
 
 /**
- * 기본정보 화면 [다음] (원문 순서): 키 · 몸무게 비었으면 '키와 몸무게를 적어 주세요'(한-17 :54597-54602) → 성별(:14339대 기본 검사)
+ * 기본정보 화면 [다음] (원문 순서): 키 · 몸무게 비었으면 '키와 몸무게를 적어 주세요'(한-17 :54597-54602) → 성별(ikCan basic :3056)
  * → 범위(:59067-59078). 통과면 null
  */
 export function basicError(a: { sex: string | null; height: number | null; weight: number | null }, age: number | null): string | null {

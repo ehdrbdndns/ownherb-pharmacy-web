@@ -412,8 +412,10 @@
   min-width: 0;
 }
 
+/* 제목 뒤 금빛 번짐 안이라 원문 #7F9C95(약한 글자)는 번짐 위 3.7 — 명도만 올려 보조색(번짐 위 5.2 실측).
+   이름 · 값은 크기로 가른다(원문 14 · 15 → 14 · 16) */
 .check-basic-who dt {
-  color: var(--color-text-subtle);
+  color: var(--color-text-muted);
   font-size: var(--font-size-small);
   font-weight: var(--font-weight-medium);
 }
@@ -421,7 +423,7 @@
 .check-basic-who dd {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: var(--font-size-small);
+  font-size: var(--font-size-body);
   font-weight: var(--font-weight-medium);
 }
 
