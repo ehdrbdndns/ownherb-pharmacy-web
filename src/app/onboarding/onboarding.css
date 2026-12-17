@@ -82,7 +82,6 @@
 
 /* 원문 30px 세 줄 (N:46647) → 32 */
 .start-title {
-  max-width: 7em;
   font-size: var(--font-size-display);
   word-break: keep-all;
 }
@@ -98,7 +97,7 @@
   font-size: var(--font-size-body);
 }
 
-/* 연결 · 로그인 안내 카드 '연결이 안 되면' (원문 .ap73-card :18905 · A :46667~46668) — 옅은 판 · 둥근 모서리 */
+/* 이름 · 번호 화면 안내 카드 '연결이 안 되면' (원문 .ap73-card :18905 · A :46667~46668) — 옅은 판 (모서리는 이 테마의 --radius-md = 0) */
 .start-help {
   display: grid;
   gap: var(--space-1);

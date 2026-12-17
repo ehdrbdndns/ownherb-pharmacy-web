@@ -74,7 +74,7 @@ src/
                         · check.css · guardian.css
     onboarding/         6단계 전 (#120 · #123 · #124 · #126 · #127): LinkOpenPage(/r/예약코드 알림톡 링크 — 열 수 있으면 코드 기억(linkCode.ts, 탭 sessionStorage), 아니면 잊고 처음 화면)
                         · StartPages(/start 앱 시작 — 원문 글 · 모양, 단추 둘: [이름 · 전화번호로 시작] → /start/link · [아직 예약 전이에요 · 네이버 예약] = 네이버 예약 링크
-                        · /start/link 연결 · 로그인 — 이름 · 휴대폰 번호 → [확인하고 시작](원문 잣대), 맞지 않으면 원문 안내 카드 알림
+                        · /start/link 앱 연결 — 이름 · 휴대폰 번호 → [확인하고 시작](원문 잣대), 맞지 않으면 원문 안내 카드 알림
                         · /start/consent 앱 동의 · ConsentStep(동의 화면)) · StageHome(2단계 홈 원문 A 모양 가운데 한 줄: OWNHERB → 이름 →
                         '오늘 상담이 있어요' · '상담까지 n일' → 큰 시각 → 장소 → '네이버 예약에서 바꾸기 · 취소'(늘 보임) → 체크 칸 → 119 안내
                         · NoBookingHome: 같은 틀에 '아직 예약이 없어요' → '상담 예약하기' 칸 → 119 안내) · onboarding.css

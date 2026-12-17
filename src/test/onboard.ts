@@ -21,9 +21,8 @@ export function fromLink({
   date = "2026-12-15",
   time = "11:00",
 }: { now?: Date; mock?: Mock; name?: string; phone?: string; date?: string; time?: string }) {
-  const result = mock.demo.naverBooking({ name, phone, date, time });
-  const link = mock.demo.latestLink();
-  if (!link) throw new Error(`예약이 들어오지 않았어요: ${result}`);
+  const { text, link } = mock.demo.naverBooking({ name, phone, date, time });
+  if (!link) throw new Error(`예약이 들어오지 않았어요: ${text}`);
   return { ...renderApp({ mock, path: link }), link };
 }
 

@@ -44,7 +44,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (!res.ok) {
-    // 서버 오류를 ApiError로 바꿔 던진다 (code는 api-bundle.md '오류 코드' 6개 중 하나, message는 고객이 읽는 한국어)
+    // 서버 오류를 ApiError로 바꿔 던진다 (code는 api-bundle.md '오류 코드' 5개 중 하나 — src/api/errors.ts ApiErrorCode, message는 고객이 읽는 한국어)
     const e = (await res.json().catch(() => null)) as { code?: ApiErrorCode; message?: string } | null;
     if (e?.code && e.message) throw new ApiError(e.code, e.message);
     throw new Error(`요청 실패 ${res.status}`);

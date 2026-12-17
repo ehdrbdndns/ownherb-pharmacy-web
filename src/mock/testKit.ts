@@ -2,6 +2,7 @@
 import type { ApiError } from "../api/errors";
 import type { PharmacyApi } from "../api/types";
 import type { DemoControls } from ".";
+import { LINK_PREFIX } from "../rules/link";
 
 /** 2026-12-14 월 14:00 KST */
 export const NOW = new Date("2026-12-14T05:00:00Z");
@@ -15,10 +16,9 @@ export async function linked(
   demo: DemoControls,
   { name = "김민지", phone = "010-1234-5678", date = "2026-12-15", time = "11:00" }: { name?: string; phone?: string; date?: string; time?: string } = {},
 ) {
-  const text = demo.naverBooking({ name, phone, date, time });
-  const link = demo.latestLink();
+  const { text, link } = demo.naverBooking({ name, phone, date, time });
   if (!link) throw new Error(`예약이 들어오지 않았어요: ${text}`);
-  return api.link.connect({ code: link.replace(/^\/r\//, ""), name, phone });
+  return api.link.connect({ linkCode: link.slice(LINK_PREFIX.length), name, phone });
 }
 
 /** 거절(ApiError)을 받아 돌려준다. 통과하면 실패 */

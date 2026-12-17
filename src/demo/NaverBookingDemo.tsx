@@ -20,10 +20,9 @@ export function NaverBookingDemo({ controls, onResult }: { controls: DemoControl
   const tomorrow = addDays(controls.today(), 1);
 
   const book = () => {
-    const before = controls.latestLink();
-    onResult(controls.naverBooking({ name, phone, date: date || tomorrow, time }));
-    const after = controls.latestLink();
-    setLink(after !== before ? after : null);
+    const r = controls.naverBooking({ name, phone, date: date || tomorrow, time });
+    onResult(r.text);
+    setLink(r.link);
   };
 
   return (

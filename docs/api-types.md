@@ -71,11 +71,11 @@ type LinkStatus = { linked: false } | { linked: true; name: string; phone: strin
 
 ### `ConnectInput`
 
-앱 연결하기 입력. code = 예약 확정 알림톡 링크(/r/예약코드)의 예약코드, 링크 없이 시작했으면 null
+앱 연결하기 입력. linkCode = 예약 확정 알림톡 링크(/r/예약코드)의 예약코드(방문 예약번호 Booking.code와 다르다), 링크 없이 시작했으면 null
 
 | 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
-| `code` | `string \| null` | 예 | — |
+| `linkCode` | `string \| null` | 예 | — |
 | `name` | `string` | 예 | — |
 | `phone` | `string` | 예 | — |
 
@@ -86,8 +86,8 @@ type LinkStatus = { linked: false } | { linked: true; name: string; phone: strin
 | 함수 | 입력 | 출력 | 설명 |
 |---|---|---|---|
 | `status` | 없음 | `LinkStatus` | — |
-| `openLink` | `code: string` | `boolean` | 알림톡 링크 열기 — 그 예약이 있고 열 수 있으면(확정 · 날짜가 지나지 않음) true. 틀렸거나 취소됐거나 오래됐으면 false, 까닭 · 예약 내용은 알려 주지 않는다 |
-| `connect` | `input: ConnectInput` | `LinkStatus` | 연결하기 — 링크의 예약과 이름 · 번호가 맞으면 연결. 링크 없이(code null)는 전에 연결한 이름 · 번호만. 맞지 않으면 ApiError("no-match"), 이름 · 번호 모양이 틀리면 ApiError("invalid-input") |
+| `openLink` | `linkCode: string` | `boolean` | 알림톡 링크 열기 — 그 예약이 있고 열 수 있으면(확정 · 날짜가 지나지 않음) true. 틀렸거나 취소됐거나 오래됐으면 false, 까닭 · 예약 내용은 알려 주지 않는다 |
+| `connect` | `input: ConnectInput` | `LinkStatus` | 연결하기 — 링크의 예약과 이름 · 번호가 맞으면 연결. 링크 없이(linkCode null) · 링크의 예약이 그새 취소 · 지났으면 전에 연결한 이름 · 번호만. 맞지 않으면 ApiError("no-match"), 이름 · 번호 모양이 틀리면 ApiError("invalid-input") |
 | `consent` | 없음 | `AppConsent \| null` | 앱 동의 기록 (아직 안 했으면 null). 처음 한 번만 받는다 (#109) |
 | `saveConsent` | `input: AppConsentInput` | `AppConsent` | 앱 동의 저장 (처음). 필수 셋이 다 아니면 ApiError("invalid-input"), 연결 전이면 ApiError("not-linked") |
 | `updateOptional` | `opt: Partial<Record<AppOptKey, boolean>>` | `AppConsent` | 선택 동의 바꾸기 ('내 정보'). 동의 기록이 없으면 ApiError("not-found") |

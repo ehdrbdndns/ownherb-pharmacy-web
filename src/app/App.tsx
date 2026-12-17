@@ -9,6 +9,7 @@ import { CheckInPage, ConditionPage } from "./checkin/CheckInPages";
 import { ConsentPage } from "./me/ConsentPage";
 import { MePage } from "./me/MePage";
 import { applySavedTextSize } from "./me/textSizePref";
+import { LINK_PREFIX } from "../rules/link";
 import { LinkOpenPage } from "./onboarding/LinkOpenPage";
 import { StartConsentPage, StartLinkPage, StartPage } from "./onboarding/StartPages";
 import { HomePage } from "./pages/HomePage";
@@ -31,7 +32,7 @@ export function App({ routes = [] }: { routes?: ExtraRoute[] }) {
         {/* 홈 = 단계마다 다른 화면: 앱 연결 전 → 앱 시작, 예약 없음 → 예약 없는 홈, 확정 → 상담까지 n일, 수령 뒤 복약 중 홈 */}
         <Route index element={<HomePage />} />
         {/* 2단계 알림톡 링크 → 앱 시작 → 이름 · 번호 → 동의 (#127) */}
-        <Route path="r/:code" element={<LinkOpenPage />} />
+        <Route path={`${LINK_PREFIX.slice(1)}:linkCode`} element={<LinkOpenPage />} />
         <Route path="start" element={<StartPage />} />
         <Route path="start/link" element={<StartLinkPage />} />
         <Route path="start/consent" element={<StartConsentPage />} />

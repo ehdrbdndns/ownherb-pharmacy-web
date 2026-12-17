@@ -16,11 +16,12 @@ it("네이버 예약 → 링크 → 연결 → 동의 → 체크 → 보내기 �
   const { api, demo } = createMemoryMock({ now: NOW });
 
   // 네이버 예약이 들어와 약국이 확인함(시연 '네이버 예약 들어옴') → 예약 확정 알림톡의 링크(/r/예약코드) → 링크 열기 → 이름 · 번호로 연결 (인증번호 없음)
-  expect(demo.naverBooking({ ...ME, date: "2026-12-15", time: "11:00" })).toMatch(/확정/);
-  const code = demo.latestLink()!.replace(/^\/r\//, "");
+  const booked = demo.naverBooking({ ...ME, date: "2026-12-15", time: "11:00" });
+  expect(booked.text).toMatch(/확정/);
+  const code = booked.link!.slice("/r/".length);
   expect(await api.link.openLink(code)).toBe(true);
-  await expect(api.link.connect({ code, name: ME.name, phone: "010-1234-0000" })).rejects.toMatchObject({ code: "no-match" });
-  expect(await api.link.connect({ code, ...ME })).toEqual({ linked: true, ...ME });
+  await expect(api.link.connect({ linkCode: code, name: ME.name, phone: "010-1234-0000" })).rejects.toMatchObject({ code: "no-match" });
+  expect(await api.link.connect({ linkCode: code, ...ME })).toEqual({ linked: true, ...ME });
   expect(await api.booking.mine()).toMatchObject([{ date: "2026-12-15", time: "11:00", status: "확정", target: "본인", name: ME.name }]);
 
   // 2단계 상담 전 체크: 앱 동의 → 이어서 하기 저장 → 보내기 (잠들기 2 · 1순위 고민 '잠들기 어려움' 4)

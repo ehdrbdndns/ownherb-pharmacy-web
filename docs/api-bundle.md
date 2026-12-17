@@ -22,7 +22,7 @@ PharmacyApi = { booking, link, check, course }   // src/api/types.ts
 - `message`는 고객이 읽는 글이다. 가짜 구현이 쓰는 글(예: "이름을 두 글자 이상 넣어 주세요")을 그대로 써도 된다.
 - 날짜는 한국 날짜 `YYYY-MM-DD`, 시간은 `HH:MM`(한국 시각), 때(`...At`)는 ISO 8601 글자. `Date` 객체를 넘기지 않는다.
 - 화면은 **불러온 데이터를 창으로 돌아올 때 · 시계 알림(`clock.subscribe`) 때 다시 불러온다**(`useApiData`, `src/api/context.tsx`). 서버가 바꾼 것(네이버 예약 들어옴 · 답 도착)을 바로 보이려면 실제 구현의 `Clock.subscribe`에서 새로 고침 신호를 보내거나 주기적으로 알리면 된다. 하지 않아도 창으로 돌아오면 반영된다.
-- 고객 한 명 = 앱 연결한 휴대폰 하나. 모든 함수는 그 고객의 데이터만 다룬다. 로그인 세션 방식은 서버가 정한다.
+- 고객 한 명 = 앱 연결한 휴대폰 하나. 모든 함수는 그 고객의 데이터만 다룬다. 연결 세션 방식은 서버가 정한다.
 
 ## 2. 오류 코드
 
@@ -44,16 +44,16 @@ PharmacyApi = { booking, link, check, course }   // src/api/types.ts
 
 | 함수 | 입력 | 출력 | 오류 | 서버가 하는 일 |
 |---|---|---|---|---|
-| `booking.mine` | 없음 | `Booking[]` | — | 로그인(앱 연결)한 휴대폰의 예약 전부, 들어온 순서(앞이 먼저). 네이버 예약을 읽은 결과라 상태는 `확정` · `취소` · `완료`뿐이다. `완료` = 그 상담 뒤 약을 받음(수령 완료) — 수령 때 진행 중이던 예약은 예약 날짜가 수령일 뒤여도 모두 `완료`가 된다. 수령 뒤에 들어온 예약만 다음 상담으로 남는다 |
+| `booking.mine` | 없음 | `Booking[]` | — | 앱 연결한 휴대폰의 예약 전부, 들어온 순서(앞이 먼저). 네이버 예약을 읽은 결과라 상태는 `확정` · `취소` · `완료`뿐이다. `완료` = 그 상담 뒤 약을 받음(수령 완료) — 수령 때 진행 중이던 예약은 예약 날짜가 수령일 뒤여도 모두 `완료`가 된다. 수령 뒤에 들어온 예약만 다음 상담으로 남는다 |
 | `booking.changeTarget` | `id: string, target: BookingTarget` | `Booking` | `not-found` `not-linked` `conflict` `invalid-input` | 대상(본인 · 아이 · 다른 분)과 예약자 이름 · 휴대폰을 바꾼다. 시간 · 상태는 그대로. 진행 중 예약만, 이미 진행 중 예약이 있는 대상이면 `conflict` |
 
 ### 2단계 앱 연결 · 앱 동의 — `link`
 
 | 함수 | 입력 | 출력 | 오류 | 서버가 하는 일 |
 |---|---|---|---|---|
-| `link.status` | 없음 | `LinkStatus` | — | 현재 로그인(앱 연결) 상태. 세션 방식(쿠키 · 토큰)은 서버가 정한다 |
-| `link.openLink` | `code: string` | `boolean` | — | **예약 확정 알림톡 링크 `/r/예약코드`를 열 때.** 그 코드의 예약이 있고 `확정`이며 날짜가 오늘이나 뒤면 `true`. 없는 코드 · `취소` · `완료` · 날짜가 지난 예약은 `false` — 까닭 · 이름 · 번호 · 날짜는 돌려주지 않는다(링크만 넘어가도 남의 예약을 볼 수 없게). 화면은 `true`면 코드를 기억하고, 어느 쪽이든 일반 시작 화면으로 간다 |
-| `link.connect` | `input: ConnectInput` | `LinkStatus` | `no-match` `invalid-input` | **인증번호 없이 연결한다.** 코드가 있으면 그 예약(`openLink`가 `true`인 것)의 예약자(네이버 예약에 올라온 이름 · 휴대폰)와 이름 · 번호가 같아야 한다. 코드가 `null`(링크 없이 시작)이면 전에 연결한 적 있는 이름 · 번호만(다시 오는 고객 로그인). 아니면 `no-match`. 이름 2자 미만 · 휴대폰이 `01[016789]` + 7~8자리가 아니면 `invalid-input`. 번호는 숫자만 견준다. 연결하면 세션을 만들고 이름 · 휴대폰이 예약자가 된다 |
+| `link.status` | 없음 | `LinkStatus` | — | 현재 앱 연결 상태. 세션 방식(쿠키 · 토큰)은 서버가 정한다 |
+| `link.openLink` | `linkCode: string` | `boolean` | — | **예약 확정 알림톡 링크 `/r/예약코드`를 열 때.** 그 코드의 예약이 있고 `확정`이며 날짜가 오늘이나 뒤면 `true`. 없는 코드 · `취소` · `완료` · 날짜가 지난 예약은 `false` — 까닭 · 이름 · 번호 · 날짜는 돌려주지 않는다(링크만 넘어가도 남의 예약을 볼 수 없게). 화면은 `true`면 코드를 기억하고, 어느 쪽이든 일반 시작 화면으로 간다 |
+| `link.connect` | `input: ConnectInput` | `LinkStatus` | `no-match` `invalid-input` | **인증번호 없이 연결한다.** `linkCode`(알림톡 링크의 예약코드 — 방문 예약번호 `Booking.code`와 다르다)의 예약이 열 수 있는 것(`openLink`가 `true`)이면 그 예약자(네이버 예약에 올라온 이름 · 휴대폰)와 이름 · 번호가 같아야 한다. `linkCode`가 `null`(링크 없이 시작)이거나 링크의 예약이 그새 취소 · 지났으면 전에 연결한 적 있는 이름 · 번호만(다시 오는 고객의 다시 연결). 아니면 `no-match`. 이름 2자 미만 · 휴대폰이 `01[016789]` + 7~8자리가 아니면 `invalid-input`. 번호는 숫자만 견준다. 연결하면 세션을 만들고 이름 · 휴대폰이 예약자가 된다 |
 | `link.consent` | 없음 | `AppConsent \| null` | — | 앱 동의 기록. 처음 한 번만 받는다(없으면 `null`) |
 | `link.saveConsent` | `input: AppConsentInput` | `AppConsent` | `not-linked` `invalid-input` | 필수 3개(`age` · `basic` · `sens`)가 모두 `true`여야 저장(아니면 `invalid-input`). 본인 대상이 만 14세 미만이면 `age` 대신 `ageByGuardian: true` — 지금 체크(확정 예약)의 보호자 동의가 끝나 있어야 한다(아니면 `invalid-input`), 기록에 `ageByGuardian: true`. `at`은 처음 동의한 때, `updatedAt`은 서버 시각 |
 | `link.updateOptional` | `opt: Partial<Record<AppOptKey, boolean>>` | `AppConsent` | `not-found` | 선택 동의(`noti` · `track` · `hq` · `mkt` · `wear`)만 바꾼다. 기록이 없으면 `not-found`. `mkt`는 `course.setContinueMarketing`과 같은 값 |
@@ -142,7 +142,7 @@ PharmacyApi = { booking, link, check, course }   // src/api/types.ts
 
 ## 6. 아직 정해지지 않은 것 (회사가 정할 것)
 
-- 로그인 세션 방식 · 링크 코드 모양 · 이름 · 번호 연결보다 본인 확인을 더 세게 할지(지금은 인증번호 없음, #125 범위 밖)
+- 연결 세션 방식 · 링크 예약코드 모양 · 이름 · 번호 연결보다 본인 확인을 더 세게 할지(지금은 인증번호 없음, #125 범위 밖)
 - 알림(문자 · 알림톡 · 푸시)을 보낼지 · 수단과 비용, 점검 알림을 보낼지 · 보낸다면 시각 (화면 안 알림 카드는 없다)
 - 규칙 모듈을 서버와 공유할지(공유 패키지) 서버에서 다시 구현할지
 - 보호자 동의 링크 페이지의 주소 · 디자인(이 앱 밖)

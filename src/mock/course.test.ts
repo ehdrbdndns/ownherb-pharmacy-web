@@ -72,7 +72,7 @@ describe("수령 완료 → 그 상담 예약은 '완료'", () => {
     const [today] = await api.booking.mine();
     demo.completePickup({ preset: "tang-2", days: 14, receivedOn: "2026-12-14" });
     expect((await api.booking.mine()).find((b) => b.id === today.id)?.status).toBe("완료");
-    expect(demo.naverBooking({ date: "2026-12-16", time: "11:00" })).toMatch(/확정/);
+    expect(demo.naverBooking({ date: "2026-12-16", time: "11:00" }).text).toMatch(/확정/);
   });
 });
 

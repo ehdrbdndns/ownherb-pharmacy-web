@@ -57,7 +57,6 @@ describe("시연 조정 페이지 /demo", () => {
     expect(await screen.findByText("확정 · 12월 17일 (목) 15:30 · 김지수")).toBeInTheDocument();
     const link = within(group).getByRole("link", { name: "알림톡 링크 열기" });
     expect(link.getAttribute("href")).toMatch(/^\/r\/[a-z0-9]{8}$/);
-    expect(link).toHaveAttribute("href", mock.demo.latestLink());
     expect(link).toHaveAttribute("target", "_blank");
     // '처음으로' 뒤에는 칸도 처음 값으로 · 링크 단추는 없어진다
     await user.click(screen.getByRole("button", { name: "처음으로" }));

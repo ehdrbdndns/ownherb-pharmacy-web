@@ -33,7 +33,13 @@ describe("1 · 앱 처음 연 사람 → 앱 시작 → 이름 · 번호 → 동
   it("앱 시작: 원문 글(:18590~18592) · 단추 둘([아직 예약 전이에요 · 네이버 예약] → 네이버 예약 새 탭, [이름 · 전화번호로 시작] → 이름 · 번호) · 로고는 화면 안 OWNHERB 하나", async () => {
     renderApp({ now: NOW });
     const start = await screen.findByTestId("start");
-    expect(within(start).getByRole("heading", { level: 1, name: "상담 예약부터 복용 경과까지 한곳에서" })).toBeInTheDocument();
+    const title = within(start).getByRole("heading", { level: 1, name: "상담 예약부터 복용 경과까지 한곳에서" });
+    // 원문 :18590 차례: 작은 글 '한약국 · 현대백화점 판교점' → OWNHERB → 제목, 제목은 <br>로 세 줄
+    const eyebrow = within(start).getByText("한약국 · 현대백화점 판교점");
+    const wordmark = within(start).getByRole("link", { name: "오너브 처음 화면" });
+    expect(eyebrow.compareDocumentPosition(wordmark) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(wordmark.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(title.querySelectorAll("br")).toHaveLength(2);
     expect(start).toHaveTextContent("한약국 · 현대백화점 판교점");
     expect(start).toHaveTextContent("예약하신 이름과 전화번호로 시작해요."); // 원문 :18590 그대로 (#127)
     expect(within(start).getByText("진단이 아닌 상담 참고용이에요. 불편하면 의료기관을 찾아 주세요.")).toBeInTheDocument(); // 원문 :18591
@@ -70,8 +76,10 @@ describe("1 · 앱 처음 연 사람 → 앱 시작 → 이름 · 번호 → 동
     expect(await screen.findByRole("heading", { level: 1, name: "예약하신 이름과 전화번호를 넣어 주세요" })).toBeInTheDocument();
     await login(user, "김지수", "01012345678");
 
-    expect(await screen.findByRole("heading", { level: 1, name: "김지수 님, 동의 설정을 해 주세요" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "김○○ 님, 동의 설정을 해 주세요" })).toBeInTheDocument();
     expect(screen.getByText(/여기서 한 번만 받아요/)).toBeInTheDocument();
+    // 원문 :18604 maskName — 첫 글자만 두고 ○, 줄은 '님,' 뒤에서 바꾼다
+    expect(screen.getByRole("heading", { level: 1, name: "김○○ 님, 동의 설정을 해 주세요" }).querySelectorAll("br")).toHaveLength(1);
     const start = screen.getByRole("button", { name: "동의하고 시작" });
     expect(start).toBeDisabled();
     expect(screen.getByText("필수 항목 세 가지에 동의해 주세요")).toBeInTheDocument();
@@ -146,13 +154,12 @@ describe("1 · 앱 처음 연 사람 → 앱 시작 → 이름 · 번호 → 동
     await user.clear(name);
     await user.type(name, "김지수");
     await user.click(screen.getByRole("button", { name: "확인하고 시작" }));
-    expect(await screen.findByRole("heading", { level: 1, name: "김지수 님, 동의 설정을 해 주세요" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: "김○○ 님, 동의 설정을 해 주세요" })).toBeInTheDocument();
   });
 
   it("틀린 · 취소된 · 오래된 링크는 오류 없이 일반 시작 화면 — 링크 없이 처음인 사람은 이어지지 않는다", async () => {
     const mock = createMemoryMock({ now: NOW });
-    mock.demo.naverBooking({ name: "김지수", phone: "010-1234-5678", date: "2026-12-15", time: "11:00" });
-    const link = mock.demo.latestLink()!;
+    const link = mock.demo.naverBooking({ name: "김지수", phone: "010-1234-5678", date: "2026-12-15", time: "11:00" }).link!;
     const cancelled = () => mock.store.set("booking.list", mock.store.get<{ status: string }[]>("booking.list")!.map((b) => ({ ...b, status: "취소" })));
     for (const [label, path, before] of [
       ["틀린 링크", "/r/zzzzzzzz", () => {}],
@@ -174,8 +181,7 @@ describe("1 · 앱 처음 연 사람 → 앱 시작 → 이름 · 번호 → 동
 
   it("날짜가 지난 예약의 링크도 일반 시작 화면", async () => {
     const mock = createMemoryMock({ now: NOW });
-    mock.demo.naverBooking({ name: "김지수", phone: "010-1234-5678", date: "2026-12-15", time: "11:00" });
-    const link = mock.demo.latestLink()!;
+    const link = mock.demo.naverBooking({ name: "김지수", phone: "010-1234-5678", date: "2026-12-15", time: "11:00" }).link!;
     mock.demo.advanceDays(2);
     const { user, api } = renderApp({ mock, path: link });
     await user.click(await screen.findByRole("link", { name: "이름 · 전화번호로 시작" }));
@@ -186,16 +192,15 @@ describe("1 · 앱 처음 연 사람 → 앱 시작 → 이름 · 번호 → 동
 
   it("이미 연결한 사람이 링크를 열면 홈", async () => {
     const mock = linkedMock({ now: NOW });
-    mock.demo.naverBooking({ date: "2026-12-15", time: "11:00" });
-    renderApp({ mock, path: mock.demo.latestLink()! });
+    renderApp({ mock, path: mock.demo.naverBooking({ date: "2026-12-15", time: "11:00" }).link! });
     expect(await screen.findByTestId("stage-confirmed")).toBeInTheDocument();
   });
 
-  it("다시 오는 고객(동의 기록 있음)은 같은 화면으로 로그인 — 링크 없이도, 동의 화면 없이 바로 홈", async () => {
+  it("다시 오는 고객(동의 기록 있음)은 같은 화면으로 다시 연결 — 링크 없이도, 동의 화면 없이 바로 홈", async () => {
     const mock = createMemoryMock({ now: NOW });
     const { user } = fromLink({ mock });
     await onboard(user); // 처음 연결 · 동의
-    // 연결만 풀린 상태(다른 기기 · 다시 로그인) 흉내: 동의 기록은 남는다
+    // 연결만 풀린 상태(다른 기기 · 다시 연결) 흉내: 동의 기록은 남는다
     await act(async () => {
       mock.store.set("link.status", { linked: false });
       mock.demo.advanceDays(0);
@@ -205,6 +210,26 @@ describe("1 · 앱 처음 연 사람 → 앱 시작 → 이름 · 번호 → 동
     await login(user, "김지수", "010-1234-5678");
     expect(await screen.findByTestId("stage-confirmed")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: /동의 설정/ })).toBeNull();
+  });
+
+  it("다시 오는 고객이 연 링크의 예약이 연결 전에 취소돼도, 전에 연결한 이름 · 번호로 이어진다", async () => {
+    const mock = createMemoryMock({ now: NOW });
+    const first = fromLink({ mock });
+    await onboard(first.user);
+    first.unmount();
+    mock.store.set("link.status", { linked: false });
+    // 첫 예약은 끝났고(완료) 다음 예약이 들어와 새 알림톡 링크
+    mock.store.set("booking.list", mock.store.get<{ status: string }[]>("booking.list")!.map((b) => ({ ...b, status: "완료" })));
+    const { link } = mock.demo.naverBooking({ name: "김지수", phone: "010-1234-5678", date: "2026-12-20", time: "11:00" });
+    const { user } = renderApp({ mock, path: link! });
+    await screen.findByTestId("start");
+    // 링크를 연 뒤 네이버에서 그 예약이 취소됨
+    mock.store.set("booking.list", mock.store.get<{ date: string; status: string }[]>("booking.list")!.map((b) => (b.date === "2026-12-20" ? { ...b, status: "취소" } : b)));
+    await user.click(screen.getByRole("link", { name: "이름 · 전화번호로 시작" }));
+    await login(user, "김지수", "010-1234-5678");
+    // 이어지고(동의는 이미 받음) 예약이 취소됐으니 예약 없는 홈
+    expect(await screen.findByTestId("stage-none")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 
   it("앱 동의에 '만 14세 이상입니다'가 필수로 있고, 14세 미만을 건너뛰는 링크는 없다 (원문 ap73 동의 설정)", async () => {

@@ -2,11 +2,11 @@
 //   /r/:code        예약 확정 알림톡의 링크 — 예약코드를 기억하고 처음 화면으로 (LinkOpenPage)
 //   /start          앱 시작 — 작은 OWNHERB(로고 링크, 머리 로고 줄 없음) · '상담 예약부터 복용 경과까지 한곳에서' · '예약하신 이름과 전화번호로 시작해요.'
 //                   · [아직 예약 전이에요 · 네이버 예약] → 네이버 예약(새 탭 · ADR 0003) · [이름 · 전화번호로 시작] → 이름 · 번호
-//   /start/link     연결 · 로그인 — 이름 · 휴대폰 번호 → [확인하고 시작]. 인증번호 없음. 링크의 예약과 맞아야 이어진다(링크 없이는 다시 오는 고객만).
+//   /start/link     앱 연결 — 이름 · 휴대폰 번호 → [확인하고 시작]. 인증번호 없음. 링크의 예약과 맞아야 이어진다(링크 없이 · 링크의 예약이 그새 취소 · 지났으면 다시 오는 고객만).
 //                   맞지 않으면 원문 안내 카드('연결이 안 되면')를 알린다. 동의를 안 했으면 /start/consent, 했으면 홈
 //   /start/consent  앱 동의 — 필수 3 · 선택 5, 여기서 한 번만 (GLOSSARY 앱 동의). '만 14세 이상입니다'도 필수.
 //   동의 뒤 홈: 확정된 예약이 있으면 2단계 홈('상담까지 n일'), 없으면 예약 없는 홈 — 탭 넷 (HomePage · #124)
-// 근거: raw/assignment/v3/ownherb-pharmacy-v13.15R.html:18590~18592 (ap73 시작 화면 글 · 단추 둘) · :18593~18601 (연결 · 로그인) · :18602~18610 (동의)
+// 근거: raw/assignment/v3/ownherb-pharmacy-v13.15R.html:18590~18592 (ap73 시작 화면 글 · 단추 둘) · :18593~18601 (이름 · 번호로 앱 연결) · :18602~18610 (동의)
 //   단추 둘의 차례: 원문 :32208 '.ph-foot:has(> .ap73-sub) column-reverse' — 보조 단추가 위, 큰 단추가 아래.
 // 원문과 다른 점: '예약 정보로 채우기 (시험)' 단추(:18599)는 시험용이라 넣지 않는다(#125) — 같은 일은 알림톡 링크가 한다.
 //   번호 칸의 '-' 자동 넣기(fmtPh :18575)는 #129.
@@ -16,6 +16,7 @@ import { useApi, useApiData } from "../../api/context";
 import { ApiError, errorMessage } from "../../api/errors";
 import type { AppConsentInput } from "../../api/types";
 import { emptyConsent, reqDone, reqMissText } from "../../rules/check/consent";
+import { CONNECT_HELP, CONNECT_HELP_TITLE, connectReady, maskName } from "../../rules/link";
 import { Button, SkeletonScreen, TextField } from "../../ui";
 import { ConsentScreen } from "../check/screens";
 import { Logo } from "../Logo";
@@ -28,8 +29,11 @@ export const START_PATH = "/start";
 export const START_LINK_PATH = "/start/link";
 export const START_CONSENT_PATH = "/start/consent";
 
-/** 원문 ap73Login 잣대 (:18594): 이름 2자 이상 · 번호 01[016789] + 7~8자리 (숫자만 보고) */
-export const loginReady = (name: string, phone: string) => name.trim().length >= 2 && /^01[016789]\d{7,8}$/.test(phone.replace(/\D/g, ""));
+/**
+ * 앱 시작 화면 아래 안내 (원문 :18591). 홈의 SAFETY_NOTE('…숨쉬기 어렵거나 가슴이 아프면 바로 119에 연락하세요', 원문 :18625)와
+ * 일부러 다르다 — 원문이 화면마다 다른 문장을 쓴다 (#127에서 원문대로 되돌림)
+ */
+export const START_NOTE = "진단이 아닌 상담 참고용이에요. 불편하면 의료기관을 찾아 주세요.";
 
 /** /start — 이미 연결했거나 복약 중이면 홈으로 */
 export function StartPage() {
@@ -47,12 +51,17 @@ export function StartScreen() {
   return (
     <section className="start start--home" data-testid="start">
       <header className="start-hero glow-host">
-        <Logo short className="stage-wm" />
+        {/* 원문 :18590 차례: 작은 글 → OWNHERB → 제목(세 줄, 줄은 <br>로) */}
         <p className="start-eyebrow">한약국 · 현대백화점 판교점</p>
-        <h1 className="start-title glow">상담 예약부터 복용 경과까지 한곳에서</h1>
+        <Logo short className="stage-wm" />
+        <h1 className="start-title glow">
+          상담 예약부터 <br />
+          복용 경과까지 <br />
+          한곳에서
+        </h1>
         <p className="start-lead">예약하신 이름과 전화번호로 시작해요.</p>
       </header>
-      <p className="stage-note start-note">진단이 아닌 상담 참고용이에요. 불편하면 의료기관을 찾아 주세요.</p>
+      <p className="stage-note start-note">{START_NOTE}</p>
       <div className="start-foot">
         <NaverLink className="ui-btn ui-btn--quiet ui-btn--block start-sub">아직 예약 전이에요 · 네이버 예약</NaverLink>
         <Link to={START_LINK_PATH} className="ui-btn ui-btn--primary ui-btn--block start-cta">
@@ -71,11 +80,11 @@ export function StartLinkPage() {
   });
   if (data === undefined) return <SkeletonScreen label="앱을 여는 중" />;
   if (data.linked) return <Navigate to={data.done ? "/" : START_CONSENT_PATH} replace />;
-  return <LoginScreen />;
+  return <ConnectScreen />;
 }
 
-/** 연결 · 로그인 화면 (원문 :18593~18601). 처음이면 연결, 다시 오면 로그인 — 방법은 같다 */
-function LoginScreen() {
+/** 이름 · 번호로 앱 연결 화면 (원문 :18593~18601). 처음 연결이든 다시 오는 고객이든 방법은 같다 */
+function ConnectScreen() {
   const api = useApi();
   const navigate = useNavigate();
   const [name, setName] = useState("");
@@ -85,7 +94,7 @@ function LoginScreen() {
   const [missed, setMissed] = useState(0);
   const [error, setError] = useState("");
   const helpRef = useRef<HTMLDivElement>(null);
-  const ok = loginReady(name, phone);
+  const ok = connectReady(name, phone);
   useEffect(() => {
     if (missed) helpRef.current?.focus();
   }, [missed]);
@@ -96,7 +105,7 @@ function LoginScreen() {
     setBusy(true);
     setError("");
     try {
-      await api.link.connect({ code: linkCode(), name, phone });
+      await api.link.connect({ linkCode: linkCode(), name, phone });
       forgetLinkCode();
       const consent = await api.link.consent();
       navigate(reqDone(consent) ? "/" : START_CONSENT_PATH, { replace: true });
@@ -120,13 +129,13 @@ function LoginScreen() {
         전화번호를 넣어 주세요
       </h1>
       <p className="stage-lead">네이버 예약 때 쓰신 그대로요. 처음이면 연결, 다시 오셨으면 로그인이에요. 방법은 같아요.</p>
-      <form className="start-login ui-stack" onSubmit={submit} noValidate>
+      <form className="start-connect ui-stack" onSubmit={submit} noValidate>
         <TextField label="이름" autoComplete="name" placeholder="예) 김민지" value={name} onChange={(e) => setName(e.target.value)} />
         <TextField label="휴대폰 번호" type="tel" inputMode="tel" autoComplete="tel" placeholder="010-1234-5678" value={phone} onChange={(e) => setPhone(e.target.value)} />
         {/* 원문 안내 카드 — 늘 보인다. 맞지 않으면 같은 카드를 알림(role=alert)으로 다시 그리고 초점을 옮긴다. 글은 그대로, 테만 틀림 색(눈으로도 알게) */}
         <div key={missed} ref={helpRef} className={missed ? "start-help start-help--miss" : "start-help"} role={missed ? "alert" : undefined} tabIndex={missed ? -1 : undefined} data-testid="start-help">
-          <b>연결이 안 되면</b>
-          <span>이름 · 번호가 네이버 예약과 같은지 확인해 주세요. 그래도 안 되면 약국에 말씀해 주세요.</span>
+          <b>{CONNECT_HELP_TITLE}</b>
+          <span>{CONNECT_HELP}</span>
         </div>
         {error && (
           <p className="booking-error" role="alert">
@@ -182,7 +191,11 @@ export function ConsentStep({ next }: { next: string }) {
 
   return (
     <section className="start start--form">
-      <h1>{data.link.name} 님, 동의 설정을 해 주세요</h1>
+      {/* 원문 :18604 — 가린 이름(maskName) · '님,' 뒤에서 줄 바꿈 */}
+      <h1>
+        {maskName(data.link.name)} 님, <br />
+        동의 설정을 해 주세요
+      </h1>
       <p className="stage-lead">여기서 한 번만 받아요 · 상담 전 체크에서는 다시 묻지 않아요. 필수 세 가지에 동의하면 시작할 수 있고, 선택은 나중에 '내 정보'에서 바꿀 수 있어요.</p>
       <ConsentScreen value={value} onChange={setValue} />
       {!ok && (

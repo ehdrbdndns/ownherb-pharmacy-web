@@ -8,6 +8,7 @@ import { createContext, useContext, useEffect } from "react";
 import { useLocation } from "react-router";
 import { useApiData } from "../api/context";
 import { reqDone } from "../rules/check/consent";
+import { LINK_PREFIX } from "../rules/link";
 import { SkeletonScreen } from "../ui";
 import { AppShell } from "./AppShell";
 import { frameKind } from "./tabs";
@@ -44,7 +45,7 @@ export function Frame() {
     );
   // 홈(/) · /start는 화면 안에 작은 OWNHERB(로고 링크)가 있다 — 앱 시작 · 2단계 홈. 6단계 복약 중 홈은 머리 로고 그대로.
   // 알림톡 링크(/r/예약코드)는 확인한 뒤 홈(/)으로 가므로 그동안도 머리 로고 줄을 두지 않는다 — 앱 시작 화면 위에 로고 줄이 끼었다 빠지지 않게 (#127)
-  const ownLogo = pathname === "/start" || pathname.startsWith("/r/") || (pathname === "/" && !data.inCourse);
+  const ownLogo = pathname === "/start" || pathname.startsWith(LINK_PREFIX) || (pathname === "/" && !data.inCourse);
   return (
     <FrameRefresh.Provider value={reload}>
       <ScrollToTop />

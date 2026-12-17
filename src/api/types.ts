@@ -64,9 +64,9 @@ export interface BookingApi {
 /** 앱 연결 상태. 연결하면 이름 · 휴대폰이 예약자가 된다 */
 export type LinkStatus = { linked: false } | { linked: true; name: string; phone: string };
 
-/** 앱 연결하기 입력. code = 예약 확정 알림톡 링크(/r/예약코드)의 예약코드, 링크 없이 시작했으면 null */
+/** 앱 연결하기 입력. linkCode = 예약 확정 알림톡 링크(/r/예약코드)의 예약코드(방문 예약번호 Booking.code와 다르다), 링크 없이 시작했으면 null */
 export interface ConnectInput {
-  code: string | null;
+  linkCode: string | null;
   name: string;
   phone: string;
 }
@@ -75,8 +75,8 @@ export interface ConnectInput {
 export interface LinkApi {
   status(): Promise<LinkStatus>;
   /** 알림톡 링크 열기 — 그 예약이 있고 열 수 있으면(확정 · 날짜가 지나지 않음) true. 틀렸거나 취소됐거나 오래됐으면 false, 까닭 · 예약 내용은 알려 주지 않는다 */
-  openLink(code: string): Promise<boolean>;
-  /** 연결하기 — 링크의 예약과 이름 · 번호가 맞으면 연결. 링크 없이(code null)는 전에 연결한 이름 · 번호만. 맞지 않으면 ApiError("no-match"), 이름 · 번호 모양이 틀리면 ApiError("invalid-input") */
+  openLink(linkCode: string): Promise<boolean>;
+  /** 연결하기 — 링크의 예약과 이름 · 번호가 맞으면 연결. 링크 없이(linkCode null) · 링크의 예약이 그새 취소 · 지났으면 전에 연결한 이름 · 번호만. 맞지 않으면 ApiError("no-match"), 이름 · 번호 모양이 틀리면 ApiError("invalid-input") */
   connect(input: ConnectInput): Promise<LinkStatus>;
   /** 앱 동의 기록 (아직 안 했으면 null). 처음 한 번만 받는다 (#109) */
   consent(): Promise<AppConsent | null>;
