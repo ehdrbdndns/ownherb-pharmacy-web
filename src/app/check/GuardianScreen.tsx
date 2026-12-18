@@ -73,7 +73,25 @@ export function GuardianItem({ guardian, setHow, g }: { guardian: GuardianConsen
  * 보호자 동의 방법 칸 (원문 guardHTML :28186-28216) — 동의 화면 '전체 동의' 아래 (원문 ikMain :28270-28274).
  * own = 연결한 휴대폰 — 보호자 번호가 같으면 막는다 (#130)
  */
-export function GuardianHowBlock({ facts, guardian, reload, own, how, setHow, g }: Pick<ScreenProps, "facts"> & { guardian: GuardianConsent; reload: () => Promise<void>; own?: string; how: GuardianHow | null; setHow: (h: GuardianHow) => void; g: GuardianRun }) {
+export function GuardianHowBlock({
+  facts,
+  guardian,
+  reload,
+  own,
+  how,
+  setHow,
+  g,
+  onRestart,
+}: Pick<ScreenProps, "facts"> & {
+  guardian: GuardianConsent;
+  reload: () => Promise<void>;
+  own?: string;
+  how: GuardianHow | null;
+  setHow: (h: GuardianHow) => void;
+  g: GuardianRun;
+  /** 보호자가 동의하지 않은 뒤 [처음 화면으로] (원문 ikReset :28205) */
+  onRestart: () => void;
+}) {
   const api = useApi();
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(guardian.name ?? "");
@@ -90,6 +108,7 @@ export function GuardianHowBlock({ facts, guardian, reload, own, how, setHow, g 
 
   const run = (f: () => Promise<unknown>) => g.run(f, () => setEditing(false));
   const agreed = guardian.state === "agreed";
+  const refused = guardian.state === "refused";
   const sent = (guardian.state === "waiting" || guardian.state === "expired") && how === "phone" && !editing;
   const inputErr = guardianInputError(name, phone, own);
   const sendLine = () => `${guardian.name} 님 · ${formatPhoneGuardian(guardian.phone)} · ${kstTime(guardian.sentAt!)} 보냄`;
@@ -107,7 +126,19 @@ export function GuardianHowBlock({ facts, guardian, reload, own, how, setHow, g 
         </div>
       </fieldset>
 
-      {how === "here" && (
+      {refused && (
+        // 원문 g184-w no (:28205) — 문진을 멈춘다
+        <div className="guardian-wait ui-stack">
+          <Notice tone="warn" title="보호자가 동의하지 않았어요">
+            <p>문진을 여기서 마쳐요 · 입력한 생년월일 · 보호자 연락처는 지웠어요</p>
+          </Notice>
+          <Button variant="secondary" block disabled={g.busy} onClick={onRestart}>
+            처음 화면으로
+          </Button>
+        </div>
+      )}
+
+      {!refused && how === "here" && (
         <p className="check-note">
           위 <b>{GUARD_ITEM.t}</b>를 보호자가 직접 눌러 주세요.
         </p>
@@ -121,7 +152,7 @@ export function GuardianHowBlock({ facts, guardian, reload, own, how, setHow, g 
         </Notice>
       )}
 
-      {how === "phone" && !agreed && !sent && (
+      {how === "phone" && !agreed && !refused && !sent && (
         <div className="guardian-form ui-stack">
           <TextField label="보호자 이름" placeholder="예: 김보호" autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} />
           <TextField

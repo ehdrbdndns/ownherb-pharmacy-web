@@ -110,7 +110,7 @@ describe("체크 순서 — 보호자 동의", () => {
 
   it("보호자 동의 전에는 [다음]이 막히고, 동의하면 열린다", () => {
     const a = done("20121215");
-    expect(canNext(ctx(a), "consent")).toEqual({ ok: false, reason: "보호자 동의를 받아야 다음으로 갈 수 있어요" });
+    expect(canNext(ctx(a), "consent")).toEqual({ ok: false, reason: "보호자 동의 방법을 골라 주세요" });
     expect(canNext(ctx(a, true), "consent")).toEqual({ ok: true });
     expect(nextScreen(ctx(a, true), "consent")).toBe("basic");
   });
@@ -120,7 +120,7 @@ describe("체크 순서 — 보호자 동의", () => {
       for (const start of ["goal", "body"] as const)
         for (const under14 of [true, false, undefined]) {
           const a = done("20121215", target, { start, under14: target === "kid" ? under14 ?? true : undefined });
-          expect(submitError(ctx(a))).toBe("보호자 동의를 받아야 다음으로 갈 수 있어요");
+          expect(submitError(ctx(a))).toBe("보호자 동의 방법을 골라 주세요");
           expect(firstIncomplete(ctx(a))).toBe("consent");
           // 뒤쪽 화면에 저장해 둔 자리가 있어도 동의 화면(보호자 동의)으로 돌아간다
           expect(resumeAt(ctx({ ...a, at: "review" }))).toBe("consent");
@@ -165,3 +165,40 @@ describe("보호자 번호가 연결한 번호와 같으면 막는다 (#130 버�
   });
 });
 
+describe("동의 화면 [다음] 막힘 — 한 규칙(consentVerdict)이 화면 · canNext · 보내기 검사에 같은 말 (원문 ikCan :28262, #135)", () => {
+  const kid = done("20121215", "kid", { under14: true });
+  const at = (c: CheckContext) => [canNext(c, "consent"), submitError(c)];
+  const no = (reason: string) => [{ ok: false, reason }, reason];
+
+  it("방법을 안 골랐으면 '보호자 동의 방법을 골라 주세요'", () => {
+    expect(at({ ...ctx(kid), guardian: { state: "none" } })).toEqual(no("보호자 동의 방법을 골라 주세요"));
+  });
+
+  it("휴대폰: 보내기 전 · 기다리는 중", () => {
+    expect(at({ ...ctx(kid), guardian: { state: "none", how: "phone" } })).toEqual(no("보호자 휴대폰으로 동의 요청을 보내 주세요"));
+    expect(at({ ...ctx(kid), guardian: { state: "expired", how: "phone" } })).toEqual(no("보호자 휴대폰으로 동의 요청을 보내 주세요"));
+    expect(at({ ...ctx(kid), guardian: { state: "waiting", how: "phone" } })).toEqual(no("보호자 동의를 기다리는 중이에요"));
+  });
+
+  it("함께 있어요: [필수] 보호자 동의도 남은 필수 수에 든다 (앱 동의를 마쳤으면 1개)", () => {
+    expect(at({ ...ctx(kid), guardian: { state: "none", how: "here" } })).toEqual(no("필수 동의 1개가 남았어요"));
+    expect(at({ ...ctx(kid), consented: false, guardian: { state: "none", how: "here" } })).toEqual(no("필수 동의 4개가 남았어요"));
+    expect(at({ ...ctx(kid), consented: false, appLeft: 1, guardian: { state: "none", how: "here" } })).toEqual(no("필수 동의 2개가 남았어요"));
+  });
+
+  it("화면에서 고른 방법(how)이 서버 값보다 먼저", () => {
+    expect(canNext({ ...ctx(kid), guardian: { state: "none" }, how: "phone" }, "consent")).toEqual({ ok: false, reason: "보호자 휴대폰으로 동의 요청을 보내 주세요" });
+  });
+
+  it("보호자가 동의하지 않았으면 '보호자가 동의하지 않아 문진을 이어 갈 수 없어요' (원문 g184No · :28262)", () => {
+    expect(at({ ...ctx(kid), guardian: { state: "refused", how: "phone" } })).toEqual(no("보호자가 동의하지 않아 문진을 이어 갈 수 없어요"));
+  });
+
+  it("보호자 동의가 필요 없으면 앱 필수 동의만 센다", () => {
+    const adult = done("19900101");
+    expect(canNext({ ...ctx(adult), consented: false }, "consent")).toEqual({ ok: false, reason: "필수 동의 3개가 남았어요" });
+    expect(canNext({ ...ctx(adult), consented: false, appLeft: 0 }, "consent")).toEqual({ ok: true });
+    // 본인 만 14세 미만은 '만 14세 이상'을 보호자 동의로 대신하니 앱 필수는 둘
+    expect(canNext({ ...ctx(done("20121215")), consented: false, guardianOk: true }, "consent")).toEqual({ ok: false, reason: "필수 동의 2개가 남았어요" });
+  });
+});

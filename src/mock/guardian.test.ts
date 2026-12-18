@@ -242,3 +242,40 @@ describe("대상 고르기와 보호자 동의 (#130)", () => {
   });
 });
 
+
+describe("보호자가 동의하지 않음 (원문 g184No :28227 · 화면 :28205 · 막힘 :28262, #135)", () => {
+  it("휴대폰 요청에 보호자가 '동의 안 함' → 거절 상태 · 보호자 이름 · 번호는 지운다", async () => {
+    const { api, demo } = setup();
+    await api.check.requestGuardian(GUARD);
+    expect(demo.refuseGuardian()).toBe("보호자가 휴대폰에서 동의하지 않았어요");
+    const g = await api.check.guardian();
+    expect(g).toMatchObject({ state: "refused", how: "phone", refusedAt: NOW.toISOString() });
+    expect(g.name).toBeUndefined();
+    expect(g.phone).toBeUndefined();
+  });
+
+  it("거절 뒤에는 다시 보내기 · 함께 동의 · 보내기를 받지 않는다", async () => {
+    const { api, demo } = setup();
+    await api.check.requestGuardian(GUARD);
+    demo.refuseGuardian();
+    expect((await rejects(api.check.resendGuardian())).code).toBe("conflict");
+    expect((await rejects(api.check.requestGuardian(GUARD))).code).toBe("conflict");
+    expect((await rejects(api.check.agreeGuardianHere())).code).toBe("conflict");
+    expect((await rejects(api.check.submit(kidAnswers()))).code).toBe("conflict");
+  });
+
+  it("[처음 화면으로] = restartCheck: 거절 기록과 이어서 하기 답을 지우고 처음부터 (예약은 그대로)", async () => {
+    const { api, demo } = setup();
+    await api.check.requestGuardian(GUARD);
+    demo.refuseGuardian();
+    await api.check.restartCheck();
+    expect(await api.check.guardian()).toEqual({ state: "none", sentCount: 0 });
+    expect(await api.check.draft()).toBeNull();
+    expect((await api.check.status()).state).toBe("ready");
+  });
+
+  it("기다리는 요청이 없으면 '동의 안 함'은 아무것도 하지 않는다", () => {
+    const { demo } = setup();
+    expect(demo.refuseGuardian()).toBe("기다리는 보호자 동의 요청이 없어요");
+  });
+});

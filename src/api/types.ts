@@ -107,6 +107,8 @@ export interface CheckApi {
   resendGuardian(): Promise<GuardianConsent>;
   /** 보호자가 곁에 있어 이 화면에서 직접 동의 */
   agreeGuardianHere(): Promise<GuardianConsent>;
+  /** 처음부터 다시 (보호자가 동의하지 않은 뒤 [처음 화면으로], 원문 ikReset :28205) — 이 예약의 보호자 동의 기록과 이어서 하기 답을 지운다. 예약 · 앱 동의는 그대로 */
+  restartCheck(): Promise<void>;
 }
 
 /** 하루 복용 시간표 한 줄 (고객 화면 '오늘 복약'. 누르는 단추 없음) */

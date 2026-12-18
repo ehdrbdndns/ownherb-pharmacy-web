@@ -13,7 +13,7 @@ PharmacyApi = { booking, link, check, course }   // src/api/types.ts
 |---|---|---|---|
 | `booking` | 예약 — 네이버 예약을 읽기만 함 · 예약자 바꾸기(상담 전 체크의 '다른 분이 방문') | `BookingApi` | 2개 |
 | `link` | 2단계 앱 연결 · 앱 동의 — 알림톡 링크 열기 · 이름 · 번호로 연결(인증번호 없음) · 앱 동의(필수 3 · 선택 5) | `LinkApi` | 6개 |
-| `check` | 2단계 상담 전 체크 · 보호자 동의 — 이어서 하기 · 보내기 · 보호자 동의 | `CheckApi` | 8개 |
+| `check` | 2단계 상담 전 체크 · 보호자 동의 — 이어서 하기 · 보내기 · 보호자 동의 | `CheckApi` | 9개 |
 | `course` | 6단계 복약 중 — 복약 문서 · 한약사에게 묻기 · 이어서 받기 · 보류 · 점검 · 지금 컨디션 · 경보 · 경과 리포트 | `CourseApi` | 12개 |
 
 공통 약속
@@ -67,10 +67,11 @@ PharmacyApi = { booking, link, check, course }   // src/api/types.ts
 | `check.draft` | 없음 | `CheckAnswers \| null` | — | 이어서 하기로 저장된 답(없으면 `null`) |
 | `check.saveDraft` | `answers: CheckAnswers` | `void` | `not-found` `conflict` `invalid-input` | 확정 예약 없으면 `not-found`(`다른 분` 예약만 있으면 `conflict`). 앱 동의 전 · 이미 보낸 체크 · 만 14세 미만인데 보호자 동의 전이면 `conflict`(저장하지 않는다). 넣다 만 생년월일은 저장하지 않고 `""`로 둔다. `target`은 예약의 대상에서 서버가 정한다 |
 | `check.submit` | `answers: CheckAnswers` | `void` | `not-found` `conflict` `invalid-input` | 덜 된 곳이 있으면 `invalid-input`(첫 안내 글). 앱 동의 전 · 보호자 동의 전은 `conflict`. **서버가 `core`(핵심 18문항 점수 · 불편 합계)를 계산해 붙이고**, 하루 시계 · 앞 답으로 채운 `life` · `health`를 합쳐 저장한다. 임신 중 `now`가 1(예)이면 `preg.plan`(임신 준비 중)은 빼고 저장한다(옛 이어서 하기 답 포함). 이어서 하기 저장분은 지운다. 한약사 PC가 읽는 모양 |
-| `check.guardian` | 없음 | `GuardianConsent` | `not-found` | 지금 체크의 보호자 동의 상태. 링크 만료는 **서버 시각**으로 정해 `waiting` · `expired`를 돌려준다 |
-| `check.requestGuardian` | `input: GuardianRequestInput` | `GuardianConsent` | `not-found` `invalid-input` `conflict` | **보호자 휴대폰으로 동의 링크 문자를 보낸다.** 이름 2자 이상 · 휴대폰 숫자 10자리 이상(원문대로 앞자리는 보지 않음, `invalid-input`). 링크는 10분, 번호당 최대 3번. 번호가 바뀌면 먼저 보낸 링크를 닫고 1번째부터, 같은 번호면 다시 보내기와 같다. 이미 동의를 받았으면 `conflict`. 보호자 번호가 연결한 번호와 같으면 `invalid-input` (#130, 숫자로 견줌) |
-| `check.resendGuardian` | 없음 | `GuardianConsent` | `not-found` `conflict` | 같은 번호로 다시 보내기(문자 다시 발송). 3번을 넘기면 `conflict`, 먼저 보낸 요청이 없으면 `not-found` |
-| `check.agreeGuardianHere` | 없음 | `GuardianConsent` | `not-found` `conflict` | 보호자가 곁에서 이 화면으로 동의 → `agreed`(`how: "here"`). 이미 동의했으면 `conflict` |
+| `check.guardian` | 없음 | `GuardianConsent` | `not-found` | 지금 체크의 보호자 동의 상태. 링크 만료는 **서버 시각**으로 정해 `waiting` · `expired`를 돌려준다. 보호자가 링크에서 동의하지 않았으면 `refused`(`refusedAt`) — 서버는 그때 보호자 이름 · 번호와 저장한 생년월일을 지운다 (원문 g184No :28227) |
+| `check.requestGuardian` | `input: GuardianRequestInput` | `GuardianConsent` | `not-found` `invalid-input` `conflict` | **보호자 휴대폰으로 동의 링크 문자를 보낸다.** 이름 2자 이상 · 휴대폰 숫자 10자리 이상(원문대로 앞자리는 보지 않음, `invalid-input`). 링크는 10분, 번호당 최대 3번. 번호가 바뀌면 먼저 보낸 링크를 닫고 1번째부터, 같은 번호면 다시 보내기와 같다. 이미 동의를 받았거나 보호자가 동의하지 않았으면(`refused`) `conflict`. 보호자 번호가 연결한 번호와 같으면 `invalid-input` (#130, 숫자로 견줌) |
+| `check.resendGuardian` | 없음 | `GuardianConsent` | `not-found` `conflict` | 같은 번호로 다시 보내기(문자 다시 발송). 3번을 넘기거나 `refused`면 `conflict`, 먼저 보낸 요청이 없으면 `not-found` |
+| `check.agreeGuardianHere` | 없음 | `GuardianConsent` | `not-found` `conflict` | 보호자가 곁에서 이 화면으로 동의 → `agreed`(`how: "here"`). 이미 동의했거나 `refused`면 `conflict` |
+| `check.restartCheck` | 없음 | `void` | `not-found` | 처음부터 다시 — 보호자가 동의하지 않은 뒤 화면의 [처음 화면으로](원문 ikReset :28205). 이 예약의 보호자 동의 기록(`refused` 포함)과 이어서 하기 답을 지운다. 예약 · 앱 동의는 그대로 |
 
 ### 6단계 복약 중 — `course`
 
@@ -96,7 +97,7 @@ PharmacyApi = { booking, link, check, course }   // src/api/types.ts
 | 일 | 어디서 부르나 | 지금(가짜) | 서버가 할 일 |
 |---|---|---|---|
 | 앱 연결 | `link.openLink` · `link.connect` | 시연 페이지 [네이버 예약 들어옴]이 예약마다 링크 코드(소문자 · 숫자 8자)를 만들고 `/r/코드` 링크 단추를 보인다. 연결은 예약자 이름 · 번호와 견준다. 다시 오는 고객은 브라우저 저장소의 연결 기록과 견준다 | 백오피스가 네이버 예약을 확인할 때 예약마다 짐작하기 어려운 링크 코드를 만들어 예약 확정 알림톡에 `우리 주소/r/코드`로 넣는다. 연결 세션 만들기 · 다시 오는 고객 확인. 인증번호 등 본인 확인을 더 세게 할지는 오픈 전에 회사와 정한다(#125) |
-| 보호자 동의 문자 | `check.requestGuardian` · `check.resendGuardian` | 문자 없음. 시연 페이지(`/demo`) '보호자 동의함'이 보호자 대신 누름 | 보호자 휴대폰에 동의 링크 문자 발송(링크 **10분**, 번호당 **최대 3번**, 번호가 바뀌면 1번째부터). **보호자가 여는 동의 페이지**(보호자 휴대폰 웹)와 동의 기록. 이 앱에는 그 페이지가 없다. 동의하면 `check.guardian`이 `agreed`를 돌려준다. 만료는 서버 시각 |
+| 보호자 동의 문자 | `check.requestGuardian` · `check.resendGuardian` | 문자 없음. 시연 페이지(`/demo`) '보호자 동의함' · '보호자 동의 안 함'이 보호자 대신 누름 | 보호자 휴대폰에 동의 링크 문자 발송(링크 **10분**, 번호당 **최대 3번**, 번호가 바뀌면 1번째부터). **보호자가 여는 동의 페이지**(보호자 휴대폰 웹)와 동의 기록. 이 앱에는 그 페이지가 없다. 동의하면 `check.guardian`이 `agreed`를, **동의하지 않으면 `refused`**를 돌려준다(그때 보호자 이름 · 번호 · 저장한 생년월일을 지운다). 만료는 서버 시각 |
 | 만 14세 미만 막기 | `check.saveDraft` · `check.submit` | 보호자 동의 전이면 `conflict` | 같은 규칙으로 막기(만 14세 미만 = 생년월일이 있으면 만 나이, 아직 없으면 아이 길의 '만 14세 미만인가요?' 답) |
 | 알림(문자 · 푸시) — 회사가 정함 | (함수 없음) | **보내지 않는다.** 화면 안 알림 카드도 없다(원문 앱 화면에 없음 — 원문은 이런 소식을 앱 밖 카카오 알림톡으로 보낸다, 2026-12-15 결정). 바뀐 사실은 각 화면이 데이터로 보인다(아래 표 '화면에서 보이는 곳') | 아래 표의 때에 고객에게 알릴지 · 무엇으로(문자 · 알림톡 · 푸시) 보낼지는 회사가 정한다 |
 | 점검 알림 시각 | (함수 없음) | **보내지 않는다.** 화면이 시계로 '오늘 점검'을 센다 | 점검 날(`Course.checks[].date` = 수령일 + (N−1)일)에 알림을 보낼지 · **몇 시에 보낼지는 정해지지 않았다**(원문은 점검 알림톡 `raw/assignment/v3/ownherb-pharmacy-v13.15R.html:2300` · `:4706`, 알림 동의를 안 한 고객에게는 보내지 않음 `:1781`). 보낸다면 `AppConsent.opt.noti`가 켜진 고객에게만. 참고로 복약 시각표는 아침 08:00 · 점심 12:30 · 저녁 18:30 · 자기 전 22:00(`src/mock/course.ts`) |
@@ -135,6 +136,7 @@ PharmacyApi = { booking, link, check, course }   // src/api/types.ts
 |---|---|---|
 | 네이버 예약 들어옴(이름 · 휴대폰 · 날짜 · 시간) → 알림톡 링크 열기 | 고객(네이버 예약) + 백오피스(확인 · 예약 확정 알림톡) | 그 이름 · 휴대폰의 `확정` 예약과 링크 `/r/코드`가 생김 → 링크로 `link.openLink` · `link.connect` → `booking.mine`에 보임 |
 | 보호자 동의함 | 보호자(문자 링크 페이지) | `check.guardian` → `agreed` |
+| 보호자 동의 안 함 | 보호자(문자 링크 페이지) | `check.guardian` → `refused` |
 | 수령 완료(드릴 것 · 일수 · 수령일) | 매장(5단계 수령) | `course.current`가 생김: 복약 문서 + 점검 일정 + 복용 전 기준 |
 | 답 넣기 | 상담실 한약사 | `course.questions`의 `answer` |
 | 연락 완료 | 약국(경보 연락 뒤) | `course.alerts`의 `status` · `contactedAt` → 조건이 되면 경과 리포트 발송 |

@@ -11,7 +11,7 @@ import { Card, SkeletonScreen } from "../../ui";
 import { kstDate } from "../../rules/date";
 import { formatDay } from "../../api/clock";
 import { maskName } from "../../rules/link";
-import { emptyConsent, reqDone, reqItems, reqLeftText } from "../../rules/check/consent";
+import { emptyConsent, reqDone, reqItems } from "../../rules/check/consent";
 import { needsGuardian } from "../../rules/check/guardian";
 import { moveBodySession, newBodySession } from "../../rules/check/bodySession";
 import { doneOf, finishBody, markDone, toggleRegion, undoneRegions } from "../../rules/check/body";
@@ -128,7 +128,10 @@ function CheckFlow({
     lastTarget.current = answers.target;
     setHow(answers.target === "kid" ? "here" : null);
   }, [answers.target]);
-  const ctx: CheckContext = { answers, consented, today, guardianOk };
+  // 동의 화면 막힘 글도 순서 규칙 하나가 정한다 (consentVerdict) — 지금 고른 방법 · 켜지 않은 앱 필수 수를 함께 넘긴다
+  const minorNow = minorSelf(factsOf({ answers, consented, today, guardianOk }));
+  const appLeft = consented ? 0 : reqItems(minorNow).filter((c) => !consentInput.req[c.k as keyof AppConsentInput["req"]]).length;
+  const ctx: CheckContext = { answers, consented, today, guardianOk, guardian, how, appLeft };
   const [at, setAt] = useState(() => (handoff ? "who" : initial ? resumeAt(ctx) : checkScreens(ctx)[0].id));
   /** 몸 그림 화면 사이에 이어지는 찾는 글 · '많이 고른' 더하기 (#131, 저장 안 함) */
   const [bodySession, setBodySession] = useState(newBodySession);
@@ -158,24 +161,10 @@ function CheckFlow({
   // 본인 대상 만 14세 미만이면 '만 14세 이상' 대신 보호자 동의를 근거로 (앞 화면에서 받음)
   const minor = minorSelf(factsOf(ctx));
   const consentToSave: AppConsentInput = minor ? { ...consentInput, req: { ...consentInput.req, age: false }, ageByGuardian: true } : consentInput;
-  /** 동의 화면 [다음] 막힘 — 원문 ikCan (:28262): 보호자 동의 방법 · 기다림 · 요청 전은 상황별로, 그 밖은 남은 필수 동의 수 */
-  const consentVerdict = () => {
-    const gLeft = needsGuardian(answers, today) && !guardianOk;
-    if (gLeft && how == null) return "보호자 동의 방법을 골라 주세요";
-    if (gLeft && how === "phone") return guardian.state === "waiting" ? "보호자 동의를 기다리는 중이에요" : "보호자 휴대폰으로 동의 요청을 보내 주세요";
-    const appLeft = consented ? 0 : reqItems(minor).filter((c) => !consentToSave.req[c.k as keyof AppConsentInput["req"]]).length;
-    const left = appLeft + (gLeft ? 1 : 0);
-    return left ? reqLeftText(left) : null;
-  };
-  const consentReason = screen.step === "consent" ? consentVerdict() : null;
   const verdict =
-    screen.step === "consent"
-      ? consentReason
-        ? { ok: false as const, reason: consentReason }
-        : { ok: true as const }
-      : screen.step === "map" && !mapConfirmed && !(answers.body.ok1 && answers.body.ok2)
-        ? { ok: false as const, reason: "두 가지를 확인하고 ‘확인했어요’를 눌러 주세요" } // 원문 ikCan 몸 그림 'map' (:22233)
-        : canNext(ctx, screen.id);
+    screen.step === "map" && !mapConfirmed && !(answers.body.ok1 && answers.body.ok2)
+      ? { ok: false as const, reason: "두 가지를 확인하고 ‘확인했어요’를 눌러 주세요" } // 원문 ikCan 몸 그림 'map' (:22233)
+      : canNext(ctx, screen.id);
   // 몸 그림 확인의 ‹ 이전은 몸 그림 단계 앞 화면으로 (원문 ikPrev — 몸 그림 앞 단계)
   const prev = fromReview
     ? "review"
@@ -304,6 +293,19 @@ function CheckFlow({
     if (to === "map") to = nextScreen(c, "map"); // 몸 그림 확인은 앞으로 갈 때 건너뜀
     if (to) go(to);
   };
+  /** 보호자 거절 뒤 [처음 화면으로] (원문 ikReset :28205): 서버의 보호자 기록 · 이어서 하기 답을 지우고 첫 화면부터 */
+  const restart = () =>
+    void g.run(
+      () => api.check.restartCheck(),
+      () => {
+        const a: CheckAnswers = { ...newAnswers(), target: answers.target };
+        setAnswers(a);
+        setHow(null);
+        moved.current = true;
+        setError("");
+        setAt(checkScreens({ answers: a, consented, today, guardianOk: false })[0].id);
+      },
+    );
   const who = useWho({ facts: props.facts, answers, setAnswers, booking, me, reload, onHandoff: reload, setError, notify: setToast });
   const body = (() => {
     switch (screen.step) {
@@ -323,7 +325,7 @@ function CheckFlow({
               needsGuardian(answers, today)
                 ? {
                     on: guardianOk,
-                    block: <GuardianHowBlock facts={props.facts} guardian={guardian} reload={reload} own={me.phone} how={how} setHow={setHow} g={g} />,
+                    block: <GuardianHowBlock facts={props.facts} guardian={guardian} reload={reload} own={me.phone} how={how} setHow={setHow} g={g} onRestart={restart} />,
                     item: <GuardianItem guardian={guardian} setHow={setHow} g={g} />,
                     onAll: how === "here" ? () => void g.run(() => api.check.agreeGuardianHere()) : undefined,
                   }

@@ -32,6 +32,8 @@ const TARGET: Record<Booking["target"], CheckTarget> = { 본인: "self", 아이:
 /** 시연 페이지 — 보호자 대신 휴대폰 링크에서 [동의]를 누른다 (#112) */
 export interface GuardianDemo {
   agreeGuardian(): string;
+  /** 보호자가 휴대폰 링크에서 [동의하지 않음]을 누른다 (원문 g184No :28227) */
+  refuseGuardian(): string;
 }
 
 export interface CheckMockDeps {
@@ -67,6 +69,7 @@ export function createCheckMock(ctx: MockContext, deps: CheckMockDeps) {
   const viewGuardian = (g: StoredGuardian | undefined): GuardianConsent => {
     if (!g) return { state: "none", sentCount: 0 };
     if (g.agreedAt) return { ...g, state: "agreed" };
+    if (g.refusedAt) return { ...g, state: "refused" };
     const open = g.expiresAt != null && ctx.now().getTime() < Date.parse(g.expiresAt);
     return { ...g, state: open ? "waiting" : "expired" };
   };
@@ -76,6 +79,7 @@ export function createCheckMock(ctx: MockContext, deps: CheckMockDeps) {
   };
   const notAgreed = (g: StoredGuardian | undefined) => {
     if (g?.agreedAt) throw new ApiError("conflict", "이미 보호자 동의를 받았어요");
+    if (g?.refusedAt) throw new ApiError("conflict", "보호자가 동의하지 않았어요 · 처음 화면에서 다시 시작해 주세요");
   };
   const resend = (id: string, g: StoredGuardian) => {
     if (g.sentCount >= GUARDIAN_MAX_SEND) throw new ApiError("conflict", `${GUARDIAN_MAX_SEND}번 보냈어요 · 보호자와 함께 다시 해 주세요`);
@@ -133,6 +137,14 @@ export function createCheckMock(ctx: MockContext, deps: CheckMockDeps) {
       putGuardian(b.id, g);
       return viewGuardian(g);
     },
+    restartCheck: async () => {
+      // 보호자 거절 뒤 [처음 화면으로] (원문 ikReset :28205) — 이 예약의 보호자 동의 기록 · 이어서 하기 답만 지운다. 예약 · 앱 동의는 그대로
+      const b = await mustBooking();
+      const { [b.id]: _g, ...gs } = guardians();
+      store.set("check.guardian", gs);
+      const { [b.id]: _d, ...ds } = drafts();
+      store.set("check.drafts", ds);
+    },
     draft: async () => {
       const b = await confirmed();
       return (b && drafts()[b.id]) || null;
@@ -161,7 +173,7 @@ export function createCheckMock(ctx: MockContext, deps: CheckMockDeps) {
       mustGuardian(b, final);
       const g = guardians()[b.id];
       const today = kstDate(ctx.now());
-      const err = submitError({ answers: final, consented, today, guardianOk: !!g?.agreedAt });
+      const err = submitError({ answers: final, consented, today, guardianOk: !!g?.agreedAt, guardian: g ? viewGuardian(g) : undefined });
       if (err) throw new ApiError("invalid-input", err);
       // 서버가 하는 일: 핵심 18문항 · 불편 합계를 계산하고, 하루 시계 · 앞 답으로 채운 생활 · 안전 답까지 합쳐 담는다 (한약사 PC가 읽는 모양)
       const f = { answers: final, age: ageOf(final.birth, kstDate(ctx.now())), sex: final.sex, target: final.target };
@@ -208,21 +220,36 @@ export function createCheckMock(ctx: MockContext, deps: CheckMockDeps) {
     },
   };
 
+  /** 가장 나중에 보낸 휴대폰 요청의 예약 id (시연 페이지는 화면과 따로 동작해 예약 목록을 기다리지 않는다) */
+  const latestPhone = () =>
+    Object.entries(guardians())
+      .filter(([, x]) => x.how === "phone" && x.sentAt)
+      .sort(([, x], [, y]) => y.sentAt!.localeCompare(x.sentAt!))
+      .map(([id]) => id)[0];
   const demo: GuardianDemo = {
     agreeGuardian: () => {
-      // 가장 나중에 보낸 휴대폰 요청 (시연 페이지는 화면과 따로 동작해 예약 목록을 기다리지 않는다)
-      const [b] = Object.entries(guardians())
-        .filter(([, x]) => x.how === "phone" && x.sentAt)
-        .sort(([, x], [, y]) => y.sentAt!.localeCompare(x.sentAt!))
-        .map(([id]) => id);
+      const b = latestPhone();
       const g = b ? viewGuardian(guardians()[b]) : null;
       if (!b || !g) return "기다리는 보호자 동의 요청이 없어요";
       if (g.state === "agreed") return "이미 보호자 동의를 받았어요";
+      if (g.state === "refused") return "보호자가 동의하지 않았어요";
       if (g.state === "expired") return `링크가 닫혔어요 (${GUARDIAN_LINK_MIN}분이 지났어요) · 다시 보내 주세요`;
       const { state: _s, ...stored } = g;
       putGuardian(b, { ...stored, agreedAt: ctx.now().toISOString() });
       ctx.notify();
       return "보호자가 휴대폰에서 동의했어요";
+    },
+    refuseGuardian: () => {
+      const b = latestPhone();
+      const g = b ? viewGuardian(guardians()[b]) : null;
+      if (!b || !g || g.state !== "waiting") return g?.state === "expired" ? `링크가 닫혔어요 (${GUARDIAN_LINK_MIN}분이 지났어요) · 다시 보내 주세요` : "기다리는 보호자 동의 요청이 없어요";
+      // 원문 g184No: 문진을 멈추고 생년월일 · 보호자 연락처를 지운다
+      const { state: _s, name: _n, phone: _p, ...stored } = g;
+      putGuardian(b, { ...stored, refusedAt: ctx.now().toISOString() });
+      const d = drafts()[b];
+      if (d) store.set("check.drafts", { ...drafts(), [b]: { ...d, birth: "" } });
+      ctx.notify();
+      return "보호자가 휴대폰에서 동의하지 않았어요";
     },
   };
 

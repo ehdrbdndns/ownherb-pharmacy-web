@@ -106,6 +106,7 @@ type LinkStatus = { linked: false } | { linked: true; name: string; phone: strin
 | `requestGuardian` | `input: GuardianRequestInput` | `GuardianConsent` | 보호자 휴대폰으로 동의 요청 보내기 (문자는 서버가 보냄). 번호가 바뀌면 먼저 보낸 링크는 닫고 1번째부터 · 같은 번호면 다시 보내기와 같다 |
 | `resendGuardian` | 없음 | `GuardianConsent` | 같은 번호로 다시 보내기 — 최대 3번, 넘으면 ApiError("conflict") |
 | `agreeGuardianHere` | 없음 | `GuardianConsent` | 보호자가 곁에 있어 이 화면에서 직접 동의 |
+| `restartCheck` | 없음 | `void` | 처음부터 다시 (보호자가 동의하지 않은 뒤 [처음 화면으로], 원문 ikReset :28205) — 이 예약의 보호자 동의 기록과 이어서 하기 답을 지운다. 예약 · 앱 동의는 그대로 |
 
 ### `CourseDose`
 
@@ -545,11 +546,11 @@ type GuardianHow = "here" | "phone";
 
 ### `GuardianConsent`
 
-지금 체크(확정 예약 하나)의 보호자 동의 상태. 서버가 시각으로 정한다. none = 아직 없음 · waiting = 요청을 보내고 기다리는 중(링크 열림) · expired = 링크 시간이 지남 · agreed = 동의 받음
+지금 체크(확정 예약 하나)의 보호자 동의 상태. 서버가 시각으로 정한다. none = 아직 없음 · waiting = 요청을 보내고 기다리는 중(링크 열림) · expired = 링크 시간이 지남 · agreed = 동의 받음 · refused = 보호자가 동의하지 않음 (원문 g184No :28227 — 문진을 여기서 마침. 서버는 생년월일 · 보호자 연락처를 지운다)
 
 | 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
-| `state` | `"none" \| "waiting" \| "expired" \| "agreed"` | 예 | — |
+| `state` | `"none" \| "waiting" \| "expired" \| "agreed" \| "refused"` | 예 | — |
 | `how` | `GuardianHow` | 아니오 | — |
 | `name` | `string` | 아니오 | 휴대폰 요청: 보호자 이름 · 휴대폰(숫자만, #129) (동의 전에는 이 둘만 받는다) |
 | `phone` | `string` | 아니오 | — |
@@ -557,6 +558,7 @@ type GuardianHow = "here" | "phone";
 | `sentAt` | `string` | 아니오 | 마지막으로 보낸 때 · 링크가 닫히는 때 (ISO) |
 | `expiresAt` | `string` | 아니오 | — |
 | `agreedAt` | `string` | 아니오 | 동의한 때 (ISO) |
+| `refusedAt` | `string` | 아니오 | 동의하지 않은 때 (ISO) |
 
 ### `GuardianRequestInput`
 

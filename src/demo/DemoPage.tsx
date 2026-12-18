@@ -21,7 +21,10 @@ const SECTIONS: { title: string; testid: string; actions: { label: string; testi
   {
     title: "보호자 동의",
     testid: "demo-guardian",
-    actions: [{ label: "보호자 동의함", testid: "demo-guardian-agree", run: (c) => c.agreeGuardian() }],
+    actions: [
+      { label: "보호자 동의함", testid: "demo-guardian-agree", run: (c) => c.agreeGuardian() },
+      { label: "보호자 동의 안 함", testid: "demo-guardian-refuse", run: (c) => c.refuseGuardian() },
+    ],
   },
   {
     title: "질문 답",

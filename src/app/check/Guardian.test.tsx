@@ -255,3 +255,27 @@ describe("경로와 상관없이 만 14세 미만이면", () => {
     expect(await h1("기본정보")).toBeInTheDocument();
   });
 });
+
+describe("보호자가 동의하지 않음 (원문 g184No · 화면 :28205 · 막힘 :28262, #135)", () => {
+  it("휴대폰 요청 → 시연 페이지 '보호자 동의 안 함' → 원문 안내 · [다음] 막힘 → [처음 화면으로]는 처음 화면(누가 상담받으세요?)부터 다시", async () => {
+    const { user, api } = renderApp({ path: "/check", now: NOW, mock: withBooking("kid") });
+    expect(await h1("누가 상담받으세요?")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /예 · 만 14세 미만/ }));
+    await user.click(next());
+    expect(await h1(KID_CONSENT)).toBeInTheDocument();
+    await sendRequest(user);
+    await screen.findAllByText("보호자 동의를 기다리는 중이에요");
+
+    await user.click(within(screen.getByTestId("demo-side")).getByTestId("demo-guardian-refuse"));
+    expect(await screen.findByText("보호자가 동의하지 않았어요")).toBeInTheDocument();
+    expect(screen.getByText("문진을 여기서 마쳐요 · 입력한 생년월일 · 보호자 연락처는 지웠어요")).toBeInTheDocument();
+    expect(hint()).toHaveTextContent("보호자가 동의하지 않아 문진을 이어 갈 수 없어요");
+    expect(next()).toBeDisabled();
+    // 거절 뒤에는 다시 보내기 · 번호 바꾸기를 보이지 않는다
+    expect(screen.queryByRole("button", { name: "다시 보내기" })).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "처음 화면으로" }));
+    expect(await h1("누가 상담받으세요?")).toBeInTheDocument();
+    expect((await api.check.guardian()).state).toBe("none");
+  });
+});

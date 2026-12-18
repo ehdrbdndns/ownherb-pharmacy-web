@@ -15,7 +15,8 @@
 import type { CheckAnswers, CheckSex, CheckStart, CheckTarget } from "../../api/check";
 import { ageOf, basicError, birthState } from "./basic";
 import { LIFE_SCREENS, dxCheck, safetyCheck } from "./life";
-import { reqMissText } from "./consent";
+import { reqItems, reqLeftText } from "./consent";
+import type { GuardianConsent, GuardianHow } from "../../api/guardian";
 import { guardianFirst, needsGuardian } from "./guardian";
 import { WHO_LEAD, WHO_TITLE } from "./target";
 import { GOAL_BY_KEY, MENS_OPTIONS, extraList, extraVal, goalsFor, pregAsked } from "./goals";
@@ -29,6 +30,12 @@ export interface CheckContext {
   today: string;
   /** 보호자 동의를 받았나 (#112 — 만 14세 미만만 본다) */
   guardianOk?: boolean;
+  /** 보호자 동의 상태 · 방법 (서버 값). 동의 화면 막힘 글을 상황별로 고른다 (consentVerdict) */
+  guardian?: Pick<GuardianConsent, "state" | "how">;
+  /** 동의 화면에서 지금 고른 보호자 동의 방법 (서버 값보다 먼저) */
+  how?: GuardianHow | null;
+  /** 동의 화면에서 아직 켜지 않은 앱 필수 동의 수. 없으면 앱 동의를 했나(consented)로 센다 */
+  appLeft?: number;
 }
 
 /** 단계 조건이 읽는 사실 — 답에서 나이 · 성별 · 대상 · 갈래를 미리 꺼내 둔다 */
@@ -181,10 +188,27 @@ const WHO: ScreenSpec = {
 };
 /** 대상 화면에 '만 14세 미만인가요?'를 보이나 — 아이 대상이고 생년월일을 아직 다 받지 않았을 때 */
 export const askU14 = (f: Pick<Facts, "target" | "answers" | "today">) => f.target === "kid" && birthState(f.answers.birth, f.today) !== "ok";
-/** 보호자 동의 전 [다음] 막힘 — 화면에서는 상황별 안내로 바꿔 보인다 (원문 ikCan :28262, CheckPage) */
-export const GUARDIAN_MISS = "보호자 동의를 받아야 다음으로 갈 수 있어요";
 /** 보호자 동의를 아직 받지 않았나 (만 14세 미만만) */
 export const guardianLeft = (f: Pick<Facts, "answers" | "today" | "guardianOk">) => needsGuardian(f.answers, f.today) && !f.guardianOk;
+/** 보호자가 동의하지 않았을 때 [다음] 막힘 (원문 ikCan :28262) */
+export const GUARDIAN_REFUSED = "보호자가 동의하지 않아 문진을 이어 갈 수 없어요";
+
+/**
+ * 동의 화면 [다음] 막힘 — 화면 · canNext · 보내기 검사(submitError)가 모두 이것 하나를 쓴다 (원문 ikCan :28262, #135).
+ * 보호자 동의가 남았으면: 거절 → 방법 안 고름 → 휴대폰(기다림 · 보내기 전) 순서. 그 밖은 남은 필수 동의 수
+ * (보호자가 함께 있으면 [필수] 보호자 동의도 한 개로 센다 · 앱 필수는 appLeft, 없으면 앱 동의 여부로).
+ */
+export function consentVerdict(f: Facts): string | null {
+  const need = needsGuardian(f.answers, f.today);
+  if (need && f.guardian?.state === "refused") return GUARDIAN_REFUSED;
+  const gLeft = need && !f.guardianOk;
+  const how = f.how !== undefined ? f.how : f.guardian?.how ?? null;
+  if (gLeft && how == null) return "보호자 동의 방법을 골라 주세요";
+  if (gLeft && how === "phone") return f.guardian?.state === "waiting" ? "보호자 동의를 기다리는 중이에요" : "보호자 휴대폰으로 동의 요청을 보내 주세요";
+  const appLeft = f.appLeft ?? (f.consented ? 0 : reqItems(minorSelf(f)).length);
+  const left = appLeft + (gLeft ? 1 : 0);
+  return left ? reqLeftText(left) : null;
+}
 /**
  * 동의 화면 (원문 in-check 'consent' :3034 부근 · 보호자 동의 합침 ikMain :28270-28274, #135).
  * 앱 동의(필수 · 선택)와 만 14세 미만이면 보호자 동의 방법 · [필수] 보호자(법정대리인) 동의를 한 화면에서 받는다.
@@ -195,7 +219,7 @@ const consentStep = (show: (f: Facts) => boolean): StepDef => ({
   title: "정보 이용에 동의해 주세요",
   lead: (f) => (needsGuardian(f.answers, f.today) ? "상담과 조제에 필요한 정보만 받아요. 건강 정보는 따로 동의를 받습니다." : ""),
   show,
-  check: (f) => (guardianLeft(f) ? GUARDIAN_MISS : f.consented ? null : reqMissText(minorSelf(f))),
+  check: consentVerdict,
 });
 
 /** 분야 체크로 고른 증상마다 언제부터 · 며칠 · 강도 (#111) */
