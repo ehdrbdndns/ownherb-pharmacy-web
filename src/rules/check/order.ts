@@ -125,16 +125,16 @@ export function syncPri(a: CheckAnswers): CheckAnswers["priority"] {
 export const kidPrefix = (f: Facts) => (f.target === "kid" && (f.age == null || f.age < 19) ? "아이: " : "");
 
 /** 고른 증상 하나의 자세히 화면들: 언제부터 · 며칠 · 하루 중 언제 · 강도 (+ 추위 · 더위 방향 · 대변 모양) */
-function detailSpecs(id: string, eyebrow: string, region?: number): ScreenSpec[] {
-  const s = SYM_BY_ID[id];
+function detailSpecs(id: string, eyebrow: string, region?: number, title = SYM_BY_ID[id].t): ScreenSpec[] {
   const q = (step: string, ok: (v: CheckAnswers["body"]["picks"][string]) => boolean, msg: string): ScreenSpec => ({
     id: `${step}:${id}`,
     step,
     arg: id,
-    title: s.t,
+    title,
     eyebrow,
     ...(region == null ? {} : { region }),
-    check: (x) => (ok(x.answers.body.picks[id] ?? {}) ? null : msg),
+    // 분야 체크의 자세히는 '이 단계 건너뛰기'를 누르면 막지 않는다 (원문 pro56Skip :20294 · skip56)
+    check: (x) => (ok(x.answers.body.picks[id] ?? {}) || (region == null && x.answers.skipChk) ? null : msg),
   });
   return [
     // 언제부터는 막지 않는다 (원문 최종 '답해야 다음' must :55979 — 며칠 · 강도(며칠>0) · 방향 · 대변 모양만, 나머지는 :27401에서 풀림)
@@ -163,7 +163,6 @@ function bodyDetail(f: Facts): ScreenSpec[] {
       step: "region",
       arg: String(ri),
       title: `${kidPrefix(f)}${r.t}`,
-      lead: "해당하는 증상을 모두 골라 주세요.",
       eyebrow: `부위 ${n + 1} / ${regions.length}`,
       region: ri,
       // 고를 증상이 없으면 그대로 다음 — 원문 '고를 것 없음 · 다음'은 그 부위를 마친 것으로 두고 다음 부위로 (b81SymNext :22184 · :22214, #135)
@@ -225,9 +224,9 @@ const consentStep = (show: (f: Facts) => boolean): StepDef => ({
 /** 분야 체크로 고른 증상마다 언제부터 · 며칠 · 강도 (#111) */
 function chkDetail(f: Facts): ScreenSpec[] {
   const ids = pickedIds(f.answers).filter((id) => f.answers.body.picks[id].fromGoalCheck);
-  // 머리: 원문 pdeep '증상 · 분야 · 1 / n' (화면 덤프 ik-pdeep) — 증상 이름은 제목이라 분야 · 번호만
+  // 제목 '고른 증상 자세히' · 머리 '증상 · 분야 · 1 / n' (원문 화면 덤프 ik-pdeep)
   const goal = f.answers.goal ? GOAL_BY_KEY[f.answers.goal].t : "분야 체크";
-  return ids.flatMap((id, i) => detailSpecs(id, `${goal} · 증상 ${i + 1} / ${ids.length}`));
+  return ids.flatMap((id, i) => detailSpecs(id, `${SYM_BY_ID[id].t} · ${goal} · ${i + 1} / ${ids.length}`, undefined, kidPrefix(f) + "고른 증상 자세히"));
 }
 
 const PREG_MISS: Record<string, string> = {
@@ -256,7 +255,7 @@ function periodPreg(f: Facts): ScreenSpec[] {
     {
       id: "mens",
       step: "mens",
-      title: kidPrefix(f) + "지난 생리 양은 어땠나요?",
+      title: kidPrefix(f) + "생리 양 · 지난 생리 기준", // 원문 dxf 묶음 이름 (:36219)
       eyebrow: "생리 · 임신 · 수유",
       check: (g) => (g.answers.mens != null && g.answers.mens >= 0 && g.answers.mens < MENS_OPTIONS.length ? null : "지난 생리 양을 골라 주세요"),
     },
@@ -319,8 +318,7 @@ export const CHECK_STEPS: StepDef[] = [
   // ← #111: 고민 분야로 시작 — 분야 카드 · 분야 체크 · 고른 증상 자세히 (when: { branch: "goal" })
   {
     step: "goal",
-    title: "어느 분야가 가장 신경 쓰이세요?",
-    lead: "하나만 골라 주세요. 그 밖의 불편은 뒤에서 몸 그림으로 더해요.",
+    title: "무엇부터 이야기할까요?", // 원문 ik-goal은 문 · 분야 카드가 한 화면 — 같은 제목, 도움말 없음
     when: { branch: "goal" },
     check: (f) => (f.answers.goal && goalsFor(f.age, f.sex).includes(f.answers.goal) ? null : "분야를 하나 골라 주세요"),
   },
@@ -338,7 +336,8 @@ export const CHECK_STEPS: StepDef[] = [
     unit: "body",
     title: (f) => bodyTitle(f),
     // 불편한 곳으로 시작: 원문 최종 화면은 제목만 (#132 — 안내 줄 :22174 span은 :35585에서 숨김)
-    lead: (f) => (f.branch === "goal" ? "분야 체크에 없던 불편이 있으면 골라 주세요. 겹쳐도 괜찮아요." : ""),
+    // 분야 문: 원문 ik-k10-map '그 밖에 불편한 곳' 아래 '어디가 불편하세요?'
+    lead: (f) => (f.branch === "goal" ? "어디가 불편하세요?" : ""),
     check: (f) => (f.answers.body.none || f.answers.body.regions.length ? null : "불편한 부위를 고르거나 '불편한 곳 없어요'를 눌러 주세요"),
   },
   { step: "body-detail", unit: "body", expand: bodyDetail },
@@ -382,13 +381,13 @@ export const CHECK_STEPS: StepDef[] = [
         step: "life",
         arg: s.key,
         title: kidPrefix(f) + s.title,
-        lead: s.lead,
+        lead: s.lead || undefined,
         // check 없음 = 막지 않는다: 빈 칸이 있어도 넘어가고 상담 때 한약사가 여쭤본다 (N:35859 SOFT · N:35980)
       })),
   },
   {
     step: "dx",
-    title: "진단받은 질환이 있나요?",
+    title: "진단받은 질환 · 해당하는 것 모두", // 원문 dxHTML 묶음 이름 (:36210)
     eyebrow: "건강 · 질병", // 원문 화면 ik-dx 제목 (질환 · 안전이 한 화면 — 우리는 한 화면 한 질문)
     check: dxCheck,
   },
@@ -508,6 +507,13 @@ export function resumeAt(ctx: CheckContext, steps: StepDef[] = CHECK_STEPS): str
   const i = ctx.answers.at ? list.findIndex((s) => s.id === ctx.answers.at) : -1;
   if (i < 0) return firstIncomplete(ctx, steps);
   return (list.slice(0, i).find((s) => failOf(s, f)) ?? list[i]).id;
+}
+
+/** '이 단계 건너뛰기'(분야 추가 확인 · 고른 증상 자세히, 원문 pro56Skip :20294 · :26850) 뒤 갈 화면: 분야 체크 묶음 다음 첫 화면 */
+export function skipChkTo(ctx: CheckContext, steps: StepDef[] = CHECK_STEPS): string | null {
+  const list = build(ctx, steps);
+  const last = list.map((s) => s.unit).lastIndexOf("goal-check");
+  return last >= 0 ? list[last + 1]?.id ?? null : null;
 }
 
 /** 보내도 되나 (서버가 보내기 전에 부른다): 보이는 화면을 차례로 보고 처음 걸리는 안내. 통과면 null */

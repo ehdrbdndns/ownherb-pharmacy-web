@@ -41,7 +41,8 @@ export interface ReviewBoard {
 /** 원문 isEmpty :36422 — 비었거나 '-' · '—' · '·'뿐 */
 const isEmpty = (v: string) => !v.trim() || /^[-–—·\s]+$/.test(v);
 const DASH = "—";
-const opt = (c: LifeCtx, k: string): string => {
+/** 생활 한 칸의 보이는 글 (여러 개는 ' · '로) — 고른 것이 없으면 '—' */
+const lifeText = (c: LifeCtx, k: string): string => {
   const v = lifeVal(c, k);
   if (v == null) return DASH;
   return Array.isArray(v) ? v.map((x) => lifeOpt(k, x)).join(" · ") : lifeOpt(k, v);
@@ -49,7 +50,7 @@ const opt = (c: LifeCtx, k: string): string => {
 
 export function reviewBoard(f: Facts): ReviewBoard {
   const a = f.answers;
-  const lc: LifeCtx = { answers: a, age: f.age, sex: f.sex, target: f.target };
+  const life: LifeCtx = { answers: a, age: f.age, sex: f.sex, target: f.target };
   const goalDoor = f.branch === "goal";
   const cells: ReviewCell[] = [];
   const add = (label: string, icon: ReviewIcon, value: string, edit: string, more: Partial<ReviewCell> = {}) => {
@@ -71,14 +72,15 @@ export function reviewBoard(f: Facts): ReviewBoard {
     add("불편한 곳", "pin", bodyText(a), "body", { wide: true });
   }
 
-  const meal = [opt(lc, "mealAmt"), `자주: ${opt(lc, "food")}`, `대변: ${opt(lc, "stool4")}`];
-  add("식사·대변", "leaf", [opt(lc, "mealAmt"), opt(lc, "food"), opt(lc, "stool4")].every((x) => x === DASH) ? "" : meal.join(" / "), "life:a");
-  const sleep = [opt(lc, "sleepH5"), opt(lc, "sleepQ"), opt(lc, "ex"), opt(lc, "stress5")];
+  // 식사 칸: 원문 바탕 줄 '식사·대변'(:3097)은 묻지 않는 대변 모양(stool4)을 읽어 늘 '아직'이었다 (#135 2차 버그) — 생활 a 화면이 묻는 식사량 · 자주 먹는 것 · 소변 색으로
+  const meal = [lifeText(life, "mealAmt"), lifeText(life, "food"), lifeText(life, "con3")];
+  add("식사·소변", "leaf", meal.every((x) => x === DASH) ? "" : `${meal[0]} / 자주: ${meal[1]} / 소변: ${meal[2]}`, "life:a");
+  const sleep = [lifeText(life, "sleepH5"), lifeText(life, "sleepQ"), lifeText(life, "ex"), lifeText(life, "stress5")];
   add("수면·운동", "clock", sleep.every((x) => x === DASH) ? "" : `${sleep[0]} · ${sleep[1]} · 운동 ${sleep[2]} · 스트레스 ${sleep[3]}`, "life:b");
 
   // 복용·안전 (필수): 남은 문항 · '예' 수 (원문 safeLeft · safeYes :36398-36403)
-  const health = healthEff(lc);
-  const qs = safetyList(lc);
+  const health = healthEff(life);
+  const qs = safetyList(life);
   const left = qs.filter((q) => health.safety[q.k] == null).length;
   const yes = qs.filter((q) => health.safety[q.k] === 1).length;
   if (left > 0) add("복용·안전", "pill", "", "safety", { must: true, empty: true, text: `질문 ${left}개 남음` });
@@ -88,18 +90,18 @@ export function reviewBoard(f: Facts): ReviewBoard {
     const asked = pregAsked(f.age, f.sex, a.preg);
     const on = asked.filter((p) => a.preg[p.id] === 1 || a.preg[p.id] === 2).map((p) => PREG_SHORT[p.id] + (a.preg[p.id] === 2 ? "(모름)" : ""));
     const answered = asked.some((p) => a.preg[p.id] != null);
-    add("임신·수유", "hand", answered ? (on.length ? on.join(" · ") : "모두 아니요") : "", "mens");
+    add("임신·수유", "hand", answered ? (on.length ? on.join(" · ") : "모두 아니요") : "", asked.length ? `preg:${asked[0].id}` : "mens");
   }
 
   const dx = health.dx.map((x) => (x === "갑상선 질환" && health.thy != null ? `갑상선 질환(${THY[health.thy]})` : x));
   if (dx.length) add("진단받은 질환", "shield", dx.join(" · "), "dx", { must: true });
   else add("진단받은 질환", "shield", "", "dx", { must: true, empty: true, text: "고르지 않았어요" });
 
-  add("음주·흡연·카페인", "flask", [opt(lc, "alc"), opt(lc, "smk"), opt(lc, "caf")].join(" · "), "life:c");
+  add("음주·흡연·카페인", "flask", [lifeText(life, "alc"), lifeText(life, "smk"), lifeText(life, "caf")].join(" · "), "life:c");
 
   if (goalDoor && a.priority && SYM_BY_ID[a.priority.id]) {
     add("가장 불편한 것", "chart", SYM_BY_ID[a.priority.id].t, pickedIds(a).length >= 2 ? "pri" : "body");
-    add("최근 바뀐 것", "redo", opt(lc, "chg"), "life:c");
+    add("최근 바뀐 것", "redo", lifeText(life, "chg"), "life:c");
   }
 
   const deep = pickedIds(a).filter((id) => a.body.picks[id].fromGoalCheck);

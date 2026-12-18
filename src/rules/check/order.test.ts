@@ -2,7 +2,7 @@
 import type { CheckAnswers } from "../../api/check";
 import { answerPick, setEtc, toggleUrgent, togglePick } from "./body";
 import { clearClock, paintHour, setAllNo, setDx, setSafety, setThy } from "./life";
-import { canNext, checkScreens, firstIncomplete, newAnswers, nextScreen, prevScreen, progressOf, resumeAt, submitError, syncPri, type CheckContext, type StepDef } from "./order";
+import { canNext, checkScreens, firstIncomplete, newAnswers, nextScreen, prevScreen, progressOf, resumeAt, skipChkTo, submitError, syncPri, type CheckContext, type StepDef } from "./order";
 
 const TODAY = "2026-12-14";
 const ctx = (a: Partial<CheckAnswers> = {}, consented = true): CheckContext => ({ answers: { ...newAnswers(), ...a }, consented, today: TODAY });
@@ -346,5 +346,60 @@ describe("진행 칸 (#134 — 원문 posN :54509-54529처럼 단계로 센다)"
     const b = ctx({ ...W, preg: { now: 1 } });
     expect(checkScreens(b).length).toBeLessThan(checkScreens(a).length);
     expect(progressOf(b, "mens").total).toBe(progressOf(a, "mens").total);
+  });
+});
+
+describe("제목 · 도움말 — 원문 최종 휴대폰 화면 (#135 2차 다시 견줌)", () => {
+  const scr = (c: CheckContext, id: string) => checkScreens(c).find((s) => s.id === id)!;
+  const GOAL: Partial<CheckAnswers> = { birth: "19900501", sex: "여", height: 162, weight: 56, start: "goal", goal: "소화" };
+
+  it("분야 카드: '무엇부터 이야기할까요?' · 도움말 없음 (원문 ik-goal 한 화면)", () => {
+    const s = scr(ctx(GOAL), "goal");
+    expect(s.title).toBe("무엇부터 이야기할까요?");
+    expect(s.lead).toBeUndefined();
+  });
+
+  it("건강 · 질병: 제목 '진단받은 질환 · 해당하는 것 모두' (원문 :36210) · 머리 '건강 · 질병'", () => {
+    const s = scr(ctx(ADULT), "dx");
+    expect(s.title).toBe("진단받은 질환 · 해당하는 것 모두");
+    expect(s.eyebrow).toBe("건강 · 질병");
+  });
+
+  it("분야 문의 몸 그림: '그 밖에 불편한 곳' · 도움말 '어디가 불편하세요?' (원문 ik-k10-map)", () => {
+    expect(scr(ctx(GOAL), "body").lead).toBe("어디가 불편하세요?");
+  });
+
+  it("부위 화면 · 생활 b · c: 원문에 없는 도움말은 없다", () => {
+    const c = ctx({ ...ADULT, body: { none: false, regions: [0], picks: {} } });
+    expect(scr(c, "region:0").lead).toBeUndefined();
+    expect(scr(c, "life:b").lead).toBeUndefined();
+    expect(scr(c, "life:c").lead).toBeUndefined();
+    expect(scr(c, "life:a").lead).toBe("평소 모습에 가장 가까운 것을 골라 주세요.");
+    expect(scr(c, "life:d").lead).toBe("평소 모습에 가장 가까운 것을 하나씩 골라 주세요.");
+  });
+
+  it("생리 양: 제목 '생리 양 · 지난 생리 기준' (원문 :36219) · 머리 '생리 · 임신 · 수유'", () => {
+    const s = scr(ctx(GOAL), "mens");
+    expect(s.title).toBe("생리 양 · 지난 생리 기준");
+    expect(s.eyebrow).toBe("생리 · 임신 · 수유");
+  });
+
+  it("고른 증상 자세히: 제목 '고른 증상 자세히' · 머리 '증상 · 분야 · i / n' (원문 ik-pdeep)", () => {
+    const c = ctx({ ...GOAL, body: { none: true, regions: [], picks: { "2.3.0": { fromGoalCheck: true } } } });
+    const s = checkScreens(c).find((x) => x.step === "since")!;
+    expect(s.title).toBe("고른 증상 자세히");
+    expect(s.eyebrow).toMatch(/ · 소화·숙취 · 1 \/ 1$/);
+  });
+});
+
+describe("이 단계 건너뛰기 — 분야 추가 확인 · 고른 증상 자세히 (원문 pro56Skip :20294 · :26850)", () => {
+  const GOAL: Partial<CheckAnswers> = { birth: "19900501", sex: "여", height: 162, weight: 56, start: "goal", goal: "소화", body: { none: true, regions: [], picks: { "2.3.0": { fromGoalCheck: true } } } };
+  it("건너뛰면 자세히 화면이 막지 않는다 (상담 때 한약사와)", () => {
+    const sid = checkScreens(ctx(GOAL)).find((x) => x.step === "days")!.id;
+    expect(canNext(ctx(GOAL), sid).ok).toBe(false);
+    expect(canNext(ctx({ ...GOAL, skipChk: true }), sid)).toEqual({ ok: true });
+  });
+  it("건너뛴 뒤 갈 곳: 분야 체크 묶음 다음 화면 (몸 그림)", () => {
+    expect(skipChkTo(ctx({ ...GOAL, skipChk: true }))).toBe("body");
   });
 });

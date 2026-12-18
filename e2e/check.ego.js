@@ -33,6 +33,7 @@ const device = async (w, h, mobile) => {
 };
 const h1 = () => ev(() => document.querySelector("main h1")?.textContent || "");
 const waitH1 = (t) => p.waitForFunction((t) => document.querySelector("main h1")?.textContent === t, t, { timeout: 15000 });
+const waitEyebrow = (t) => p.waitForFunction((t) => (document.querySelector("main .check-eyebrow")?.textContent || "").startsWith(t), t, { timeout: 15000 });
 /** 시연 페이지(d)에서 단추 하나를 누르고 결과 한 줄을 돌려준다 */
 const demo = async (testid) => {
   await d.click(tid(testid), { label: "시연 페이지 동작" });
@@ -257,7 +258,8 @@ async function basics(S, { consent, sex = "남자", start = "어디가 아프신
     const d2 = await checkDesign("무엇부터");
     await p.screenshot({ path: `${SHOTS}/check-${S.key}-3-start.png`, fullPage: true });
     await next();
-    await waitH1(start.startsWith("상담") ? "어느 분야가 가장 신경 쓰이세요?" : "어디가 불편하세요?");
+    if (start.startsWith("상담")) await p.waitForFunction(() => !!document.querySelector("main .check-goal-grid"), null, { timeout: 15000 }); // 분야 카드 — 제목은 문 화면과 같다 (원문 ik-goal)
+    else await waitH1("어디가 불편하세요?");
     return `몸무게 ${bmi.w} · BMI ${bmi.v} · 칸 ${bmi.widths.join("/")} · ${dz} / ${d2}`;
   });
 }
@@ -316,7 +318,7 @@ async function healthTail(S, via) {
     return `${dA} / ${dB} / ${dC0} / ${dD}`;
   });
   await step(`${S.name}: 건강 · 질병(답해야 다음) → 안전 7문항(모두 답해야 다음 · 모두 아니요)`, async () => {
-    await waitH1("진단받은 질환이 있나요?");
+    await waitH1("진단받은 질환 · 해당하는 것 모두");
     if (!(await nextBtn()).disabled) throw new Error("질환을 안 골랐는데 다음이 열려 있어요");
     const dz = await checkDesign("건강 · 질병");
     await press("없음");
@@ -383,7 +385,7 @@ const sevPath = async (since, days, sev) => {
 };
 /** 생리 양 → 임신 질문 n개(모두 '아니요') → 확인 → 보내기 → 홈 '체크를 보냈어요' */
 async function periodAndSend(S, pregQs) {
-  await waitH1("지난 생리 양은 어땠나요?");
+  await waitH1("생리 양 · 지난 생리 기준");
   const d0 = await checkDesign("생리 양");
   if (!(await nextBtn()).disabled) throw new Error("답 없이 다음이 열려 있어요");
   await press("보통");
@@ -666,9 +668,10 @@ try {
       const dz = await checkDesign("분야 체크");
       await p.screenshot({ path: `${SHOTS}/check-${S.key}-goal-2-chk.png`, fullPage: true });
       await next();
-      await waitH1("식후 더부룩");
+      await waitH1("고른 증상 자세히"); // 원문 ik-pdeep 제목 · 머리 '증상 · 분야 · i / n'
+      await waitEyebrow("식후 더부룩 · ");
       await sevPath("1달 안", "3~4일", "4");
-      await waitH1("신물이 올라옴");
+      await waitEyebrow("신물이 올라옴 · ");
       await sevPath("1주 안", "매일", "8");
       await waitH1("그 밖에 불편한 곳");
       return d;

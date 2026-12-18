@@ -224,7 +224,7 @@ describe("확인 화면 (마지막으로 확인해 주세요)", () => {
     renderApp({ now: NOW, path: "/check", mock: await seeded(goalDone()) });
     expect(await h1("마지막으로 확인해 주세요")).toBeInTheDocument();
     const board = screen.getByRole("group", { name: "마지막 확인 점검판" });
-    expect(within(board).getByRole("button", { name: "식사·대변 · 아직 · 눌러서 고치기" })).toBeInTheDocument();
+    expect(within(board).getByRole("button", { name: "식사·소변 · 아직 · 눌러서 고치기" })).toBeInTheDocument();
     expect(screen.getByText(/^빈 칸 \d+개$/)).toBeInTheDocument();
     expect(screen.getByText("빈 칸은 상담 때 한약사가 확인해요")).toBeInTheDocument();
   });
@@ -234,12 +234,12 @@ describe("확인 화면 (마지막으로 확인해 주세요)", () => {
     const first = renderApp({ now: NOW, path: "/check", mock });
     expect(await h1("마지막으로 확인해 주세요")).toBeInTheDocument();
     await first.user.click(screen.getByRole("button", { name: "관심 분야 · 소화·숙취 · 눌러서 고치기" }));
-    expect(await h1("어느 분야가 가장 신경 쓰이세요?")).toBeInTheDocument();
+    expect(await screen.findByRole("group", { name: "고민 분야" })).toBeInTheDocument(); // 분야 카드 — 제목은 문 화면과 같은 '무엇부터 이야기할까요?' (원문 ik-goal)
     expect(foot()).toHaveTextContent("확인으로 돌아가기");
     first.unmount();
 
     const { user } = renderApp({ now: NOW, path: "/check", mock });
-    expect(await h1("어느 분야가 가장 신경 쓰이세요?")).toBeInTheDocument();
+    expect(await screen.findByRole("group", { name: "고민 분야" })).toBeInTheDocument(); // 분야 카드 — 제목은 문 화면과 같은 '무엇부터 이야기할까요?' (원문 ik-goal)
     expect(foot()).toHaveTextContent("확인으로 돌아가기");
     await user.click(foot());
     expect(await h1("마지막으로 확인해 주세요")).toBeInTheDocument();
@@ -250,7 +250,7 @@ describe("확인 화면 (마지막으로 확인해 주세요)", () => {
     expect(await h1("마지막으로 확인해 주세요")).toBeInTheDocument();
     const total = count().split("/")[1];
     await user.click(screen.getByRole("button", { name: "관심 분야 · 소화·숙취 · 눌러서 고치기" }));
-    expect(await h1("어느 분야가 가장 신경 쓰이세요?")).toBeInTheDocument();
+    expect(await screen.findByRole("group", { name: "고민 분야" })).toBeInTheDocument(); // 분야 카드 — 제목은 문 화면과 같은 '무엇부터 이야기할까요?' (원문 ik-goal)
     expect(count().split("/")[1]).toBe(total);
     await user.click(screen.getByRole("button", { name: /원기회복/ }));
     expect((await api.check.draft())?.body.picks["2.3.0"]).toMatchObject({ since: 1, days: 2, intensity: 5 });

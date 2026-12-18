@@ -108,7 +108,7 @@ describe("건강 · 질병 · 안전 7문항", () => {
   it("갑상선 질환을 고르면 종류를 골라야 다음으로 간다", async () => {
     const mock = await seeded({ at: "dx" });
     const { user } = renderApp({ now: NOW, path: "/check", mock });
-    expect(await h1("진단받은 질환이 있나요?")).toBeInTheDocument();
+    expect(await h1("진단받은 질환 · 해당하는 것 모두")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "갑상선 질환" }));
     expect(next()).toBeDisabled();
     expect(screen.getByText("갑상선 질환 종류를 골라 주세요")).toBeInTheDocument();
@@ -126,8 +126,10 @@ describe("건강 · 질병 · 안전 7문항", () => {
     expect(screen.getByText((_, el) => !!el?.matches("p.check-fold-text") && /앞에서 고름 · 몸 그림 ‘멍이 잘 듦’ → ‘예’로 채웠어요/.test(el.textContent ?? ""))).toBeInTheDocument();
 
     const meds = within(screen.getByRole("group", { name: /지금 먹는 약/ }));
+    // 답한 줄(앞에서 채운 '멍')이 있으면 '남은 n개 모두 아니요' (원문 allBtn :36203 — 하나도 안 답했으면 '아래 n개')
+    expect(screen.getByRole("button", { name: "남은 5개 모두 아니요" })).toBeInTheDocument();
     await user.click(meds.getByRole("button", { name: "예" }));
-    await user.click(screen.getByRole("button", { name: /^아래 \d+개 모두 아니요$/ })); // 이미 고른 줄은 그대로
+    await user.click(screen.getByRole("button", { name: "남은 4개 모두 아니요" })); // 이미 고른 줄은 그대로
     expect(meds.getByRole("button", { name: "예" })).toHaveAttribute("aria-pressed", "true");
     const allergy = within(screen.getByRole("group", { name: /알레르기/ }));
     await user.click(allergy.getByRole("button", { name: "모름" }));

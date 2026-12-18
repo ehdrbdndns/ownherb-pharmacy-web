@@ -47,7 +47,7 @@ async function throughHealth(user: UserEvent) {
   expect(await h1("평소 몸의 경향")).toBeInTheDocument();
   await user.click(next());
 
-  expect(await h1("진단받은 질환이 있나요?")).toBeInTheDocument();
+  expect(await h1("진단받은 질환 · 해당하는 것 모두")).toBeInTheDocument();
   expect(next()).toBeDisabled();
   await user.click(screen.getByRole("button", { name: "없음" }));
   await user.click(next());

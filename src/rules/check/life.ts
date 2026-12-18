@@ -90,8 +90,9 @@ export interface LifeQ {
 }
 export const LIFE_SCREENS: { key: LifeScreenKey; title: string; lead: string }[] = [
   { key: "a", title: "식사 · 소변", lead: "평소 모습에 가장 가까운 것을 골라 주세요." },
-  { key: "b", title: "수면 · 운동 · 스트레스", lead: "평소 모습에 가장 가까운 것을 골라 주세요." },
-  { key: "c", title: "술 · 담배 · 최근 변화", lead: "술 · 담배 · 카페인과 최근 3개월의 변화를 골라 주세요." },
+  // b · c는 원문 화면에 도움말이 없다 (ik-lifeB · ik-lifeC)
+  { key: "b", title: "수면 · 운동 · 스트레스", lead: "" },
+  { key: "c", title: "술 · 담배 · 최근 변화", lead: "" },
   { key: "d", title: "평소 몸의 경향", lead: "평소 모습에 가장 가까운 것을 하나씩 골라 주세요." },
 ];
 /** 문항 정의 (화면 순서). 저장 키는 원문 이름 그대로: con{i} = 몸의 경향 · sleepH5 0~4 · stress5 1~3 · chg = 최근 3개월 바뀐 것 */

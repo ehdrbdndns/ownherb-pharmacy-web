@@ -449,15 +449,15 @@ async function runCheck() {
       await seen("체크 · 기본정보 넣음");
       await next();
     }
+    else if (t === "무엇부터 이야기할까요?" && (await ev(() => !!document.querySelector("main .check-goal-grid")))) { await tapSel("main .check-goal-grid .check-choice", 0, "첫 분야"); await next(); } // 분야 카드 — 문 화면과 같은 제목 (원문 ik-goal)
     else if (t === "무엇부터 이야기할까요?") { await tapText(R.start === "goal" ? "상담하고 싶은 분야는?" : "어디가 아프신가요?", { exact: false }); await next(); } // 원문 문 두 개 (#135)
-    else if (t === "어느 분야가 가장 신경 쓰이세요?") { await tapSel("main .check-goal-grid .check-choice", 0, "첫 분야"); await next(); }
     else if (t.endsWith("분야 추가 확인")) { await tapSel("main fieldset button.check-choice, main .check-choice", 0, "첫 칸"); await answerAndNext(); }
     else if (await ev(() => !!document.querySelector("main .check-more-title"))) { await seen("체크 · 다른 부위는 어떠세요?"); await next(); } // #132 부위를 다 마친 뒤
     else if (t === "어디가 불편하세요?") { await tapText("머리 · 얼굴", { exact: false }); await seen("체크 · 몸 그림 고름"); await next(); }
     else if (t === "그 밖에 불편한 곳") { await tapText("더 이상 불편한 곳이 없어요", { exact: false }); await next(); }
     else if (t === "가장 불편한 것 하나") { await tapSel("main .check-pri .check-map-row", 0, "첫 고민"); await seen("체크 · 1순위 고름"); await next(); }
     else if (t === "하루 시계") { await tapText("이대로 맞아요"); await next(); }
-    else if (t === "진단받은 질환이 있나요?") { await tapText("없음"); await next(); }
+    else if (t === "진단받은 질환 · 해당하는 것 모두") { await tapText("없음"); await next(); }
     else if (t === "마지막으로 확인해 주세요") { await shot("4-review"); await next(); await waitFn(() => document.querySelector('[data-testid="check-card"]')?.dataset.state === "sent", null); }
     else if (await ev(() => !!document.querySelector("main details.check-group"))) {
       // 부위 화면: 첫 묶음을 펼쳐 첫 증상을 고른다

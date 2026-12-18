@@ -10,7 +10,7 @@ const f = (a: Partial<CheckAnswers>) => factsOf({ answers: { ...newAnswers(), bi
 const healthNo = (a: CheckAnswers, sex: "여" | "남" = "여") => setAllNo({ answers: setDx(a, "없음"), age: 36, sex }).health;
 
 describe("마지막 확인 점검판 칸", () => {
-  it("고민 분야로 시작: 대상 · 기본정보 · 관심 분야 · 분야별 체크 · 식사·대변 · 수면·운동 · 복용·안전 · 임신·수유 · 진단받은 질환 · 음주·흡연·카페인 · 가장 불편한 것 · 최근 바뀐 것 · 자세히 여쭤볼 증상 (13칸)", () => {
+  it("고민 분야로 시작: 대상 · 기본정보 · 관심 분야 · 분야별 체크 · 식사·소변 · 수면·운동 · 복용·안전 · 임신·수유 · 진단받은 질환 · 음주·흡연·카페인 · 가장 불편한 것 · 최근 바뀐 것 · 자세히 여쭤볼 증상 (13칸)", () => {
     const base: CheckAnswers = { ...newAnswers(), birth: "19900612", sex: "여", height: 162, weight: 56 };
     const a: Partial<CheckAnswers> = {
       start: "goal",
@@ -28,7 +28,7 @@ describe("마지막 확인 점검판 칸", () => {
       "기본정보",
       "관심 분야",
       "분야별 체크",
-      "식사·대변",
+      "식사·소변",
       "수면·운동",
       "복용·안전",
       "임신·수유",
@@ -53,6 +53,12 @@ describe("마지막 확인 점검판 칸", () => {
     expect(v["가장 불편한 것"]).toBe("식후 더부룩");
     expect(v["최근 바뀐 것"]).toBe("없음");
     expect(v["자세히 여쭤볼 증상"]).toBe("식후 더부룩");
+    // 식사 칸은 지금 묻는 것(식사량 · 자주 먹는 것 · 소변 색)으로 — 원문 '식사·대변'은 묻지 않는 대변 모양을 읽어 늘 '아직'이던 버그 (#135 2차)
+    expect(v["식사·소변"]).toBe("보통 / 자주: 밀가루 / 소변: 맑다");
+    const edit = Object.fromEntries(b.cells.map((c) => [c.label, c.edit]));
+    expect(edit["식사·소변"]).toBe("life:a");
+    // 임신·수유는 임신 질문으로 연다 (생리 양 화면이 아니라)
+    expect(edit["임신·수유"]).toBe("preg:now");
   });
 
   it("불편한 곳으로 시작: 관심 분야 자리는 '불편한 곳'(부위 · 증상, 가장 불편한 것은 n점) · 분야별 체크 · 가장 불편한 것 칸은 없다", () => {
@@ -68,7 +74,7 @@ describe("마지막 확인 점검판 칸", () => {
         health: healthNo(base, "남"),
       }),
     );
-    expect(b.cells.map((c) => c.label)).toEqual(["대상", "기본정보", "불편한 곳", "식사·대변", "수면·운동", "복용·안전", "진단받은 질환", "음주·흡연·카페인"]);
+    expect(b.cells.map((c) => c.label)).toEqual(["대상", "기본정보", "불편한 곳", "식사·소변", "수면·운동", "복용·안전", "진단받은 질환", "음주·흡연·카페인"]);
     const body = b.cells.find((c) => c.label === "불편한 곳")!;
     expect(body.wide).toBe(true);
     expect(body.text.split("\n")[0]).toBe("머리 · 얼굴 · 아랫배 · 허리");
@@ -79,7 +85,7 @@ describe("마지막 확인 점검판 칸", () => {
   it("빈 칸: 필수 아닌 칸은 '아직'(회색), 머리는 '빈 칸 n개' · '빈 칸은 상담 때 한약사가 확인해요'", () => {
     const base: CheckAnswers = { ...newAnswers(), birth: "19900612", sex: "남", height: 175, weight: 70 };
     const b = reviewBoard(f({ sex: "남", start: "body", body: { none: true, regions: [], picks: {}, urgent: [], etc: {}, done: [] }, health: healthNo(base, "남") }));
-    const meal = b.cells.find((c) => c.label === "식사·대변")!;
+    const meal = b.cells.find((c) => c.label === "식사·소변")!;
     expect(meal).toMatchObject({ empty: true, must: false, text: "아직" });
     expect(b.cells.find((c) => c.label === "불편한 곳")!.text).toBe("불편한 곳 없어요");
     expect(b.title).toBe(`빈 칸 ${b.cells.filter((c) => c.empty).length}개`);

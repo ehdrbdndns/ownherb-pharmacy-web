@@ -7,7 +7,7 @@ import { Link, useNavigate } from "react-router";
 import { useApi, useApiData, useNow } from "../../api/context";
 import { errorMessage } from "../../api/errors";
 import type { AppConsentInput, CheckAnswers, CheckTarget, GuardianConsent, GuardianHow } from "../../api/types";
-import { Card, SkeletonScreen } from "../../ui";
+import { Button, Card, SkeletonScreen } from "../../ui";
 import { kstDate } from "../../rules/date";
 import { formatDay } from "../../api/clock";
 import { maskName } from "../../rules/link";
@@ -15,7 +15,7 @@ import { emptyConsent, reqDone, reqItems } from "../../rules/check/consent";
 import { needsGuardian } from "../../rules/check/guardian";
 import { moveBodySession, newBodySession } from "../../rules/check/bodySession";
 import { doneOf, finishBody, markDone, toggleRegion, undoneRegions } from "../../rules/check/body";
-import { canNext, checkScreens, factsOf, firstIncomplete, minorSelf, newAnswers, nextScreen, pickedIds, picksIn, prevScreen, progressOf, resumeAt, type CheckContext } from "../../rules/check/order";
+import { canNext, checkScreens, factsOf, firstIncomplete, minorSelf, newAnswers, nextScreen, pickedIds, picksIn, prevScreen, progressOf, resumeAt, skipChkTo, type CheckContext } from "../../rules/check/order";
 import { SYM_BY_ID } from "../../rules/check/symptoms";
 import {
   BasicScreen,
@@ -405,6 +405,28 @@ function CheckFlow({
     }
   })();
 
+  /** 분야 추가 확인 · 고른 증상 자세히 — 원문 pro56 줄 '더 자세히 · 건너뛰어도…' + [이 단계 건너뛰기] (:20292 · :20294 · :26850) */
+  const skipStrip =
+    screen.unit === "goal-check" && !fromReview ? (
+      <div className="check-skip">
+        <p>
+          <b>더 자세히</b> · 건너뛰어도 상담 때 한약사와 해요
+        </p>
+        <Button
+          variant="quiet"
+          onClick={() => {
+            const a: CheckAnswers = { ...answers, skipChk: true };
+            setAnswers(a);
+            const to = skipChkTo({ ...ctx, answers: a });
+            if (to) go(to);
+            setToast("이 단계는 상담 때 한약사와 함께 해요");
+          }}
+        >
+          이 단계 건너뛰기
+        </Button>
+      </div>
+    ) : null;
+
   // 몸 그림 증상 자세히의 마지막 질문: 같은 부위에 증상이 더 있으면 '다음 · 증상', 없으면 '이 부위 끝 · 다음' (원문 b81AnsNext :22193)
   const after = screens[index + 1];
   const symEnd = screen.region != null && isSymptomStep(screen.step) && after?.arg !== screen.arg;
@@ -451,7 +473,7 @@ function CheckFlow({
       eyebrow={screen.eyebrow}
       chip={answers.target === "kid" ? "아이 기준" : undefined}
       title={screen.title}
-      titleClassName={isSymptomStep(screen.step) ? "check-title check-title--display" : "check-title"}
+      titleClassName={isSymptomStep(screen.step) && screen.region != null ? "check-title check-title--display" : "check-title"}
       lead={screen.lead}
       hint={foot ? foot.hint : verdict.ok ? null : verdict.reason}
       hintId="check-hint"
@@ -461,6 +483,7 @@ function CheckFlow({
       nextDisabled={foot ? foot.disabled : !verdict.ok || busy}
       onNext={foot ? foot.onNext : onNext}
     >
+      {skipStrip}
       {body}
     </QuestionFrame>
   );

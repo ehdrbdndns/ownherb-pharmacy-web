@@ -266,9 +266,9 @@ export function SafetyScreen({ facts, answers, onChange }: ScreenProps) {
   return (
     <div className="check-body">
       {left > 0 ? (
-        // 원문 화면 ik-dx '아래 6개 모두 아니요' — 보이는 문항 수
+        // 원문 allBtn :36203 — 하나도 안 답했으면 '아래 n개', 답한 게 있으면 '남은 n개'
         <Button variant="secondary" block onClick={() => onChange(setAllNo(c))}>
-          아래 {list.length}개 모두 아니요
+          {left === list.length ? `아래 ${list.length}개 모두 아니요` : `남은 ${left}개 모두 아니요`}
         </Button>
       ) : (
         <p className="check-note" aria-live="polite">

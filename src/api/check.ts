@@ -107,6 +107,8 @@ export interface CheckAnswers {
   core?: CheckCore;
   /** 고민 분야로 시작했을 때 고른 분야 하나 (불편한 곳으로 시작하면 null) */
   goal: GoalKey | null;
+  /** '이 단계 건너뛰기'를 눌렀나 — 분야 추가 확인 · 고른 증상 자세히를 상담 때 한약사와 (원문 pro56Skip :20294 · skip56). 자세히 빈 칸이 막지 않는다 */
+  skipChk?: true;
   /** 분야 체크 가운데 '체크만 하는 칸'(몸 그림 증상과 안 이어진 칸) 이름표. 이어진 칸은 body.picks에서 읽는다 */
   chk: string[];
   /** 추가 안전 확인 답. 피임약 · 토함은 예일 때 chk에도 켜진다 */

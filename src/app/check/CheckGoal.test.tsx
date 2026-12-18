@@ -42,7 +42,7 @@ async function throughHealth(user: UserEvent) {
     expect(await h1(t)).toBeInTheDocument();
     await user.click(next());
   }
-  expect(await h1("진단받은 질환이 있나요?")).toBeInTheDocument();
+  expect(await h1("진단받은 질환 · 해당하는 것 모두")).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "없음" }));
   await user.click(next());
   expect(await h1("복용 · 안전 확인")).toBeInTheDocument();
@@ -57,7 +57,7 @@ describe("상담 전 체크 — 고민 분야로 시작", () => {
     const { user, api } = renderApp({ now: NOW, path: "/check", mock });
 
     // 분야 카드: 6칸, 분야 이름 + 짧은 예 한 줄 (원문 EX :59140) · 아래 '여성 · 만 36세에 맞는 분야만 보여요' (:3984)
-    expect(await h1("어느 분야가 가장 신경 쓰이세요?")).toBeInTheDocument();
+    expect(await screen.findByRole("group", { name: "고민 분야" })).toBeInTheDocument(); // 분야 카드 — 제목은 문 화면과 같은 '무엇부터 이야기할까요?' (원문 ik-goal)
     expect(screen.getByRole("button", { name: /이너뷰티.*피부 건조 · 트러블 · 칙칙한 안색/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /소화·숙취.*식후 더부룩 · 신물 · 가스/ })).toBeInTheDocument();
     expect(screen.getByText("여성 · 만 36세에 맞는 분야만 보여요")).toBeInTheDocument();
@@ -74,8 +74,11 @@ describe("상담 전 체크 — 고민 분야로 시작", () => {
     await user.click(next());
 
     // 고른 증상 자세히: 분야 체크로 고른 증상 둘 (식후 더부룩 → 신물 순)
-    expect(await h1("식후 더부룩")).toBeInTheDocument();
-    expect(screen.getByText("소화·숙취 · 증상 1 / 2")).toBeInTheDocument(); // 원문 pdeep 머리 (증상 · 분야 · 1 / n)
+    expect(await h1("고른 증상 자세히")).toBeInTheDocument(); // 원문 ik-pdeep 제목
+    expect(screen.getByText("식후 더부룩 · 소화·숙취 · 1 / 2")).toBeInTheDocument(); // 원문 pdeep 머리 (증상 · 분야 · 1 / n)
+    // 원문 pro56: '더 자세히 · 건너뛰어도 상담 때 한약사와 해요' + 이 단계 건너뛰기
+    expect(screen.getByText((_, el) => el?.matches(".check-skip p") === true && el.textContent === "더 자세히 · 건너뛰어도 상담 때 한약사와 해요")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "이 단계 건너뛰기" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "1달 안" }));
     await user.click(next());
     await user.click(screen.getByRole("button", { name: "3~4일" }));
@@ -83,7 +86,7 @@ describe("상담 전 체크 — 고민 분야로 시작", () => {
     await user.click(next()); // 하루 중 언제 (#132)
     await user.click(screen.getByRole("button", { name: "4" }));
     await user.click(next());
-    expect(await h1("신물이 올라옴")).toBeInTheDocument();
+    expect(await screen.findByText("신물이 올라옴 · 소화·숙취 · 2 / 2")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "1주 안" }));
     await user.click(next());
     await user.click(screen.getByRole("button", { name: "매일" }));
@@ -109,7 +112,7 @@ describe("상담 전 체크 — 고민 분야로 시작", () => {
     await throughHealth(user);
 
     // 소화 분야는 추가 안전 확인이 없다 → 생리 · 임신 · 수유: 만 19~55세 여자 5문항
-    expect(await h1("지난 생리 양은 어땠나요?")).toBeInTheDocument();
+    expect(await h1("생리 양 · 지난 생리 기준")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "보통" }));
     await user.click(next());
     for (const q of ["임신 중인가요?", "임신 준비 중인가요?", "현재 수유 중인가요?", "난임 시술 중인가요?", /^임신 가능성을 배제할 수 없나요/]) {
@@ -211,4 +214,23 @@ describe("상담 전 체크 — 나이 · 성별 표기", () => {
     expect(await h1("마지막으로 확인해 주세요")).toBeInTheDocument();
   });
   // 키 · 몸무게 범위 · 문구는 CheckBasic.test.tsx (#133)
+});
+
+describe("이 단계 건너뛰기 (원문 pro56Skip :20294 · :26850 — 분야 추가 확인 · 고른 증상 자세히)", () => {
+  it("자세히에서 '이 단계 건너뛰기' → 남은 자세히를 건너 '그 밖에 불편한 곳'으로 · 알림 '이 단계는 상담 때 한약사와 함께 해요'", async () => {
+    const mock = await started("19900501", "여");
+    const { user, api } = renderApp({ now: NOW, path: "/check", mock });
+    expect(await screen.findByRole("group", { name: "고민 분야" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /소화·숙취/ }));
+    await user.click(next());
+    expect(await h1("분야 추가 확인")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "이 단계 건너뛰기" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "식후 더부룩함" }));
+    await user.click(next());
+    expect(await h1("고른 증상 자세히")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "이 단계 건너뛰기" }));
+    expect(await h1("그 밖에 불편한 곳")).toBeInTheDocument();
+    expect(screen.getByText("이 단계는 상담 때 한약사와 함께 해요")).toBeInTheDocument();
+    expect((await api.check.draft())?.skipChk).toBe(true);
+  });
 });
