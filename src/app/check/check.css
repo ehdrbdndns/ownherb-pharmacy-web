@@ -1934,3 +1934,11 @@ html:has(.check-foot) {
 html:has(.check--strip) {
   scroll-padding-bottom: calc(var(--tap-min) + var(--space-12) * 2 + env(safe-area-inset-bottom));
 }
+
+/* 여기까지 보내기 — 위 줄 오른쪽 작은 칩 (원문 sv142 :31189-31193 누르는 칸 52 · 보이는 칩 36 → 44로) */
+.check-send {
+  flex: none;
+  min-height: var(--tap-min);
+  padding: 0 var(--space-3);
+  font-size: var(--font-size-label);
+}

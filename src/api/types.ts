@@ -98,6 +98,11 @@ export interface CheckApi {
   saveDraft(answers: CheckAnswers): Promise<void>;
   /** 보내기 — 덜 된 곳이 있으면 ApiError("invalid-input", 첫 안내). 보내면 저장된 답은 지운다 */
   submit(answers: CheckAnswers): Promise<void>;
+  /**
+   * 여기까지 보내기 (원문 '저장' → '여기까지 보내기' :54561-54571 · saveNow :25567) — 덜 된 답도 지금까지 쓴 만큼 한약사에게 보낸다.
+   * 남은 질문은 상담 때. 이어서 하기 답으로도 저장해 끝까지 이어 할 수 있다(끝까지 보내면 이 기록은 지운다). 앱 동의 · 보호자 동의 전이면 ApiError("conflict")
+   */
+  sendPartial(answers: CheckAnswers): Promise<void>;
   // ── 보호자 동의 (#112). 만 14세 미만 답은 동의 전에는 saveDraft · submit 모두 ApiError("conflict") ──
   /** 지금 체크(확정 예약)의 보호자 동의 상태 — 링크 만료는 서버 시각으로 정한다 */
   guardian(): Promise<GuardianConsent>;

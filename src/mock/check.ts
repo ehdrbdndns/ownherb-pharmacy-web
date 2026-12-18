@@ -46,6 +46,8 @@ export function createCheckMock(ctx: MockContext, deps: CheckMockDeps) {
   const consentOf = () => store.get<AppConsent>("link.consent") ?? null;
   const drafts = () => store.get<Record<string, CheckAnswers>>("check.drafts") ?? {};
   const sentAll = () => store.get<Record<string, Sent>>("check.sent") ?? {};
+  /** 여기까지 보낸 답 (예약 id → 답 · 보낸 때) */
+  const partials = () => store.get<Record<string, { answers: CheckAnswers; sentAt: string }>>("check.partial") ?? {};
   const upcomingConfirmed = async () => nextBookings(await deps.bookings(), ctx.now()).filter((b) => b.status === "확정");
   /**
    * 체크할 예약: 아직 오지 않은 확정 예약 가운데 가장 가까운 것 (방문 전에만 체크).
@@ -102,7 +104,8 @@ export function createCheckMock(ctx: MockContext, deps: CheckMockDeps) {
       }
       const sent = sentAll()[b.id];
       if (sent) return { state: "sent", bookingId: b.id, ...sent };
-      return { state: drafts()[b.id] ? "in-progress" : "ready", bookingId: b.id, target: TARGET[b.target] };
+      const part = partials()[b.id];
+      return { state: drafts()[b.id] ? "in-progress" : "ready", bookingId: b.id, target: TARGET[b.target], ...(part ? { partial: { sentAt: part.sentAt, at: part.answers.at ?? "" } } : {}) };
     },
     guardian: async () => {
       const b = await mustBooking();
@@ -144,10 +147,19 @@ export function createCheckMock(ctx: MockContext, deps: CheckMockDeps) {
       store.set("check.guardian", gs);
       const { [b.id]: _d, ...ds } = drafts();
       store.set("check.drafts", ds);
+      const { [b.id]: _p, ...ps } = partials();
+      store.set("check.partial", ps);
     },
     draft: async () => {
       const b = await confirmed();
       return (b && drafts()[b.id]) || null;
+    },
+    sendPartial: async (answers) => {
+      // 원문 saveNow: 중간까지 보낸 답(partial56 · partStep56) — 한약사 PC가 '중간 저장하고 왔어요 · 빈 곳만 상담하며'로 읽는다 (:20344)
+      await check.saveDraft(answers);
+      const b = await mustBooking();
+      const { ret: _r, ...sentAnswers } = answers;
+      store.set("check.partial", { ...partials(), [b.id]: { answers: sentAnswers, sentAt: ctx.now().toISOString() } });
     },
     saveDraft: async (answers) => {
       const b = await mustBooking();
@@ -184,6 +196,8 @@ export function createCheckMock(ctx: MockContext, deps: CheckMockDeps) {
       const guardian = needsGuardian(final, today) && g ? viewGuardian(g) : undefined;
       const { [b.id]: _done, ...rest } = drafts();
       store.set("check.drafts", rest);
+      const { [b.id]: _part, ...parts } = partials();
+      store.set("check.partial", parts);
       store.set("check.sent", { ...sentAll(), [b.id]: { answers: final, sentAt: ctx.now().toISOString(), ...(guardian ? { guardian } : {}) } });
     },
   };

@@ -327,3 +327,33 @@ describe("'다른 분' 예약 — 예약자는 그분이라 이 기기에서는 
     await expect(mock.api.check.saveDraft(newAnswers())).rejects.toMatchObject({ code: "conflict" });
   });
 });
+
+describe("여기까지 보내기 (원문 '저장' → '여기까지 보내기' + 화면 안 확인 칸 :54561-54571)", () => {
+  it("누구 · 동의 · 확인 화면에는 없고, 앱 동의 뒤 화면 위 오른쪽에 — 확인 칸 '계속 쓰기'는 닫기, '보내기'는 보내고 홈으로 · 체크 칸은 '이어서 하기'", async () => {
+    const mock = withBooking();
+    await mock.api.link.saveConsent(REQ_ONLY);
+    const { user, api } = renderApp({ now: NOW, path: "/check", mock });
+    expect(await h1("누가 상담받으세요?")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "여기까지 보내기" })).toBeNull(); // 원문 NOSAVE :25530 (who · consent · review)
+    await user.click(next());
+    expect(await h1("생년월일")).toBeInTheDocument();
+    await user.type(screen.getByRole("textbox", { name: /생년월일 8자리/ }), "19900501");
+    await user.click(next());
+    expect(await h1("기본정보")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "여기까지 보내기" }));
+    const box = screen.getByRole("dialog", { name: "여기까지 보낼까요?" });
+    expect(box).toHaveAccessibleDescription("지금까지 쓴 답을 보내요. 남은 질문은 상담 때 여쭤봐요.");
+    expect(within(box).getByRole("button", { name: "보내기" })).toHaveFocus();
+    await user.click(within(box).getByRole("button", { name: "계속 쓰기" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("heading", { level: 1, name: "기본정보" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "여기까지 보내기" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "보내기" }));
+    // 원문 saveNow 알림 (:25581) — 앱 홈에서
+    expect(await screen.findByText("저장했어요 · 앱 홈의 ‘상담 전 체크 이어서 하기’로 이어서 해요")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "상담 전 체크 이어서 하기" })).toBeInTheDocument();
+    expect(await api.check.status()).toMatchObject({ state: "in-progress", partial: { at: "basic" } });
+  });
+});

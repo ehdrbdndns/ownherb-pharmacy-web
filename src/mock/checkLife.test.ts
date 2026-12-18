@@ -172,3 +172,29 @@ describe("체크 보내기 — 분야를 바꾼 뒤 · 이어서 하기 값 (#13
     expect(st.answers).not.toHaveProperty("at");
   });
 });
+
+describe("여기까지 보내기 (원문 '저장' → '여기까지 보내기' :54561-54571 · saveNow :25567)", () => {
+  it("덜 된 답도 보낸다 — 체크는 '이어서 하기'로 남고(이어서 끝까지 할 수 있다) 언제 · 어느 화면까지 보냈는지 남는다", async () => {
+    const api = await ready();
+    const half: CheckAnswers = { ...newAnswers(), birth: "19900501", sex: "여", height: 162, weight: 56, at: "start" };
+    await api.check.sendPartial(half);
+    expect(await api.check.status()).toMatchObject({ state: "in-progress", partial: { sentAt: NOW.toISOString(), at: "start" } });
+    expect(await api.check.draft()).toMatchObject({ birth: "19900501", at: "start" });
+  });
+
+  it("끝까지 보내면 여기까지 보낸 기록은 지운다", async () => {
+    const api = await ready();
+    await api.check.sendPartial({ ...newAnswers(), birth: "19900501", at: "basic" });
+    await api.check.submit(setAllNo({ answers: setDx(filled(), "없음"), age: 36, sex: "여" }));
+    const st = await api.check.status();
+    expect(st.state).toBe("sent");
+    expect("partial" in st).toBe(false);
+  });
+
+  it("앱 동의 전에는 보내지 않는다", async () => {
+    const mock = createMemoryMock({ now: NOW });
+    mock.store.set("link.status", { linked: true, name: "김지수", phone: "010-1234-5678" });
+    mock.store.set("booking.list", [{ id: "b1", code: "1234", date: "2026-12-15", time: "11:00", status: "확정", target: "본인", name: "김지수", phone: "010-1234-5678", requestedAt: NOW.toISOString() }]);
+    expect((await rejects(mock.api.check.sendPartial({ ...newAnswers(), at: "birth" }))).code).toBe("conflict");
+  });
+});

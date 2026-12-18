@@ -7,7 +7,8 @@ import { Link, useNavigate } from "react-router";
 import { useApi, useApiData, useNow } from "../../api/context";
 import { errorMessage } from "../../api/errors";
 import type { AppConsentInput, CheckAnswers, CheckTarget, GuardianConsent, GuardianHow } from "../../api/types";
-import { Button, Card, SkeletonScreen } from "../../ui";
+import { Button, Card, Sheet, SkeletonScreen } from "../../ui";
+import type { CheckFlashState } from "./CheckSlot";
 import { kstDate } from "../../rules/date";
 import { formatDay } from "../../api/clock";
 import { maskName } from "../../rules/link";
@@ -147,6 +148,8 @@ function CheckFlow({
     });
   const setMapConfirmed = (v: boolean) => setAnswers((x) => ((x.body.confirmed !== false) === v ? x : { ...x, body: { ...x.body, confirmed: v } }));
   const [busy, setBusy] = useState(false);
+  /** '여기까지 보낼까요?' 확인 칸 (원문 f3-sv :54571) */
+  const [askSend, setAskSend] = useState(false);
   const [error, setError] = useState("");
   /** 잠깐 보이는 알림 (원문 toast — 2.2초 뒤 · 화면이 바뀌면 사라짐) */
   const [toast, setToast] = useState("");
@@ -405,6 +408,35 @@ function CheckFlow({
     }
   })();
 
+  // 여기까지 보내기 (원문 '저장' → '여기까지 보내기' :54561-54571): 누구 · 동의 · 확인 화면에는 없다(원문 NOSAVE :25530).
+  // 앱 동의 · 보호자 동의 전에는 보낼 답을 저장할 수 없어 숨긴다 (원문은 생년월일 화면에도 보이지만 동의 전 — 판단)
+  const canSend = !handoff && consented && !holdForGuardian && !["who", "consent", "review"].includes(screen.step);
+  const sendPartial = async () => {
+    setBusy(true);
+    try {
+      await api.check.sendPartial({ ...answers, at: screen.id });
+      const flash: CheckFlashState = { checkToast: "저장했어요 · 앱 홈의 ‘상담 전 체크 이어서 하기’로 이어서 해요" }; // 원문 saveNow 알림 :25581
+      navigate("/", { replace: true, state: flash });
+    } catch (e) {
+      setAskSend(false);
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  const sendBox = askSend && (
+    <Sheet title="여기까지 보낼까요?" text="지금까지 쓴 답을 보내요. 남은 질문은 상담 때 여쭤봐요." onClose={() => setAskSend(false)}>
+      <div className="ui-sheet-row">
+        <Button variant="secondary" onClick={() => setAskSend(false)}>
+          계속 쓰기
+        </Button>
+        <Button autoFocus disabled={busy} onClick={() => void sendPartial()}>
+          보내기
+        </Button>
+      </div>
+    </Sheet>
+  );
+
   /** 분야 추가 확인 · 고른 증상 자세히 — 원문 pro56 줄 '더 자세히 · 건너뛰어도…' + [이 단계 건너뛰기] (:20292 · :20294 · :26850) */
   const skipStrip =
     screen.unit === "goal-check" && !fromReview ? (
@@ -470,7 +502,13 @@ function CheckFlow({
       onPrev={prev ? () => go(prev, "prev") : undefined}
       count={`질문 ${pg.n} / ${pg.total}`}
       progress={progress}
-      strip={{}}
+      strip={{
+        top: canSend ? (
+          <Button variant="secondary" className="check-send" onClick={() => setAskSend(true)}>
+            여기까지 보내기
+          </Button>
+        ) : undefined,
+      }}
       eyebrow={screen.eyebrow}
       chip={answers.target === "kid" ? "아이 기준" : undefined}
       title={screen.title}
@@ -486,6 +524,7 @@ function CheckFlow({
     >
       {skipStrip}
       {body}
+      {sendBox}
     </QuestionFrame>
   );
 }

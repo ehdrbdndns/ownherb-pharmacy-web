@@ -102,6 +102,7 @@ type LinkStatus = { linked: false } | { linked: true; name: string; phone: strin
 | `draft` | 없음 | `CheckAnswers \| null` | 이어서 하기: 저장된 답 (없으면 null) |
 | `saveDraft` | `answers: CheckAnswers` | `void` | 이어서 하기 저장. 앱 동의 전에는 저장하지 않는다 → ApiError("conflict"). 확정 예약이 없으면 ApiError("not-found") |
 | `submit` | `answers: CheckAnswers` | `void` | 보내기 — 덜 된 곳이 있으면 ApiError("invalid-input", 첫 안내). 보내면 저장된 답은 지운다 |
+| `sendPartial` | `answers: CheckAnswers` | `void` | 여기까지 보내기 (원문 '저장' → '여기까지 보내기' :54561-54571 · saveNow :25567) — 덜 된 답도 지금까지 쓴 만큼 한약사에게 보낸다. 남은 질문은 상담 때. 이어서 하기 답으로도 저장해 끝까지 이어 할 수 있다(끝까지 보내면 이 기록은 지운다). 앱 동의 · 보호자 동의 전이면 ApiError("conflict") |
 | `guardian` | 없음 | `GuardianConsent` | 지금 체크(확정 예약)의 보호자 동의 상태 — 링크 만료는 서버 시각으로 정한다 |
 | `requestGuardian` | `input: GuardianRequestInput` | `GuardianConsent` | 보호자 휴대폰으로 동의 요청 보내기 (문자는 서버가 보냄). 번호가 바뀌면 먼저 보낸 링크는 닫고 1번째부터 · 같은 번호면 다시 보내기와 같다 |
 | `resendGuardian` | 없음 | `GuardianConsent` | 같은 번호로 다시 보내기 — 최대 3번, 넘으면 ApiError("conflict") |
@@ -383,7 +384,7 @@ type LifeAnswers = Record<string, number | number[]>;
 체크 상태. no-booking = 확정된 예약이 없음 · ready = 시작 전 · in-progress = 저장된 답 있음 · sent = 보냄
 
 ```ts
-type CheckStatus = | { state: "no-booking" } /** 체크할 확정 예약이 '다른 분' 예약뿐 — 예약자(그분)의 휴대폰에서 연결해 체크한다. 이 기기에서는 체크를 열지 않는다 (GLOSSARY 예약자) */ | { state: "elsewhere"; bookingId: string; name: string } | { state: "ready" | "in-progress"; bookingId: string; target: CheckTarget } | { state: "sent"; bookingId: string; sentAt: string; answers: CheckAnswers; guardian?: GuardianConsent };
+type CheckStatus = | { state: "no-booking" } /** 체크할 확정 예약이 '다른 분' 예약뿐 — 예약자(그분)의 휴대폰에서 연결해 체크한다. 이 기기에서는 체크를 열지 않는다 (GLOSSARY 예약자) */ | { state: "elsewhere"; bookingId: string; name: string } /** partial = '여기까지 보내기'로 덜 된 답을 보낸 때 · 어느 화면까지 (원문 partial56 · partStep56) — 이어서 끝까지 할 수 있다 */ | { state: "ready" | "in-progress"; bookingId: string; target: CheckTarget; partial?: { sentAt: string; at: string } } | { state: "sent"; bookingId: string; sentAt: string; answers: CheckAnswers; guardian?: GuardianConsent };
 ```
 
 ### `AppReqKey`

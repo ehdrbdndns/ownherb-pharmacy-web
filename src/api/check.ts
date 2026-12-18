@@ -129,7 +129,8 @@ export type CheckStatus =
   | { state: "no-booking" }
   /** 체크할 확정 예약이 '다른 분' 예약뿐 — 예약자(그분)의 휴대폰에서 연결해 체크한다. 이 기기에서는 체크를 열지 않는다 (GLOSSARY 예약자) */
   | { state: "elsewhere"; bookingId: string; name: string }
-  | { state: "ready" | "in-progress"; bookingId: string; target: CheckTarget }
+  /** partial = '여기까지 보내기'로 덜 된 답을 보낸 때 · 어느 화면까지 (원문 partial56 · partStep56) — 이어서 끝까지 할 수 있다 */
+  | { state: "ready" | "in-progress"; bookingId: string; target: CheckTarget; partial?: { sentAt: string; at: string } }
   | { state: "sent"; bookingId: string; sentAt: string; answers: CheckAnswers; guardian?: GuardianConsent };
 
 /** 앱 동의 필수 3 · 선택 5 (원문 키 그대로) */

@@ -495,3 +495,56 @@
     padding: var(--space-5) var(--space-6);
   }
 }
+
+/* 아래에서 올라오는 확인 칸 (ui/Sheet.tsx — 원문 f3-sv · DS.drawer, #135) */
+.ui-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: color-mix(in srgb, var(--color-bg) 85%, transparent);
+}
+
+.ui-sheet-box {
+  display: grid;
+  gap: var(--space-3);
+  width: 100%;
+  max-width: var(--column-max);
+  max-height: 90dvh;
+  overflow: auto;
+  padding: var(--space-6) var(--space-4) calc(var(--space-6) + env(safe-area-inset-bottom));
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  border-top: var(--border-width) solid var(--color-accent);
+  background: var(--color-bg);
+}
+
+.ui-sheet-box > * {
+  margin: 0;
+}
+
+.ui-sheet-title {
+  font-size: var(--font-size-h3);
+}
+
+.ui-sheet-text {
+  color: var(--color-text-muted);
+}
+
+/* 두 단추 한 줄 (원문 f3-sv-r 1fr 1fr) */
+.ui-sheet-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+@media (min-width: 1024px) {
+  .ui-sheet {
+    align-items: center;
+  }
+
+  .ui-sheet-box {
+    border-radius: var(--radius-lg);
+  }
+}
