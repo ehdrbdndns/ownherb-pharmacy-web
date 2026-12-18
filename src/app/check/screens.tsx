@@ -524,7 +524,7 @@ export function ExtraScreen({ screen, answers, onChange }: ScreenProps) {
 }
 
 export function MensScreen({ answers, onChange }: ScreenProps) {
-  return <Answer legend="지난 생리 양" options={MENS_OPTIONS.map((t, i) => [t, i])} value={answers.mens} onPick={(v) => onChange({ ...answers, mens: v })} />;
+  return <Answer legend="생리 양 · 지난 생리 기준" options={MENS_OPTIONS.map((t, i) => [t, i])} value={answers.mens} onPick={(v) => onChange({ ...answers, mens: v })} />;
 }
 
 /** 임신 · 수유 질문 하나 (아니요 · 예 · 모름) */
@@ -617,7 +617,7 @@ function partsWithPre(answers: CheckAnswers, mode: "pick" | "more") {
 /** 어디가 불편하세요? — 원문 b81 'body' (:22174-22178 · 최종 모양 G-ik4 :35580-35612): 왼쪽 몸 그림 · 오른쪽 부위 줄 */
 export function BodyScreen({ facts, answers, onChange, onOpen, onNone }: ScreenProps & BodyNav) {
   const noneLabel = facts.branch === "goal" ? "더 이상 불편한 곳이 없어요" : "불편한 곳 없어요";
-  const noneHint = facts.branch === "goal" ? "앞에서 답한 것 말고 없다면 이것만 누르고 다음으로" : "아픈 곳이 없다면 이것만 누르고 다음으로";
+  const noneHint = "아픈 곳이 없다면 이것만 누르고 다음으로"; // 원문은 두 문 모두 같은 글 (화면 덤프 ik-k10)
   const hintId = useId();
   const tap = tapper(answers, onChange, onOpen, "pick");
   const picked = answers.body.regions.length > 0;
@@ -923,27 +923,43 @@ export function SymptomScreen({ screen, answers, onChange }: ScreenProps) {
 
 export function PriScreen({ answers, onChange }: ScreenProps) {
   const ids = bySev(answers);
+  // 원문 화면 ik-pri: 센 순서 막대 줄 (몸 그림 확인과 같은 줄 — 이름 · 부위 · 막대 · 값)
   return (
     <div className="check-body">
       <fieldset className="check-q">
         <legend className="ui-visually-hidden">가장 불편한 것 하나</legend>
-        <div className="check-rows">
-          {ids.map((id) => (
-            <Choice
-              key={id}
-              title={SYM_BY_ID[id].t}
-              desc={`강도 ${answers.body.picks[id].intensity ?? "—"} · ${REGIONS[regionOf(id)].t}`}
-              selected={answers.priority?.id === id}
-              onPick={() => onChange(choosePri(answers, id))}
-            />
-          ))}
+        <p className="check-q-sub">막대가 길수록 더 불편해요 · 센 순서</p>
+        <div className="check-map-sum check-pri">
+          {ids.map((id) => {
+            const v = answers.body.picks[id].intensity;
+            const on = answers.priority?.id === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                className="check-map-row"
+                aria-pressed={on}
+                aria-label={`${SYM_BY_ID[id].t} · ${REGIONS[regionOf(id)].t} · 강도 ${v ?? "—"}`}
+                onClick={() => onChange(choosePri(answers, id))}
+              >
+                <b>
+                  {on && <span aria-hidden="true">✓</span>}
+                  {SYM_BY_ID[id].t}
+                  <small>{REGIONS[regionOf(id)].t}</small>
+                </b>
+                {v != null && (
+                  <span aria-hidden="true">
+                    <em className="check-map-trk">
+                      <i style={{ width: `${v * 10}%`, background: heatOf(v) }} />
+                    </em>
+                    <b className={v >= 7 ? "check-map-v is-hi" : "check-map-v"}>{v}</b>
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
       </fieldset>
-      {answers.priority && (
-        <p className="check-note" aria-live="polite">
-          복용 전 기준: {SYM_BY_ID[answers.priority.id].t} {answers.priority.value} / 10
-        </p>
-      )}
     </div>
   );
 }

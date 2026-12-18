@@ -257,7 +257,7 @@ describe("확인 화면 (마지막으로 확인해 주세요)", () => {
     expect(count().split("/")[1]).toBe(total);
     await user.click(foot());
     // 새 분야 체크 화면이 나온다 (전에는 바로 확인으로 건너뜀)
-    expect(await h1("원기회복에서 해당하는 것")).toBeInTheDocument();
+    expect(await h1("분야 추가 확인")).toBeInTheDocument();
     expect(count().split("/")[1]).toBe(total);
     await user.click(foot());
     expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("마지막으로 확인해 주세요");

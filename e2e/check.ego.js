@@ -289,7 +289,7 @@ async function healthTail(S, via) {
     return `${dz} / ${d2}`;
   });
   await step(`${S.name}: 생활 4화면 — 시계로 채운 수면 시간 · 커피는 다시 안 묻고, '해당 없으면 한 번에'`, async () => {
-    await waitH1("식사 · 대변 · 소변");
+    await waitH1("식사 · 소변"); // 원문 noStool :59082-59099
     const dA = await checkDesign("생활 1/4");
     await p.screenshot({ path: `${SHOTS}/check-${S.key}-12-life-a.png`, fullPage: true });
     await next();
@@ -321,7 +321,7 @@ async function healthTail(S, via) {
     const dz = await checkDesign("건강 · 질병");
     await press("없음");
     await next();
-    await waitH1("복용 및 안전 확인");
+    await waitH1("복용 · 안전 확인");
     if (!(await nextBtn()).disabled) throw new Error("안전 문항을 안 답했는데 다음이 열려 있어요");
     const rows = await ev(() => document.querySelectorAll("main fieldset.check-q").length);
     if (rows !== 6) throw new Error(`안전 문항 ${rows}개 (만 36세는 6개)`);
@@ -568,7 +568,7 @@ try {
       await waitH1("가장 불편한 것 하나");
       if (!(await nextBtn()).disabled) throw new Error("고르지 않고 다음이 열려 있어요");
       await press("잠들기 어려움", { exact: false });
-      await p.waitForSelector("text=복용 전 기준: 잠들기 어려움 9 / 10", { state: "visible", timeout: 5000 });
+      await p.waitForSelector('main .check-pri .check-map-row[aria-pressed="true"][aria-label^="잠들기 어려움"]', { state: "visible", timeout: 5000 }); // 원문 ik-pri 막대 줄
       const dz = await checkDesign("1순위 고민");
       await p.screenshot({ path: `${SHOTS}/check-${S.key}-7-pri.png`, fullPage: true });
       await next();
@@ -657,7 +657,7 @@ try {
       await p.screenshot({ path: `${SHOTS}/check-${S.key}-goal-1-cards.png`, fullPage: true });
       await press("소화·숙취", { exact: false });
       await next();
-      await waitH1("소화·숙취에서 해당하는 것");
+      await waitH1("분야 추가 확인");
       return `${r.map((x) => x.t).join(" · ")} / ${dz}`;
     });
     await step(`${S.name}(분야): 분야 체크 — 칸 · '어느 쪽이에요?' → 고른 증상 자세히 둘`, async () => {
@@ -706,7 +706,7 @@ try {
     await step(`${S.name}(분야): 다이어트 → 분야 체크(체크만 하는 칸 포함) → 자세히 → 그 밖에`, async () => {
       await press("다이어트", { exact: false });
       await next();
-      await waitH1("다이어트에서 해당하는 것");
+      await waitH1("분야 추가 확인");
       await press("체중이 잘 늘어남");
       await press("살이 단단하지 않고 처지는 편");
       const dz = await checkDesign("분야 체크 PC");

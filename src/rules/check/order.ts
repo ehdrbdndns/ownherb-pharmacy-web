@@ -71,6 +71,8 @@ export interface StepDef {
   step: string;
   title?: string | ((f: Facts) => string);
   lead?: string | ((f: Facts) => string);
+  /** 제목 위 작은 줄 (Screen.eyebrow) */
+  eyebrow?: string;
   when?: StepWhen;
   show?: (f: Facts) => boolean;
   check?: Rule;
@@ -231,7 +233,6 @@ function periodPreg(f: Facts): ScreenSpec[] {
       id: "mens",
       step: "mens",
       title: kidPrefix(f) + "지난 생리 양은 어땠나요?",
-      lead: "모르면 ‘보통’에 가까운 것을 골라 주세요.",
       eyebrow: "생리 · 임신 · 수유",
       check: (g) => (g.answers.mens != null && g.answers.mens >= 0 && g.answers.mens < MENS_OPTIONS.length ? null : "지난 생리 양을 골라 주세요"),
     },
@@ -301,8 +302,8 @@ export const CHECK_STEPS: StepDef[] = [
   },
   {
     step: "goal-check",
-    title: (f) => `${f.answers.goal ? GOAL_BY_KEY[f.answers.goal].t : "분야"}에서 해당하는 것`,
-    lead: "해당하는 것을 모두 골라 주세요. 없으면 그대로 [다음]을 눌러 주세요.",
+    title: "분야 추가 확인", // 원문 화면 ik-chk
+    lead: "고른 관심 분야에서만 조금 더 여쭤봐요. 앞에서 답한 것은 다시 묻지 않아요.",
     when: { branch: "goal" },
     unit: "goal-check",
     show: (f) => !!f.answers.goal && goalsFor(f.age, f.sex).includes(f.answers.goal),
@@ -337,7 +338,7 @@ export const CHECK_STEPS: StepDef[] = [
   {
     step: "pri",
     title: "가장 불편한 것 하나",
-    lead: "방금 고른 증상 가운데 가장 불편한 것 하나를 골라 주세요. 복약 중 경과를 볼 때 기준이 돼요.",
+    lead: "방금 고른 증상 중 가장 불편한 것 하나를 골라 주세요.", // 원문 화면 ik-pri
     show: (f) => pickedIds(f.answers).length >= 2,
     check: (f) => {
       const p = f.answers.priority;
@@ -365,12 +366,14 @@ export const CHECK_STEPS: StepDef[] = [
   {
     step: "dx",
     title: "진단받은 질환이 있나요?",
+    eyebrow: "건강 · 질병", // 원문 화면 ik-dx 제목 (질환 · 안전이 한 화면 — 우리는 한 화면 한 질문)
     lead: "해당되는 것을 모두 골라 주세요. 없으면 ‘없음’을 눌러 주세요.",
     check: dxCheck,
   },
   {
     step: "safety",
-    title: "복용 및 안전 확인",
+    title: "복용 · 안전 확인", // 원문 화면 ik-dx 안 묶음 이름
+    eyebrow: "건강 · 질병",
     lead: "모든 문항에 ‘아니요 · 예 · 모름’ 중 하나를 골라 주세요. ‘모름’을 고르면 한약사가 상담 때 확인해요.",
     check: safetyCheck,
   },
@@ -411,7 +414,7 @@ function build(ctx: CheckContext, steps: StepDef[]): ScreenSpec[] {
     .flatMap((d) =>
       (d.expand
         ? d.expand(f)
-        : [{ id: d.step, step: d.step, title: kidPrefix(f) + text(d.title, f), lead: text(d.lead, f) || undefined, check: d.check }]
+        : [{ id: d.step, step: d.step, title: kidPrefix(f) + text(d.title, f), lead: text(d.lead, f) || undefined, ...(d.eyebrow ? { eyebrow: d.eyebrow } : {}), check: d.check }]
       ).map((s) => (d.unit ? { ...s, unit: d.unit } : s)),
     );
 }

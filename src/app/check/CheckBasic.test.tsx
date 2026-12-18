@@ -244,7 +244,7 @@ describe("버그: 임신 중 '예'면 임신 준비 중을 다시 묻지 않는�
     expect(await h1("임신 중인가요?")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "예" }));
     await user.click(next());
-    for (const t of ["현재 수유 중인가요?", "난임 시술 중인가요?", /임신 가능성이 있나요/]) {
+    for (const t of ["현재 수유 중인가요?", "난임 시술 중인가요?", /임신 가능성을 배제할 수 없나요/]) {
       expect(await h1(t)).toBeInTheDocument();
       await user.click(next());
     }

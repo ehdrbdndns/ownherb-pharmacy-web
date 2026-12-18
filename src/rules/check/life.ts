@@ -89,7 +89,7 @@ export interface LifeQ {
   minAge?: number;
 }
 export const LIFE_SCREENS: { key: LifeScreenKey; title: string; lead: string }[] = [
-  { key: "a", title: "식사 · 대변 · 소변", lead: "평소 모습에 가장 가까운 것을 골라 주세요." },
+  { key: "a", title: "식사 · 소변", lead: "평소 모습에 가장 가까운 것을 골라 주세요." },
   { key: "b", title: "수면 · 운동 · 스트레스", lead: "평소 모습에 가장 가까운 것을 골라 주세요." },
   { key: "c", title: "술 · 담배 · 최근 변화", lead: "술 · 담배 · 카페인과 최근 3개월의 변화를 골라 주세요." },
   { key: "d", title: "평소 몸의 경향", lead: "평소 모습에 가장 가까운 것을 하나씩 골라 주세요." },
@@ -99,7 +99,7 @@ const Q: Record<string, LifeQ> = Object.fromEntries(
   (
     [
       { k: "mealAmt", t: "한 끼 식사량", o: [[0, "적은 편"], [1, "보통"], [2, "많은 편"]] },
-      { k: "food", t: "자주 먹는 것", o: [[0, "단 음식"], [1, "밀가루"], [2, "야식"], [3, "간식"], [5, "외식 · 배달"]], multi: true },
+      { k: "food", t: "자주 먹는 것", o: [[0, "단 음식"], [1, "밀가루"], [2, "야식"], [3, "간식"], [5, "외식·배달"]], multi: true },
       { k: "stool4", t: "대변 모양", o: [[0, "무른 편"], [1, "보통"], [2, "단단한 편"]] },
       { k: "con3", t: "소변 색", o: [[0, "맑다"], [1, "보통"], [2, "진하다"]] },
       { k: "sleepH5", t: "수면 시간", o: [[0, "5시간 미만"], [1, "5~6시간 미만"], [2, "6~7시간 미만"], [3, "7~8시간 미만"], [4, "8시간 이상"]] },
@@ -132,7 +132,8 @@ export const lifeOpt = (k: string, v: number) => Q[k]?.o.find((o) => o[0] === v)
 export const cafText = (age: number | null) => (age != null && age <= 12 ? "콜라 · 초코음료 · 녹차 (하루)" : Q.caf.t);
 
 const SCREEN_KEYS: Record<Exclude<LifeScreenKey, "d">, string[]> = {
-  a: ["mealAmt", "food", "stool4", "con3"],
+  // '대변 모양'(stool4)은 묻지 않는다 — 원문 noStool (:59082-59099, 12.11 결정). 몸 그림 '변비' 등에서 접어 채운 값(lifeFold)은 그대로 쓴다
+  a: ["mealAmt", "food", "con3"],
   b: ["sleepH5", "sleepQ", "ex", "stress5"],
   c: ["alc", "smk", "caf", "chg"],
 };
@@ -238,7 +239,8 @@ export function lifeSource(c: LifeCtx, k: string): { text: string } | null {
 /** 한약사 PC가 읽는 생활 답: 보이는 문항의 값 (하루 시계 · 앞 답 포함) */
 export function lifeEff(c: LifeCtx): Record<string, number | number[]> {
   const out: Record<string, number | number[]> = {};
-  const keys = LIFE_SCREENS.flatMap((s) => (s.key === "d" ? conAsk(c) : SCREEN_KEYS[s.key]));
+  // 대변 모양은 묻지 않지만 몸 그림 답으로 알 수 있으면 그대로 넘긴다 (원문 noStool은 문항만 숨김, #135)
+  const keys = [...LIFE_SCREENS.flatMap((s) => (s.key === "d" ? conAsk(c) : SCREEN_KEYS[s.key])), "stool4"];
   for (const k of keys) {
     const q = Q[k];
     if (q.minAge != null && c.age != null && c.age < q.minAge) continue;

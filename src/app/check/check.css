@@ -1856,3 +1856,20 @@ a.home-check:hover .home-check-title {
 .check-goal-grid .check-choice {
   height: 100%;
 }
+
+/* 가장 불편한 것 하나 (원문 화면 ik-pri): 몸 그림 확인 막대 줄과 같은 모양 · 고른 줄은 금색 테 · ✓ */
+.check-pri .check-map-row::after {
+  content: none;
+}
+
+.check-pri .check-map-row {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.check-pri .check-map-row[aria-pressed="true"] {
+  box-shadow: inset 0 calc(-1 * var(--border-width)) 0 var(--color-accent);
+}
+
+.check-pri .check-map-row[aria-pressed="true"] > b > span {
+  color: var(--color-accent);
+}

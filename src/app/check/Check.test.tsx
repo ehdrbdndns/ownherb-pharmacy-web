@@ -33,7 +33,7 @@ async function throughHealth(user: UserEvent) {
   await user.click(screen.getByRole("button", { name: "이대로 맞아요" }));
   await user.click(next());
 
-  expect(await h1("식사 · 대변 · 소변")).toBeInTheDocument();
+  expect(await h1("식사 · 소변")).toBeInTheDocument();
   await user.click(next()); // 비워 둬도 넘어간다
   expect(await h1("수면 · 운동 · 스트레스")).toBeInTheDocument();
   expect(screen.getByText(/하루 시계에서 가져왔어요 · ‘잠’ 8시간/)).toBeInTheDocument();
@@ -51,7 +51,7 @@ async function throughHealth(user: UserEvent) {
   expect(next()).toBeDisabled();
   await user.click(screen.getByRole("button", { name: "없음" }));
   await user.click(next());
-  expect(await h1("복용 및 안전 확인")).toBeInTheDocument();
+  expect(await h1("복용 · 안전 확인")).toBeInTheDocument();
   expect(next()).toBeDisabled();
   await user.click(screen.getByRole("button", { name: "모두 아니요" }));
   await user.click(next());
@@ -173,8 +173,13 @@ describe("상담 전 체크 — 불편한 곳으로 시작", () => {
 
     // 1순위 고민: 값은 몸 그림 강도 그대로
     expect(await h1("가장 불편한 것 하나")).toBeInTheDocument();
+    // 원문 화면 ik-pri: 도움말 한 줄 · '막대가 길수록 더 불편해요 · 센 순서' · 센 순서 막대 줄
+    expect(screen.getByText("방금 고른 증상 중 가장 불편한 것 하나를 골라 주세요.")).toBeInTheDocument();
+    expect(screen.getByText("막대가 길수록 더 불편해요 · 센 순서")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /· 강도 \d+$/ }).map((b) => b.getAttribute("aria-label"))).toEqual(["잠들기 어려움 · 마음 · 강도 9", "두통 · 머리 · 얼굴 · 강도 7"]);
     expect(next()).toBeDisabled();
     await user.click(screen.getByRole("button", { name: /잠들기 어려움/ }));
+    expect(screen.getByRole("button", { name: /잠들기 어려움/ })).toHaveAttribute("aria-pressed", "true");
     await user.click(next());
 
     await throughHealth(user);

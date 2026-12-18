@@ -26,7 +26,6 @@ async function seeded(answers: Partial<CheckAnswers>) {
 const h1 = (name: string) => screen.findByRole("heading", { level: 1, name });
 /** 아래 단추 — 다음 · 몸 그림의 'n곳 (더) 고름 · 증상 고르기' · '더 없어요 · 다음' (#132) */
 const next = () => screen.getByRole("button", { name: /^(다음|확인으로 돌아가기|\d+곳 (더 )?고름 · 증상 고르기|더 없어요 · 다음|\d+개 고름 · 다음|고를 것 없음 · 다음|이 부위 끝 · 다음|다음 · .+)$/ });
-const pressed = (name: string | RegExp) => screen.getByRole("button", { name }).getAttribute("aria-pressed") === "true";
 
 describe("하루 시계", () => {
   it("안 건드리면 보통 하루 예시가 옅게 보이고 저장되지 않는다. 시간을 누르면 내 하루로 바뀐다", async () => {
@@ -54,7 +53,7 @@ describe("하루 시계", () => {
     expect(await h1("하루 시계")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "모두 지우기" }));
     await user.click(next());
-    await user.click(next()); // 식사 · 대변 · 소변
+    await user.click(next()); // 식사 · 소변
     expect(await h1("수면 · 운동 · 스트레스")).toBeInTheDocument();
     expect(screen.getByRole("group", { name: /수면 시간/ })).toBeInTheDocument();
     expect(screen.queryByText(/하루 시계에서 가져왔어요/)).toBeNull();
@@ -96,15 +95,12 @@ describe("생활 4화면", () => {
     expect(screen.getByRole("group", { name: /콜라 · 초코음료 · 녹차/ })).toBeInTheDocument();
   });
 
-  it("몸 그림에서 앞서 답한 것(변비 → 대변 모양 단단한 편)은 접어서 보여 주고 [고치기]로 편다", async () => {
-    const body = { none: false, regions: [4], picks: { "4.2.1": { since: 1, days: 2, intensity: 3 } } };
-    const mock = await seeded({ at: "life:a", body });
-    const { user } = renderApp({ now: NOW, path: "/check", mock });
-    expect(await h1("식사 · 대변 · 소변")).toBeInTheDocument();
-    expect(screen.getByText(/몸 그림 ‘변비’/)).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "대변 모양 고치기" }));
-    expect(screen.getByRole("group", { name: /대변 모양/ })).toBeInTheDocument();
-    expect(pressed("단단한 편")).toBe(true);
+  it("식사 · 소변 화면에는 '대변 모양'을 묻지 않는다 — 원문 noStool (:59082-59099), 외식·배달 (화면 덤프 ik-life1)", async () => {
+    const mock = await seeded({ at: "life:a" });
+    renderApp({ now: NOW, path: "/check", mock });
+    expect(await h1("식사 · 소변")).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: /대변 모양/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "외식·배달" })).toBeInTheDocument();
   });
 });
 
@@ -124,7 +120,7 @@ describe("건강 · 질병 · 안전 7문항", () => {
     const body = { none: false, regions: [6], picks: { "6.5.4": { since: 1, days: 2, intensity: 4 } } };
     const mock = await seeded({ at: "safety", body, health: { dx: ["없음"], thy: null, safety: {} } });
     const { user, api } = renderApp({ now: NOW, path: "/check", mock });
-    expect(await h1("복용 및 안전 확인")).toBeInTheDocument();
+    expect(await h1("복용 · 안전 확인")).toBeInTheDocument();
     expect(next()).toBeDisabled();
     expect(screen.getByText("5개 문항이 남았어요 · 모르면 ‘모름’")).toBeInTheDocument();
     expect(screen.getByText((_, el) => !!el?.matches("p.check-fold-text") && /앞에서 고름 · 몸 그림 ‘멍이 잘 듦’ → ‘예’로 채웠어요/.test(el.textContent ?? ""))).toBeInTheDocument();

@@ -110,7 +110,7 @@ const PREG_ALL: PregQ[] = [
   { id: "plan", q: "임신 준비 중인가요?" },
   { id: "lact", q: "현재 수유 중인가요?" },
   { id: "ivf", q: "난임 시술 중인가요?" },
-  { id: "maybe", q: "임신 가능성이 있나요? (생리 예정일이 지났거나 피임하지 않음)" },
+  { id: "maybe", q: "임신 가능성을 배제할 수 없나요? (생리 예정일이 지났거나 피임하지 않음)" }, // 원문 PGQ :14227 · :55956
 ];
 /** 생리 · 임신 · 수유 화면을 보이나 (여자 만 15~55세) */
 export const pregAsk = (age: number | null, sex: CheckSex | null) => sex === "여" && age != null && age >= 15 && age <= 55;

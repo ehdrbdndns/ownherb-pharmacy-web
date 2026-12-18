@@ -38,14 +38,14 @@ async function throughHealth(user: UserEvent) {
   expect(await h1("하루 시계")).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "이대로 맞아요" }));
   await user.click(next());
-  for (const t of ["식사 · 대변 · 소변", "수면 · 운동 · 스트레스", "술 · 담배 · 최근 변화", "평소 몸의 경향"]) {
+  for (const t of ["식사 · 소변", "수면 · 운동 · 스트레스", "술 · 담배 · 최근 변화", "평소 몸의 경향"]) {
     expect(await h1(t)).toBeInTheDocument();
     await user.click(next());
   }
   expect(await h1("진단받은 질환이 있나요?")).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "없음" }));
   await user.click(next());
-  expect(await h1("복용 및 안전 확인")).toBeInTheDocument();
+  expect(await h1("복용 · 안전 확인")).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "모두 아니요" }));
   await user.click(next());
 }
@@ -68,7 +68,7 @@ describe("상담 전 체크 — 고민 분야로 시작", () => {
     await user.click(next());
 
     // 분야 체크: 칸마다 한 번 누르기 · '어느 쪽이에요?'는 고른 쪽만
-    expect(await h1("소화·숙취에서 해당하는 것")).toBeInTheDocument();
+    expect(await h1("분야 추가 확인")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "식후 더부룩함" }));
     await user.click(screen.getByRole("button", { name: "신물" }));
     await user.click(next());
@@ -112,7 +112,7 @@ describe("상담 전 체크 — 고민 분야로 시작", () => {
     expect(await h1("지난 생리 양은 어땠나요?")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "보통" }));
     await user.click(next());
-    for (const q of ["임신 중인가요?", "임신 준비 중인가요?", "현재 수유 중인가요?", "난임 시술 중인가요?", /^임신 가능성이 있나요/]) {
+    for (const q of ["임신 중인가요?", "임신 준비 중인가요?", "현재 수유 중인가요?", "난임 시술 중인가요?", /^임신 가능성을 배제할 수 없나요/]) {
       expect(await h1(q)).toBeInTheDocument();
       expect(next()).toBeDisabled();
       await user.click(screen.getByRole("button", { name: "아니요" }));
@@ -169,7 +169,7 @@ describe("상담 전 체크 — 고민 분야로 시작", () => {
     await user.click(screen.getByRole("button", { name: "‹ 이전" }));
     await user.click(screen.getByRole("button", { name: "‹ 이전" }));
     await user.click(screen.getByRole("button", { name: "‹ 이전" })); // 하루 중 언제 (#132)
-    expect(await h1("수면·스트레스에서 해당하는 것")).toBeInTheDocument();
+    expect(await h1("분야 추가 확인")).toBeInTheDocument();
     pressed("잠들기 어려움"); // 몸 그림에서 고른 증상이 분야 체크에도 켜짐 (반대 방향)
     pressed("자주 깸");
   });

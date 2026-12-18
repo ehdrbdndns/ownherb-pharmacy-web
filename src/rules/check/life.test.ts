@@ -5,6 +5,7 @@ import type { CheckAnswers } from "../../api/check";
 import { newAnswers } from "./order";
 import {
   CLOCK_USUAL,
+  LIFE_SCREENS,
   clearClock,
   clockCounts,
   clockView,
@@ -119,8 +120,9 @@ describe("생활 4화면 — 묻는 문항", () => {
     expect(all.filter((k) => k === "alc")).toHaveLength(1);
   });
 
-  it("화면 구성: 식사 · 대변 · 소변 / 수면 · 운동 · 스트레스 / 술 · 담배 · 최근 변화 / 평소 몸의 경향", () => {
-    expect(keys(ctx(), "a")).toEqual(["mealAmt", "food", "stool4", "con3"]);
+  it("화면 구성: 식사 · 소변 / 수면 · 운동 · 스트레스 / 술 · 담배 · 최근 변화 / 평소 몸의 경향 — '대변 모양'은 묻지 않는다 (원문 noStool :59082-59099)", () => {
+    expect(keys(ctx(), "a")).toEqual(["mealAmt", "food", "con3"]);
+    expect(LIFE_SCREENS[0].title).toBe("식사 · 소변");
     expect(keys(ctx(), "b")).toEqual(["sleepH5", "sleepQ", "ex", "stress5"]);
     expect(keys(ctx(), "c")).toEqual(["alc", "smk", "caf", "chg"]);
   });
