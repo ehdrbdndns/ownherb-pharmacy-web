@@ -320,8 +320,10 @@ html:has(.onb .check-foot) {
 }
 
 /* ── 앱 동의 설정 — 원문 최종 모양 (a03 · g5a :46807 · ag77 :28007): 글 왼쪽 · 체크 칸 오른쪽, 줄마다 가는 선 ── */
-.start-cons {
+.start-cons,
+.start-cons-all {
   display: grid;
+  gap: var(--space-2); /* 줄마다 누르는 곳 사이 8 (체크 칸 input이 줄 전체를 덮는다) */
 }
 .start-cons .ui-check.start-cons-row {
   align-items: center;
@@ -403,4 +405,16 @@ html:has(.onb .check-foot) {
 }
 .start-cons-sheet-tag {
   font-size: var(--font-size-small);
+}
+/* 체크 칸 input은 오른쪽 칸(44 × 44)만 덮는다 — 글은 <label>로 눌러지고, <자세히 보기>와 누르는 곳이 겹치지 않게 */
+.start-cons .start-cons-row .ui-check-input {
+  inset: auto;
+  top: 50%;
+  right: 0;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  transform: translateY(-50%);
+}
+.start-cons .start-cons-row .ui-check-label {
+  cursor: pointer;
 }

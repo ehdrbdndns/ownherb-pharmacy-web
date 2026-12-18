@@ -190,8 +190,10 @@ async function basics(S, { consent, sex = "남자", start = "어디가 아프신
       };
     });
     if (lay.align !== "center" || lay.leadGap !== 12 || lay.cardGap !== 28 || lay.minH < 104 || lay.padT !== "20px") throw new Error("배치 " + JSON.stringify(lay));
-    // 위아래 빈 곳을 똑같이 (위는 머리 안 사이 8, 아래는 [다음] 띠 앞 28을 빼고 견준다)
-    if (lay.top > 8 && Math.abs(lay.top - 8 - (lay.bottom - 28)) > 2) throw new Error("가운데 아님 " + JSON.stringify(lay));
+    // 위아래 빈 곳을 똑같이 — 진행 막대 아래 ~ 제목, 마지막 카드 ~ 아래 띠 '이전 / 다음' (#135 띠는 화면 바닥에 붙는다)
+    if (Math.abs(lay.top - lay.bottom) > 2) throw new Error("가운데 아님 " + JSON.stringify(lay));
+    const footBottom = await ev(() => Math.round(document.querySelector("main .check-foot").getBoundingClientRect().bottom - innerHeight));
+    if (Math.abs(footBottom) > 1) throw new Error("아래 띠가 화면 바닥에 없음 " + footBottom);
     const dw = await checkDesign("누가 상담받으세요");
     await p.screenshot({ path: `${SHOTS}/check-${S.key}-0b-who.png`, fullPage: true });
     await next();
@@ -725,7 +727,8 @@ try {
       const dz = await checkDesign("분야 체크 PC");
       await p.screenshot({ path: `${SHOTS}/check-${S.key}-goal-2-chk.png`, fullPage: true });
       await next();
-      await waitH1("몸무게가 자꾸 늚");
+      await waitH1("고른 증상 자세히");
+      await waitEyebrow("몸무게가 자꾸 늚 · ");
       await sevPath("1년 넘게", "매일", "5");
       await waitH1("그 밖에 불편한 곳");
       await press("더 이상 불편한 곳이 없어요", { exact: false });

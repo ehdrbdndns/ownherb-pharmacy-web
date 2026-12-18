@@ -3,6 +3,7 @@
 /* v13.13R 덮어쓰기(:60155-60164): 제목 + 카드를 화면 가운데로 모은다 — 위 · 아래 빈 곳을 똑같이 나눔(aside margin-top:auto · main margin-bottom:auto).
    제목 묶음은 가운데 정렬 · 도움말 위 12 · 제목과 카드 사이 28. 카드가 펼쳐져 길어지면 위에서부터 늘어난다.
    높이: 휴대폰 = 화면 − 위 로고 줄(위 16 + 로고 44) − 본문 위 16 − 아래 탭 + 20 · PC = 화면 − 본문 위아래 32 */
+/* 아래 띠 틀(check--strip)에서는 틀이 화면 높이를 채우므로 따로 높이를 셈하지 않는다 (check.css) */
 .check.check--who {
   display: flex;
   flex-direction: column;
@@ -186,4 +187,8 @@
 .who-sent .who-sent-s {
   color: var(--color-text-control);
   font-size: var(--font-size-small);
+}
+
+.check.check--who.check--strip {
+  min-height: 0;
 }

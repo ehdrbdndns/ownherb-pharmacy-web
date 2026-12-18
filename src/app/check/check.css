@@ -1974,6 +1974,31 @@ html:has(.check-foot) {
   padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
 }
 
+/* 아래 띠는 화면 맨 아래에 (원문 휴대폰 체크 틀 — 띠가 화면 바닥에 붙어 있다). 글이 짧아도 띠가 가운데 뜨지 않게
+   틀(탭 없는 틀) → 본문 → 체크 칸을 세로로 채우고, 띠 위를 자동 여백으로 민다. 글이 길면 sticky로 바닥에 붙는다 */
+.onb:has(.check--strip) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+.onb:has(.check--strip) > .onb-main {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  width: 100%;
+  padding-bottom: 0;
+}
+.check.check--strip {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
+}
+.check--strip > .check-foot {
+  margin-top: auto;
+}
+
 .check-strip {
   display: grid;
   grid-template-columns: minmax(var(--tap-min), 1fr) 3fr;
