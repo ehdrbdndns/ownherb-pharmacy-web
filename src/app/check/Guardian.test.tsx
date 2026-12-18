@@ -273,6 +273,10 @@ describe("보호자가 동의하지 않음 (원문 g184No · 화면 :28205 · �
     expect(next()).toBeDisabled();
     // 거절 뒤에는 다시 보내기 · 번호 바꾸기를 보이지 않는다
     expect(screen.queryByRole("button", { name: "다시 보내기" })).toBeNull();
+    // 버그 고침(점검 중 찾음): 거절 뒤 '보호자가 함께 있어요'로 바꿔 직접 체크하려 하면 서버 거절 오류만 났다 → 방법 · 체크 · 전체 동의를 막는다
+    expect(screen.getByRole("button", { name: /보호자가 함께 있어요/ })).toBeDisabled();
+    expect(screen.getByRole("checkbox", { name: "[필수] 보호자(법정대리인) 동의" })).toBeDisabled();
+    expect(screen.getByRole("checkbox", { name: "전체 동의" })).toBeDisabled();
 
     await user.click(screen.getByRole("button", { name: "처음 화면으로" }));
     expect(await h1("누가 상담받으세요?")).toBeInTheDocument();

@@ -44,13 +44,14 @@ export type GuardianRun = ReturnType<typeof useGuardianRun>;
 export function GuardianItem({ guardian, setHow, guardianRun }: { guardian: GuardianConsent; setHow: (h: GuardianHow) => void; guardianRun: GuardianRun }) {
   const api = useApi();
   const agreed = guardian.state === "agreed";
+  const refused = guardian.state === "refused";
   return (
     <li className="check-consent-item guardian-item">
       <Checkbox
         label={GUARD_ITEM.t}
         description={GUARD_ITEM.d}
         checked={agreed}
-        disabled={guardianRun.busy || agreed}
+        disabled={guardianRun.busy || agreed || refused}
         onChange={() => {
           setHow("here");
           void guardianRun.run(() => api.check.agreeGuardianHere());
@@ -116,7 +117,8 @@ export function GuardianHowBlock({
 
   return (
     <div className="guardian">
-      <fieldset className="check-q guardian-how">
+      {/* 거절 뒤에는 방법을 바꿔 다시 동의할 수 없다 — 처음 화면으로만 (원문 g184 'no' :28205) */}
+      <fieldset className="check-q guardian-how" disabled={refused}>
         <legend className="check-q-legend">
           보호자 동의 방법 <small>{facts.age != null ? `만 ${facts.age}세 · 만 14세 미만` : "만 14세 미만"}</small>
         </legend>

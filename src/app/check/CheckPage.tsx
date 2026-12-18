@@ -333,7 +333,7 @@ function CheckFlow({
                     on: guardianOk,
                     block: <GuardianHowBlock facts={props.facts} guardian={guardian} reload={reload} own={me.phone} how={how} setHow={setHow} guardianRun={guardianRun} onRestart={restart} />,
                     item: <GuardianItem guardian={guardian} setHow={setHow} guardianRun={guardianRun} />,
-                    onAll: how === "here" ? () => void guardianRun.run(() => api.check.agreeGuardianHere()) : undefined,
+                    onAll: how === "here" && guardian.state !== "refused" ? () => void guardianRun.run(() => api.check.agreeGuardianHere()) : undefined,
                   }
                 : undefined
             }
