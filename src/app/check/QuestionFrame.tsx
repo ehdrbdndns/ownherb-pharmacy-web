@@ -1,5 +1,7 @@
 // 한 화면 한 질문 틀 (시안 선택 ①-A) — 상담 전 체크(CheckPage)와 점검 · 지금 컨디션(CheckInFlow)이 함께 쓴다.
 // 위: ‹ 이전(첫 화면은 ‹ 홈) · 진행 n / N · 진행 줄 · 머리글 · 질문(h1, 화면이 바뀌면 초점) · 도움말 / 가운데: 본문 / 아래: 안내 · 알림 · 오류 · 다음 단추.
+// strip(상담 전 체크만, #135 사용자 결정): 원문 휴대폰 체크처럼 위는 진행 줄 + 오른쪽 단추(여기까지 보내기) 하나, 아래 띠는 '이전 / 다음' 두 단추.
+//   진행 n / N 글은 보이지 않고 진행 줄의 화면 읽기 값(aria-valuetext)으로만 둔다.
 import type { ReactNode, RefObject } from "react";
 import { Link } from "react-router";
 import { Button } from "../../ui";
@@ -32,30 +34,50 @@ export interface QuestionFrameProps {
   nextDisabled: boolean;
   onNext: () => void;
   className?: string;
+  /** 원문 휴대폰 체크 모양 (상담 전 체크): 위 오른쪽에 둘 것(여기까지 보내기) · 아래 '이전 / 다음' 띠 */
+  strip?: { top?: ReactNode };
   children: ReactNode;
 }
 
 export function QuestionFrame(p: QuestionFrameProps) {
+  const track = (
+    <div
+      className="check-track"
+      {...(p.strip
+        ? { role: "progressbar", "aria-label": "진행", "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": p.progress, "aria-valuetext": typeof p.count === "string" ? p.count : undefined }
+        : { "aria-hidden": true })}
+    >
+      <div className="check-fill" style={{ width: `${p.progress}%` }} />
+    </div>
+  );
+  const prev = p.onPrev ? (
+    <Button variant="quiet" onClick={p.onPrev}>
+      {p.strip ? "이전" : "‹ 이전"}
+    </Button>
+  ) : (
+    <Link to="/" className="ui-btn ui-btn--quiet">
+      {p.strip ? "이전" : "‹ 홈"}
+    </Link>
+  );
   return (
-    <section className={["check", p.className].filter(Boolean).join(" ")} aria-labelledby={p.titleId}>
+    <section className={["check", p.strip ? "check--strip" : null, p.className].filter(Boolean).join(" ")} aria-labelledby={p.titleId}>
       <header className="check-head">
-        <div className="check-bar">
-          {p.onPrev ? (
-            <Button variant="quiet" onClick={p.onPrev}>
-              ‹ 이전
-            </Button>
-          ) : (
-            <Link to="/" className="ui-btn ui-btn--quiet">
-              ‹ 홈
-            </Link>
-          )}
-          <span className="check-count" data-testid={p.countTestId}>
-            {p.count}
-          </span>
-        </div>
-        <div className="check-track" aria-hidden="true">
-          <div className="check-fill" style={{ width: `${p.progress}%` }} />
-        </div>
+        {p.strip ? (
+          <div className="check-top">
+            {track}
+            {p.strip.top}
+          </div>
+        ) : (
+          <>
+            <div className="check-bar">
+              {prev}
+              <span className="check-count" data-testid={p.countTestId}>
+                {p.count}
+              </span>
+            </div>
+            {track}
+          </>
+        )}
         {/* 질문 뒤 금빛 번짐 (원문 A 체크 질문 머리) */}
         <div className="check-q-head glow-host">
           {p.chip && (
@@ -87,9 +109,19 @@ export function QuestionFrame(p: QuestionFrameProps) {
             {p.error}
           </p>
         )}
-        <Button block disabled={p.nextDisabled} aria-describedby={p.hint ? p.hintId : undefined} onClick={p.onNext}>
-          {p.nextLabel}
-        </Button>
+        {p.strip ? (
+          // 원문 k-foot '이전 | 다음' (휴대폰 화면 덤프)
+          <div className="check-strip">
+            {prev}
+            <Button disabled={p.nextDisabled} aria-describedby={p.hint ? p.hintId : undefined} onClick={p.onNext}>
+              {p.nextLabel}
+            </Button>
+          </div>
+        ) : (
+          <Button block disabled={p.nextDisabled} aria-describedby={p.hint ? p.hintId : undefined} onClick={p.onNext}>
+            {p.nextLabel}
+          </Button>
+        )}
       </footer>
     </section>
   );

@@ -67,12 +67,17 @@ describe("상담 전 체크 — 불편한 곳으로 시작", () => {
 
     // 누가 상담받으세요? (#130) — 본인이 골라져 있다
     expect(await h1("누가 상담받으세요?")).toBeInTheDocument();
-    expect(screen.getByText(/질문 1 \//)).toBeInTheDocument();
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuetext", expect.stringMatching(/^질문 1 \//));
+    // 원문 휴대폰 체크 틀 (#135 사용자 결정): 탭 · '질문 n / N' 글 없음 · 아래 띠 '이전 / 다음' — 첫 화면의 이전은 홈으로
+    expect(screen.queryByRole("navigation", { name: "주 메뉴" })).toBeNull();
+    expect(screen.queryByText(/질문 \d+ \/ \d+/)).toBeNull();
+    expect(within(document.querySelector(".check-strip") as HTMLElement).getByRole("link", { name: "이전" })).toHaveAttribute("href", "/");
     await user.click(next());
 
     // 생년월일 — 동의 전에는 저장하지 않는다
     expect(await h1("생년월일")).toBeInTheDocument();
-    expect(screen.getByText(/질문 2 \//)).toBeInTheDocument();
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuetext", expect.stringMatching(/^질문 2 \//));
+    expect(within(document.querySelector(".check-strip") as HTMLElement).getByRole("button", { name: "이전" })).toBeInTheDocument();
     expect(next()).toBeDisabled();
     await user.type(screen.getByRole("textbox", { name: /생년월일 8자리/ }), "19900501");
     expect(screen.getByText("만 36세 · 30대 중반")).toBeInTheDocument();
@@ -243,7 +248,7 @@ describe("상담 전 체크 — 불편한 곳으로 시작", () => {
     const again = renderApp({ now: NOW, path: "/check", mock: first.mock });
     expect(await h1("속쓰림")).toBeInTheDocument();
     expect(screen.getByRole("group", { name: /지난 7일 중 며칠/ })).toBeInTheDocument();
-    await again.user.click(screen.getByRole("button", { name: "‹ 이전" }));
+    await again.user.click(screen.getByRole("button", { name: "이전" }));
     expect(screen.getByRole("button", { name: "3달 안" })).toHaveAttribute("aria-pressed", "true");
   });
 

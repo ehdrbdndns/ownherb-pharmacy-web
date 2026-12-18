@@ -367,7 +367,8 @@ describe("4 · 네이버 예약이 들어오면 → 'OOO 님 · 상담까지 n�
     expect(screen.queryByRole("heading", { name: /동의 설정/ })).toBeNull();
 
     // 하던 중이면 칸 글이 '이어서 하기'
-    await user.click(within(screen.getByRole("navigation", { name: "주 메뉴" })).getByRole("link", { name: "홈" }));
+    // 체크 중에는 탭이 없다 (#135 원문 휴대폰 체크) — 위 로고(처음 화면)로 홈에
+    await user.click(screen.getByRole("link", { name: "오너브 처음 화면" }));
     const going = await screen.findByRole("link", { name: "상담 전 체크 이어서 하기" });
     expect(going).toHaveAccessibleDescription("중간 저장한 곳부터 이어서 해요");
   });

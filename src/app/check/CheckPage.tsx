@@ -470,6 +470,7 @@ function CheckFlow({
       onPrev={prev ? () => go(prev, "prev") : undefined}
       count={`질문 ${pg.n} / ${pg.total}`}
       progress={progress}
+      strip={{}}
       eyebrow={screen.eyebrow}
       chip={answers.target === "kid" ? "아이 기준" : undefined}
       title={screen.title}

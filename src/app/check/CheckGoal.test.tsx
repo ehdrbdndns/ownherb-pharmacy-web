@@ -165,13 +165,13 @@ describe("상담 전 체크 — 고민 분야로 시작", () => {
     await user.click(next());
     // 직접 고른 증상은 몸 그림 쪽 자세히에서만 묻는다
     expect(await h1("잠들기 어려움")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "‹ 이전" }));
-    await user.click(screen.getByRole("button", { name: "‹ 이전" }));
-    await user.click(screen.getByRole("button", { name: "‹ 이전" }));
-    await user.click(screen.getByRole("button", { name: "‹ 이전" }));
-    await user.click(screen.getByRole("button", { name: "‹ 이전" }));
-    await user.click(screen.getByRole("button", { name: "‹ 이전" }));
-    await user.click(screen.getByRole("button", { name: "‹ 이전" })); // 하루 중 언제 (#132)
+    await user.click(screen.getByRole("button", { name: "이전" }));
+    await user.click(screen.getByRole("button", { name: "이전" }));
+    await user.click(screen.getByRole("button", { name: "이전" }));
+    await user.click(screen.getByRole("button", { name: "이전" }));
+    await user.click(screen.getByRole("button", { name: "이전" }));
+    await user.click(screen.getByRole("button", { name: "이전" }));
+    await user.click(screen.getByRole("button", { name: "이전" })); // 하루 중 언제 (#132)
     expect(await h1("분야 추가 확인")).toBeInTheDocument();
     pressed("잠들기 어려움"); // 몸 그림에서 고른 증상이 분야 체크에도 켜짐 (반대 방향)
     pressed("자주 깸");

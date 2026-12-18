@@ -50,7 +50,8 @@ export function Frame() {
     <FrameRefresh.Provider value={reload}>
       <ScrollToTop />
       {/* 탭 틀 · 온보딩 틀을 같은 부품으로 — 틀이 바뀌어도 본문을 다시 그리지 않는다 (AppShell) */}
-      <AppShell tabs={data.shell === "tabs"} logo={!ownLogo} />
+      {/* 상담 전 체크는 원문 휴대폰 체크처럼 탭 없이 로고 + 아래 '이전 / 다음' 띠만 (#135 사용자 결정) — 주소로 바로 정해 탭이 깜빡이지 않게 */}
+      <AppShell tabs={data.shell === "tabs" && pathname !== "/check"} logo={!ownLogo} />
     </FrameRefresh.Provider>
   );
 }

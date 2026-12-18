@@ -26,7 +26,7 @@ describe("누가 상담받으세요? — 원문 문구 · 배치", () => {
     const { user } = renderApp({ path: "/check", now: NOW, mock: withBooking() });
     expect(await h1("누가 상담받으세요?")).toBeInTheDocument();
     expect(screen.getByText("상담받으실 분이 직접 와서, 그분 입장에서 답해요.")).toBeInTheDocument();
-    expect(screen.getByText(/질문 1 \//)).toBeInTheDocument();
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuetext", expect.stringMatching(/^질문 1 \//));
     expect(card(/^본인/)).toHaveAccessibleName(/본인.*상담받을 사람이 저예요/);
     expect(card(/휴대폰 없는 아이예요/)).toHaveAccessibleName(/보호자와 함께 와요 · 보호자 번호로 진행해요/);
     expect(card(/다른 분이 방문할 거예요/)).toHaveAccessibleName(/가족 · 지인이 상담받아요 · 그분 휴대폰으로 사전 체크를 보내 드려요/);
@@ -105,8 +105,8 @@ describe("휴대폰 없는 아이", () => {
     expect((await api.check.draft())?.birth).toBe("19900501");
 
     // 처음으로 돌아가 아이로
-    await user.click(screen.getByRole("button", { name: "‹ 이전" }));
-    await user.click(await screen.findByRole("button", { name: "‹ 이전" }));
+    await user.click(screen.getByRole("button", { name: "이전" }));
+    await user.click(await screen.findByRole("button", { name: "이전" }));
     await h1("누가 상담받으세요?");
     await user.click(card(/휴대폰 없는 아이예요/));
     await user.type(screen.getByRole("textbox", { name: "아이 이름" }), "김하준");
@@ -231,7 +231,7 @@ describe("보호자 동의 — 대상 고르기와 함께 고친 버그", () => 
     await screen.findAllByText("보호자 동의를 기다리는 중이에요");
 
     // 대상 화면으로 돌아가 [취소](본인) → 다른 아이
-    await user.click(screen.getByRole("button", { name: "‹ 이전" }));
+    await user.click(screen.getByRole("button", { name: "이전" }));
     await h1("누가 상담받으세요?");
     await user.click(screen.getByRole("button", { name: "취소" }));
     await screen.findByRole("button", { name: /^본인/, pressed: true });

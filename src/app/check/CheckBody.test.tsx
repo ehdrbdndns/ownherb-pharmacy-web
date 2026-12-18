@@ -22,7 +22,7 @@ async function seeded(answers: Partial<CheckAnswers>) {
   return mock;
 }
 const h1 = (name: string) => screen.findByRole("heading", { level: 1, name });
-const foot = () => document.querySelector(".check-foot > button") as HTMLButtonElement;
+const foot = () => document.querySelector(".check-strip > :last-child") as HTMLButtonElement;
 const figure = () => screen.getByRole("group", { name: "몸 그림" });
 const row = (name: RegExp) => within(screen.getByRole("group", { name: "부위" })).getByRole("button", { name });
 
@@ -177,7 +177,7 @@ describe("하루 중 언제 · 다른 부위는 어떠세요?", () => {
     expect(await h1("아랫배 · 허리")).toBeInTheDocument();
     expect(screen.getByRole("searchbox", { name: "증상 찾기" })).toHaveValue("대변");
 
-    await user.click(screen.getByRole("button", { name: "‹ 이전" }));
+    await user.click(screen.getByRole("button", { name: "이전" }));
     expect(await screen.findByRole("heading", { level: 2, name: "다른 부위는 어떠세요?" })).toBeInTheDocument();
     expect(foot()).toHaveTextContent("1곳 더 고름 · 증상 고르기");
     // 원문 b81None (:22209): 고른 부위 · 답은 지우지 않고 넘어간다

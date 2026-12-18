@@ -1906,3 +1906,31 @@ html:has(.check-foot) {
 .check-skip b {
   color: var(--color-text);
 }
+
+/* ── 원문 휴대폰 체크 틀 (#135 사용자 결정): 위 진행 줄 + 오른쪽 단추 · 아래 '이전 / 다음' 띠, 탭 없음 ── */
+.check-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap-min);
+}
+
+.check-top .check-track {
+  flex: 1;
+}
+
+/* 탭 없는 틀이라 아래 띠는 화면 맨 아래에 붙는다 (원문 k-foot) */
+.check--strip .check-foot {
+  bottom: 0;
+  padding-bottom: calc(var(--space-3) + env(safe-area-inset-bottom));
+}
+
+.check-strip {
+  display: grid;
+  grid-template-columns: minmax(var(--tap-min), 1fr) 3fr;
+  gap: var(--space-2);
+}
+
+html:has(.check--strip) {
+  scroll-padding-bottom: calc(var(--tap-min) + var(--space-12) * 2 + env(safe-area-inset-bottom));
+}

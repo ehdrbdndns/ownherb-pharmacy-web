@@ -240,8 +240,8 @@ try {
       return await checkDesign("3번 보냄");
     });
     await step(`${S.name}: 기다리다 홈에 갔다 다시 와도 요청은 그대로`, async () => {
-      // 예약 신청 뒤부터 탭 넷 (#123): '홈' 탭으로 홈 → 체크 칸으로 다시 체크
-      await p.click('[data-testid="main-nav"] a[href="/"]', { label: "홈 탭" });
+      // 체크 중에는 탭이 없다 (#135 원문 휴대폰 체크) — 위 로고(처음 화면)로 홈 → 체크 칸으로 다시 체크
+      await p.click('header a[aria-label="오너브 처음 화면"]', { label: "로고 · 처음 화면" });
       await p.waitForSelector(tid("stage-confirmed"), { state: "visible", timeout: 15000 });
       await p.click(`a${tid("check-card")}`, { label: "상담 전 체크" });
       await waitH1("누가 상담받으세요?");

@@ -538,11 +538,11 @@ try {
     });
     await step(`${S.name}: (#134) 1순위에서 [이전] → 몸 그림 확인 '이렇게 보낼게요' — 강도 색 그림 · 부위 줄(막대 = 강도 색) · 범례 · 확인 칸 2개 · 진행 칸은 1순위 바로 앞`, async () => {
       await waitH1("가장 불편한 것 하나");
-      const before = await ev(() => document.querySelector(".check-count")?.textContent || "");
-      await press("‹ 이전");
+      const before = await ev(() => document.querySelector('main [role="progressbar"]')?.getAttribute("aria-valuetext") || "");
+      await press("이전"); // 원문 아래 띠 '이전 / 다음' (#135)
       await p.waitForFunction(() => document.querySelector("main .check-more-title")?.textContent === "이렇게 보낼게요", null, { timeout: 10000 });
       const v = await ev(() => ({
-        count: document.querySelector(".check-count")?.textContent || "",
+        count: document.querySelector('main [role="progressbar"]')?.getAttribute("aria-valuetext") || "",
         rows: [...document.querySelectorAll("main .check-map-row")].map((e) => e.getAttribute("aria-label")),
         sw: [...document.querySelectorAll("main .check-legend-sw i")].map((e) => getComputedStyle(e).backgroundColor),
         bars: [...document.querySelectorAll("main .check-map-row")].map((e) => [Number(e.querySelector(".check-map-v")?.textContent), getComputedStyle(e.querySelector(".check-map-trk i")).backgroundColor]),

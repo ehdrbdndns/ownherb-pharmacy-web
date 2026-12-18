@@ -31,9 +31,9 @@ async function seeded(answers: Partial<CheckAnswers>) {
 }
 const h1 = (name: string) => screen.findByRole("heading", { level: 1, name });
 const h2 = (name: string) => screen.findByRole("heading", { level: 2, name });
-const foot = () => document.querySelector(".check-foot > button") as HTMLButtonElement;
-const count = () => document.querySelector(".check-count")?.textContent ?? "";
-const prev = () => screen.getByRole("button", { name: "‹ 이전" });
+const foot = () => document.querySelector(".check-strip > :last-child") as HTMLButtonElement;
+const count = () => screen.getByRole("progressbar").getAttribute("aria-valuetext") ?? "";
+const prev = () => screen.getByRole("button", { name: "이전" });
 const figure = () => screen.getByRole("group", { name: "몸 그림" });
 
 const HEAD = { "0.0.0": { since: 1, days: 2, tod: [0], intensity: 7 } };

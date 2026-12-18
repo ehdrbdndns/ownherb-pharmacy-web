@@ -88,7 +88,7 @@ describe("몸 그림 부위 화면 — 증상 찾기", () => {
     const { user } = renderApp({ now: NOW, path: "/check", mock });
     expect(await h1("마음")).toBeInTheDocument();
     await user.type(screen.getByRole("searchbox", { name: "증상 찾기" }), "땀");
-    await user.click(screen.getByRole("button", { name: "‹ 이전" }));
+    await user.click(screen.getByRole("button", { name: "이전" }));
     expect(await h1("머리 · 얼굴")).toBeInTheDocument();
     expect(screen.getByRole("searchbox", { name: "증상 찾기" })).toHaveValue("땀");
   });
