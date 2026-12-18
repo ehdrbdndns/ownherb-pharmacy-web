@@ -331,6 +331,7 @@ function CheckFlow({
               needsGuardian(answers, today)
                 ? {
                     on: guardianOk,
+                    refused: guardian.state === "refused",
                     block: <GuardianHowBlock facts={props.facts} guardian={guardian} reload={reload} own={me.phone} how={how} setHow={setHow} guardianRun={guardianRun} onRestart={restart} />,
                     item: <GuardianItem guardian={guardian} setHow={setHow} guardianRun={guardianRun} />,
                     onAll: how === "here" && guardian.state !== "refused" ? () => void guardianRun.run(() => api.check.agreeGuardianHere()) : undefined,

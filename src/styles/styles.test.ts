@@ -260,3 +260,12 @@ describe("잠깐 알림은 떠 있는 칸 — 나타나고 사라질 때 화면�
     expect(b).toMatch(/pointer-events:\s*none/);
   });
 });
+
+describe("홈 '여기까지 보내기' 알림은 카드를 가리지 않는다 (버그 고침 — 원문에도 있음)", () => {
+  const CHECK = stripComments(readFileSync(join(SRC, "app/check/check.css"), "utf8"));
+  it(".home-check-flash는 글줄 흐름 안 (떠 있지 않음)", () => {
+    const b = block(CHECK, ".home-check-flash {");
+    expect(b).toMatch(/margin/);
+    expect(b).not.toMatch(/position:\s*(fixed|absolute|sticky)/);
+  });
+});

@@ -92,9 +92,9 @@ export function BirthScreen({ facts, answers, onChange, onEnter }: ScreenProps &
           onEnter?.();
         }}
       />
-      {st !== "bad" && <BirthAge text={birthMessage(answers.birth, facts.today)} age={st === "ok" ? facts.age : null} />}
+      {st !== "bad" && <BirthAge text={birthMessage(answers.birth, facts.today)} age={st === "ok" ? facts.age : null} guarded={facts.guardianOk} />}
       {/* 원문 tip (:28177) — 아이 길에서 이미 앞에서 보호자 동의를 받았으면 '다음 화면'이 아니니 뺀다 */}
-      {facts.age != null && facts.age < GUARDIAN_AGE && !guardianFirst(answers, facts.target) && (
+      {facts.age != null && facts.age < GUARDIAN_AGE && !guardianFirst(answers, facts.target) && !facts.guardianOk && (
         <p className="check-note">
           만 14세 미만이에요 · 다음 화면에서 <b>보호자 동의</b>를 받아요. 보호자가 없으면 보호자 휴대폰으로 동의 요청을 보낼 수 있어요.
         </p>
@@ -105,7 +105,8 @@ export function BirthScreen({ facts, answers, onChange, onEnter }: ScreenProps &
 
 /** 만 나이 칸 (원문 G-ik2 ageSync :35057-35078): 큰 숫자 · 나이대 · 0 / 만 14세 / 90세 눈금 · 손잡이 · 본인 동의 여부. 나이 전에는 점선 안내 */
 const AGE_MAX = 90;
-function BirthAge({ text, age }: { text: string; age: number | null }) {
+/** guarded = 보호자가 이미 동의함 — 만 14세 미만이어도 '보호자 동의가 먼저 필요해요'를 뺀다 (버그 고침, 원문은 동의 뒤에도 보임) */
+function BirthAge({ text, age, guarded = false }: { text: string; age: number | null; guarded?: boolean }) {
   if (age == null)
     return (
       <div className="check-age is-empty" aria-live="polite">
@@ -141,10 +142,12 @@ function BirthAge({ text, age }: { text: string; age: number | null }) {
           <em style={{ right: 0, left: "auto" }}>{AGE_MAX}세</em>
         </div>
       </div>
-      <p className="check-age-s">
-        <i aria-hidden="true">{under ? "!" : "✓"}</i>
-        {under ? "보호자 동의가 먼저 필요해요" : "본인이 직접 동의해요"}
-      </p>
+      {!(under && guarded) && (
+        <p className="check-age-s">
+          <i aria-hidden="true">{under ? "!" : "✓"}</i>
+          {under ? "보호자 동의가 먼저 필요해요" : "본인이 직접 동의해요"}
+        </p>
+      )}
     </div>
   );
 }
@@ -156,6 +159,8 @@ export interface ConsentGuard {
   on: boolean;
   /** '전체 동의'를 켤 때 보호자 동의도 (보호자가 곁에 있을 때만) */
   onAll?: () => void;
+  /** 보호자가 동의하지 않음 — 거절 안내(block)만 보인다 (버그 고침: 원문은 나이 · 동의 줄이 남음) */
+  refused?: boolean;
 }
 
 /**
@@ -217,6 +222,7 @@ export function ConsentScreen({
         <span className="check-sub-count">{`${n} / ${of} 동의`}</span>
       </>
     );
+  if (guard?.refused) return <div className="check-body">{guard.block}</div>;
   return (
     <div className="check-body">
       <div className="check-consent-all">

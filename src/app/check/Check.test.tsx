@@ -355,7 +355,11 @@ describe("여기까지 보내기 (원문 '저장' → '여기까지 보내기' +
     await user.click(screen.getByRole("button", { name: "여기까지 보내기" }));
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "보내기" }));
     // 원문 saveNow 알림 (:25581) — 앱 홈에서
-    expect(await screen.findByText("저장했어요 · 앱 홈의 ‘상담 전 체크 이어서 하기’로 이어서 해요")).toBeInTheDocument();
+    const flash = await screen.findByText("저장했어요 · 앱 홈의 ‘상담 전 체크 이어서 하기’로 이어서 해요");
+    // 버그 고침(원문에도 있음): 떠 있는 알림이 홈 카드를 가렸다 → 체크 칸 바로 아래 글줄로 (처음부터 그려 밀림 없음 · 사라지지 않아 밀림 없음)
+    expect(flash).toHaveAttribute("role", "status");
+    expect(flash).not.toHaveClass("check-status");
+    expect(flash.previousElementSibling).toBe(screen.getByTestId("check-card"));
     expect(screen.getByRole("link", { name: "상담 전 체크 이어서 하기" })).toBeInTheDocument();
     expect(await api.check.status()).toMatchObject({ state: "in-progress", partial: { at: "basic" } });
   });

@@ -3,7 +3,7 @@
 // 2단계 홈(상담까지 n일)과 6단계 '다음 상담' 카드(확정 뒤)가 같은 칸을 쓴다. 메뉴의 '상담 전 체크' 탭은 없다.
 // 잠김('다른 분' 예약 · 상담 시각 지남): 칸은 보이되 단추가 아니다 — 까닭을 글로 보이고, 눌러도 체크가 열리지 않는다.
 // 주소로 /check에 바로 와도 체크는 열리지 않는다(CheckPage가 api.check.status로 막는다).
-import { createContext, useContext, useEffect, useId, useState } from "react";
+import { createContext, useContext, useId } from "react";
 import { Link, useLocation } from "react-router";
 import { useApiData } from "../../api/context";
 import type { CheckStatus } from "../../api/types";
@@ -63,19 +63,15 @@ export interface CheckFlashState {
   checkToast?: string;
 }
 
-/** 칸 아래 잠깐 알림 (2.2초 — 체크 화면 알림과 같은 시간) */
+/**
+ * 칸 바로 아래 알림 글줄. 버그 고침(원문에도 있음): 원문은 2.2초 떠 있는 알림이라 홈 카드를 가렸다 →
+ * 글줄 흐름 안에 처음부터 그리고 홈을 떠날 때까지 둔다 (나타날 때 · 사라질 때 아래 카드가 밀리지 않게)
+ */
 function CheckFlash() {
   const text = (useLocation().state as CheckFlashState | null)?.checkToast ?? "";
-  const [shown, setShown] = useState(text);
-  useEffect(() => {
-    setShown(text);
-    if (!text) return;
-    const t = setTimeout(() => setShown(""), 2200);
-    return () => clearTimeout(t);
-  }, [text]);
-  return shown ? (
-    <p className="check-status home-check-flash" role="status">
-      {shown}
+  return text ? (
+    <p className="home-check-flash" role="status">
+      {text}
     </p>
   ) : null;
 }

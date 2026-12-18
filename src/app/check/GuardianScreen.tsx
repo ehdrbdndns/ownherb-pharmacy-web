@@ -6,7 +6,13 @@ import { useEffect, useState } from "react";
 import { useApi } from "../../api/context";
 import { errorMessage } from "../../api/errors";
 import type { GuardianConsent, GuardianHow } from "../../api/types";
-import { GUARDIAN_LINK_MIN, GUARDIAN_MAX_SEND, GUARDIAN_SAME_PHONE, canResend, guardianInputError } from "../../rules/check/guardian";
+import {
+  GUARDIAN_LINK_MIN,
+  GUARDIAN_MAX_SEND,
+  GUARDIAN_SAME_PHONE,
+  canResend,
+  guardianInputError,
+} from "../../rules/check/guardian";
 import { formatPhoneGuardian, phoneDigits } from "../../rules/phone";
 import { kstTime } from "../../rules/date";
 import { Button, Checkbox, Notice, TextField, usePhoneInput } from "../../ui";
@@ -41,7 +47,15 @@ export type GuardianRun = ReturnType<typeof useGuardianRun>;
  * [필수] 보호자(법정대리인) 동의 — 동의 화면 필수 목록 안 한 줄 (원문 동의 항목 guard :28164, #135 보호자 동의를 동의 화면 안으로 :28274).
  * 보호자가 함께 있으면 보호자가 직접 누른다
  */
-export function GuardianItem({ guardian, setHow, guardianRun }: { guardian: GuardianConsent; setHow: (h: GuardianHow) => void; guardianRun: GuardianRun }) {
+export function GuardianItem({
+  guardian,
+  setHow,
+  guardianRun,
+}: {
+  guardian: GuardianConsent;
+  setHow: (h: GuardianHow) => void;
+  guardianRun: GuardianRun;
+}) {
   const api = useApi();
   const agreed = guardian.state === "agreed";
   const refused = guardian.state === "refused";
@@ -107,34 +121,63 @@ export function GuardianHowBlock({
     return () => clearInterval(t);
   }, [waiting, reload]);
 
-  const run = (f: () => Promise<unknown>) => guardianRun.run(f, () => setEditing(false));
+  const run = (f: () => Promise<unknown>) =>
+    guardianRun.run(f, () => setEditing(false));
   const agreed = guardian.state === "agreed";
   const refused = guardian.state === "refused";
-  const sent = (guardian.state === "waiting" || guardian.state === "expired") && how === "phone" && !editing;
+  const sent =
+    (guardian.state === "waiting" || guardian.state === "expired") &&
+    how === "phone" &&
+    !editing;
   const inputErr = guardianInputError(name, phone, own);
-  const sendLine = () => `${guardian.name} 님 · ${formatPhoneGuardian(guardian.phone)} · ${kstTime(guardian.sentAt!)} 보냄`;
+  const sendLine = () =>
+    `${guardian.name} 님 · ${formatPhoneGuardian(guardian.phone)} · ${kstTime(guardian.sentAt!)} 보냄`;
   const nth = `${guardian.sentCount}/${GUARDIAN_MAX_SEND}번째`;
 
   return (
     <div className="guardian">
-      {/* 거절 뒤에는 방법을 바꿔 다시 동의할 수 없다 — 처음 화면으로만 (원문 g184 'no' :28205) */}
-      <fieldset className="check-q guardian-how" disabled={refused}>
-        <legend className="check-q-legend">
-          보호자 동의 방법 <small>{facts.age != null ? `만 ${facts.age}세 · 만 14세 미만` : "만 14세 미만"}</small>
-        </legend>
-        <div className="check-rows">
-          <Choice selected={how === "here"} onPick={() => setHow("here")} title="보호자가 함께 있어요" desc="보호자가 여기서 직접 체크" />
-          <Choice selected={how === "phone"} onPick={() => setHow("phone")} title="보호자 없이 왔어요" desc="보호자 휴대폰으로 동의 요청" />
-        </div>
-      </fieldset>
+      {/* 거절 뒤에는 방법을 바꿔 다시 동의할 수 없다 — 처음 화면으로만 (원문 g184 'no' :28205). 나이 표시와 함께 숨김 (버그 고침, 원문은 남음) */}
+      {!refused && (
+        <fieldset className="check-q guardian-how">
+          <legend className="check-q-legend">
+            보호자 동의 방법{" "}
+            <small>
+              {facts.age != null
+                ? `만 ${facts.age}세 · 만 14세 미만`
+                : "만 14세 미만"}
+            </small>
+          </legend>
+          <div className="check-rows">
+            <Choice
+              selected={how === "here"}
+              onPick={() => setHow("here")}
+              title="보호자가 함께 있어요"
+              desc="보호자가 여기서 직접 체크"
+            />
+            <Choice
+              selected={how === "phone"}
+              onPick={() => setHow("phone")}
+              title="보호자 없이 왔어요"
+              desc="보호자 휴대폰으로 동의 요청"
+            />
+          </div>
+        </fieldset>
+      )}
 
       {refused && (
         // 원문 g184-w no (:28205) — 문진을 멈춘다
         <div className="guardian-wait ui-stack">
           <Notice tone="warn" title="보호자가 동의하지 않았어요">
-            <p>문진을 여기서 마쳐요 · 입력한 생년월일 · 보호자 연락처는 지웠어요</p>
+            <p>
+              문진을 여기서 마쳐요 · 입력한 생년월일 · 보호자 연락처는 지웠어요
+            </p>
           </Notice>
-          <Button variant="secondary" block disabled={guardianRun.busy} onClick={onRestart}>
+          <Button
+            variant="secondary"
+            block
+            disabled={guardianRun.busy}
+            onClick={onRestart}
+          >
             처음 화면으로
           </Button>
         </div>
@@ -149,14 +192,21 @@ export function GuardianHowBlock({
       {how === "phone" && agreed && guardian.how === "phone" && (
         <Notice tone="ok" title="✓ 보호자 동의 완료">
           <p>
-            {guardian.name} 님 휴대폰 · {kstTime(guardian.agreedAt!)} · 완료 문자를 보냈어요
+            {guardian.name} 님 휴대폰 · {kstTime(guardian.agreedAt!)} · 완료
+            문자를 보냈어요
           </p>
         </Notice>
       )}
 
       {how === "phone" && !agreed && !refused && !sent && (
         <div className="guardian-form ui-stack">
-          <TextField label="보호자 이름" placeholder="예: 김보호" autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} />
+          <TextField
+            label="보호자 이름"
+            placeholder="예: 김보호"
+            autoComplete="off"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+          />
           <TextField
             label="보호자 휴대폰 번호"
             placeholder="010-1234-5678"
@@ -165,8 +215,18 @@ export function GuardianHowBlock({
             error={inputErr === GUARDIAN_SAME_PHONE ? inputErr : undefined}
             {...phoneInput}
           />
-          <p className="check-note">동의 전에는 보호자 이름 · 휴대폰 번호만 받아요. 링크는 {GUARDIAN_LINK_MIN}분 동안 열려요.</p>
-          <Button variant="secondary" block disabled={guardianRun.busy || !!inputErr} onClick={() => run(() => api.check.requestGuardian({ name, phone }))}>
+          <p className="check-note">
+            동의 전에는 보호자 이름 · 휴대폰 번호만 받아요. 링크는{" "}
+            {GUARDIAN_LINK_MIN}분 동안 열려요.
+          </p>
+          <Button
+            variant="secondary"
+            block
+            disabled={guardianRun.busy || !!inputErr}
+            onClick={() =>
+              run(() => api.check.requestGuardian({ name, phone }))
+            }
+          >
             보호자 휴대폰으로 동의 요청 보내기
           </Button>
         </div>
@@ -182,7 +242,10 @@ export function GuardianHowBlock({
             </Notice>
           ) : (
             // 원문에 없는 상태 — 링크 10분이 지나 서버가 닫음 (#112)
-            <Notice tone="warn" title={`링크가 닫혔어요 (${GUARDIAN_LINK_MIN}분이 지났어요)`}>
+            <Notice
+              tone="warn"
+              title={`링크가 닫혔어요 (${GUARDIAN_LINK_MIN}분이 지났어요)`}
+            >
               <p>
                 {sendLine()} · {nth}
               </p>
@@ -190,16 +253,25 @@ export function GuardianHowBlock({
             </Notice>
           )}
           <div className="ui-row guardian-actions">
-            <Button variant="secondary" disabled={guardianRun.busy || !canResend(guardian)} onClick={() => run(() => api.check.resendGuardian())}>
+            <Button
+              variant="secondary"
+              disabled={guardianRun.busy || !canResend(guardian)}
+              onClick={() => run(() => api.check.resendGuardian())}
+            >
               다시 보내기
             </Button>
-            <Button variant="secondary" disabled={guardianRun.busy} onClick={() => setEditing(true)}>
+            <Button
+              variant="secondary"
+              disabled={guardianRun.busy}
+              onClick={() => setEditing(true)}
+            >
               번호 바꾸기
             </Button>
           </div>
           {guardian.sentCount >= GUARDIAN_MAX_SEND && (
             <p className="check-note" role="status">
-              {GUARDIAN_MAX_SEND}번 보냈어요 · 그래도 답이 없으면 “보호자와 함께 다시 와 주세요”
+              {GUARDIAN_MAX_SEND}번 보냈어요 · 그래도 답이 없으면 “보호자와 함께
+              다시 와 주세요”
             </p>
           )}
         </div>

@@ -82,9 +82,10 @@ function ClockRing({ v }: { v: { h: Record<string, string>; bad: number[]; ghost
   );
 }
 
-export function ClockScreen({ answers, onChange }: ScreenProps) {
+export function ClockScreen({ facts, answers, onChange }: ScreenProps) {
   const [brush, setBrush] = useState<Brush>("slp");
-  const v = clockView(answers);
+  const kid = facts.target === "kid";
+  const v = clockView(answers, kid);
   const n = clockCounts(v);
   const word = BRUSHES.find((b) => b.k === brush)!;
   return (
@@ -122,7 +123,7 @@ export function ClockScreen({ answers, onChange }: ScreenProps) {
                   className={["check-hour", `check-hour--${kind ?? "none"}`, bad && "check-hour--bad", v.ghost && "check-hour--ghost"].filter(Boolean).join(" ")}
                   aria-label={`${h}시 · ${kind ? KIND_NAME[kind] : "비어 있음"}${bad ? " · 불편이 심한 때" : ""}`}
                   title={`지금 칠하는 것: ${word.t}`}
-                  onClick={() => onChange(paintHour(answers, brush, h))}
+                  onClick={() => onChange(paintHour(answers, brush, h, kid))}
                 >
                   <span className="check-hour-h">{h}시</span>
                   <span className="check-hour-t">
@@ -137,7 +138,7 @@ export function ClockScreen({ answers, onChange }: ScreenProps) {
       ))}
       <div className="check-clock-actions">
         {v.ghost && (
-          <Button variant="secondary" onClick={() => onChange(confirmUsualClock(answers))}>
+          <Button variant="secondary" onClick={() => onChange(confirmUsualClock(answers, kid))}>
             이대로 맞아요
           </Button>
         )}

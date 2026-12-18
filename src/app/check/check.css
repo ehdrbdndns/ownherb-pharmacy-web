@@ -973,6 +973,15 @@ html:has(.check-foot) {
   margin-top: calc(var(--space-1) / 2);
 }
 
+/* '여기까지 보내기' 뒤 홈 알림 — 칸 바로 아래 글줄 (버그 고침: 원문 떠 있는 알림은 카드를 가림) */
+.home-check-flash {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  text-align: center;
+}
+
 /* 하루 시계 (#110) — 24시간 원(보기용) + 시간 단추 6칸 × 4줄. 색만으로 뜻을 전하지 않는다: 칸마다 글자(잠 · 식사 · 커피)가 있다 */
 .check-ring {
   width: min(100%, calc(var(--space-12) * 5));

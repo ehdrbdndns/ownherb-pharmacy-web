@@ -47,6 +47,16 @@ describe("하루 시계", () => {
     expect(screen.getByRole("button", { name: "22시 · 비어 있음 · 불편이 심한 때" })).toBeInTheDocument();
   });
 
+  it("버그 고침(원문에도 있음): 아이 대상 보통 하루 예시에는 커피가 없다", async () => {
+    const mock = await seeded({ at: "clock", target: "kid", birth: "20150301" });
+    mock.store.set("booking.list", [{ id: "b1", code: "1234", date: "2026-12-15", time: "11:00", status: "확정", target: "아이", name: "김하준", phone: ME.phone, requestedAt: NOW.toISOString() }]);
+    renderApp({ now: NOW, path: "/check", mock });
+    expect(await h1("아이: 하루 시계")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "10시 · 비어 있음" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "커피 · 차 0번" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "12시 · 식사" })).toBeInTheDocument();
+  });
+
   it("[모두 지우기] 뒤에는 시계로 채운 값이 없어 수면 시간 · 커피를 다시 묻는다", async () => {
     const mock = await seeded({ at: "clock" });
     const { user } = renderApp({ now: NOW, path: "/check", mock });

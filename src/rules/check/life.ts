@@ -28,18 +28,18 @@ export const BRUSHES: { k: Brush; t: string; unit: string }[] = [
 ];
 export const HOURS = Array.from({ length: 24 }, (_, h) => h);
 
-/** 보통 하루: 23~6시 잠 · 8 · 12 · 19시 식사 · 10시 커피 (N:36029) */
-export const CLOCK_USUAL = (): CheckClock => {
+/** 보통 하루: 23~6시 잠 · 8 · 12 · 19시 식사 · 10시 커피 (N:36029). 아이(kid)는 커피를 뺀다 — 버그 고침, 원문은 아이에게도 커피 */
+export const CLOCK_USUAL = (kid = false): CheckClock => {
   const h: CheckClock["h"] = {};
   for (const x of [23, 0, 1, 2, 3, 4, 5, 6]) h[String(x)] = "slp";
   for (const x of [8, 12, 19]) h[String(x)] = "meal";
-  h["10"] = "caf";
+  if (!kid) h["10"] = "caf";
   return { h, bad: [], edited: true };
 };
 
 /** 지금 보이는 시계. 안 건드렸으면(저장 없음) 보통 하루를 옅게(ghost) 보여 준다 */
-export function clockView(a: CheckAnswers): { h: CheckClock["h"]; bad: number[]; ghost: boolean } {
-  return a.clock ? { h: a.clock.h, bad: a.clock.bad, ghost: false } : { h: CLOCK_USUAL().h, bad: [], ghost: true };
+export function clockView(a: CheckAnswers, kid = false): { h: CheckClock["h"]; bad: number[]; ghost: boolean } {
+  return a.clock ? { h: a.clock.h, bad: a.clock.bad, ghost: false } : { h: CLOCK_USUAL(kid).h, bad: [], ghost: true };
 }
 export const clockCounts = (v: { h: CheckClock["h"]; bad: number[] }) => {
   const n = (b: string) => Object.values(v.h).filter((x) => x === b).length;
@@ -47,8 +47,8 @@ export const clockCounts = (v: { h: CheckClock["h"]; bad: number[] }) => {
 };
 
 /** 한 시 칠하기 · 지우기 (같은 붓으로 다시 누르면 지움). 안 건드렸던 시계면 보통 하루를 내 값으로 바꾼 뒤 그 칸을 고친다 */
-export function paintHour(a: CheckAnswers, brush: Brush, hour: number): CheckAnswers {
-  const base = a.clock ?? CLOCK_USUAL();
+export function paintHour(a: CheckAnswers, brush: Brush, hour: number, kid = false): CheckAnswers {
+  const base = a.clock ?? CLOCK_USUAL(kid);
   const h = { ...base.h };
   let bad = [...base.bad];
   if (brush === "bad") bad = bad.includes(hour) ? bad.filter((x) => x !== hour) : [...bad, hour].sort((x, y) => x - y);
@@ -57,7 +57,7 @@ export function paintHour(a: CheckAnswers, brush: Brush, hour: number): CheckAns
   return { ...a, clock: { h, bad, edited: true } };
 }
 /** [이대로 맞아요] — 보통 하루를 내 값으로 */
-export const confirmUsualClock = (a: CheckAnswers): CheckAnswers => ({ ...a, clock: CLOCK_USUAL() });
+export const confirmUsualClock = (a: CheckAnswers, kid = false): CheckAnswers => ({ ...a, clock: CLOCK_USUAL(kid) });
 /** [모두 지우기] — 빈 시계를 내 값으로 (수면 시간 · 커피는 다시 묻는다) */
 export const clearClock = (a: CheckAnswers): CheckAnswers => ({ ...a, clock: { h: {}, bad: [], edited: true } });
 

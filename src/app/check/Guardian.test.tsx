@@ -172,6 +172,11 @@ describe("보호자가 곁에 있으면", () => {
     expect(await api.check.guardian()).toMatchObject({ state: "agreed", how: "here" });
     await user.click(next());
     expect(await h1("아이: 생년월일")).toBeInTheDocument();
+    // 버그 고침(원문에도 있음): 보호자가 이미 동의했으면 '보호자 동의가 먼저 필요해요' · '다음 화면에서 보호자 동의를 받아요'를 보이지 않는다
+    await user.type(screen.getByRole("textbox", { name: /생년월일 8자리/ }), "20150301");
+    expect(screen.getByText("만 11세 · 소아")).toBeInTheDocument();
+    expect(screen.queryByText("보호자 동의가 먼저 필요해요")).toBeNull();
+    expect(screen.queryByText(/다음 화면에서/)).toBeNull();
   });
 });
 
@@ -273,13 +278,32 @@ describe("보호자가 동의하지 않음 (원문 g184No · 화면 :28205 · �
     expect(next()).toBeDisabled();
     // 거절 뒤에는 다시 보내기 · 번호 바꾸기를 보이지 않는다
     expect(screen.queryByRole("button", { name: "다시 보내기" })).toBeNull();
-    // 버그 고침(점검 중 찾음): 거절 뒤 '보호자가 함께 있어요'로 바꿔 직접 체크하려 하면 서버 거절 오류만 났다 → 방법 · 체크 · 전체 동의를 막는다
-    expect(screen.getByRole("button", { name: /보호자가 함께 있어요/ })).toBeDisabled();
-    expect(screen.getByRole("checkbox", { name: "[필수] 보호자(법정대리인) 동의" })).toBeDisabled();
-    expect(screen.getByRole("checkbox", { name: "전체 동의" })).toBeDisabled();
+    // 버그 고침(점검 중 찾음): 거절 뒤 '보호자가 함께 있어요'로 바꿔 직접 체크하려 하면 서버 거절 오류만 났다 → 방법 · 체크 · 전체 동의를 없앤다
+    // 버그 고침(원문에도 있음): 나이 표시 · 동의 줄 · 'n / N 동의'처럼 거절 뒤 쓸모없는 것도 보이지 않는다
+    expect(screen.queryByRole("button", { name: /보호자가 함께 있어요/ })).toBeNull();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.queryByText(/만 14세 미만/)).toBeNull();
+    expect(screen.queryByText(/\/ \d+ 동의/)).toBeNull();
 
     await user.click(screen.getByRole("button", { name: "처음 화면으로" }));
     expect(await h1("누가 상담받으세요?")).toBeInTheDocument();
     expect((await api.check.guardian()).state).toBe("none");
+  });
+
+  it("버그 고침(원문에도 있음): 본인 만 13세가 거절당하면 '만 13세 · 만 14세 미만' 나이 표시를 보이지 않는다", async () => {
+    const { user } = renderApp({ path: "/check", now: NOW, mock: withBooking("self") });
+    await h1("누가 상담받으세요?");
+    await user.click(next());
+    await h1("생년월일");
+    await user.type(screen.getByRole("textbox", { name: /생년월일 8자리/ }), "20130301");
+    await user.click(next());
+    expect(await h1(CONSENT)).toBeInTheDocument();
+    expect(screen.getByText("만 13세 · 만 14세 미만")).toBeInTheDocument();
+    await sendRequest(user);
+    await screen.findAllByText("보호자 동의를 기다리는 중이에요");
+    await user.click(within(screen.getByTestId("demo-side")).getByTestId("demo-guardian-refuse"));
+    expect(await screen.findByText("보호자가 동의하지 않았어요")).toBeInTheDocument();
+    expect(screen.queryByText(/만 13세/)).toBeNull();
+    expect(screen.getByRole("button", { name: "처음 화면으로" })).toBeEnabled();
   });
 });

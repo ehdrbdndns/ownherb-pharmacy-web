@@ -66,6 +66,17 @@ describe("하루 시계", () => {
     const cleared = clearClock(newAnswers()).clock;
     expect(cleared).toEqual({ h: {}, bad: [], edited: true });
   });
+
+  it("버그 고침(원문에도 있음): 아이 보통 하루에는 커피가 없다 — 잠 · 식사는 원문 그대로", () => {
+    const kid = CLOCK_USUAL(true);
+    expect(Object.values(kid.h)).not.toContain("caf");
+    const { ["10"]: caf, ...rest } = CLOCK_USUAL().h;
+    expect(caf).toBe("caf");
+    expect(kid.h).toEqual(rest);
+    expect(clockCounts(clockView(newAnswers(), true))).toEqual({ slp: 8, meal: 3, caf: 0, bad: 0 });
+    expect(confirmUsualClock(newAnswers(), true).clock).toEqual(kid);
+    expect(paintHour(newAnswers(), "meal", 15, true).clock?.h["10"]).toBeUndefined();
+  });
 });
 
 describe("하루 시계로 채운 문항은 다시 묻지 않는다", () => {
