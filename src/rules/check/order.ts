@@ -379,8 +379,17 @@ export const CHECK_STEPS: StepDef[] = [
   // ← #111: 추가 안전 확인(분야로 시작했을 때만) · 생리 · 임신 · 수유(여자 만 15~55세)
   { step: "extra-safety", unit: "extra-safety", when: { branch: "goal" }, expand: extraSafety },
   { step: "period-preg", unit: "period-preg", when: { sex: "여", minAge: 15, maxAge: 56 }, expand: periodPreg },
-  { step: "review", title: "마지막으로 확인해 주세요" },
+  // #135 원문 점검판 (G-ik7 :36453-36495) · 도움말 :36413 · 진단받은 질환 · 복용 · 안전이 비면 막음 :36411
+  {
+    step: "review",
+    title: "마지막으로 확인해 주세요",
+    lead: "고칠 칸을 누르면 그 화면으로 가요.",
+    check: (f) => (dxCheck(f) || safetyCheck(f) ? REVIEW_MUST_MISS : null),
+  },
 ];
+
+/** 확인 화면 [다음] 막힘 (원문 G-ik7 ikCan :36411 — 진단받은 질환 · 복용 · 안전이 비면) */
+export const REVIEW_MUST_MISS = "진단받은 질환 · 복용 · 안전을 먼저 채워 주세요";
 
 function visible(d: StepDef, f: Facts): boolean {
   const w = d.when;

@@ -1,0 +1,104 @@
+// 마지막 확인 점검판 규칙 (#135) — 원문 G-ik7 postReview :36453-36495 · 빈 칸 꾸밈 :53548-53573 · 불편한 곳 칸 :54330-54372 · 머리 다시 셈 :54376-54405
+import { describe, expect, it } from "vitest";
+import type { CheckAnswers } from "../../api/check";
+import { newAnswers, factsOf } from "./order";
+import { setAllNo, setDx } from "./life";
+import { reviewBoard } from "./review";
+
+const TODAY = "2026-12-14";
+const f = (a: Partial<CheckAnswers>) => factsOf({ answers: { ...newAnswers(), birth: "19900612", sex: "여", height: 162, weight: 56, ...a }, consented: true, today: TODAY });
+const healthNo = (a: CheckAnswers, sex: "여" | "남" = "여") => setAllNo({ answers: setDx(a, "없음"), age: 36, sex }).health;
+
+describe("마지막 확인 점검판 칸", () => {
+  it("고민 분야로 시작: 대상 · 기본정보 · 관심 분야 · 분야별 체크 · 식사·대변 · 수면·운동 · 복용·안전 · 임신·수유 · 진단받은 질환 · 음주·흡연·카페인 · 가장 불편한 것 · 최근 바뀐 것 · 자세히 여쭤볼 증상 (13칸)", () => {
+    const base: CheckAnswers = { ...newAnswers(), birth: "19900612", sex: "여", height: 162, weight: 56 };
+    const a: Partial<CheckAnswers> = {
+      start: "goal",
+      goal: "소화",
+      body: { none: true, regions: [], picks: { "2.3.0": { fromGoalCheck: true, since: 1, days: 2, intensity: 5 } }, urgent: [], etc: {}, done: [] },
+      priority: { id: "2.3.0", value: 5 },
+      health: healthNo(base),
+      mens: 2,
+      preg: { now: 0, plan: 0, lact: 0, ivf: 0, maybe: 0 },
+      life: { mealAmt: 1, food: [1], con3: 0, sleepQ: [0], ex: 1, stress5: 2, alc: 0, smk: 0, caf: 1, chg: [5] },
+    };
+    const b = reviewBoard(f(a));
+    expect(b.cells.map((c) => c.label)).toEqual([
+      "대상",
+      "기본정보",
+      "관심 분야",
+      "분야별 체크",
+      "식사·대변",
+      "수면·운동",
+      "복용·안전",
+      "임신·수유",
+      "진단받은 질환",
+      "음주·흡연·카페인",
+      "가장 불편한 것",
+      "최근 바뀐 것",
+      "자세히 여쭤볼 증상",
+    ]);
+    expect(b.cells.every((c) => !c.empty)).toBe(true);
+    expect(b.title).toBe("모두 채웠어요");
+    expect(b.filled).toBe(13);
+    expect(b.note).toBeNull();
+    const v = Object.fromEntries(b.cells.map((c) => [c.label, c.text]));
+    expect(v["대상"]).toBe("본인");
+    expect(v["기본정보"]).toBe("여자 · 만 36세\n162cm · 56kg");
+    expect(v["관심 분야"]).toBe("소화·숙취");
+    expect(v["복용·안전"]).toBe("해당 없음");
+    expect(v["진단받은 질환"]).toBe("없음");
+    expect(v["임신·수유"]).toBe("모두 아니요");
+    expect(v["음주·흡연·카페인"]).toBe("거의 안 마심 · 아니요 · 1~2잔");
+    expect(v["가장 불편한 것"]).toBe("식후 더부룩");
+    expect(v["최근 바뀐 것"]).toBe("없음");
+    expect(v["자세히 여쭤볼 증상"]).toBe("식후 더부룩");
+  });
+
+  it("불편한 곳으로 시작: 관심 분야 자리는 '불편한 곳'(부위 · 증상, 가장 불편한 것은 n점) · 분야별 체크 · 가장 불편한 것 칸은 없다", () => {
+    const base: CheckAnswers = { ...newAnswers(), birth: "19900612", sex: "남", height: 175, weight: 70 };
+    const b = reviewBoard(
+      f({
+        sex: "남",
+        height: 175,
+        weight: 70,
+        start: "body",
+        body: { none: false, regions: [0, 4], picks: { "0.0.0": { since: 1, days: 2, intensity: 6 }, "4.0.0": { since: 4, days: 7, intensity: 8 } }, urgent: [], etc: {}, done: [0, 4] },
+        priority: { id: "4.0.0", value: 8 },
+        health: healthNo(base, "남"),
+      }),
+    );
+    expect(b.cells.map((c) => c.label)).toEqual(["대상", "기본정보", "불편한 곳", "식사·대변", "수면·운동", "복용·안전", "진단받은 질환", "음주·흡연·카페인"]);
+    const body = b.cells.find((c) => c.label === "불편한 곳")!;
+    expect(body.wide).toBe(true);
+    expect(body.text.split("\n")[0]).toBe("머리 · 얼굴 · 아랫배 · 허리");
+    expect(body.text.split("\n")[1]).toMatch(/^.+ 8점 · .+$/);
+    expect(body.edit).toBe("body");
+  });
+
+  it("빈 칸: 필수 아닌 칸은 '아직'(회색), 머리는 '빈 칸 n개' · '빈 칸은 상담 때 한약사가 확인해요'", () => {
+    const base: CheckAnswers = { ...newAnswers(), birth: "19900612", sex: "남", height: 175, weight: 70 };
+    const b = reviewBoard(f({ sex: "남", start: "body", body: { none: true, regions: [], picks: {}, urgent: [], etc: {}, done: [] }, health: healthNo(base, "남") }));
+    const meal = b.cells.find((c) => c.label === "식사·대변")!;
+    expect(meal).toMatchObject({ empty: true, must: false, text: "아직" });
+    expect(b.cells.find((c) => c.label === "불편한 곳")!.text).toBe("불편한 곳 없어요");
+    expect(b.title).toBe(`빈 칸 ${b.cells.filter((c) => c.empty).length}개`);
+    expect(b.note).toBe("빈 칸은 상담 때 한약사가 확인해요");
+    expect(b.filled).toBe(b.cells.length - b.cells.filter((c) => c.empty).length);
+  });
+
+  it("복용·안전에 '예'가 있으면 '예 n개 · 한약사 확인'(경고) · 진단받은 질환 · 복용·안전은 필수 칸", () => {
+    const base: CheckAnswers = { ...newAnswers(), birth: "19900612", sex: "남", height: 175, weight: 70 };
+    const health = healthNo(base, "남")!;
+    const k = Object.keys(health.safety)[0];
+    const b = reviewBoard(f({ sex: "남", start: "body", body: { none: true, regions: [], picks: {}, urgent: [], etc: {}, done: [] }, health: { ...health, safety: { ...health.safety, [k]: 1 } } }));
+    const s = b.cells.find((c) => c.label === "복용·안전")!;
+    expect(s).toMatchObject({ warn: true, empty: false, must: true, text: "예 1개 · 한약사 확인" });
+    expect(b.cells.find((c) => c.label === "진단받은 질환")!.must).toBe(true);
+  });
+
+  it("아이 대상은 '자녀'", () => {
+    const b = reviewBoard(f({ target: "kid", birth: "20160612" }));
+    expect(b.cells[0].text).toBe("자녀");
+  });
+});

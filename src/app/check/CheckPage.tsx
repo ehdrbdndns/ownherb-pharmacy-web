@@ -9,6 +9,8 @@ import { errorMessage } from "../../api/errors";
 import type { AppConsentInput, CheckAnswers, CheckTarget, GuardianConsent } from "../../api/types";
 import { Card, SkeletonScreen } from "../../ui";
 import { kstDate } from "../../rules/date";
+import { formatDay } from "../../api/clock";
+import { maskName } from "../../rules/link";
 import { emptyConsent, reqDone, reqMissText } from "../../rules/check/consent";
 import { needsGuardian } from "../../rules/check/guardian";
 import { moveBodySession, newBodySession } from "../../rules/check/bodySession";
@@ -72,7 +74,7 @@ export function CheckPage() {
       consented={reqDone(data.consent)}
       target={status.state === "elsewhere" ? "other" : status.target}
       guardian={data.guardian ?? { state: "none", sentCount: 0 }}
-      booking={{ id: bookingId, time: b?.time ?? "", name: b?.name ?? "", phone: b?.phone ?? "", guardianName: b?.guardianName, target: b?.target ?? "본인" }}
+      booking={{ id: bookingId, date: b?.date, time: b?.time ?? "", name: b?.name ?? "", phone: b?.phone ?? "", guardianName: b?.guardianName, target: b?.target ?? "본인" }}
       me={data.link.linked ? { name: data.link.name, phone: data.link.phone } : { name: "", phone: "" }}
       handoff={!!sent}
       reload={reload}
@@ -262,6 +264,8 @@ function CheckFlow({
   };
 
   const props: ScreenProps = { screen, facts: factsOf(ctx), answers, onChange: setAnswers };
+  /** 확인 화면 예약 줄 (원문 '예약' 줄 :3096 — 가린 이름 · 오늘 | 날짜 시각 · 첫 방문) */
+  const bookingLine = booking.time ? `${maskName(booking.name)} · ${!booking.date || booking.date === today ? "오늘" : formatDay(booking.date)} ${booking.time} · 첫 방문` : undefined;
   /** 부위 화면을 연다 — 답한 부위 고치기 · 자주 놓치는 것 (찾는 글은 비우고, '많이 고른'은 세지 않는다) */
   const openRegion = (ri: number) => go(`region:${ri}`, "edit");
   /** '없어요 · 몸 그림 확인' · 고른 뒤 '불편한 곳이 없어요' (원문 b81None :22209) — 고른 부위 · 답은 그대로, 남은 부위는 마친 것으로 두고 넘어간다.
@@ -351,7 +355,7 @@ function CheckFlow({
       case "review":
         return (
           <ReviewScreen
-            screen={screen}
+            booking={bookingLine}
             facts={props.facts}
             answers={answers}
             onEdit={(id) => go(id, "edit", answers.goal)}
@@ -366,7 +370,7 @@ function CheckFlow({
     screen.step === "consent"
       ? "동의하고 다음"
       : screen.step === "review"
-        ? "보내기"
+        ? "제출하기" // 원문 k-foot :3112
         : undone.length // 원문 b81Go 단추 (:22178)
           ? `${undone.length}곳 ${screen.step === "more" ? "더 " : ""}고름 · 증상 고르기`
           : screen.step === "more" && !fromReview
@@ -374,7 +378,7 @@ function CheckFlow({
             : screen.step === "map" && !mapConfirmed
               ? "확인했어요" // 원문 b81Done (:22200)
               : fromReview && !walkTo
-                ? "다음 · 확인으로"
+                ? "확인으로 돌아가기" // 원문 k-foot :3112
                 : "다음";
   // 진행은 단계로 센다 (원문 ikPos :3664 — #134 버그: 부위 · 증상을 고르면 칸 수가 뛰었다)
   const pg = progressOf(ctx, screen.id);

@@ -19,7 +19,7 @@ import "./who.css";
 export type Me = { name: string; phone: string };
 
 /** 지금 예약 (대상 · 이름 · 보호자 · 시각) */
-export type WhoBooking = Pick<Booking, "id" | "time" | "name" | "phone" | "guardianName" | "target">;
+export type WhoBooking = Pick<Booking, "id" | "time" | "name" | "phone" | "guardianName" | "target"> & { date?: string };
 
 /** 원문 아이콘 (G-ik2 :35017-35022, 선 1.8 · 28px) */
 const ICON: Record<CheckTarget, ReactNode> = {

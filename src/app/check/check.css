@@ -617,41 +617,209 @@
   font-weight: var(--font-weight-bold);
 }
 
-/* 확인 */
-.check-review {
-  display: grid;
-  gap: var(--space-3);
-  margin: 0;
+/* 확인 — 원문 점검판 (G-ik7 :36561-36593 · 빈 칸 :53454-53460 · 불편한 곳 두 칸 :54237-54239). 색은 원문 A 얼굴 값(금 · 회색 · 경고) */
+.check-rv {
+  gap: var(--space-4);
 }
 
-.check-review-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--space-1) var(--space-3);
-  padding: var(--space-3) 0;
-  box-shadow: var(--shadow-hairline);
+.check-rv-hd {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
 }
 
-.check-review-row dt {
-  grid-column: 1;
+.check-rv-ring {
+  position: relative;
+  flex: none;
+  display: block;
+  width: 96px;
+  height: 96px;
+}
+
+.check-rv-ring svg {
+  display: block;
+}
+
+.check-rv-ring .is-on,
+.check-rv-ring .is-empty > path,
+.check-rv-ring .is-must > path {
+  stroke: var(--color-accent);
+}
+
+.check-rv-ring .is-empty > path:first-child {
+  stroke: var(--color-text-subtle);
+}
+
+.check-rv-ring .is-must > path:first-child {
+  stroke: var(--color-warn);
+}
+
+.check-rv-ring .check-rv-ring-in {
+  stroke: var(--color-bg);
+}
+
+.check-rv-rc {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  padding-top: var(--space-6);
+  color: var(--color-accent);
+}
+
+.check-rv-rc b {
+  font-family: var(--font-family-serif);
+  font-size: var(--font-size-display);
+  font-weight: var(--font-weight-regular);
+  line-height: 1;
+}
+
+.check-rv-rc small {
   color: var(--color-text-muted);
   font-size: var(--font-size-small);
 }
 
-.check-review-row dd {
-  grid-column: 1;
-  margin: 0;
+.check-rv-ht {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
 }
 
-.check-review-row .check-review-edit {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  align-self: center;
+.check-rv-big {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text);
+  font-family: var(--font-family-serif);
+  font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-heading);
 }
 
-.check-review-list {
-  margin: 0;
-  padding-left: var(--space-5);
+.check-rv-big > i {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-sunken);
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-size: var(--font-size-small);
+  font-style: normal;
+}
+
+.check-rv-big.is-ok > i {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.check-rv-bk,
+.check-rv-nt {
+  color: var(--color-text-body);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-heading);
+}
+
+.check-rv-bd {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-flow: dense;
+  gap: var(--space-2);
+}
+
+.check-rv-c {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas: "ci . mk" "cl cl cl" "cv cv cv";
+  align-content: start;
+  gap: 0 var(--space-2);
+  min-height: 92px;
+  padding: var(--space-3) var(--space-2);
+  border: 0;
+  border-radius: 0;
+  box-shadow: var(--shadow-hairline);
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.check-rv-c.is-wide {
+  grid-column: span 2;
+}
+
+.check-rv-ci {
+  grid-area: ci;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: var(--border-width) solid var(--color-line-strong);
+  color: var(--color-text-muted);
+}
+
+.check-rv-mk {
+  grid-area: mk;
+  justify-self: end;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: var(--font-size-small);
+  font-style: normal;
+}
+
+.check-rv-c.is-empty:not(.is-must) .check-rv-mk {
+  border: var(--border-width) dashed var(--color-text-subtle);
+  background: transparent;
+}
+
+.check-rv-c.is-must.is-empty .check-rv-mk,
+.check-rv-c.is-warn .check-rv-mk {
+  background: var(--color-warn);
+}
+
+.check-rv-cl {
+  grid-area: cl;
+  margin-top: var(--space-2);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-heading);
+  word-break: keep-all;
+}
+
+.check-rv-cv {
+  grid-area: cv;
+  display: flex;
+  flex-direction: column;
+  margin-top: var(--space-1);
+  color: var(--color-text-body);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-heading);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.check-rv-c.is-empty .check-rv-cv {
+  color: var(--color-text-muted);
+}
+
+.check-rv-c.is-warn .check-rv-cv,
+.check-rv-c.is-must.is-empty .check-rv-cv {
+  color: var(--color-warn);
+}
+
+@media (hover: hover) {
+  .check-rv-c:hover {
+    background: var(--color-surface-sunken);
+  }
 }
 
 /* [다음] 띠: 휴대폰은 아래 탭 바로 위에 붙음 (탭 칸 높이 --shell-tab-height는 app.css — 탭 다섯이면 두 줄 높이, #122) */

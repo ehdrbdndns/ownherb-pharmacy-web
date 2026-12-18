@@ -25,7 +25,7 @@ async function seeded(answers: Partial<CheckAnswers>) {
 
 const h1 = (name: string) => screen.findByRole("heading", { level: 1, name });
 /** 아래 단추 — 다음 · 몸 그림의 'n곳 (더) 고름 · 증상 고르기' · '더 없어요 · 다음' (#132) */
-const next = () => screen.getByRole("button", { name: /^(다음( · 확인으로)?|\d+곳 (더 )?고름 · 증상 고르기|더 없어요 · 다음)$/ });
+const next = () => screen.getByRole("button", { name: /^(다음|확인으로 돌아가기|\d+곳 (더 )?고름 · 증상 고르기|더 없어요 · 다음)$/ });
 const pressed = (name: string | RegExp) => screen.getByRole("button", { name }).getAttribute("aria-pressed") === "true";
 
 describe("하루 시계", () => {

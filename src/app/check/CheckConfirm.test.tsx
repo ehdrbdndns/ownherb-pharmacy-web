@@ -206,24 +206,41 @@ describe("확인 화면 (마지막으로 확인해 주세요)", () => {
     expect(screen.queryByRole("checkbox")).toBeNull();
   });
 
-  it("확인 화면은 이 티켓 전 그대로 — 증상 줄에 하루 중 언제를 더하지 않는다 (#135에서 정함)", async () => {
+  it("원문 점검판: '고칠 칸을 누르면 그 화면으로 가요.' · 채움 고리 'n칸 중 m칸 채움' · 13칸 · '모두 채웠어요' · '불편한 곳' 증상 줄 없음 · [제출하기] (#135)", async () => {
     renderApp({ now: NOW, path: "/check", mock: await seeded(goalDone()) });
     expect(await h1("마지막으로 확인해 주세요")).toBeInTheDocument();
-    expect(screen.getByText("식후 더부룩 · 1달 안 · 3~4일 · 강도 5")).toBeInTheDocument();
+    expect(screen.getByText("고칠 칸을 누르면 그 화면으로 가요.")).toBeInTheDocument();
+    const board = screen.getByRole("group", { name: "마지막 확인 점검판" });
+    const cells = within(board).getAllByRole("button");
+    const ring = screen.getByRole("img", { name: new RegExp(`^${cells.length}칸 중 \\d+칸 채움$`) });
+    expect(ring).toBeInTheDocument();
+    expect(within(board).getByRole("button", { name: "관심 분야 · 소화·숙취 · 눌러서 고치기" })).toBeInTheDocument();
+    expect(within(board).queryByRole("button", { name: /^불편한 곳/ })).toBeNull();
+    expect(screen.queryByText(/식후 더부룩 · 1달 안 · 3~4일/)).toBeNull();
+    expect(foot()).toHaveTextContent("제출하기");
   });
 
-  it("확인 화면에서 고치러 들어간 뒤 다시 열어도 '다음 · 확인으로'", async () => {
+  it("빈 칸이 있으면 '빈 칸 n개' · '빈 칸은 상담 때 한약사가 확인해요', 칸은 '아직'", async () => {
+    renderApp({ now: NOW, path: "/check", mock: await seeded(goalDone()) });
+    expect(await h1("마지막으로 확인해 주세요")).toBeInTheDocument();
+    const board = screen.getByRole("group", { name: "마지막 확인 점검판" });
+    expect(within(board).getByRole("button", { name: "식사·대변 · 아직 · 눌러서 고치기" })).toBeInTheDocument();
+    expect(screen.getByText(/^빈 칸 \d+개$/)).toBeInTheDocument();
+    expect(screen.getByText("빈 칸은 상담 때 한약사가 확인해요")).toBeInTheDocument();
+  });
+
+  it("확인 화면에서 고치러 들어간 뒤 다시 열어도 '확인으로 돌아가기' (원문 k-foot :3112)", async () => {
     const mock = await seeded(goalDone());
     const first = renderApp({ now: NOW, path: "/check", mock });
     expect(await h1("마지막으로 확인해 주세요")).toBeInTheDocument();
-    await first.user.click(screen.getByRole("button", { name: "고민 분야 고치기" }));
+    await first.user.click(screen.getByRole("button", { name: "관심 분야 · 소화·숙취 · 눌러서 고치기" }));
     expect(await h1("어느 분야가 가장 신경 쓰이세요?")).toBeInTheDocument();
-    expect(foot()).toHaveTextContent("다음 · 확인으로");
+    expect(foot()).toHaveTextContent("확인으로 돌아가기");
     first.unmount();
 
     const { user } = renderApp({ now: NOW, path: "/check", mock });
     expect(await h1("어느 분야가 가장 신경 쓰이세요?")).toBeInTheDocument();
-    expect(foot()).toHaveTextContent("다음 · 확인으로");
+    expect(foot()).toHaveTextContent("확인으로 돌아가기");
     await user.click(foot());
     expect(await h1("마지막으로 확인해 주세요")).toBeInTheDocument();
   });
@@ -232,7 +249,7 @@ describe("확인 화면 (마지막으로 확인해 주세요)", () => {
     const { user, api } = renderApp({ now: NOW, path: "/check", mock: await seeded(goalDone()) });
     expect(await h1("마지막으로 확인해 주세요")).toBeInTheDocument();
     const total = count().split("/")[1];
-    await user.click(screen.getByRole("button", { name: "고민 분야 고치기" }));
+    await user.click(screen.getByRole("button", { name: "관심 분야 · 소화·숙취 · 눌러서 고치기" }));
     expect(await h1("어느 분야가 가장 신경 쓰이세요?")).toBeInTheDocument();
     expect(count().split("/")[1]).toBe(total);
     await user.click(screen.getByRole("button", { name: /원기회복/ }));
@@ -244,6 +261,6 @@ describe("확인 화면 (마지막으로 확인해 주세요)", () => {
     expect(count().split("/")[1]).toBe(total);
     await user.click(foot());
     expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("마지막으로 확인해 주세요");
-    expect(screen.getByText(/식후 더부룩 · 1달 안/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "자세히 여쭤볼 증상 · 식후 더부룩 · 눌러서 고치기" })).toBeInTheDocument();
   });
 });

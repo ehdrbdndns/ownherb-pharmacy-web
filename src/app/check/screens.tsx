@@ -3,7 +3,7 @@
 import { useEffect, useId, useState, type ReactNode } from "react";
 import type { CheckAnswers, CheckTarget } from "../../api/types";
 import { Checkbox, Chip, TextField } from "../../ui";
-import { BMI_SCALE, BMI_TICKS, KID_BMI_NOTE, birthMessage, birthMonthText, birthState, birthText, bmiOf, bmiPos, bmiZone, hwExample, parseSize, settleSize, showBmiBar, sizeBad } from "../../rules/check/basic";
+import { BMI_SCALE, BMI_TICKS, KID_BMI_NOTE, birthMessage, birthMonthText, birthState, bmiOf, bmiPos, bmiZone, hwExample, parseSize, settleSize, showBmiBar, sizeBad } from "../../rules/check/basic";
 import { answerPick, choosePri, regionTap, setNone, setSex, togglePick, toggleRegion, toggleTod, undoneRegions } from "../../rules/check/body";
 import { pickedIds } from "../../rules/check/order";
 import { FIG_PARTS, doneRegions, figureParts, heatOf, mapRows, missedFor, preList } from "../../rules/check/figure";
@@ -11,15 +11,14 @@ import { FIG_HEAT } from "../../rules/check/figureData";
 import { BodyFigure } from "./BodyFigure";
 import { AGE_BY_GUARDIAN_NOTE, APP_CONS, APP_CONS_RETRACT, APP_CONS_SENS_NOTE, APP_OPT, APP_REQ, isReqOnly, reqItems, toggleReqOnly } from "../../rules/check/consent";
 import { setExtra, setGoal, toggleCell, toggleSub } from "../../rules/check/goalCheckLink";
-import { GOAL_BY_KEY, MENS_OPTIONS, cardExamples, cellOn, cellsOf, extraList, extraVal, goalChk, goalsFor, pregAsk, pregAsked, setPreg } from "../../rules/check/goals";
+import { GOAL_BY_KEY, MENS_OPTIONS, cardExamples, cellOn, cellsOf, extraList, extraVal, goalsFor, pregAsked, setPreg } from "../../rules/check/goals";
 import { bySev, picksIn, type Facts, type Screen } from "../../rules/check/order";
 import { GUARDIAN_AGE } from "../../rules/check/guardian";
-import { CELLS } from "../../rules/check/cells";
+import { reviewBoard, type ReviewCell, type ReviewIcon } from "../../rules/check/review";
 import { A01O, A02O, DAYS, REGIONS, TOD, SEARCH_LABEL, SINCE, SYM_BY_ID, groupsOf, regionOf, searchLine, searchPlaceholder, searchSyms, topOf, GROUP_PAGE, type PopAdds } from "../../rules/check/symptoms";
 import type { AppConsentInput } from "../../api/types";
 import { UrgentAndEtc } from "./screensLife";
 import { SUICIDE_HOTLINE, URGENT_ADVICE, isSelfHarm, urgentPicked } from "../../rules/check/body";
-import { ANS3, THY, clockCounts, clockView, healthEff, lifeEff, safetyList, type LifeCtx } from "../../rules/check/life";
 
 export interface ScreenProps {
   screen: Screen;
@@ -840,54 +839,106 @@ export function symptomLine(a: CheckAnswers, id: string): string {
     .join(" · ");
 }
 
-export function ReviewScreen({ facts, answers, onEdit }: Omit<ScreenProps, "onChange"> & { onEdit: (screenId: string) => void }) {
-  const row = (label: string, value: ReactNode, edit: string) => (
-    <div className="check-review-row">
-      <dt>{label}</dt>
-      <dd>{value}</dd>
-      <dd className="check-review-edit">
-        <button type="button" className="ui-btn ui-btn--quiet" aria-label={`${label} 고치기`} onClick={() => onEdit(edit)}>
-          고치기
-        </button>
-      </dd>
-    </div>
-  );
-  const picks = bySev(answers);
-  const urgent = urgentPicked(answers);
-  const etc = Object.entries(answers.body.etc ?? {}).filter(([, t]) => t.trim());
-  const lc: LifeCtx = { answers, age: facts.age, sex: facts.sex, target: facts.target };
-  const health = healthEff(lc);
-  const clk = answers.clock ? clockCounts(clockView(answers)) : null;
-  const safeYes = safetyList(lc).filter((q) => (health.safety[q.k] ?? 0) > 0);
+const REVIEW_ICON: Record<ReviewIcon, string> = {
+  // 원문 아이콘 경로 (IC :2669 · 'pill' · 'search'는 화면에서 그려진 경로)
+  user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c1.5-4 4.5-6 8-6s6.5 2 8 6",
+  doc: "M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7",
+  pin: "M12 21s7-6.5 7-12a7 7 0 1 0-14 0c0 5.5 7 12 7 12zM12 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
+  check: "M5 12l5 5 9-10",
+  leaf: "M4 20C4 10 12 4 20 4c0 8-6 16-16 16zM6 18c4-4 7-8 11-12",
+  clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2",
+  pill: "M10.5 3.5a5 5 0 0 1 7 7l-7 7a5 5 0 0 1-7-7zM7 10l7 7",
+  hand: "M7 12V6a1.5 1.5 0 0 1 3 0v5V4a1.5 1.5 0 0 1 3 0v7V5a1.5 1.5 0 0 1 3 0v8c0 5-3 8-6 8s-5-2-6-4l-2-4a1.5 1.5 0 0 1 2.6-1.5z",
+  shield: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z",
+  flask: "M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3",
+  chart: "M4 20V10M10 20V4M16 20v-8M22 20H2",
+  redo: "M4 12a8 8 0 1 0 2.3-5.6M4 4v4h4",
+  search: "M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14M20 20l-4.2-4.2",
+};
+const Ico = ({ d, size }: { d: string; size: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d={d} />
+  </svg>
+);
+
+/** 채움 고리 — 칸마다 한 조각 (원문 ringSVG :36440 · 빈 칸 조각 :54382-54395: 필수는 경고색, 아니면 회색) */
+function ReviewRing({ cells, filled }: { cells: ReviewCell[]; filled: number }) {
+  const size = 96, c = size / 2, sw = 11, r = c - sw / 2 - 1, n = cells.length, gap = n > 1 ? 6 : 0;
+  const pt = (deg: number) => {
+    const a = ((deg - 90) * Math.PI) / 180;
+    return [c + r * Math.cos(a), c + r * Math.sin(a)];
+  };
   return (
-    <dl className="check-review">
-      {row("생년월일", `${birthText(answers.birth)}${facts.age != null ? ` (만 ${facts.age}세)` : ""}`, "birth")}
-      {row("성별", answers.sex === "여" ? "여자" : answers.sex === "남" ? "남자" : "—", "basic")}
-      {row("키 · 몸무게", answers.height || answers.weight ? `${answers.height ?? "—"}cm · ${answers.weight ?? "—"}kg` : "모름", "basic")}
-      {row("무엇부터", answers.start === "goal" ? "고민 분야로 시작" : "불편한 곳으로 시작", "start")}
-      {answers.start === "goal" && answers.goal && row("고민 분야", GOAL_BY_KEY[answers.goal].t, "goal")}
-      {answers.start === "goal" && answers.goal && goalChk(answers).length > 0 && row("분야 체크(체크만 한 칸)", goalChk(answers).map((k) => CELLS.find((c) => c.key === k)?.label ?? k).join(" · "), "goal-check")}
-      {row(
-        "불편한 곳",
-        answers.body.none && picks.length === 0 ? (
-          "불편한 곳 없어요"
-        ) : (
-          <ul className="check-review-list">
-            {picks.map((id) => (
-              <li key={id}>{symptomLine(answers, id)}</li>
-            ))}
-            {urgent.map((id) => (
-              <li key={id}>바로 진료가 먼저인 증상 · {SYM_BY_ID[id].t}</li>
-            ))}
-            {etc.map(([ri, t]) => (
-              <li key={ri}>
-                직접 씀 · {REGIONS[Number(ri)].t} · {t}
-              </li>
-            ))}
-          </ul>
-        ),
-        "body",
-      )}
+    <span className="check-rv-ring" role="img" aria-label={`${n}칸 중 ${filled}칸 채움`}>
+      <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} aria-hidden="true">
+        {cells.map((it, i) => {
+          const a0 = (i * 360) / n + gap / 2, a1 = ((i + 1) * 360) / n - gap / 2;
+          const [x0, y0] = pt(a0), [x1, y1] = pt(a1);
+          const d = `M${x0.toFixed(2)} ${y0.toFixed(2)}A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+          return it.empty ? (
+            <g key={i} className={it.must ? "is-must" : "is-empty"}>
+              <path d={d} strokeWidth={sw} fill="none" />
+              <path d={d} strokeWidth={sw - 4} fill="none" className="check-rv-ring-in" />
+            </g>
+          ) : (
+            <path key={i} d={d} strokeWidth={sw} fill="none" className="is-on" />
+          );
+        })}
+      </svg>
+      <span className="check-rv-rc" aria-hidden="true">
+        <b>{filled}</b>
+        <small>/{n}</small>
+      </span>
+    </span>
+  );
+}
+
+/**
+ * 마지막으로 확인해 주세요 — 원문 점검판 (사용자 결정 2026-12-18, G-ik7 postReview :36453-36495 + 덮어쓰기 :53548-53573 · :54330-54405).
+ * 위: 채움 고리 · '모두 채웠어요' | '빈 칸 n개' · 예약 줄 · 안내 / 아래: 3열 칸(아이콘 · 표시 · 이름 · 값), 누르면 그 화면으로.
+ */
+export function ReviewScreen({ facts, answers, onEdit, booking }: Omit<ScreenProps, "onChange" | "screen"> & { onEdit: (screenId: string) => void; booking?: string }) {
+  const b = reviewBoard(facts);
+  const urgent = urgentPicked(answers);
+  return (
+    <div className="check-body check-rv">
+      <section className="check-rv-hd">
+        <ReviewRing cells={b.cells} filled={b.filled} />
+        <div className="check-rv-ht">
+          <b className={b.filled === b.cells.length ? "check-rv-big is-ok" : "check-rv-big"}>
+            <i aria-hidden="true">{b.filled === b.cells.length ? <Ico d={REVIEW_ICON.check} size={16} /> : "!"}</i>
+            {b.title}
+          </b>
+          {booking && <span className="check-rv-bk">{booking}</span>}
+          {b.note && <span className="check-rv-nt">{b.note}</span>}
+        </div>
+      </section>
+      <div className="check-rv-bd" role="group" aria-label="마지막 확인 점검판">
+        {b.cells.map((c) => (
+          <button
+            key={c.label}
+            type="button"
+            className={["check-rv-c", c.empty ? "is-empty" : c.warn ? "is-warn" : "is-on", c.must ? "is-must" : "", c.wide ? "is-wide" : ""].filter(Boolean).join(" ")}
+            aria-label={`${c.label} · ${c.text.replace(/\n/g, " ")} · 눌러서 고치기`}
+            onClick={() => onEdit(c.edit)}
+          >
+            <span className="check-rv-ci" aria-hidden="true">
+              <Ico d={REVIEW_ICON[c.icon]} size={18} />
+            </span>
+            <i className="check-rv-mk" aria-hidden="true">
+              {c.empty ? (c.must ? "!" : "") : c.warn ? "!" : <Ico d={REVIEW_ICON.check} size={14} />}
+            </i>
+            <span className="check-rv-cl" aria-hidden="true">
+              {c.label}
+            </span>
+            <span className="check-rv-cv" aria-hidden="true">
+              {c.text.split("\n").map((line, i) => (
+                <span key={i}>{line}</span>
+              ))}
+            </span>
+          </button>
+        ))}
+      </div>
       {urgent.length > 0 && (
         <div className="check-review-warn" role="note">
           <p>바로 진료가 먼저인 증상 {urgent.length}개를 고르셨어요 · 한약사가 상담 때 먼저 확인해요</p>
@@ -895,27 +946,6 @@ export function ReviewScreen({ facts, answers, onEdit }: Omit<ScreenProps, "onCh
           {urgent.some(isSelfHarm) && <p>{SUICIDE_HOTLINE}</p>}
         </div>
       )}
-      {extraList(answers).length > 0 &&
-        row("추가 안전 확인", extraList(answers).map((x) => `${x.q} ${x.options.find(([, v]) => v === extraVal(answers, x))?.[0] ?? "—"}`).join(" / "), `extra:${extraList(answers)[0].id}`)}
-      {pregAsk(facts.age, facts.sex) &&
-        row(
-          "생리 · 임신 · 수유",
-          [`지난 생리 양 ${answers.mens != null ? MENS_OPTIONS[answers.mens] : "—"}`, ...pregAsked(facts.age, facts.sex, answers.preg).map((p) => `${p.q} ${["아니요", "예", "모름"][answers.preg[p.id] ?? -1] ?? "—"}`)].join(" / "),
-          "mens",
-        )}
-      {answers.priority && row("가장 불편한 것", `${SYM_BY_ID[answers.priority.id].t} · ${answers.priority.value} / 10`, picks.length >= 2 ? "pri" : "body")}
-      {row("하루 시계", clk ? `잠 ${clk.slp}시간 · 식사 ${clk.meal}번 · 커피 · 차 ${clk.caf}번 · 불편이 심한 때 ${clk.bad}칸` : "건너뜀", "clock")}
-      {row("생활", `${Object.keys(lifeEff(lc)).length}개 문항 답함`, "life:a")}
-      {row(
-        "진단받은 질환",
-        health.dx.length ? `${health.dx.join(" · ")}${health.thy != null ? ` (${THY[health.thy]})` : ""}` : "—",
-        "dx",
-      )}
-      {row(
-        "복용 · 안전",
-        safeYes.length ? safeYes.map((q) => `${q.other} · ${ANS3[health.safety[q.k]]}`).join(" / ") : "모두 아니요",
-        "safety",
-      )}
-    </dl>
+    </div>
   );
 }

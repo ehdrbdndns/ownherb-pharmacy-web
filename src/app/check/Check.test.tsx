@@ -25,7 +25,7 @@ const REQ_ONLY: AppConsentInput = {
 
 const h1 = (name: string) => screen.findByRole("heading", { level: 1, name });
 /** 아래 단추 — 다음 · 몸 그림의 'n곳 (더) 고름 · 증상 고르기' · '더 없어요 · 다음' (#132) */
-const next = () => screen.getByRole("button", { name: /^(다음( · 확인으로)?|\d+곳 (더 )?고름 · 증상 고르기|더 없어요 · 다음)$/ });
+const next = () => screen.getByRole("button", { name: /^(다음|확인으로 돌아가기|\d+곳 (더 )?고름 · 증상 고르기|더 없어요 · 다음)$/ });
 
 /** 1순위 고민 뒤 ~ 확인 앞 (#110): 하루 시계 → 생활 4화면 → 건강 · 질병 → 안전 7문항 */
 async function throughHealth(user: UserEvent) {
@@ -162,9 +162,10 @@ describe("상담 전 체크 — 불편한 곳으로 시작", () => {
     await throughHealth(user);
 
     expect(await h1("마지막으로 확인해 주세요")).toBeInTheDocument();
-    expect(screen.getByText("1990년 5월 1일 (만 36세)")).toBeInTheDocument();
-    expect(screen.getByText(/잠들기 어려움 · 1년 넘게 · 매일 · 강도 9/)).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "보내기" }));
+    // 원문 점검판 (#135): 불편한 곳으로 시작이면 '불편한 곳' 칸에 부위 · 증상 (1순위는 n점)
+    expect(screen.getByRole("button", { name: /^기본정보 · 남자 · 만 36세 / })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^불편한 곳 · .*잠들기 어려움 9점/ })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "제출하기" }));
 
     expect(await screen.findByTestId("check-card")).toHaveTextContent("체크를 보냈어요");
     expect(screen.getByTestId("check-card")).toHaveAttribute("data-state", "sent");

@@ -21,7 +21,7 @@ function withBooking(target: keyof typeof KIND = "kid"): Mock {
 }
 
 const h1 = (name: string | RegExp) => screen.findByRole("heading", { level: 1, name });
-const next = () => screen.getByRole("button", { name: /^다음( · 확인으로)?$/ });
+const next = () => screen.getByRole("button", { name: /^(다음|확인으로 돌아가기)$/ });
 
 async function demoAgree(user: ReturnType<typeof renderApp>["user"]) {
   const panel = screen.getByTestId("demo-side");

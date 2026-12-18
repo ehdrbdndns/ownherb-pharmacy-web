@@ -27,7 +27,7 @@ async function at(where: string, a: Partial<CheckAnswers> = {}) {
 }
 
 const h1 = (name: string | RegExp) => screen.findByRole("heading", { level: 1, name });
-const next = () => screen.getByRole("button", { name: /^다음( · 확인으로)?$/ });
+const next = () => screen.getByRole("button", { name: /^(다음|확인으로 돌아가기)$/ });
 const field = (name: RegExp) => screen.getByRole("textbox", { name });
 const healthy = (age: number, sex: "여" | "남") => setAllNo({ answers: setDx(newAnswers(), "없음"), age, sex }).health;
 
@@ -208,7 +208,7 @@ describe("버그: 임신 중 '예'면 임신 준비 중을 다시 묻지 않는�
   it("옛 이어서 하기에 임신 중 '예' + 준비 중 답이 남아 있어도 보낸 답에는 준비 중이 없다", async () => {
     const { user, api } = await at("review", { ...WOMAN, preg: { now: 1, plan: 1, lact: 0, ivf: 0, maybe: 0 } });
     expect(await h1("마지막으로 확인해 주세요")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "보내기" }));
+    await user.click(screen.getByRole("button", { name: "제출하기" }));
     expect(await screen.findByTestId("check-card")).toHaveAttribute("data-state", "sent");
     const st = await api.check.status();
     expect(st.state === "sent" && st.answers.preg).toEqual({ now: 1, lact: 0, ivf: 0, maybe: 0 });
@@ -226,7 +226,7 @@ describe("버그: 임신 중 '예'면 임신 준비 중을 다시 묻지 않는�
     expect(await h1("마지막으로 확인해 주세요")).toBeInTheDocument();
     expect(screen.queryByText(/임신 준비 중인가요/)).toBeNull();
     expect(await api.check.draft()).not.toHaveProperty("preg.plan");
-    await user.click(screen.getByRole("button", { name: "보내기" }));
+    await user.click(screen.getByRole("button", { name: "제출하기" }));
     expect(await screen.findByTestId("check-card")).toHaveAttribute("data-state", "sent");
   });
 });

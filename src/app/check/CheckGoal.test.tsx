@@ -28,7 +28,7 @@ async function started(birth: string, sex: "여" | "남", extra = {}) {
 
 const h1 = (name: string | RegExp) => screen.findByRole("heading", { level: 1, name });
 /** 아래 단추 — 다음 · 몸 그림의 'n곳 (더) 고름 · 증상 고르기' · '더 없어요 · 다음' (#132) */
-const next = () => screen.getByRole("button", { name: /^(다음( · 확인으로)?|\d+곳 (더 )?고름 · 증상 고르기|더 없어요 · 다음)$/ });
+const next = () => screen.getByRole("button", { name: /^(다음|확인으로 돌아가기|\d+곳 (더 )?고름 · 증상 고르기|더 없어요 · 다음)$/ });
 
 /** 건강 · 안전은 다 답한 것 (#110): 질환 없음 · 안전 문항 모두 아니요. 문항은 나이 · 성별로 달라진다 */
 const healthy = (age: number, sex: "여" | "남") => setAllNo({ answers: setDx(newAnswers(), "없음"), age, sex }).health;
@@ -120,7 +120,7 @@ describe("상담 전 체크 — 고민 분야로 시작", () => {
 
     expect(await h1("마지막으로 확인해 주세요")).toBeInTheDocument();
     expect(screen.getByText("소화·숙취")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "보내기" }));
+    await user.click(screen.getByRole("button", { name: "제출하기" }));
     await waitFor(() => expect(screen.getByTestId("check-card")).toHaveTextContent("체크를 보냈어요"));
 
     const st = await api.check.status();
