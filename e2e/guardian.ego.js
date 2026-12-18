@@ -1,7 +1,7 @@
 // ego-browser e2e: 아이 체크 · 보호자 동의 (티켓 #112). 휴대폰 390×844 · PC 1440×900.
 //   (#120 · #123 · #126) 앱 시작 → 연결 → 앱 동의('만 14세 이상입니다' 필수 — 14세 미만 건너뛰기 없음) → 예약 없는 홈 → 시연 페이지 '네이버 예약 들어옴'. 휴대폰은 전체 동의, PC는 필수만. 앱 동의는 연결 때 한 번이라 체크 안에서 다시 묻지 않는다
 //   휴대폰: 본인 예약 → 체크 → '누가 상담받으세요?'(#130) 휴대폰 없는 아이 → 아이 이름 → [아이 이름으로 시작하기](예약이 아이로) → 같은 화면 '아이가 만 14세 미만인가요?' 예
-//          → 보호자 동의(다음 막힘) → 보호자 없이 → 이름 · 번호(연결한 내 번호는 막힘, #130) → 요청
+//          → 동의 화면 안 보호자 동의(다음 막힘, #135) → 보호자 없이 → 이름 · 번호(연결한 내 번호는 막힘, #130) → 요청
 //          → 기다림(1/3) · 답 저장 안 됨 → 다시 보내기 2번(3/3, 단추 꺼짐) → 홈에 갔다 다시 와도 요청 그대로 → 시연 페이지 '보호자 동의함' → 완료
 //          → 그 자리에서 아이 생년월일 → (앱 동의는 연결 때 받음) '아이: 아이의 기본정보' · 저장된 답 대상 kid
 //   PC:   본인 예약 → 대상 본인 그대로 → 생년월일이 만 10세 → 생년월일 아래 안내 → 보호자 동의 → '보호자가 함께 있어요' → [필수] 보호자 동의 체크 → 기본정보(앱 동의는 연결 때 받음) · 가운데 한 칸
@@ -198,9 +198,10 @@ try {
       const dz = await checkDesign("만 14세 미만인가요");
       await p.screenshot({ path: `${SHOTS}/guardian-${S.key}-1-kid-age.png`, fullPage: true });
       await next();
-      await waitH1("보호자 동의");
+      await waitH1("아이: 정보 이용에 동의해 주세요"); // #135 보호자 동의는 동의 화면 안 (원문 :28274)
       const b = await nextBtn();
-      if (!b.disabled || b.hint !== "보호자 동의를 받아야 다음으로 갈 수 있어요") throw new Error(JSON.stringify(b));
+      // 원문 ikCan :28262 — 앱 동의는 받았으니 남은 필수는 보호자 동의 하나
+      if (!b.disabled || b.hint !== "필수 동의 1개가 남았어요") throw new Error(JSON.stringify(b));
       const pressed = await ev(() => document.querySelector("main .check-choice[aria-pressed=true]")?.textContent || "");
       if (!pressed.includes("보호자가 함께 있어요")) throw new Error("아이 기본 방법: " + pressed);
       await p.screenshot({ path: `${SHOTS}/guardian-${S.key}-2-here.png`, fullPage: true });
@@ -246,7 +247,7 @@ try {
       await waitH1("누가 상담받으세요?");
       await press("예 · 만 14세 미만", { exact: false });
       await next();
-      await waitH1("보호자 동의");
+      await waitH1("아이: 정보 이용에 동의해 주세요");
       await waitText("보호자 동의를 기다리는 중이에요");
       if (!(await mainText()).includes("· 3/3번째")) throw new Error("횟수가 이어지지 않음");
       return "기다림 · 3/3번째 그대로";
@@ -283,8 +284,9 @@ try {
       const dz = await checkDesign("생년월일 · 14세 미만");
       await p.screenshot({ path: `${SHOTS}/guardian-${S.key}-1-birth.png`, fullPage: true });
       await next();
-      await waitH1("보호자 동의");
-      if (!(await nextBtn()).disabled) throw new Error("동의 없이 다음이 열려 있어요");
+      await waitH1("정보 이용에 동의해 주세요");
+      const b = await nextBtn();
+      if (!b.disabled || b.hint !== "보호자 동의 방법을 골라 주세요") throw new Error("동의 없이 다음이 열려 있어요 " + JSON.stringify(b));
       const r = await ev(() => {
         const c = document.querySelector("main .check").getBoundingClientRect(), m = document.querySelector("main").getBoundingClientRect();
         return { w: Math.round(c.width), center: Math.round(c.left + c.width / 2), mainCenter: Math.round(m.left + m.width / 2) };

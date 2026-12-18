@@ -30,9 +30,9 @@ describe("누가 상담받으세요? — 체크 맨 앞", () => {
     expect(ids(ctx({ target: "kid" }))).not.toContain("kid-age");
   });
 
-  it("아이 · 만 14세 미만: 대상 → 보호자 동의 → 아이 생년월일 — 그 앞에 생년월일(어른 것)을 받지 않는다 (버그)", () => {
+  it("아이 · 만 14세 미만: 대상 → 동의(보호자 동의) → 아이 생년월일 — 그 앞에 생년월일(어른 것)을 받지 않는다 (버그)", () => {
     const s = checkScreens(ctx({ target: "kid", under14: true }));
-    expect(s.slice(0, 3).map((x) => x.id)).toEqual(["who", "guardian", "birth"]);
+    expect(s.slice(0, 3).map((x) => x.id)).toEqual(["who", "consent", "birth"]);
     expect(s.filter((x) => x.step === "birth")).toHaveLength(1);
     expect(s[2].title).toBe("아이: 생년월일");
   });

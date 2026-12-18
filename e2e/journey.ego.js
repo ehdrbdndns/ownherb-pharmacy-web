@@ -429,17 +429,18 @@ async function runCheck() {
       }
       await next();
     }
-    else if (t === "보호자 동의") {
-      if (!(await ev(() => !!document.querySelector("main .guardian-item input:checked")))) await guardianScreen();
+    else if (t === "정보 이용에 동의해 주세요") {
+      // #135 보호자 동의는 동의 화면 안 (원문 :28274). 앱 동의는 앱 시작에서 받으니 보통은 보호자 동의만 (#120)
+      if (await ev(() => !!document.querySelector("main .guardian-item") && !document.querySelector("main .guardian-item input:checked"))) await guardianScreen();
+      if (await ev(() => [...document.querySelectorAll("main .ui-check")].some((c) => c.textContent.includes("만 14세 이상입니다")))) {
+        for (const n of ["만 14세 이상입니다", "앱 이용 · 개인정보 수집", "건강 관련 민감정보"]) await tapCheckbox(n);
+        await seen("체크 · 앱 동의 고름");
+      }
       await next();
     } else if (t === "생년월일") {
       await typeInto('main input[inputmode="numeric"]', R.who === "kid" ? BIRTH_KID : "19900501");
       await waitText("만 ", 5000);
       await seen("체크 · 생년월일 넣음");
-      await next();
-    } else if (t.endsWith("동의 설정을 해 주세요")) { // 앱 동의는 앱 시작에서 받으니 보통은 안 나온다 (#120)
-      for (const n of ["만 14세 이상입니다", "앱 이용 · 개인정보 수집", "건강 관련 민감정보"]) await tapCheckbox(n);
-      await seen("체크 · 앱 동의 고름");
       await next();
     } else if (t === "기본정보" || t === "아이의 기본정보") { // #133 (아이 대상은 '아이의 기본정보') 성별 · 키 · 몸무게 한 화면 — 몸무게는 소수로
       await tapText("남자");

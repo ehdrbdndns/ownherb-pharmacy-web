@@ -67,27 +67,40 @@ describe("보호자 동의가 필요한가", () => {
 });
 
 describe("체크 순서 — 보호자 동의", () => {
-  it("본인 · 다른 분: 생년월일이 만 14세 미만이면 생년월일 바로 뒤에 보호자 동의", () => {
+  it("본인 · 다른 분: 생년월일이 만 14세 미만이면 생년월일 바로 뒤 동의 화면에서 보호자 동의 (#135 동의 화면 안으로 :28274 — 앱 동의를 마쳤어도 동의 화면이 보인다)", () => {
     for (const target of ["self", "other"] as const) {
       const s = ids(ctx(done("20121215", target)));
-      expect(s.slice(0, 4)).toEqual(["who", "birth", "guardian", "basic"]);
+      expect(s.slice(0, 4)).toEqual(["who", "birth", "consent", "basic"]);
     }
   });
 
-  it("만 14세 생일 당일부터는 보호자 동의 화면이 없다", () => {
-    expect(ids(ctx(done("20121214")))).not.toContain("guardian");
+  it("따로 '보호자 동의' 화면은 없다 — 동의 화면 하나 (#135)", () => {
+    expect(ids(ctx(done("20121215")))).not.toContain("guardian");
+    expect(ids(ctx({ target: "kid", under14: true }))).not.toContain("guardian");
   });
 
-  it("아이: 대상 화면의 '만 14세 미만인가요?' → 예 → 보호자 동의 → 생년월일 (생년월일은 동의 뒤에 받는다, #130 대상 화면에 합침)", () => {
+  it("만 14세 생일 당일부터는 앱 동의를 마쳤으면 동의 화면이 없다", () => {
+    expect(ids(ctx(done("20121214")))).not.toContain("consent");
+  });
+
+  it("동의 화면 제목 · 도움말 — 원문 in-check 동의 (아이는 '아이: ', 보호자 동의가 있을 때만 도움말)", () => {
+    const kid = checkScreens(ctx({ target: "kid", under14: true }))[1];
+    expect(kid).toMatchObject({ id: "consent", title: "아이: 정보 이용에 동의해 주세요", lead: "상담과 조제에 필요한 정보만 받아요. 건강 정보는 따로 동의를 받습니다." });
+    const self = checkScreens({ ...ctx(done("20100101")), consented: false }).find((x) => x.id === "consent")!;
+    expect(self.title).toBe("정보 이용에 동의해 주세요");
+    expect(self.lead).toBeUndefined();
+  });
+
+  it("아이: 대상 화면의 '만 14세 미만인가요?' → 예 → 동의(보호자 동의 포함) → 생년월일 (생년월일은 동의 뒤에 받는다, #130 대상 화면에 합침)", () => {
     expect(ids(ctx({ target: "kid" })).slice(0, 2)).toEqual(["who", "birth"]);
     const s = ids(ctx({ target: "kid", under14: true }));
-    expect(s.slice(0, 3)).toEqual(["who", "guardian", "birth"]);
+    expect(s.slice(0, 3)).toEqual(["who", "consent", "birth"]);
     expect(canNext(ctx({ target: "kid" }), "who")).toEqual({ ok: false, reason: "아이가 만 14세 미만인지 골라 주세요" });
   });
 
   it("아이가 '아니요'라고 했는데 생년월일이 만 14세 미만이면 생년월일 뒤에 보호자 동의", () => {
     const s = ids(ctx(done("20150101", "kid", { under14: false })));
-    expect(s.slice(0, 3)).toEqual(["who", "birth", "guardian"]);
+    expect(s.slice(0, 3)).toEqual(["who", "birth", "consent"]);
   });
 
   it("본인 · 다른 분은 '만 14세 미만인가요?'를 묻지 않는다 (아이만)", () => {
@@ -97,9 +110,9 @@ describe("체크 순서 — 보호자 동의", () => {
 
   it("보호자 동의 전에는 [다음]이 막히고, 동의하면 열린다", () => {
     const a = done("20121215");
-    expect(canNext(ctx(a), "guardian")).toEqual({ ok: false, reason: "보호자 동의를 받아야 다음으로 갈 수 있어요" });
-    expect(canNext(ctx(a, true), "guardian")).toEqual({ ok: true });
-    expect(nextScreen(ctx(a, true), "guardian")).toBe("basic");
+    expect(canNext(ctx(a), "consent")).toEqual({ ok: false, reason: "보호자 동의를 받아야 다음으로 갈 수 있어요" });
+    expect(canNext(ctx(a, true), "consent")).toEqual({ ok: true });
+    expect(nextScreen(ctx(a, true), "consent")).toBe("basic");
   });
 
   it("만 14세 미만이면 어떤 대상 · 어떤 갈래든 보호자 동의 없이 보낼 수 없다", () => {
@@ -108,9 +121,9 @@ describe("체크 순서 — 보호자 동의", () => {
         for (const under14 of [true, false, undefined]) {
           const a = done("20121215", target, { start, under14: target === "kid" ? under14 ?? true : undefined });
           expect(submitError(ctx(a))).toBe("보호자 동의를 받아야 다음으로 갈 수 있어요");
-          expect(firstIncomplete(ctx(a))).toBe("guardian");
-          // 뒤쪽 화면에 저장해 둔 자리가 있어도 보호자 동의 화면으로 돌아간다
-          expect(resumeAt(ctx({ ...a, at: "review" }))).toBe("guardian");
+          expect(firstIncomplete(ctx(a))).toBe("consent");
+          // 뒤쪽 화면에 저장해 둔 자리가 있어도 동의 화면(보호자 동의)으로 돌아간다
+          expect(resumeAt(ctx({ ...a, at: "review" }))).toBe("consent");
         }
   });
 
@@ -125,8 +138,8 @@ describe("체크 순서 — 보호자 동의", () => {
   });
 
   it("생일 경계는 오늘(시계 날짜)로 정한다 — 같은 답도 하루 뒤면 보호자 동의가 필요 없다", () => {
-    expect(ids(ctx(done("20121215"), false, "2026-12-14"))).toContain("guardian");
-    expect(ids(ctx(done("20121215"), false, "2026-12-15"))).not.toContain("guardian");
+    expect(ids(ctx(done("20121215"), false, "2026-12-14"))).toContain("consent");
+    expect(ids(ctx(done("20121215"), false, "2026-12-15"))).not.toContain("consent");
   });
 });
 

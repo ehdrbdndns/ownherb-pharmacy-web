@@ -78,10 +78,14 @@ describe("상담 전 체크 — 불편한 곳으로 시작", () => {
     expect(screen.getByText("만 36세")).toBeInTheDocument();
     await user.click(next());
 
-    expect(await h1("동의 설정을 해 주세요")).toBeInTheDocument();
+    // 체크 안 동의 화면 — 원문 ik-consent 제목 · [다음] · 남은 필수 수 (#135)
+    expect(await h1("정보 이용에 동의해 주세요")).toBeInTheDocument();
     expect(await api.check.draft()).toBeNull();
     expect(await api.link.consent()).toBeNull();
-    const agree = screen.getByRole("button", { name: "동의하고 다음" });
+    const agree = next();
+    expect(screen.getByText("필수 동의 3개가 남았어요")).toBeInTheDocument();
+    expect(screen.getByText("0 / 3 동의")).toBeInTheDocument();
+    expect(screen.getByText("0 / 5 동의")).toBeInTheDocument();
     // R4: 건강 앱 선택 동의는 남기되 지금은 연결 기능이 없음을 밝힌다
     expect(screen.getByRole("checkbox", { name: /워치 · 건강 앱 기록 보내기/ })).toHaveAccessibleDescription(/연결할 수 있게 되면 그때부터 쓰여요/);
     expect(agree).toBeDisabled();

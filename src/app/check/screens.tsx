@@ -97,16 +97,47 @@ export function BirthScreen({ facts, answers, onChange, onEnter }: ScreenProps &
   );
 }
 
-/** 앱 동의. minor = 본인 대상 만 14세 미만 — '만 14세 이상입니다' 대신 앞에서 받은 보호자 동의로 대신한다 */
-export function ConsentScreen({ value, onChange, minor = false }: { value: AppConsentInput; onChange: (v: AppConsentInput) => void; minor?: boolean }) {
+/** 동의 화면에 끼우는 보호자 동의 (#135 원문 ikMain :28270-28274) — 동의 방법 칸 · [필수] 보호자 동의 줄 · 동의했나 */
+export interface ConsentGuard {
+  block: ReactNode;
+  item: ReactNode;
+  on: boolean;
+  /** '전체 동의'를 켤 때 보호자 동의도 (보호자가 곁에 있을 때만) */
+  onAll?: () => void;
+}
+
+/**
+ * 앱 동의. minor = 본인 대상 만 14세 미만 — '만 14세 이상입니다' 대신 보호자 동의로 대신한다.
+ * 체크 안 동의 화면(#135): app=false면 앱 동의는 이미 받아 보호자 동의만 · guard = 보호자 동의 조각 · counts = 'n / N 동의' (원문 화면 덤프 ik-consent)
+ */
+export function ConsentScreen({
+  value,
+  onChange,
+  minor = false,
+  app = true,
+  guard,
+  counts = false,
+}: {
+  value: AppConsentInput;
+  onChange: (v: AppConsentInput) => void;
+  minor?: boolean;
+  app?: boolean;
+  guard?: ConsentGuard;
+  counts?: boolean;
+}) {
   const reqKeys = reqItems(minor).map((c) => c.k as keyof AppConsentInput["req"]);
-  const allOn = [...reqKeys.map((k) => value.req[k]), ...APP_OPT.map((k) => value.opt[k])].every(Boolean);
+  const reqOns = app ? reqKeys.map((k) => value.req[k]) : [];
+  const optOns = app ? APP_OPT.map((k) => value.opt[k]) : [];
+  const allOn = [...reqOns, ...optOns, ...(guard ? [guard.on] : [])].every(Boolean);
   const reqOn = isReqOnly(value, reqKeys);
-  const setAll = (on: boolean) =>
+  const setAll = (on: boolean) => {
+    if (on && guard && !guard.on) guard.onAll?.();
+    if (!app) return;
     onChange({
       req: Object.fromEntries(APP_REQ.map((k) => [k, on])) as AppConsentInput["req"],
       opt: Object.fromEntries(APP_OPT.map((k) => [k, on])) as AppConsentInput["opt"],
     });
+  };
   // 필수 항목만 모두 동의: 필수는 켜고 선택은 끈다. 이미 그 상태면 필수를 끈다 (rules/check/consent.ts toggleReqOnly · QA 9)
   const setReq = () => onChange(toggleReqOnly(value, reqKeys));
   const item = (c: (typeof APP_CONS)[number]) => {
@@ -120,18 +151,29 @@ export function ConsentScreen({ value, onChange, minor = false }: { value: AppCo
       </li>
     );
   };
+  const reqDoneN = reqOns.filter(Boolean).length + (guard?.on ? 1 : 0);
+  const reqN = reqOns.length + (guard ? 1 : 0);
+  const count = (n: number, of: number) => counts && <span className="check-sub-count">{`${n} / ${of} 동의`}</span>;
   return (
     <div className="check-body">
       <div className="check-consent-all">
-        <Checkbox label="전체 동의 (선택 포함)" checked={allOn} onChange={() => setAll(!allOn)} />
-        <Checkbox label="필수 항목만 모두 동의" checked={reqOn} onChange={setReq} />
+        <Checkbox label={app ? "전체 동의 (선택 포함)" : "전체 동의"} checked={allOn} disabled={!app && (!guard?.onAll || guard.on)} onChange={() => setAll(!allOn)} />
+        {app && <Checkbox label="필수 항목만 모두 동의" checked={reqOn} onChange={setReq} />}
       </div>
-      <h2 className="check-sub-h">필수</h2>
-      {minor && <p className="check-note">{AGE_BY_GUARDIAN_NOTE}</p>}
-      <ul className="check-consent">{reqItems(minor).map(item)}</ul>
-      <h2 className="check-sub-h">선택</h2>
-      <ul className="check-consent">{APP_CONS.filter((c) => !c.req).map(item)}</ul>
-      <p className="check-note">{APP_CONS_RETRACT}</p>
+      {guard?.block}
+      <h2 className="check-sub-h">필수 {count(reqDoneN, reqN)}</h2>
+      {app && minor && <p className="check-note">{AGE_BY_GUARDIAN_NOTE}</p>}
+      <ul className="check-consent">
+        {app && reqItems(minor).map(item)}
+        {guard?.item}
+      </ul>
+      {app && (
+        <>
+          <h2 className="check-sub-h">선택 {count(optOns.filter(Boolean).length, optOns.length)}</h2>
+          <ul className="check-consent">{APP_CONS.filter((c) => !c.req).map(item)}</ul>
+          <p className="check-note">{APP_CONS_RETRACT}</p>
+        </>
+      )}
     </div>
   );
 }

@@ -335,6 +335,14 @@
   font-size: var(--font-size-h3);
 }
 
+/* 'n / N 동의' (원문 화면 ik-consent) */
+.check-sub-count {
+  margin-left: var(--space-2);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-regular);
+  color: var(--color-text-muted);
+}
+
 /* 앱 동의 줄: 칸 없이 아래 헤어라인 (원문 A 동의 설정) */
 .check-consent {
   display: grid;

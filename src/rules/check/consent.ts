@@ -193,5 +193,8 @@ export function toggleReqOnly(v: AppConsentInput, reqKeys: AppReqKey[]): AppCons
 /** 필수를 다 하지 않았을 때 안내 */
 export const reqMissText = (minor: boolean) => `필수 항목 ${minor ? "두" : "세"} 가지에 동의해 주세요`;
 
-/** 본인 대상 만 14세 미만일 때 '만 14세 이상' 자리에 보이는 글 */
-export const AGE_BY_GUARDIAN_NOTE = "만 14세 미만이라 '만 14세 이상입니다' 확인은 앞에서 받은 보호자 동의로 대신해요";
+/** 체크 안 동의 화면 [다음] 막힘 — 남은 필수 동의 수 (원문 ikCan 기본 '필수 동의 n개가 남았어요', 화면 덤프 ik-consent) */
+export const reqLeftText = (n: number) => `필수 동의 ${n}개가 남았어요`;
+
+/** 본인 대상 만 14세 미만일 때 '만 14세 이상' 자리에 보이는 글 (#135 보호자 동의가 같은 화면에 있다) */
+export const AGE_BY_GUARDIAN_NOTE = "만 14세 미만이라 '만 14세 이상입니다' 확인은 보호자 동의로 대신해요";

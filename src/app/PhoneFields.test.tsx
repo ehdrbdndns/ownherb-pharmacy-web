@@ -13,7 +13,7 @@ async function guardianField(mock: Mock) {
   const r = renderApp({ path: "/check", now: NOW, mock });
   await r.user.click(await screen.findByRole("button", { name: /예 · 만 14세 미만/ }));
   await r.user.click(screen.getByRole("button", { name: /^다음( · 확인으로)?$/ }));
-  await screen.findByRole("heading", { level: 1, name: "보호자 동의" });
+  await screen.findByRole("heading", { level: 1, name: "아이: 정보 이용에 동의해 주세요" });
   await r.user.click(screen.getByRole("button", { name: /보호자 없이 왔어요/ }));
   return { ...r, phone: screen.getByRole("textbox", { name: "보호자 휴대폰 번호" }) as HTMLInputElement };
 }

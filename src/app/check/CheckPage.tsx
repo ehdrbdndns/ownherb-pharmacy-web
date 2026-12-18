@@ -6,12 +6,12 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { useApi, useApiData, useNow } from "../../api/context";
 import { errorMessage } from "../../api/errors";
-import type { AppConsentInput, CheckAnswers, CheckTarget, GuardianConsent } from "../../api/types";
+import type { AppConsentInput, CheckAnswers, CheckTarget, GuardianConsent, GuardianHow } from "../../api/types";
 import { Card, SkeletonScreen } from "../../ui";
 import { kstDate } from "../../rules/date";
 import { formatDay } from "../../api/clock";
 import { maskName } from "../../rules/link";
-import { emptyConsent, reqDone, reqMissText } from "../../rules/check/consent";
+import { emptyConsent, reqDone, reqItems, reqLeftText } from "../../rules/check/consent";
 import { needsGuardian } from "../../rules/check/guardian";
 import { moveBodySession, newBodySession } from "../../rules/check/bodySession";
 import { doneOf, finishBody, markDone, toggleRegion, undoneRegions } from "../../rules/check/body";
@@ -37,7 +37,7 @@ import {
   type ScreenProps,
 } from "./screens";
 import { ClockScreen, DxScreen, LifeScreen, SafetyScreen } from "./screensLife";
-import { GuardianScreen } from "./GuardianScreen";
+import { GuardianHowBlock, GuardianItem, useGuardianRun } from "./GuardianScreen";
 import { HANDOFF_HINT, HandoffBody, useWho, type Me, type WhoBooking } from "./WhoScreen";
 import { QuestionFrame } from "./QuestionFrame";
 import "./check.css";
@@ -117,6 +117,16 @@ function CheckFlow({
     return a;
   });
   const [consentInput, setConsentInput] = useState<AppConsentInput>(emptyConsent);
+  /** 보호자 동의 방법 — 아이 대상은 '보호자가 함께 있어요'가 기본 (#112 · 원문 화면 덤프 ik-consent) */
+  const [how, setHow] = useState<GuardianHow | null>(guardian.how ?? (target === "kid" ? "here" : null));
+  const g = useGuardianRun(reload);
+  // 대상을 바꾸면 보호자 동의 방법도 처음으로 (앞 대상의 보호자 요청은 서버가 지운다, #130)
+  const lastTarget = useRef(answers.target);
+  useEffect(() => {
+    if (lastTarget.current === answers.target) return;
+    lastTarget.current = answers.target;
+    setHow(answers.target === "kid" ? "here" : null);
+  }, [answers.target]);
   const ctx: CheckContext = { answers, consented, today, guardianOk };
   const [at, setAt] = useState(() => (handoff ? "who" : initial ? resumeAt(ctx) : checkScreens(ctx)[0].id));
   /** 몸 그림 화면 사이에 이어지는 찾는 글 · '많이 고른' 더하기 (#131, 저장 안 함) */
@@ -147,11 +157,21 @@ function CheckFlow({
   // 본인 대상 만 14세 미만이면 '만 14세 이상' 대신 보호자 동의를 근거로 (앞 화면에서 받음)
   const minor = minorSelf(factsOf(ctx));
   const consentToSave: AppConsentInput = minor ? { ...consentInput, req: { ...consentInput.req, age: false }, ageByGuardian: true } : consentInput;
+  /** 동의 화면 [다음] 막힘 — 원문 ikCan (:28262): 보호자 동의 방법 · 기다림 · 요청 전은 상황별로, 그 밖은 남은 필수 동의 수 */
+  const consentVerdict = () => {
+    const gLeft = needsGuardian(answers, today) && !guardianOk;
+    if (gLeft && how == null) return "보호자 동의 방법을 골라 주세요";
+    if (gLeft && how === "phone") return guardian.state === "waiting" ? "보호자 동의를 기다리는 중이에요" : "보호자 휴대폰으로 동의 요청을 보내 주세요";
+    const appLeft = consented ? 0 : reqItems(minor).filter((c) => !consentToSave.req[c.k as keyof AppConsentInput["req"]]).length;
+    const left = appLeft + (gLeft ? 1 : 0);
+    return left ? reqLeftText(left) : null;
+  };
+  const consentReason = screen.step === "consent" ? consentVerdict() : null;
   const verdict =
     screen.step === "consent"
-      ? reqDone(consentToSave)
-        ? { ok: true as const }
-        : { ok: false as const, reason: reqMissText(minor) }
+      ? consentReason
+        ? { ok: false as const, reason: consentReason }
+        : { ok: true as const }
       : screen.step === "map" && !mapConfirmed && !(answers.body.ok1 && answers.body.ok2)
         ? { ok: false as const, reason: "두 가지를 확인하고 ‘확인했어요’를 눌러 주세요" } // 원문 ikCan 몸 그림 'map' (:22233)
         : canNext(ctx, screen.id);
@@ -227,7 +247,7 @@ function CheckFlow({
     setError("");
     try {
       let c = ctx;
-      if (screen.step === "consent") {
+      if (screen.step === "consent" && !consented) {
         await api.link.saveConsent(consentToSave);
         setConsented(true);
         c = { ...ctx, consented: true };
@@ -288,12 +308,28 @@ function CheckFlow({
     switch (screen.step) {
       case "who":
         return handoff ? <HandoffBody booking={booking} /> : who.body;
-      case "guardian":
-        return <GuardianScreen facts={props.facts} guardian={guardian} reload={reload} own={me.phone} />;
       case "birth":
         return <BirthScreen {...props} onEnter={onNext} />;
       case "consent":
-        return <ConsentScreen value={consentInput} onChange={setConsentInput} minor={minor} />;
+        return (
+          <ConsentScreen
+            value={consentInput}
+            onChange={setConsentInput}
+            minor={minor}
+            app={!consented}
+            counts
+            guard={
+              needsGuardian(answers, today)
+                ? {
+                    on: guardianOk,
+                    block: <GuardianHowBlock facts={props.facts} guardian={guardian} reload={reload} own={me.phone} how={how} setHow={setHow} g={g} />,
+                    item: <GuardianItem guardian={guardian} setHow={setHow} g={g} />,
+                    onAll: how === "here" ? () => void g.run(() => api.check.agreeGuardianHere()) : undefined,
+                  }
+                : undefined
+            }
+          />
+        );
       case "basic":
         return <BasicScreen {...props} />;
       case "start":
@@ -367,9 +403,7 @@ function CheckFlow({
   })();
 
   const label =
-    screen.step === "consent"
-      ? "동의하고 다음"
-      : screen.step === "review"
+    screen.step === "review"
         ? "제출하기" // 원문 k-foot :3112
         : undone.length // 원문 b81Go 단추 (:22178)
           ? `${undone.length}곳 ${screen.step === "more" ? "더 " : ""}고름 · 증상 고르기`

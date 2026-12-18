@@ -183,13 +183,22 @@ const WHO: ScreenSpec = {
 };
 /** 대상 화면에 '만 14세 미만인가요?'를 보이나 — 아이 대상이고 생년월일을 아직 다 받지 않았을 때 */
 export const askU14 = (f: Pick<Facts, "target" | "answers" | "today">) => f.target === "kid" && birthState(f.answers.birth, f.today) !== "ok";
-const GUARDIAN: ScreenSpec = {
-  id: "guardian",
-  step: "guardian",
-  title: "보호자 동의",
-  lead: "만 14세 미만 아동의 개인정보는 법정대리인(보호자) 동의가 필요해요 (개인정보 보호법 제22조의2). 보호자가 동의해야 체크를 이어 가요.",
-  check: (f) => (f.guardianOk ? null : "보호자 동의를 받아야 다음으로 갈 수 있어요"),
-};
+/** 보호자 동의 전 [다음] 막힘 — 화면에서는 상황별 안내로 바꿔 보인다 (원문 ikCan :28262, CheckPage) */
+export const GUARDIAN_MISS = "보호자 동의를 받아야 다음으로 갈 수 있어요";
+/** 보호자 동의를 아직 받지 않았나 (만 14세 미만만) */
+export const guardianLeft = (f: Pick<Facts, "answers" | "today" | "guardianOk">) => needsGuardian(f.answers, f.today) && !f.guardianOk;
+/**
+ * 동의 화면 (원문 in-check 'consent' :3034 부근 · 보호자 동의 합침 ikMain :28270-28274, #135).
+ * 앱 동의(필수 · 선택)와 만 14세 미만이면 보호자 동의 방법 · [필수] 보호자(법정대리인) 동의를 한 화면에서 받는다.
+ * 도움말은 보호자 동의가 있을 때만 (원문 화면: 본인은 제목만, 아이는 한 줄)
+ */
+const consentStep = (show: (f: Facts) => boolean): StepDef => ({
+  step: "consent",
+  title: "정보 이용에 동의해 주세요",
+  lead: (f) => (needsGuardian(f.answers, f.today) ? "상담과 조제에 필요한 정보만 받아요. 건강 정보는 따로 동의를 받습니다." : ""),
+  show,
+  check: (f) => (guardianLeft(f) ? GUARDIAN_MISS : f.consented ? null : reqMissText(minorSelf(f))),
+});
 
 /** 분야 체크로 고른 증상마다 언제부터 · 며칠 · 강도 (#111) */
 function chkDetail(f: Facts): ScreenSpec[] {
@@ -251,7 +260,7 @@ export const CHECK_STEPS: StepDef[] = [
   // #130 대상(누가 상담받으세요?) — 늘 맨 앞. 고른 대상은 예약에 올린다(booking.changeTarget → 체크 상태의 대상 → answers.target)
   // 아이 길은 대상 화면 안 '만 14세 미만인가요?' → 보호자 동의 → 아이 생년월일 (원문 :56970-57026) — 그 앞에 생년월일을 받지 않는다
   { step: "who", expand: () => [WHO] },
-  { step: "guardian", show: (f) => guardianFirst(f.answers, f.target), expand: () => [GUARDIAN] },
+  consentStep((f) => guardianFirst(f.answers, f.target) && (!f.consented || needsGuardian(f.answers, f.today))),
   {
     step: "birth",
     title: "생년월일",
@@ -261,17 +270,8 @@ export const CHECK_STEPS: StepDef[] = [
       return st === "ok" ? null : st === "bad" ? "생년월일을 다시 확인해 주세요" : "생년월일 8자리를 넣어 주세요";
     },
   },
-  // ← #112: 보호자 동의 (when: { maxAge: 14 })
-  // #112 만 14세 미만이면 경로와 상관없이 (N:1855) — 아이 길에서 이미 앞에서 받았으면 여기는 없음 (같은 id라 하나만 보임)
-  { step: "guardian", show: (f) => !guardianFirst(f.answers, f.target) && needsGuardian(f.answers, f.today), expand: () => [GUARDIAN] },
-  {
-    step: "consent",
-    title: "동의 설정을 해 주세요",
-    lead: (f) =>
-      `여기서 한 번만 받아요. 필수 ${minorSelf(f) ? "두" : "세"} 가지에 동의하면 시작할 수 있고, 선택은 나중에 '내 정보'에서 바꿀 수 있어요.`,
-    show: (f) => !f.consented,
-    check: (f) => (f.consented ? null : reqMissText(minorSelf(f))),
-  },
+  // #112 만 14세 미만이면 경로와 상관없이 (N:1855) 동의 화면에서 보호자 동의 — 아이 길은 앞에서 받았으면 여기는 없음 (#135 동의 화면 안으로 :28274)
+  consentStep((f) => !guardianFirst(f.answers, f.target) && (!f.consented || needsGuardian(f.answers, f.today))),
   // #133 기본정보 한 화면 (원문 IK basic :3034 · G-ik3 :35214-35421): 작성 · 생년월일 · 나이 줄 → 성별 → 키 · 몸무게 → 키·몸무게 지수 막대
   // 아이 대상은 제목이 poss('아이의 ', :2922)로 바뀌고 위 줄에 '아이 기준'(원문 'RELN 기준' 칩 :3111)이 붙는다
   {

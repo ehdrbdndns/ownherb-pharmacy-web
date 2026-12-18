@@ -207,7 +207,7 @@ async function basics(S, { consent, sex = "남자", start = "불편한 곳으로
     // 버그 고침 #133: 생년월일 칸에서 Enter = [다음]
     await p.press('main input[inputmode="numeric"]', "Enter");
     if (!consent) { await waitH1("기본정보"); return d1; }
-    await waitH1("동의 설정을 해 주세요");
+    await waitH1("정보 이용에 동의해 주세요"); // 체크 안 동의 화면 — 원문 ik-consent 제목 (#135)
     const saved = await ev(() => localStorage.getItem("pharmacy-web:check.drafts"));
     if (saved) throw new Error("동의 전에 답이 저장됐어요: " + saved);
     const boxes = await ev(() => document.querySelectorAll("main .ui-check-input").length);
