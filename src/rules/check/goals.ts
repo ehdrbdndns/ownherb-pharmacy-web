@@ -101,6 +101,9 @@ export const extraVal = (a: CheckAnswers, x: ExtraQ): 0 | 1 | 2 | null => (x.key
 
 // ── 생리 · 임신 · 수유 (여자 만 15~55세만, N:2800) ──
 export const MENS_OPTIONS = ["없음", "적음", "보통", "많음"];
+/** 생리 자세히 — 원문 MQ :25414-25415 (양은 위 MENS_OPTIONS로 따로 묻는다) */
+export const MENS_COLOR = ["선홍색", "어두운 적갈색", "옅은 색", "잘 모르겠음"];
+export const MENS_CLOT = ["없음", "가끔 작은 것", "자주 · 큰 것"];
 export interface PregQ {
   id: PregId;
   q: string;

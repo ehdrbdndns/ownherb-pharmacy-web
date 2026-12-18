@@ -115,6 +115,9 @@ export interface CheckAnswers {
   extra: Partial<Record<ExtraId, 0 | 1 | 2>>;
   /** 지난 생리 양: 0 없음 · 1 적음 · 2 보통 · 3 많음 (여자 만 15~55세) */
   mens: number | null;
+  /** 생리 자세히 (생리 양이 '없음'이 아닐 때, 원문 g6 서랍 :36252 · MQ :25412). lmp = 마지막 생리 시작일 YYYY-MM-DD 또는 "unknown"(모름) ·
+   * col = 생리혈 색 MENS_COLOR 번호 · clot = 덩어리 MENS_CLOT 번호. 생리 양을 '없음'으로 고르면 지운다 */
+  mensDetail?: { lmp?: string; col?: number; clot?: number };
   preg: Partial<Record<PregId, 0 | 1 | 2>>;
   /** 이어서 하기: 마지막으로 연 화면 id (체크 순서 규칙 모듈의 Screen.id) */
   at?: string;

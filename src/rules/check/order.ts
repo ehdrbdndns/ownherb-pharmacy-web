@@ -249,7 +249,42 @@ function extraSafety(f: Facts): ScreenSpec[] {
   }));
 }
 
-/** 생리 · 임신 · 수유 (여자 만 15~55세): 지난 생리 양 → 임신 질문마다 한 화면. 만 15~18세는 '가능성' 하나 */
+/** 생리 자세히 남은 문항 — 시작일 · 색 · 덩어리 (원문 nLeft :36221) */
+export function mensLeft(a: CheckAnswers, today: string): number {
+  const d = a.mensDetail ?? {};
+  return (lmpOk(d.lmp, today) ? 0 : 1) + (d.col == null ? 1 : 0) + (d.clot == null ? 1 : 0);
+}
+/** 시작일: '모름' 또는 오늘까지의 날짜 (원문 input max = 오늘) */
+const lmpOk = (lmp: string | undefined, today: string) => lmp === "unknown" || (!!lmp && /^\d{4}-\d{2}-\d{2}$/.test(lmp) && lmp <= today);
+/** 생리 색 · 덩어리 막힘 — 원문 `생리 ${l}문항이 남았어요` (:36246, 색 · 덩어리 가운데 빈 것 수) */
+const mensQLeft = (a: CheckAnswers) => (a.mensDetail?.col == null ? 1 : 0) + (a.mensDetail?.clot == null ? 1 : 0);
+
+/** 생리 자세히 화면 셋 — 원문은 서랍 한 장(:36252)이지만 한 화면 한 질문 */
+function mensDetail(f: Facts): ScreenSpec[] {
+  if (f.answers.mens == null || f.answers.mens < 1) return [];
+  const eyebrow = "생리 자세히";
+  return [
+    {
+      id: "mens:lmp",
+      step: "mens-detail",
+      arg: "lmp",
+      title: kidPrefix(f) + "마지막 생리 시작일",
+      lead: "모르면 ‘모름’을 눌러 주세요.",
+      eyebrow,
+      check: (g) => (lmpOk(g.answers.mensDetail?.lmp, g.today) ? null : "마지막 생리 시작일을 고르거나 ‘모름’을 눌러 주세요"),
+    },
+    ...(["col", "clot"] as const).map((k) => ({
+      id: `mens:${k}`,
+      step: "mens-detail",
+      arg: k,
+      title: kidPrefix(f) + (k === "col" ? "생리혈 색" : "덩어리"),
+      eyebrow,
+      check: (g: Facts) => (g.answers.mensDetail?.[k] != null ? null : `생리 ${mensQLeft(g.answers)}문항이 남았어요`),
+    })),
+  ];
+}
+
+/** 생리 · 임신 · 수유 (여자 만 15~55세): 지난 생리 양 → 생리 자세히 → 임신 질문마다 한 화면. 만 15~18세는 '가능성' 하나 */
 function periodPreg(f: Facts): ScreenSpec[] {
   return [
     {
@@ -259,6 +294,7 @@ function periodPreg(f: Facts): ScreenSpec[] {
       eyebrow: "생리 · 임신 · 수유",
       check: (g) => (g.answers.mens != null && g.answers.mens >= 0 && g.answers.mens < MENS_OPTIONS.length ? null : "지난 생리 양을 골라 주세요"),
     },
+    ...mensDetail(f),
     ...pregAsked(f.age, f.sex, f.answers.preg).map((p) => ({
       id: `preg:${p.id}`,
       step: "preg",

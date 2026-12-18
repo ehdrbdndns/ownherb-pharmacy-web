@@ -23,7 +23,7 @@ async function sendCheck(mock: Mock, over: Partial<CheckAnswers> = {}) {
     start: "body",
     body: { none: false, regions: [6], picks: { "6.1.0": { since: 2, days: 2, intensity: 4 } } },
     priority: { id: "6.1.0", value: 4 },
-    mens: 2,
+    mens: 2, mensDetail: { lmp: "unknown", col: 0, clot: 0 },
     // 건강 · 안전은 다 답한 것 (#110)
     health: setAllNo({ answers: setDx(newAnswers(), "없음"), age: 36, sex: "여" }).health,
     preg: { now: 0, plan: 0, lact: 0, ivf: 0, maybe: 0 },

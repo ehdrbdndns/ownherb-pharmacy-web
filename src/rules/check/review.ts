@@ -90,7 +90,13 @@ export function reviewBoard(f: Facts): ReviewBoard {
     const asked = pregAsked(f.age, f.sex, a.preg);
     const on = asked.filter((p) => a.preg[p.id] === 1 || a.preg[p.id] === 2).map((p) => PREG_SHORT[p.id] + (a.preg[p.id] === 2 ? "(모름)" : ""));
     const answered = asked.some((p) => a.preg[p.id] != null);
-    add("임신·수유", "hand", answered ? (on.length ? on.join(" · ") : "모두 아니요") : "", asked.length ? `preg:${asked[0].id}` : "mens");
+    // 원문 :14304 — 임신 답 · 마지막 생리(모름 · 날짜 · —) · 예정일(28일)보다 7일 넘게 늦으면 (lmpLate :14253, 주기는 묻지 않아 28일)
+    const lmp = a.mensDetail?.lmp;
+    const late = lmp && lmp !== "unknown" ? Math.floor((Date.parse(f.today) - Date.parse(lmp)) / 864e5) - 28 : null;
+    const lmpText = ` · 마지막 생리 ${lmp === "unknown" ? "모름" : lmp || "—"}${late != null && late >= 7 ? ` · 예정일보다 ${late}일 늦음` : ""}`;
+    add("임신·수유", "hand", answered ? (on.length ? on.join(" · ") : "모두 아니요") + lmpText : "", asked.length ? `preg:${asked[0].id}` : "mens", {
+      warn: answered && (on.length > 0 || (late != null && late >= 7)),
+    });
   }
 
   const dx = health.dx.map((x) => (x === "갑상선 질환" && health.thy != null ? `갑상선 질환(${THY[health.thy]})` : x));

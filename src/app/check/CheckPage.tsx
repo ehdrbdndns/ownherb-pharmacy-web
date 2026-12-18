@@ -27,6 +27,7 @@ import {
   GoalCheckScreen,
   GoalScreen,
   MapScreen,
+  MensDetailScreen,
   MensScreen,
   MoreScreen,
   PregScreen,
@@ -393,7 +394,9 @@ function CheckFlow({
       case "extra":
         return <ExtraScreen {...props} />;
       case "mens":
-        return <MensScreen {...props} />;
+        return <MensScreen {...props} onGo={(id) => go(id)} />;
+      case "mens-detail":
+        return <MensDetailScreen {...props} />;
       case "preg":
         return <PregScreen {...props} />;
       case "review":

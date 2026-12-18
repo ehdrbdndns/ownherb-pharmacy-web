@@ -48,7 +48,7 @@ describe("마지막 확인 점검판 칸", () => {
     expect(v["관심 분야"]).toBe("소화·숙취");
     expect(v["복용·안전"]).toBe("해당 없음");
     expect(v["진단받은 질환"]).toBe("없음");
-    expect(v["임신·수유"]).toBe("모두 아니요");
+    expect(v["임신·수유"]).toBe("모두 아니요 · 마지막 생리 —"); // 원문 :14304 — 마지막 생리를 늘 붙인다
     expect(v["음주·흡연·카페인"]).toBe("거의 안 마심 · 아니요 · 1~2잔");
     expect(v["가장 불편한 것"]).toBe("식후 더부룩");
     expect(v["최근 바뀐 것"]).toBe("없음");
@@ -106,5 +106,19 @@ describe("마지막 확인 점검판 칸", () => {
   it("아이 대상은 '자녀'", () => {
     const b = reviewBoard(f({ target: "kid", birth: "20160612" }));
     expect(b.cells[0].text).toBe("자녀");
+  });
+});
+
+describe("임신·수유 칸 — 마지막 생리 (원문 :14304)", () => {
+  const W: CheckAnswers = { ...newAnswers(), birth: "19900501", sex: "여", height: 162, weight: 56, start: "body", body: { none: true, regions: [], picks: {} }, mens: 2, preg: { now: 0, plan: 0, lact: 0, ivf: 0 } };
+  const cell = (a: CheckAnswers, today = "2026-12-14") => reviewBoard(factsOf({ answers: a, consented: true, today })).cells.find((c) => c.label === "임신·수유")!;
+  it("시작일 · 모름 · 아직(—)", () => {
+    expect(cell({ ...W, mensDetail: { lmp: "2026-12-01" } }).text).toBe("모두 아니요 · 마지막 생리 2026-12-01");
+    expect(cell({ ...W, mensDetail: { lmp: "unknown" } }).text).toBe("모두 아니요 · 마지막 생리 모름");
+    expect(cell(W).text).toBe("모두 아니요 · 마지막 생리 —");
+  });
+  it("예정일(28일)보다 7일 넘게 늦으면 붙인다 (원문 lmpLate :14253)", () => {
+    expect(cell({ ...W, mensDetail: { lmp: "2026-11-01" } }).text).toBe("모두 아니요 · 마지막 생리 2026-11-01 · 예정일보다 15일 늦음");
+    expect(cell({ ...W, mensDetail: { lmp: "2026-11-01" } }).warn).toBe(true);
   });
 });

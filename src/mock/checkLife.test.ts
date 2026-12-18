@@ -34,7 +34,7 @@ function filled(): CheckAnswers {
       picks: { "0.0.0": { since: 1, days: 2, intensity: 6 }, "6.1.0": { since: 4, days: 4, intensity: 9 } },
     },
     priority: { id: "6.1.0", value: 9 },
-    mens: 2,
+    mens: 2, mensDetail: { lmp: "unknown", col: 0, clot: 0 },
     preg: { now: 0, plan: 0, lact: 0, ivf: 0, maybe: 0 },
   };
 }

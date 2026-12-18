@@ -403,3 +403,30 @@ describe("이 단계 건너뛰기 — 분야 추가 확인 · 고른 증상 자�
     expect(skipChkTo(ctx({ ...GOAL, skipChk: true }))).toBe("body");
   });
 });
+
+describe("생리 자세히 — 시작일 · 색 · 덩어리 (원문 g6 서랍 :36223-36265 · MQ :25412, 한 화면 한 질문)", () => {
+  const scr = (c: CheckContext, id: string) => checkScreens(c).find((s) => s.id === id)!;
+  const W: Partial<CheckAnswers> = { birth: "19900501", sex: "여", height: 162, weight: 56, start: "body", body: { none: true, regions: [], picks: {} } };
+  const mensIds = (a: Partial<CheckAnswers>) => ids(ctx({ ...W, ...a })).filter((x) => x.startsWith("mens"));
+  it("생리 양이 '없음'이 아니면 생리 양 뒤에 세 화면, 없음 · 아직이면 없다", () => {
+    expect(mensIds({ mens: 2 })).toEqual(["mens", "mens:lmp", "mens:col", "mens:clot"]);
+    expect(mensIds({ mens: 0 })).toEqual(["mens"]);
+    expect(mensIds({ mens: null })).toEqual(["mens"]);
+  });
+  it("제목은 원문 질문 · 머리 '생리 자세히' · 막힘 안내는 원문 그대로", () => {
+    const c = ctx({ ...W, mens: 2 });
+    expect(scr(c, "mens:lmp")).toMatchObject({ title: "마지막 생리 시작일", eyebrow: "생리 자세히", lead: "모르면 ‘모름’을 눌러 주세요." });
+    expect(scr(c, "mens:col").title).toBe("생리혈 색");
+    expect(scr(c, "mens:clot").title).toBe("덩어리");
+    expect(canNext(c, "mens:lmp")).toEqual({ ok: false, reason: "마지막 생리 시작일을 고르거나 ‘모름’을 눌러 주세요" });
+    expect(canNext(c, "mens:col")).toEqual({ ok: false, reason: "생리 2문항이 남았어요" });
+    const d = ctx({ ...W, mens: 2, mensDetail: { lmp: "unknown", col: 1 } });
+    expect(canNext(d, "mens:lmp").ok).toBe(true);
+    expect(canNext(d, "mens:col").ok).toBe(true);
+    expect(canNext(d, "mens:clot")).toEqual({ ok: false, reason: "생리 1문항이 남았어요" });
+    expect(canNext(ctx({ ...W, mens: 2, mensDetail: { lmp: "2026-12-01", col: 1, clot: 0 } }), "mens:clot").ok).toBe(true);
+  });
+  it("미래 날짜는 받지 않는다 (원문 date max = 오늘)", () => {
+    expect(canNext(ctx({ ...W, mens: 2, mensDetail: { lmp: "2026-12-20" } }), "mens:lmp").ok).toBe(false);
+  });
+});

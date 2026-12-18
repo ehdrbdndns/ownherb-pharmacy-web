@@ -212,7 +212,7 @@ describe("버그: 생년월일 화면에서 Enter로 다음으로 넘어간다",
 });
 
 describe("버그: 임신 중 '예'면 임신 준비 중을 다시 묻지 않는다", () => {
-  const WOMAN = { birth: "19900501", sex: "여" as const, height: 162, weight: 56, start: "body" as const, body: { none: true, regions: [], picks: {} }, health: healthy(36, "여"), mens: 2 };
+  const WOMAN = { birth: "19900501", sex: "여" as const, height: 162, weight: 56, start: "body" as const, body: { none: true, regions: [], picks: {} }, health: healthy(36, "여"), mens: 2, mensDetail: { lmp: "unknown", col: 0, clot: 0 } };
 
   it("'임신 중인가요?' 예 → 다음은 '현재 수유 중인가요?'", async () => {
     const { user } = await at("preg:now", WOMAN);

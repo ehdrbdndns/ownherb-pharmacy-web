@@ -114,6 +114,22 @@ describe("상담 전 체크 — 고민 분야로 시작", () => {
     // 소화 분야는 추가 안전 확인이 없다 → 생리 · 임신 · 수유: 만 19~55세 여자 5문항
     expect(await h1("생리 양 · 지난 생리 기준")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "보통" }));
+    // 원문 g6-more 줄 '생리 자세히 · 시작일 · 색 · 덩어리' · '3개 남음' (:36223)
+    expect(screen.getByRole("button", { name: /^생리 자세히 · 시작일 · 색 · 덩어리\s*3개 남음$/ })).toBeInTheDocument();
+    await user.click(next());
+    // 생리 자세히: 한 화면 한 질문 (원문 서랍 :36252)
+    expect(await h1("마지막 생리 시작일")).toBeInTheDocument();
+    expect(next()).toBeDisabled();
+    expect(screen.getByText("마지막 생리 시작일을 고르거나 ‘모름’을 눌러 주세요")).toBeInTheDocument();
+    expect(screen.getByLabelText("마지막 생리 시작일", { selector: "input" })).toHaveAttribute("max", "2026-12-14");
+    await user.type(screen.getByLabelText("마지막 생리 시작일", { selector: "input" }), "2026-12-01");
+    await user.click(next());
+    expect(await h1("생리혈 색")).toBeInTheDocument();
+    expect(screen.getByText("생리 2문항이 남았어요")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "선홍색" }));
+    await user.click(next());
+    expect(await h1("덩어리")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "없음" }));
     await user.click(next());
     for (const q of ["임신 중인가요?", "임신 준비 중인가요?", "현재 수유 중인가요?", "난임 시술 중인가요?", /^임신 가능성을 배제할 수 없나요/]) {
       expect(await h1(q)).toBeInTheDocument();
@@ -133,6 +149,7 @@ describe("상담 전 체크 — 고민 분야로 시작", () => {
       start: "goal",
       goal: "소화",
       mens: 2,
+      mensDetail: { lmp: "2026-12-01", col: 0, clot: 0 },
       preg: { now: 0, plan: 0, lact: 0, ivf: 0, maybe: 0 },
       priority: { id: "2.3.3", value: 8 },
       body: { none: true, regions: [], picks: { "2.3.0": { fromGoalCheck: true, since: 1, days: 2, intensity: 4 }, "2.3.3": { fromGoalCheck: true, since: 0, days: 4, intensity: 8 } } },
@@ -206,7 +223,7 @@ describe("상담 전 체크 — 나이 · 성별 표기", () => {
   });
 
   it("만 15~18세 여자는 임신 질문이 '임신 가능성이 있나요?' 하나뿐이다", async () => {
-    const mock = await started("20100601", "여", { body: { none: true, regions: [], picks: {} }, goal: "소화", mens: 1, health: healthy(16, "여"), at: "preg:maybe" });
+    const mock = await started("20100601", "여", { body: { none: true, regions: [], picks: {} }, goal: "소화", mens: 1, mensDetail: { lmp: "unknown", col: 0, clot: 0 }, health: healthy(16, "여"), at: "preg:maybe" });
     const { user } = renderApp({ now: NOW, path: "/check", mock });
     expect(await h1("임신 가능성이 있나요?")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "모름" }));
@@ -262,5 +279,25 @@ describe("아이 성장 상담 줄 (원문 ikToChild :3084 · :14321 · :28705, 
     renderApp({ now: NOW, path: "/check", mock });
     await screen.findByRole("group", { name: "고민 분야" });
     expect(screen.queryByRole("button", { name: /아이 성장 상담이 필요하신가요/ })).toBeNull();
+  });
+});
+
+describe("생리 양 화면의 '생리 자세히' 줄 (원문 g6-more :36223)", () => {
+  it("다 답했으면 '입력 완료' · 누르면 생리 자세히로 · '없음'을 고르면 줄이 없어지고 자세히 답은 지운다", async () => {
+    const mock = await started("19900501", "여", { body: { none: true, regions: [], picks: {} }, goal: "소화", mens: 2, mensDetail: { lmp: "unknown", col: 1, clot: 0 }, health: healthy(36, "여"), at: "mens" });
+    const { user } = renderApp({ now: NOW, path: "/check", mock });
+    expect(await h1("생리 양 · 지난 생리 기준")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /^생리 자세히 · 시작일 · 색 · 덩어리\s*입력 완료$/ }));
+    expect(await h1("마지막 생리 시작일")).toBeInTheDocument();
+    pressed("모름");
+    await user.click(screen.getByRole("button", { name: "이전" }));
+    expect(await h1("생리 양 · 지난 생리 기준")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "없음" }));
+    expect(screen.queryByRole("button", { name: /생리 자세히/ })).toBeNull();
+    await user.click(next());
+    expect(await h1("임신 중인가요?")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "이전" }));
+    await user.click(await screen.findByRole("button", { name: "적음" }));
+    expect(screen.getByRole("button", { name: /^생리 자세히 · 시작일 · 색 · 덩어리\s*3개 남음$/ })).toBeInTheDocument();
   });
 });

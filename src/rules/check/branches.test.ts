@@ -130,7 +130,7 @@ describe("생리 · 임신 · 수유 — 나이 · 성별 규칙 (여자 만 15~
   });
   it("버그: 준비 중을 답한 뒤 임신 중을 '예'로 바꾸면 준비 중 답은 보내는 데 걸리지 않는다", () => {
     const health = setAllNo({ answers: setDx(newAnswers(), "없음"), age: 36, sex: "여" }).health;
-    const base = { ...WOMAN, start: "body" as const, body: { none: true, regions: [], picks: {} }, height: 162, weight: 55.5, health, mens: 2 };
+    const base = { ...WOMAN, start: "body" as const, body: { none: true, regions: [], picks: {} }, height: 162, weight: 55.5, health, mens: 2, mensDetail: { lmp: "unknown", col: 0, clot: 0 } };
     expect(submitError(ctx({ ...base, preg: { now: 1, lact: 0, ivf: 0, maybe: 0 } }))).toBeNull();
     expect(submitError(ctx({ ...base, preg: { now: 0, lact: 0, ivf: 0, maybe: 0 } }))).toBe("임신 준비 중인지 골라 주세요");
   });
@@ -164,8 +164,8 @@ describe("생리 · 임신 · 수유 — 나이 · 성별 규칙 (여자 만 15~
     const health = setAllNo({ answers: setDx(newAnswers(), "없음"), age: 16, sex: "여" }).health; // 건강 · 안전은 다 답한 것 (#110)
     const base = { birth: bornAt(16), sex: "여" as const, start: "body" as const, body: { none: true, regions: [], picks: {} }, height: 162, weight: 55.5, health };
     expect(submitError(ctx({ ...base }))).toBe("지난 생리 양을 골라 주세요");
-    expect(submitError(ctx({ ...base, mens: 2 }))).toBe("임신 가능성을 골라 주세요");
-    expect(submitError(ctx({ ...base, mens: 2, preg: { maybe: 0 } }))).toBeNull();
+    expect(submitError(ctx({ ...base, mens: 2, mensDetail: { lmp: "unknown", col: 0, clot: 0 } }))).toBe("임신 가능성을 골라 주세요");
+    expect(submitError(ctx({ ...base, mens: 2, mensDetail: { lmp: "unknown", col: 0, clot: 0 }, preg: { maybe: 0 } }))).toBeNull();
   });
 });
 

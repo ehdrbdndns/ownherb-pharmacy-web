@@ -383,12 +383,22 @@ const sevPath = async (since, days, sev) => {
   await press(sev);
   await next();
 };
-/** 생리 양 → 임신 질문 n개(모두 '아니요') → 확인 → 보내기 → 홈 '체크를 보냈어요' */
+/** 생리 양 → 생리 자세히 3화면 → 임신 질문 n개(모두 '아니요') → 확인 → 보내기 → 홈 '체크를 보냈어요' */
 async function periodAndSend(S, pregQs) {
   await waitH1("생리 양 · 지난 생리 기준");
   const d0 = await checkDesign("생리 양");
   if (!(await nextBtn()).disabled) throw new Error("답 없이 다음이 열려 있어요");
   await press("보통");
+  await next();
+  // 생리 자세히 — 한 화면 한 질문 (원문 서랍 :36252)
+  await waitH1("마지막 생리 시작일");
+  await press("모름");
+  await next();
+  await waitH1("생리혈 색");
+  await press("선홍색");
+  await next();
+  await waitH1("덩어리");
+  await press("없음");
   await next();
   for (let i = 0; i < pregQs; i++) {
     await waitH1Starts(["임신 중인가요?", "임신 준비 중인가요?", "현재 수유 중인가요?", "난임 시술 중인가요?", "임신 가능성을 배제할 수 없나요?"][i]);

@@ -374,6 +374,7 @@ type LifeAnswers = Record<string, number | number[]>;
 | `chk` | `string[]` | 예 | 분야 체크 가운데 '체크만 하는 칸'(몸 그림 증상과 안 이어진 칸) 이름표. 이어진 칸은 body.picks에서 읽는다 |
 | `extra` | `Partial<Record<ExtraId, 0 \| 1 \| 2>>` | 예 | 추가 안전 확인 답. 피임약 · 토함은 예일 때 chk에도 켜진다 |
 | `mens` | `number \| null` | 예 | 지난 생리 양: 0 없음 · 1 적음 · 2 보통 · 3 많음 (여자 만 15~55세) |
+| `mensDetail` | `{ lmp?: string; col?: number; clot?: number }` | 아니오 | 생리 자세히 (생리 양이 '없음'이 아닐 때, 원문 g6 서랍 :36252 · MQ :25412). lmp = 마지막 생리 시작일 YYYY-MM-DD 또는 "unknown"(모름) · col = 생리혈 색 MENS_COLOR 번호 · clot = 덩어리 MENS_CLOT 번호. 생리 양을 '없음'으로 고르면 지운다 |
 | `preg` | `Partial<Record<PregId, 0 \| 1 \| 2>>` | 예 | — |
 | `at` | `string` | 아니오 | 이어서 하기: 마지막으로 연 화면 id (체크 순서 규칙 모듈의 Screen.id) |
 | `ret` | `CheckReturn` | 아니오 | 이어서 하기: 고치러 들어간 화면에서 돌아갈 곳 (#134). 보낼 때는 뺀다 |
