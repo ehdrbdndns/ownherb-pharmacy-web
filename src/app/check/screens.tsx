@@ -471,7 +471,7 @@ export function GoalScreen({ facts, answers, onChange }: ScreenProps) {
       <div className="check-goal-grid">
         {list.map((k) => {
           const g = GOAL_BY_KEY[k];
-          return <Choice key={k} title={g.t} desc={CARD_EX[k]} selected={answers.goal === k} onPick={() => onChange(setGoal(answers, k))} />;
+          return <Choice key={k} className="check-goal-card" title={g.t} desc={CARD_EX[k]} selected={answers.goal === k} onPick={() => onChange(setGoal(answers, k))} />;
         })}
       </div>
       {facts.sex && facts.age != null && (
