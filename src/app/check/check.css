@@ -2073,3 +2073,23 @@ html:has(.check--strip) {
 .check-goal-card .ui-chip-mark {
   display: none;
 }
+
+/* 잠깐 알림 — 원문 .toast(:103 · 줄바꿈 :27005): 아래 띠 · 탭 위에 떠 있는 칸, 화면을 밀지 않는다 */
+.check-status {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--tap-min) + var(--space-12) * 2 + env(safe-area-inset-bottom));
+  z-index: 15;
+  width: max-content;
+  max-width: min(var(--column-max), calc(100% - var(--space-8)));
+  margin: 0;
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-cta);
+  background: var(--color-text);
+  color: var(--color-on-accent);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-heading);
+  text-align: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+}

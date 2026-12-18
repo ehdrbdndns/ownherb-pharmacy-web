@@ -251,3 +251,12 @@ describe("누른 뒤 테두리가 남지 않는다 (#135 — 터치 화면은 :h
     expect(looseHovers(css)).toEqual([]);
   });
 });
+
+describe("잠깐 알림은 떠 있는 칸 — 나타나고 사라질 때 화면이 밀리지 않는다 (원문 .toast :103 position absolute · bottom 110)", () => {
+  const CHECK = stripComments(readFileSync(join(SRC, "app/check/check.css"), "utf8"));
+  it(".check-status는 고정 위치 · 누를 수 없음", () => {
+    const b = block(CHECK, ".check-status {");
+    expect(b).toMatch(/position:\s*fixed/);
+    expect(b).toMatch(/pointer-events:\s*none/);
+  });
+});
