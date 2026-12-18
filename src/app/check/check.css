@@ -1942,3 +1942,9 @@ html:has(.check--strip) {
   padding: 0 var(--space-3);
   font-size: var(--font-size-label);
 }
+
+/* 아이 성장 상담 줄 — 원문 .ch 칸 한 줄 가득 · 위 12 (childBtn :3084) */
+.check-growth.ui-chip {
+  width: 100%;
+  margin-top: var(--space-3);
+}

@@ -70,7 +70,12 @@ interface Args {
 }
 
 /** 대상 화면의 상태 · 동작. body = 본문, foot = 아래 [다음] 자리 바꾸기(칸이 열렸을 때만) */
-export function useWho({ facts, answers, setAnswers, booking, me, reload, onHandoff, setError, notify }: Args): { body: ReactNode; foot: WhoFoot | null } {
+export function useWho({ facts, answers, setAnswers, booking, me, reload, onHandoff, setError, notify }: Args): {
+  body: ReactNode;
+  foot: WhoFoot | null;
+  /** 분야 화면 '아이 성장 상담이 필요하신가요?'에서 왔다 — 아이 이름 칸을 열고, 바꾼 뒤 원문 알림 :3151 */
+  openKidFromGrowth: () => void;
+} {
   const api = useApi();
   /** 열린 칸: 아이 이름 · 다른 분 이름 · 번호 (원문 kidOpen118 · other117) */
   const [open, setOpen] = useState<"kid" | "other" | null>(null);
@@ -79,6 +84,7 @@ export function useWho({ facts, answers, setAnswers, booking, me, reload, onHand
   const [otherPhone, setOtherPhone] = useState("");
   const phoneInput = usePhoneInput(otherPhone, setOtherPhone, formatPhoneOther);
   const [busy, setBusy] = useState(false);
+  const [fromGrowth, setFromGrowth] = useState(false);
   const target = answers.target;
 
   const run = async (f: () => Promise<void>) => {
@@ -100,8 +106,9 @@ export function useWho({ facts, answers, setAnswers, booking, me, reload, onHand
       const b = await api.booking.changeTarget(booking.id, t === "kid" ? { kind: "아이", name: name.trim() } : { kind: "본인" });
       setAnswers(forTarget(answers, t));
       setOpen(null);
-      // 원문 :24134
-      if (t === "kid") notify(`${maskName(b.name)} 님 상담으로 진행해요`);
+      // 원문 :24134 · 분야 화면 아이 성장 줄에서 왔으면 ikToChildOk 알림 :3151
+      if (t === "kid") notify(fromGrowth ? "자녀 상담으로 바꿨어요 · 보호자 동의부터 다시 받을게요" : `${maskName(b.name)} 님 상담으로 진행해요`);
+      setFromGrowth(false);
       await reload();
     });
 
@@ -109,7 +116,10 @@ export function useWho({ facts, answers, setAnswers, booking, me, reload, onHand
   const pickSelf = () => (target === "self" ? setOpen(null) : void toTarget("self"));
   // 아이: 이미 아이면 그대로, 아니면 이름 칸 (원문 who118KidO :24122)
   const pickKid = () => setOpen(target === "kid" ? null : "kid");
-  const pickOther = () => setOpen("other");
+  const pickOther = () => {
+    setFromGrowth(false);
+    setOpen("other");
+  };
   const pick: Record<CheckTarget, () => void> = { self: pickSelf, kid: pickKid, other: pickOther };
   const pressed: CheckTarget = open ?? target;
 
@@ -194,7 +204,11 @@ export function useWho({ facts, answers, setAnswers, booking, me, reload, onHand
       )}
     </div>
   );
-  return { body, foot };
+  const openKidFromGrowth = () => {
+    setFromGrowth(true);
+    setOpen("kid");
+  };
+  return { body, foot, openKidFromGrowth };
 }
 
 /** 다른 분에게 보낸 뒤 (원문 :23952-23957). 이 휴대폰에서는 더 할 일이 없다 */

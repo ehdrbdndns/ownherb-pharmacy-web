@@ -150,6 +150,8 @@ function CheckFlow({
   const [busy, setBusy] = useState(false);
   /** '여기까지 보낼까요?' 확인 칸 (원문 f3-sv :54571) */
   const [askSend, setAskSend] = useState(false);
+  /** 아이 성장 상담 확인 칸 (원문 md.type 'toChild' :3116) */
+  const [askKid, setAskKid] = useState(false);
   const [error, setError] = useState("");
   /** 잠깐 보이는 알림 (원문 toast — 2.2초 뒤 · 화면이 바뀌면 사라짐) */
   const [toast, setToast] = useState("");
@@ -459,6 +461,38 @@ function CheckFlow({
       </div>
     ) : null;
 
+  // 아이 성장 상담 줄 — 어른(만 19세 이상) 본인일 때 분야 카드 아래 · 불편한 곳 문을 고른 문 화면 아래 (원문 childBtn :3084 · :28705 · :28713, 문구 :14321).
+  // 바꾸기는 대상 화면의 아이 이름 칸으로 — 예약 대상을 바꾸려면 아이 이름이 있어야 해서 (원문은 바로 동의 화면 :3151 — 판단)
+  const growthAge = factsOf(ctx).age;
+  const growth =
+    answers.target === "self" && growthAge != null && growthAge >= 19 && (screen.step === "goal" || (screen.step === "start" && answers.start === "body")) ? (
+      <button type="button" className="ui-chip check-choice check-growth" onClick={() => setAskKid(true)}>
+        <span className="check-choice-text">
+          <span className="check-choice-title">아이 성장 상담이 필요하신가요?</span>
+          <span className="check-choice-desc">자녀분 상담으로 바꾸면 아이 기준 질문으로 이어져요</span>
+        </span>
+      </button>
+    ) : null;
+  const kidBox = askKid && (
+    <Sheet title="자녀분 상담으로 바꿀까요?" text="아이 키성장은 아이 기준으로 질문이 이어져요. 대상을 '자녀'로 바꾸고, 보호자 동의와 아이 정보를 다시 받을게요." onClose={() => setAskKid(false)}>
+      <div className="ui-sheet-row">
+        <Button variant="secondary" onClick={() => setAskKid(false)}>
+          취소
+        </Button>
+        <Button
+          autoFocus
+          onClick={() => {
+            setAskKid(false);
+            go("who", "prev");
+            who.openKidFromGrowth();
+          }}
+        >
+          자녀 상담으로 바꾸기
+        </Button>
+      </div>
+    </Sheet>
+  );
+
   // 몸 그림 증상 자세히의 마지막 질문: 같은 부위에 증상이 더 있으면 '다음 · 증상', 없으면 '이 부위 끝 · 다음' (원문 b81AnsNext :22193)
   const after = screens[index + 1];
   const symEnd = screen.region != null && isSymptomStep(screen.step) && after?.arg !== screen.arg;
@@ -524,7 +558,9 @@ function CheckFlow({
     >
       {skipStrip}
       {body}
+      {growth}
       {sendBox}
+      {kidBox}
     </QuestionFrame>
   );
 }

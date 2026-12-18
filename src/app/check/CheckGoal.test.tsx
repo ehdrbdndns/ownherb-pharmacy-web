@@ -234,3 +234,33 @@ describe("이 단계 건너뛰기 (원문 pro56Skip :20294 · :26850 — 분야 
     expect((await api.check.draft())?.skipChk).toBe(true);
   });
 });
+
+describe("아이 성장 상담 줄 (원문 ikToChild :3084 · :14321 · :28705, 확인 칸 :3116 · :3151)", () => {
+  it("어른 본인: 분야 카드 아래 줄 → 확인 칸 → 자녀 상담으로 바꾸기 → 대상 화면 아이 이름 칸 → 아이로 바뀜", async () => {
+    const mock = await started("19900501", "여");
+    const { user, api } = renderApp({ now: NOW, path: "/check", mock });
+    await screen.findByRole("group", { name: "고민 분야" });
+    const link = screen.getByRole("button", { name: /아이 성장 상담이 필요하신가요\?.*자녀분 상담으로 바꾸면 아이 기준 질문으로 이어져요/ });
+
+    await user.click(link);
+    const box = await screen.findByRole("dialog", { name: "자녀분 상담으로 바꿀까요?" });
+    expect(box).toHaveAccessibleDescription("아이 키성장은 아이 기준으로 질문이 이어져요. 대상을 '자녀'로 바꾸고, 보호자 동의와 아이 정보를 다시 받을게요.");
+    await user.click(screen.getByRole("button", { name: "취소" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    await user.click(link);
+    await user.click(screen.getByRole("button", { name: "자녀 상담으로 바꾸기" }));
+    expect(await h1("누가 상담받으세요?")).toBeInTheDocument();
+    await user.type(screen.getByLabelText("아이 이름"), "김하준");
+    await user.click(screen.getByRole("button", { name: "아이 이름으로 시작하기" }));
+    expect(await screen.findByText("자녀 상담으로 바꿨어요 · 보호자 동의부터 다시 받을게요")).toBeInTheDocument();
+    expect((await api.booking.mine())[0].target).toBe("아이");
+  });
+
+  it("만 19세 미만 본인에게는 없다 (원문 minor = 19세 미만 :2799)", async () => {
+    const mock = await started("20090501", "여");
+    renderApp({ now: NOW, path: "/check", mock });
+    await screen.findByRole("group", { name: "고민 분야" });
+    expect(screen.queryByRole("button", { name: /아이 성장 상담이 필요하신가요/ })).toBeNull();
+  });
+});
