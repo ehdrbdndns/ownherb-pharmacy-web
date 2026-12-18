@@ -46,10 +46,13 @@ describe("아이 체크 — 보호자 휴대폰으로 동의 요청", () => {
 
     expect(await h1("누가 상담받으세요?")).toBeInTheDocument();
     expect(next()).toBeDisabled();
+    // 원문 RELN 칩 ' · 아이 기준' (:3111) — 대상 화면부터 모든 화면에
+    expect(screen.getByText("아이 기준")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /예 · 만 14세 미만/ }));
     await user.click(next());
 
     expect(await h1(KID_CONSENT)).toBeInTheDocument();
+    expect(screen.getByText("아이 기준")).toBeInTheDocument();
     expect(screen.getByText("상담과 조제에 필요한 정보만 받아요. 건강 정보는 따로 동의를 받습니다.")).toBeInTheDocument();
     expect(next()).toBeDisabled();
     // 앱 동의는 이미 받음 — 남은 필수는 보호자 동의 하나 (원문 ikCan 기본)
@@ -76,8 +79,9 @@ describe("아이 체크 — 보호자 휴대폰으로 동의 요청", () => {
 
     // 생년월일은 보호자 동의 뒤에 받는다
     expect(await h1("아이: 생년월일")).toBeInTheDocument();
+    expect(screen.getByText("아이 기준")).toBeInTheDocument();
     await user.type(screen.getByRole("textbox", { name: /생년월일 8자리/ }), "20150301");
-    expect(screen.getByText("만 11세")).toBeInTheDocument();
+    expect(screen.getByText("만 11세 · 소아")).toBeInTheDocument();
     await user.click(next());
     expect(await h1("아이: 아이의 기본정보")).toBeInTheDocument();
     expect(await api.check.draft()).toMatchObject({ target: "kid", under14: true, birth: "20150301" });
@@ -246,7 +250,7 @@ describe("경로와 상관없이 만 14세 미만이면", () => {
     await user.click(next());
     await h1("생년월일");
     await user.type(screen.getByRole("textbox", { name: /생년월일 8자리/ }), "20121214");
-    expect(screen.getByText("만 14세")).toBeInTheDocument();
+    expect(screen.getByText("만 14세 · 청소년")).toBeInTheDocument();
     await user.click(next());
     expect(await h1("기본정보")).toBeInTheDocument();
   });

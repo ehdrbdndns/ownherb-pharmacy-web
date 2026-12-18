@@ -17,6 +17,8 @@ export interface QuestionFrameProps {
   /** 진행 0~100 */
   progress: number;
   eyebrow?: string;
+  /** 대상 칩 — 아이면 '아이 기준' (원문 RELN 칩 :3111, 대상 화면부터 모든 화면) */
+  chip?: string;
   title: string;
   titleClassName?: string;
   lead?: string;
@@ -56,6 +58,11 @@ export function QuestionFrame(p: QuestionFrameProps) {
         </div>
         {/* 질문 뒤 금빛 번짐 (원문 A 체크 질문 머리) */}
         <div className="check-q-head glow-host">
+          {p.chip && (
+            <p className="check-chip">
+              <span>{p.chip}</span>
+            </p>
+          )}
           {p.eyebrow && <p className="check-eyebrow">{p.eyebrow}</p>}
           <h1 id={p.titleId} ref={p.headingRef} tabIndex={-1} className={`${p.titleClassName ?? "check-title"} glow`}>
             {p.title}

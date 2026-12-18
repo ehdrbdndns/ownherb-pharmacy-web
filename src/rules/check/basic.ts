@@ -29,9 +29,22 @@ export function ageOf(b: string, today: string): number | null {
 }
 
 /** 생년월일 칸 아래 안내 */
+/** 나이대 (원문 ageBand :2797) — 13세 미만 소아 · 19세 미만 청소년 · 그 위는 '30대 중반'처럼 */
+export const ageBand = (a: number) => (a < 13 ? "소아" : a < 19 ? "청소년" : `${Math.floor(a / 10) * 10}대 ${a % 10 < 4 ? "초반" : a % 10 < 7 ? "중반" : "후반"}`);
+
+/** 생년월일 칸 값 — 점을 찍어 보인다 (원문 fmtBd :28172 '1995.06.12') */
+export function birthDots(b: string): string {
+  const d = b.replace(/\D/g, "").slice(0, 8);
+  return d.length > 6 ? `${d.slice(0, 4)}.${d.slice(4, 6)}.${d.slice(6)}` : d.length > 4 ? `${d.slice(0, 4)}.${d.slice(4)}` : d;
+}
+
+/** 생년월일 아래 한 줄 (원문 birthHTML :28176 '만 36세 · 30대 중반') */
 export function birthMessage(b: string, today: string): string {
   const st = birthState(b, today);
-  if (st === "ok") return `만 ${ageOf(b, today)}세`;
+  if (st === "ok") {
+    const a = ageOf(b, today)!;
+    return `만 ${a}세 · ${ageBand(a)}`;
+  }
   return st === "bad" ? "날짜를 다시 확인해 주세요" : "8자리를 다 넣으면 만 나이가 나와요";
 }
 

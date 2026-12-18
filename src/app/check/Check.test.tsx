@@ -75,7 +75,7 @@ describe("상담 전 체크 — 불편한 곳으로 시작", () => {
     expect(screen.getByText(/질문 2 \//)).toBeInTheDocument();
     expect(next()).toBeDisabled();
     await user.type(screen.getByRole("textbox", { name: /생년월일 8자리/ }), "19900501");
-    expect(screen.getByText("만 36세")).toBeInTheDocument();
+    expect(screen.getByText("만 36세 · 30대 중반")).toBeInTheDocument();
     await user.click(next());
 
     // 체크 안 동의 화면 — 원문 ik-consent 제목 · [다음] · 남은 필수 수 (#135)

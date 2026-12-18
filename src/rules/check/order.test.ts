@@ -305,13 +305,16 @@ describe("진행 칸 (#134 — 원문 posN :54509-54529처럼 단계로 센다)"
     expect(progressOf(two, "pri").n).toBe(progressOf(two, "body").n + 1);
     expect(progressOf(one, "clock")).toEqual(progressOf(two, "clock"));
   });
-  it("N은 문과 상관없이 같다 — 분야로 세고 분야는 없으면 소화 (원문 :54509-54512)", () => {
-    const body = ctx({ ...ADULT, start: "body" });
+  it("문을 고르기 전에는 분야 문으로, 분야는 없으면 소화로 센다 (원문 :54511-54512 — door가 없을 때만 'goal')", () => {
     const goal = ctx({ ...ADULT, start: "goal", goal: "소화" });
     const none = ctx({ ...ADULT, start: null });
-    expect(progressOf(body, "clock").total).toBe(progressOf(goal, "clock").total);
     expect(progressOf(none, "start").total).toBe(progressOf(goal, "clock").total);
-    expect(progressOf(body, "clock").n).toBe(progressOf(goal, "clock").n);
+  });
+  it("몸 문은 몸 문대로 센다 — 분야 · 분야 체크를 세지 않아 시작 → 몸 그림 번호가 건너뛰지 않는다 (#134 인계 2, 원문 ikVis :59103-59105)", () => {
+    const body = ctx({ ...ADULT, start: "body" });
+    const goal = ctx({ ...ADULT, start: "goal", goal: "소화" });
+    expect(progressOf(body, "body").n).toBe(progressOf(body, "start").n + 1);
+    expect(progressOf(body, "clock").total).toBeLessThan(progressOf(goal, "clock").total);
   });
   it("분야 체크와 그 자세히는 한 번호 (원문 pdeep :54512 · :54523)", () => {
     const c = ctx({ ...ADULT, start: "goal", goal: "소화", body: { none: false, regions: [], picks: { "2.3.0": { fromGoalCheck: true } } } });

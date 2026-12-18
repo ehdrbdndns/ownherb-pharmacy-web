@@ -264,7 +264,7 @@ export const CHECK_STEPS: StepDef[] = [
   {
     step: "birth",
     title: "생년월일",
-    lead: "만 나이를 확인해서 보호자 동의가 필요한지 정해요. 생년월일은 나이 확인에만 쓰고, 동의 전에는 저장하지 않아요.",
+    lead: "만 나이를 확인해서 보호자 동의가 필요한지 정해요.", // 원문 birth184 h (:28170) — 한 줄
     check: (f) => {
       const st = birthState(f.answers.birth, f.today);
       return st === "ok" ? null : st === "bad" ? "생년월일을 다시 확인해 주세요" : "생년월일 8자리를 넣어 주세요";
@@ -273,7 +273,7 @@ export const CHECK_STEPS: StepDef[] = [
   // #112 만 14세 미만이면 경로와 상관없이 (N:1855) 동의 화면에서 보호자 동의 — 아이 길은 앞에서 받았으면 여기는 없음 (#135 동의 화면 안으로 :28274)
   consentStep((f) => !guardianFirst(f.answers, f.target) && (!f.consented || needsGuardian(f.answers, f.today))),
   // #133 기본정보 한 화면 (원문 IK basic :3034 · G-ik3 :35214-35421): 작성 · 생년월일 · 나이 줄 → 성별 → 키 · 몸무게 → 키·몸무게 지수 막대
-  // 아이 대상은 제목이 poss('아이의 ', :2922)로 바뀌고 위 줄에 '아이 기준'(원문 'RELN 기준' 칩 :3111)이 붙는다
+  // 아이 대상은 제목이 poss('아이의 ', :2922)로 바뀐다. '아이 기준' 칩(원문 'RELN 기준' :3111)은 화면 틀(QuestionFrame chip)이 모든 화면에 단다
   {
     step: "basic",
     expand: (f) => [
@@ -282,7 +282,6 @@ export const CHECK_STEPS: StepDef[] = [
         step: "basic",
         title: f.target === "kid" ? `${kidPrefix(f)}아이의 기본정보` : "기본정보",
         lead: "용량과 주의 사항을 정하는 데 쓰여요.",
-        ...(f.target === "kid" ? { eyebrow: "아이 기준" } : {}),
         check: (f) => basicError(f.answers, f.age),
       },
     ],
@@ -436,12 +435,12 @@ export function canNext(ctx: CheckContext, id: string, steps: StepDef[] = CHECK_
 /**
  * 진행 'n / N' (#134). 원문 posN(:54509-54529)처럼 센다 — N이 답에 따라 뛰지 않게:
  * - 같은 묶음(unit)의 화면은 한 칸: 몸 그림(부위 고르기 · 부위 · 증상 자세히 · 다른 부위 · 확인), 분야 체크와 그 자세히(:54512 · :54523), 추가 안전 확인, 생리 · 임신 · 수유
- * - 문은 분야로, 분야는 없으면 '소화'로 센다(:54511-54512) · 1순위 고민은 숨어 있어도 제 칸(:54513-54514) · 동의는 마쳐도 센다
+ * - 문을 고르기 전에는 분야 문으로, 분야는 없으면 '소화'로 센다(:54511-54512) · 몸 문은 분야 · 분야 체크를 세지 않는다(ikVis :59103-59105, #135) · 1순위 고민은 숨어 있어도 제 칸(:54513-54514) · 동의는 마쳐도 센다
  * - 확인 화면 전에는 N-1까지만(:54525)
  */
 export function progressOf(ctx: CheckContext, id: string, steps: StepDef[] = CHECK_STEPS): { n: number; total: number } {
   const a = ctx.answers;
-  const counted: CheckContext = { ...ctx, consented: false, answers: { ...a, start: "goal", goal: a.goal ?? "소화" } };
+  const counted: CheckContext = { ...ctx, consented: false, answers: { ...a, start: a.start ?? "goal", goal: a.goal ?? "소화" } };
   const list = build(
     counted,
     steps.map((d) => (d.step === "pri" ? { ...d, show: undefined } : d)),

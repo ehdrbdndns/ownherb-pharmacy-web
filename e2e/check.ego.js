@@ -201,7 +201,7 @@ async function basics(S, { consent, sex = "남자", start = "불편한 곳으로
     const before = await nextBtn();
     if (!before.disabled) throw new Error("생년월일 없이 다음이 열려 있어요");
     await p.fill('main input[inputmode="numeric"]', "19900501");
-    await p.waitForSelector("text=만 36세", { state: "visible", timeout: 5000 });
+    await p.waitForSelector("text=본인이 직접 동의해요", { state: "visible", timeout: 5000 }); // 만 나이 칸 (원문 G-ik2 ageSync)
     const d1 = await checkDesign("생년월일");
     await p.screenshot({ path: `${SHOTS}/check-${S.key}-1-birth.png`, fullPage: true });
     // 버그 고침 #133: 생년월일 칸에서 Enter = [다음]

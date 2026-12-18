@@ -434,6 +434,7 @@ function CheckFlow({
       count={`질문 ${pg.n} / ${pg.total}`}
       progress={progress}
       eyebrow={screen.eyebrow}
+      chip={answers.target === "kid" ? "아이 기준" : undefined}
       title={screen.title}
       titleClassName={isSymptomStep(screen.step) ? "check-title check-title--display" : "check-title"}
       lead={screen.lead}

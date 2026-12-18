@@ -3,7 +3,7 @@
 import { useEffect, useId, useState, type ReactNode } from "react";
 import type { CheckAnswers, CheckTarget } from "../../api/types";
 import { Checkbox, Chip, TextField } from "../../ui";
-import { BMI_SCALE, BMI_TICKS, KID_BMI_NOTE, birthMessage, birthMonthText, birthState, bmiOf, bmiPos, bmiZone, hwExample, parseSize, settleSize, showBmiBar, sizeBad } from "../../rules/check/basic";
+import { BMI_SCALE, BMI_TICKS, KID_BMI_NOTE, ageBand, birthDots, birthMessage, birthMonthText, birthState, bmiOf, bmiPos, bmiZone, hwExample, parseSize, settleSize, showBmiBar, sizeBad } from "../../rules/check/basic";
 import { answerPick, choosePri, regionTap, setNone, setSex, togglePick, toggleRegion, toggleTod, undoneRegions } from "../../rules/check/body";
 import { pickedIds } from "../../rules/check/order";
 import { FIG_PARTS, doneRegions, figureParts, heatOf, mapRows, missedFor, preList } from "../../rules/check/figure";
@@ -13,7 +13,7 @@ import { AGE_BY_GUARDIAN_NOTE, APP_CONS, APP_CONS_RETRACT, APP_CONS_SENS_NOTE, A
 import { setExtra, setGoal, toggleCell, toggleSub } from "../../rules/check/goalCheckLink";
 import { GOAL_BY_KEY, MENS_OPTIONS, cardExamples, cellOn, cellsOf, extraList, extraVal, goalsFor, pregAsked, setPreg } from "../../rules/check/goals";
 import { bySev, picksIn, type Facts, type Screen } from "../../rules/check/order";
-import { GUARDIAN_AGE } from "../../rules/check/guardian";
+import { GUARDIAN_AGE, guardianFirst } from "../../rules/check/guardian";
 import { reviewBoard, type ReviewCell, type ReviewIcon } from "../../rules/check/review";
 import { A01O, A02O, DAYS, REGIONS, TOD, SEARCH_LABEL, SINCE, SYM_BY_ID, groupsOf, regionOf, searchLine, searchPlaceholder, searchSyms, topOf, GROUP_PAGE, type PopAdds } from "../../rules/check/symptoms";
 import type { AppConsentInput } from "../../api/types";
@@ -68,15 +68,22 @@ const indexed = (xs: string[]): [number, string][] => xs.map((t, i) => [i, t]);
 /** onEnter: 칸에서 Enter = [다음] (버그 고침 #133 — 원문은 Enter에 아무 일도 없음). [다음]과 같은 길이라 다 넣기 전에는 넘어가지 않는다 */
 export function BirthScreen({ facts, answers, onChange, onEnter }: ScreenProps & { onEnter?: () => void }) {
   const st = birthState(answers.birth, facts.today);
+  // 원문 birthHTML who (:28174): 아이 · 대신 온 분이면 이름표 앞에
+  const who = facts.target === "kid" ? "아이 " : facts.target === "other" ? "복용하실 분의 " : "";
   return (
-    <div className="check-body">
+    <div className="check-body check-birth">
       <TextField
-        label="생년월일 8자리"
-        hint="예: 19900501"
+        label={
+          <>
+            {who}생년월일 <small className="check-label-sub">8자리 · 예: 19950612</small>
+          </>
+        }
+        placeholder="1995.06.12"
         inputMode="numeric"
         autoComplete="bday"
-        maxLength={8}
-        value={answers.birth}
+        maxLength={10}
+        className="check-birth-field"
+        value={birthDots(answers.birth)}
         error={st === "bad" ? "날짜를 다시 확인해 주세요" : undefined}
         onChange={(e) => onChange({ ...answers, birth: e.target.value.replace(/\D/g, "").slice(0, 8) })}
         onKeyDown={(e) => {
@@ -85,14 +92,59 @@ export function BirthScreen({ facts, answers, onChange, onEnter }: ScreenProps &
           onEnter?.();
         }}
       />
-      {st !== "bad" && (
-        <p className="check-note" aria-live="polite">
-          {birthMessage(answers.birth, facts.today)}
+      {st !== "bad" && <BirthAge text={birthMessage(answers.birth, facts.today)} age={st === "ok" ? facts.age : null} />}
+      {/* 원문 tip (:28177) — 아이 길에서 이미 앞에서 보호자 동의를 받았으면 '다음 화면'이 아니니 뺀다 */}
+      {facts.age != null && facts.age < GUARDIAN_AGE && !guardianFirst(answers, facts.target) && (
+        <p className="check-note">
+          만 14세 미만이에요 · 다음 화면에서 <b>보호자 동의</b>를 받아요. 보호자가 없으면 보호자 휴대폰으로 동의 요청을 보낼 수 있어요.
         </p>
       )}
-      {facts.age != null && facts.age < GUARDIAN_AGE && (
-        <p className="check-note">만 14세 미만이에요 · 다음 화면에서 보호자 동의를 받아요.</p>
-      )}
+    </div>
+  );
+}
+
+/** 만 나이 칸 (원문 G-ik2 ageSync :35057-35078): 큰 숫자 · 나이대 · 0 / 만 14세 / 90세 눈금 · 손잡이 · 본인 동의 여부. 나이 전에는 점선 안내 */
+const AGE_MAX = 90;
+function BirthAge({ text, age }: { text: string; age: number | null }) {
+  if (age == null)
+    return (
+      <div className="check-age is-empty" aria-live="polite">
+        <p className="check-age-s">
+          <i aria-hidden="true">·</i>
+          {text}
+        </p>
+      </div>
+    );
+  const under = age < GUARDIAN_AGE;
+  const pos = Math.max(0, Math.min(100, (age / AGE_MAX) * 100));
+  const thr = (GUARDIAN_AGE / AGE_MAX) * 100;
+  return (
+    <div className={under ? "check-age is-under" : "check-age"}>
+      <p className="ui-visually-hidden" aria-live="polite">
+        {text}
+      </p>
+      <div className="check-age-n" aria-hidden="true">
+        <span>만</span>
+        <b>{age}</b>
+        <span>세</span>
+        <em>{ageBand(age)}</em>
+      </div>
+      <div className="check-bmi-z">
+        <div className="check-bmi-track" role="img" aria-label={`만 ${age}세 · 만 ${GUARDIAN_AGE}세 기준 눈금`}>
+          <i className="check-age-seg is-u" style={{ flexBasis: `${thr}%` }} />
+          <i className="check-age-seg is-a" />
+        </div>
+        <span className="check-bmi-knob" style={{ left: `${pos}%` }} />
+        <div className="check-bmi-ticks check-age-ticks">
+          <em style={{ left: 0 }}>0</em>
+          <em style={{ left: `${thr}%` }}>만 {GUARDIAN_AGE}세</em>
+          <em style={{ right: 0, left: "auto" }}>{AGE_MAX}세</em>
+        </div>
+      </div>
+      <p className="check-age-s">
+        <i aria-hidden="true">{under ? "!" : "✓"}</i>
+        {under ? "보호자 동의가 먼저 필요해요" : "본인이 직접 동의해요"}
+      </p>
     </div>
   );
 }

@@ -203,10 +203,10 @@ describe("기본정보 — 성별 · 키 · 몸무게 한 화면, 나이별 범�
     expect(list.map((x) => x.id)).not.toContain("sex");
     expect(list.map((x) => x.id)).not.toContain("size");
   });
-  it("아이 대상은 원문처럼 '아이: 아이의 기본정보' + 머리 '아이 기준' (원문 :3034 · poss :2922 · :28310 · :3111)", () => {
+  it("아이 대상은 원문처럼 '아이: 아이의 기본정보' (원문 :3034 · poss :2922 · :28310) — '아이 기준' 칩은 화면 틀이 모든 화면에 단다 (:3111, #135)", () => {
     const kid = checkScreens(ctx({ target: "kid", under14: false, birth: bornAt(10), sex: "여" })).find((x) => x.id === "basic");
     expect(kid?.title).toBe("아이: 아이의 기본정보");
-    expect(kid?.eyebrow).toBe("아이 기준");
+    expect(kid?.eyebrow).toBeUndefined();
     const grown = checkScreens(ctx({ target: "kid", under14: false, birth: bornAt(20), sex: "여" })).find((x) => x.id === "basic");
     expect(grown?.title).toBe("아이의 기본정보"); // '아이: '는 만 19세 미만만 (:28310)
     expect(checkScreens(ctx(WOMAN)).find((x) => x.id === "basic")?.eyebrow).toBeUndefined();

@@ -174,6 +174,31 @@ describe("옛 이어서 하기 (#133 전: 성별 · 키와 몸무게 두 화면)
   });
 });
 
+describe("생년월일 화면 — 원문대로 (birthHTML :28173-28181 · G-ik2 ageSync :35057-35078, #133 인계)", () => {
+  it("도움말 한 줄 · '생년월일 8자리 · 예: 19950612' · 점 찍힌 값 · 빈 칸 안내 → 만 나이 칸(나이대 · 0 / 만 14세 / 90세 · 본인이 직접 동의해요)", async () => {
+    const { user } = await at("birth", { birth: "" });
+    expect(await h1("생년월일")).toBeInTheDocument();
+    expect(screen.getByText("만 나이를 확인해서 보호자 동의가 필요한지 정해요.")).toBeInTheDocument();
+    const box = screen.getByRole("textbox", { name: "생년월일 8자리 · 예: 19950612" });
+    expect(box).toHaveAttribute("placeholder", "1995.06.12");
+    expect(screen.getByText("8자리를 다 넣으면 만 나이가 나와요")).toBeInTheDocument();
+    await user.type(box, "19900612");
+    expect(box).toHaveValue("1990.06.12");
+    expect(screen.getByText("만 36세 · 30대 중반")).toBeInTheDocument();
+    const bar = screen.getByRole("img", { name: "만 36세 · 만 14세 기준 눈금" });
+    expect(bar.parentElement).toHaveTextContent("0만 14세90세");
+    expect(screen.getByText("본인이 직접 동의해요")).toBeInTheDocument();
+  });
+
+  it("만 14세 미만이면 '보호자 동의가 먼저 필요해요' + 원문 안내", async () => {
+    const { user } = await at("birth", { birth: "" });
+    await user.type(await screen.findByRole("textbox", { name: /생년월일 8자리/ }), "20150301");
+    expect(screen.getByText("만 11세 · 소아")).toBeInTheDocument();
+    expect(screen.getByText("보호자 동의가 먼저 필요해요")).toBeInTheDocument();
+    expect(screen.getByText(/만 14세 미만이에요 · 다음 화면에서/)).toHaveTextContent("만 14세 미만이에요 · 다음 화면에서 보호자 동의를 받아요. 보호자가 없으면 보호자 휴대폰으로 동의 요청을 보낼 수 있어요.");
+  });
+});
+
 describe("버그: 생년월일 화면에서 Enter로 다음으로 넘어간다", () => {
   it("8자리를 다 넣고 Enter → 다음 화면 · 7자리에서 Enter는 그대로", async () => {
     const { user } = await at("birth", { birth: "" });

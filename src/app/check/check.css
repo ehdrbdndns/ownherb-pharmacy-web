@@ -78,6 +78,20 @@
 }
 
 .check-q-head .check-lead,
+/* 대상 칩 '아이 기준' (원문 .pl.g :3111 — 금색 글자 · 어두운 바탕 작은 칸) */
+.check-chip {
+  margin: 0;
+}
+
+.check-chip span {
+  display: inline-block;
+  padding: var(--space-1) var(--space-2);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-hover);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-medium);
+}
+
 .check-q-head .check-eyebrow {
   color: var(--color-text-control);
 }
@@ -1550,4 +1564,131 @@ a.home-check:hover .home-check-title {
 /* 다른 부위 더 고르기 (원문 .b81-f.f123 .b81-b min-height 52 · 16 · 굵게 :35697) */
 .check-map-more.ui-btn {
   min-height: var(--map-more-h);
+}
+
+/* 생년월일 (원문 birthHTML :28173 · G-ik2 :34895-34915): 이름표 옆 작은 '8자리 · 예' · 큰 점 찍힌 값 · 만 나이 칸 */
+.check-label-sub {
+  margin-left: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-regular);
+}
+
+.check-birth-field .ui-field-input {
+  font-size: var(--font-size-display);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+
+.check-age {
+  display: grid;
+  gap: var(--exact-bmi-gap);
+  padding: var(--space-4) 0;
+  box-shadow: var(--shadow-hairline);
+}
+
+/* 나이 전: 점선 안내 (원문 .g2-age.empty) */
+.check-age.is-empty {
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px dashed var(--color-line-strong);
+  border-bottom: 1px dashed var(--color-line-strong);
+  box-shadow: none;
+}
+
+.check-age-n {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.check-age-n span {
+  color: var(--color-text-body);
+  font-size: var(--font-size-h3);
+  font-weight: var(--font-weight-bold);
+}
+
+/* 큰 숫자는 키·몸무게 지수와 같은 금색 명조 (docs/style-colors.md '큰 숫자 금색 명조 300') */
+.check-age-n b {
+  color: var(--color-accent);
+  font-family: var(--font-family-serif);
+  font-size: var(--font-size-bmi);
+  font-weight: var(--font-weight-light);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.check-age-n em {
+  margin-left: auto;
+  color: var(--color-accent);
+  font-size: var(--font-size-label);
+  font-style: normal;
+  font-weight: var(--font-weight-bold);
+}
+
+/* 만 14세 아래 칸은 채움 · 위 칸은 금색 테 (원문 i.u · i.a) */
+.check-age-seg {
+  display: block;
+  height: 100%;
+}
+
+.check-age-seg.is-u {
+  flex: none;
+  background: var(--color-warn-soft);
+  box-shadow: inset 0 0 0 1px var(--color-warn);
+}
+
+.check-age-seg.is-a {
+  flex: 1;
+  border-left: 2px solid var(--color-bg);
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+}
+
+.check-age-ticks em:first-child {
+  transform: none;
+}
+
+.check-age-ticks em:last-child {
+  transform: none;
+}
+
+.check-age-s {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--color-accent);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-bold);
+}
+
+.check-age-s i {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--space-6);
+  height: var(--space-6);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: var(--font-size-small);
+  font-style: normal;
+}
+
+.check-age.is-under .check-age-s {
+  color: var(--color-warn);
+}
+
+.check-age.is-under .check-age-s i {
+  background: var(--color-warn);
+}
+
+.check-age.is-empty .check-age-s {
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-medium);
+}
+
+.check-age.is-empty .check-age-s i {
+  background: var(--color-line-strong);
+  color: var(--color-text-muted);
 }

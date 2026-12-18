@@ -1,7 +1,7 @@
-import { useId, type InputHTMLAttributes } from "react";
+import { useId, type InputHTMLAttributes, type ReactNode } from "react";
 
 export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "id"> {
-  label: string;
+  label: ReactNode;
   /** 늘 보이는 도움말 */
   hint?: string;
   /** 틀렸을 때 글. 있으면 aria-invalid + 느낌표 표시 + 글로 알린다 */
