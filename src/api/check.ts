@@ -12,7 +12,7 @@ export type CheckStart = "goal" | "body";
 /** 고민 분야 8개 (원문 GOALS, N:2713). 한 사람에게는 나이 · 성별에 맞는 6개 안팎만 카드로 보인다 */
 export type GoalKey = "뷰티" | "다이어트" | "여성" | "수면" | "원기" | "소화" | "남성" | "아이";
 /** 추가 안전 확인 질문 (먹고 토함 · 피임약 · 주의력결핍 약, N:55910) — 값 0 아니요 · 1 예 · 2 모름 */
-export type ExtraId = "purge" | "oc" | "adhd";
+export type ExtraId = "purge" | "oc" | "adhd" | "hrt";
 /** 생리 · 임신 · 수유 질문 (N:56000 부근 PGQ) — 값 0 아니요 · 1 예 · 2 모름. 만 15~18세는 maybe 하나만 */
 export type PregId = "now" | "plan" | "lact" | "ivf" | "maybe";
 /** 성별 (화면 표기는 나이와 상관없이 '여자 · 남자', N:1855) */

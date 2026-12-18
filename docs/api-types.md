@@ -254,7 +254,7 @@ type GoalKey = "뷰티" | "다이어트" | "여성" | "수면" | "원기" | "소
 추가 안전 확인 질문 (먹고 토함 · 피임약 · 주의력결핍 약, N:55910) — 값 0 아니요 · 1 예 · 2 모름
 
 ```ts
-type ExtraId = "purge" | "oc" | "adhd";
+type ExtraId = "purge" | "oc" | "adhd" | "hrt";
 ```
 
 ### `PregId`

@@ -116,6 +116,9 @@ export function reviewBoard(f: Facts): ReviewBoard {
 
   const adhd = extraList(a).find((x) => x.id === "adhd");
   if (adhd) add("주의력결핍 약", "doc", /* 용어집: 추가 안전 확인 */ ANS3[extraVal(a, adhd) ?? -1] ?? DASH, "extra:adhd");
+  // 원문 :14978 — 갱년기 칸을 고른 여성건강
+  const hrt = extraList(a).find((x) => x.id === "hrt");
+  if (hrt) add("여성호르몬 치료", "doc", /* 용어집: 추가 안전 확인 */ ANS3[extraVal(a, hrt) ?? -1] ?? DASH, "extra:hrt");
 
   const empties = cells.filter((c) => c.empty).length;
   const mustMiss = cells.some((c) => c.empty && c.must);

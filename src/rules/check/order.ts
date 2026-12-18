@@ -245,7 +245,7 @@ function extraSafety(f: Facts): ScreenSpec[] {
     arg: x.id,
     title: kidPrefix(f) + x.q,
     eyebrow: "추가 안전 확인",
-    check: (g: Facts) => (extraVal(g.answers, x) != null ? null : x.options.length > 2 ? "답을 골라 주세요 · 모르면 ‘모름’" : "아니요 · 예 중에서 골라 주세요"),
+    check: (g: Facts) => (extraVal(g.answers, x) != null ? null : x.miss ?? (x.options.length > 2 ? "답을 골라 주세요 · 모르면 ‘모름’" : "아니요 · 예 중에서 골라 주세요")),
   }));
 }
 

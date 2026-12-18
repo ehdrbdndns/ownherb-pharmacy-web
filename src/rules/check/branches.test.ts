@@ -1,11 +1,12 @@
 // 체크 두 갈래 · 나이 · 성별 조건 단위 시험 (티켓 #111). 순서 모듈(order.ts)이 어떤 답에서 어떤 화면을 보이고 숨기는지만 본다.
 // 기대값은 새 기준 문서에서 손으로 적었다: 두 갈래 N:28670-28688 · N:59020, 추가 안전 확인 N:56013-56020, 임신 N:55909 · N:2800, 키 · 몸무게 N:1754.
 import type { CheckAnswers } from "../../api/check";
-import { toggleCell, setExtra } from "./goalCheckLink";
+import { toggleCell, toggleSub, setExtra } from "./goalCheckLink";
 import { pregEff } from "./goals";
 import { CELLS } from "./cells";
 import { setAllNo, setDx } from "./life";
-import { canNext, checkScreens, newAnswers, resumeAt, submitError, type CheckContext } from "./order";
+import { canNext, checkScreens, factsOf, newAnswers, resumeAt, submitError, type CheckContext } from "./order";
+import { reviewBoard } from "./review";
 
 const TODAY = "2026-12-14";
 const ctx = (a: Partial<CheckAnswers> = {}): CheckContext => ({ answers: { ...newAnswers(), ...a }, consented: true, today: TODAY });
@@ -107,6 +108,21 @@ describe("추가 안전 확인 — 분야를 골랐을 때만, 체크 답과 상
     expect(canNext({ ...c, answers: setExtra(c.answers, "purge", 0) }, "extra:purge").ok).toBe(true);
     const kid = ctx({ start: "goal", birth: bornAt(10), sex: "남", goal: "아이" });
     expect(canNext({ ...kid, answers: setExtra(kid.answers, "adhd", 2) }, "extra:adhd").ok).toBe(true);
+  });
+  it("여성건강에서 '갱년기 관련 불편감'을 골랐으면 '여성호르몬 치료 중인가요?'(아니요 · 예 · 모름)를 더 묻는다 — 점검 중 찾은 빠진 질문 (원문 ikMeno fu73 :14956 · 막힘 :14987)", () => {
+    const base = { ...newAnswers(), ...WOMAN, start: "goal" as const, goal: "여성" as const };
+    expect(extra(base)).toEqual(["extra:oc"]);
+    const meno = toggleSub(base, "4.4.20");
+    expect(extra(meno)).toEqual(["extra:oc", "extra:hrt"]);
+    const c = ctx(meno);
+    const s = checkScreens(c).find((x) => x.id === "extra:hrt")!;
+    expect(s.title).toBe("여성호르몬 치료 중인가요?");
+    expect(canNext(c, "extra:hrt")).toEqual({ ok: false, reason: "여성호르몬 치료 여부를 골라 주세요" });
+    expect(canNext(ctx(setExtra(meno, "hrt", 2)), "extra:hrt").ok).toBe(true);
+    // 확인판 칸 '여성호르몬 치료' (원문 :14978)
+    const cellOf = (a: CheckAnswers) => reviewBoard(factsOf({ answers: a, consented: true, today: TODAY })).cells.find((x) => x.label === "여성호르몬 치료");
+    expect(cellOf(base)).toBeUndefined();
+    expect(cellOf(setExtra(meno, "hrt", 1))?.text).toBe("예");
   });
   it("분야 체크에서 '토한 적'을 이미 골랐으면 예로 읽어 다시 답하게 하지 않는다", () => {
     const a = toggleCell({ ...newAnswers(), ...WOMAN, start: "goal", goal: "다이어트" }, cell("dt.purge"));

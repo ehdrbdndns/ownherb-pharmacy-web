@@ -86,15 +86,26 @@ export interface ExtraQ {
   q: string;
   /** [글, 값] */
   options: [string, 0 | 1 | 2][];
+  /** 비었을 때 막힘 안내 (원문에 따로 있을 때만) */
+  miss?: string;
 }
 const YN: ExtraQ["options"] = [["아니요", 0], ["예", 1]];
-export const EXTRA_QS: (ExtraQ & { show: (goal: GoalKey | null, sex: CheckSex | null) => boolean })[] = [
+export const EXTRA_QS: (ExtraQ & { show: (goal: GoalKey | null, sex: CheckSex | null, a: CheckAnswers) => boolean })[] = [
   { id: "purge", key: "dt.purge", q: "먹고 나서 일부러 토하거나 설사약 · 이뇨제를 쓴 적이 있나요?", options: YN, show: (g) => g === "다이어트" },
   { id: "oc", key: "fm.oc", q: "피임약이나 여성호르몬제를 먹고 있나요?", options: YN, show: (g, s) => g === "여성" && s === "여" },
   { id: "adhd", key: null, q: "주의력결핍 등으로 병원 약을 먹나요?", options: [...YN, ["모름", 2]], show: (g) => g === "아이" },
+  // 원문 ikMeno fu73 (:14952 · :14956 · 막힘 :14987): 여성건강에서 '갱년기 관련 불편감'을 고른 사람만
+  {
+    id: "hrt",
+    key: null,
+    q: "여성호르몬 치료 중인가요?",
+    options: [...YN, ["모름", 2]],
+    miss: "여성호르몬 치료 여부를 골라 주세요",
+    show: (g, s, a) => g === "여성" && s === "여" && cellOn(a, CELLS.find((c) => c.key === "fm.meno")!),
+  },
 ];
 /** 이 답으로 물어야 하는 추가 안전 확인 질문 (고민 분야로 시작하지 않았으면 없음) */
-export const extraList = (a: CheckAnswers): ExtraQ[] => (a.start === "goal" ? EXTRA_QS.filter((x) => x.show(a.goal, a.sex)) : []);
+export const extraList = (a: CheckAnswers): ExtraQ[] => (a.start === "goal" ? EXTRA_QS.filter((x) => x.show(a.goal, a.sex, a)) : []);
 /** 답. 피임약 · 토함은 분야 체크 칸을 켜도 '예' */
 export const extraVal = (a: CheckAnswers, x: ExtraQ): 0 | 1 | 2 | null => (x.key && a.chk.includes(x.key) ? 1 : a.extra[x.id] ?? null);
 
