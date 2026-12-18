@@ -164,8 +164,10 @@
   text-align: left;
 }
 
-.check-choice.ui-chip:hover:not(:disabled) {
-  border-color: var(--color-line-strong);
+@media (hover: hover) {
+  .check-choice.ui-chip:hover:not(:disabled) {
+    border-color: var(--color-line-strong);
+  }
 }
 
 .check-choice.ui-chip[aria-pressed="true"] {
@@ -486,8 +488,10 @@
   border-bottom: var(--border-width) solid var(--color-border);
 }
 
-.check-hw:hover {
-  border-bottom-color: var(--color-accent);
+@media (hover: hover) {
+  .check-hw:hover {
+    border-bottom-color: var(--color-accent);
+  }
 }
 
 .check-hw:has(.check-hw-input[aria-invalid="true"]) {
@@ -917,8 +921,10 @@ html:has(.check-foot) {
   line-height: var(--line-height-body);
 }
 
-a.home-check:hover .home-check-title {
-  color: var(--color-accent-hover);
+@media (hover: hover) {
+  a.home-check:hover .home-check-title {
+    color: var(--color-accent-hover);
+  }
 }
 
 /* 잠김: 단추가 아님 — 채움 없이 점선 테두리 + 자물쇠 + 까닭 글 (꺼짐은 흐린 색만으로 알리지 않는다) */
@@ -1262,9 +1268,11 @@ a.home-check:hover .home-check-title {
   min-height: var(--exact-fig-row-h-more);
 }
 
-.check-fig-row.ui-chip:hover:not(:disabled) {
-  border-color: transparent;
-  box-shadow: inset 0 calc(-1 * var(--border-width)) 0 var(--color-line-strong);
+@media (hover: hover) {
+  .check-fig-row.ui-chip:hover:not(:disabled) {
+    border-color: transparent;
+    box-shadow: inset 0 calc(-1 * var(--border-width)) 0 var(--color-line-strong);
+  }
 }
 
 /* 고름: ✓ 금 · 글자 밝은 금 · 금 밑줄 (원문 .b100-rb.on) */
@@ -1443,8 +1451,10 @@ a.home-check:hover .home-check-title {
   line-height: 1;
 }
 
-.check-map-row:hover {
-  box-shadow: inset 0 calc(-1 * var(--border-width)) 0 var(--color-line-strong);
+@media (hover: hover) {
+  .check-map-row:hover {
+    box-shadow: inset 0 calc(-1 * var(--border-width)) 0 var(--color-line-strong);
+  }
 }
 
 .check-map-row:focus-visible {

@@ -212,3 +212,33 @@ describe("부품 누르는 영역 · 입력 글자 (ui.css)", () => {
     expect(decl(block(UI, ".ui-field-input {"), "font-size")).toBe("var(--font-size-input)");
   });
 });
+
+describe("누른 뒤 테두리가 남지 않는다 (#135 — 터치 화면은 :hover가 눌린 채 남는다)", () => {
+  /** @media (hover: hover) 블록 밖에 있는 :hover 선택자 */
+  function looseHovers(css: string): string[] {
+    const out: string[] = [];
+    let depth = 0;
+    const media: boolean[] = [];
+    let sel = "";
+    for (let i = 0; i < css.length; i++) {
+      const c = css[i];
+      if (c === "{") {
+        const head = sel.trim();
+        media.push(/^@media[^{]*\(\s*hover\s*:\s*hover\s*\)/.test(head));
+        if (!head.startsWith("@") && head.includes(":hover") && !media.slice(0, depth).some(Boolean)) out.push(head);
+        depth++;
+        sel = "";
+      } else if (c === "}") {
+        depth--;
+        media.pop();
+        sel = "";
+      } else if (c === ";") sel = "";
+      else sel += c;
+    }
+    return out;
+  }
+
+  it.each(OTHER_CSS.map((x) => [x.file, x.css] as const))("%s: :hover는 @media (hover: hover) 안에만", (_f, css) => {
+    expect(looseHovers(css)).toEqual([]);
+  });
+});

@@ -53,9 +53,11 @@
   letter-spacing: var(--tracking-button);
 }
 
-.ui-btn--primary:hover:not(:disabled) {
-  background: var(--color-accent-soft);
-  border-color: var(--color-accent-hover);
+@media (hover: hover) {
+  .ui-btn--primary:hover:not(:disabled) {
+    background: var(--color-accent-soft);
+    border-color: var(--color-accent-hover);
+  }
 }
 
 /* 보조 단추: 바탕 없음 · 옅은 헤어라인 윤곽 · 단추 글자색 (원문 A '다음' 윤곽 N:58257) */
@@ -65,9 +67,11 @@
   color: var(--color-text-control);
 }
 
-.ui-btn--secondary:hover:not(:disabled) {
-  border-color: var(--color-accent);
-  color: var(--color-text);
+@media (hover: hover) {
+  .ui-btn--secondary:hover:not(:disabled) {
+    border-color: var(--color-accent);
+    color: var(--color-text);
+  }
 }
 
 /* 조용한 단추: 바탕 · 윤곽 없음, 아래 헤어라인 (원문 A 보조 링크 N:58252) */
@@ -80,9 +84,11 @@
   letter-spacing: 0;
 }
 
-.ui-btn--quiet:hover:not(:disabled) {
-  border-bottom-color: var(--color-accent);
-  color: var(--color-text);
+@media (hover: hover) {
+  .ui-btn--quiet:hover:not(:disabled) {
+    border-bottom-color: var(--color-accent);
+    color: var(--color-text);
+  }
 }
 
 /* 꺼짐: 채움을 빼고 점선 — 흐린 색만으로 알리지 않는다 */
@@ -118,8 +124,10 @@
   transition: background-color var(--motion-duration) ease, border-color var(--motion-duration) ease;
 }
 
-.ui-chip:hover:not(:disabled) {
-  border-color: var(--color-border);
+@media (hover: hover) {
+  .ui-chip:hover:not(:disabled) {
+    border-color: var(--color-border);
+  }
 }
 
 /* 고름: 금색 윤곽(2px — 색 말고 두께로도) + 옅은 금 판 + 선택됨 글자색 + ✓ (원문 A N:58261) */
@@ -160,8 +168,10 @@
   font-size: var(--font-size-input);
 }
 
-.ui-field-input:hover {
-  border-bottom-color: var(--color-accent);
+@media (hover: hover) {
+  .ui-field-input:hover {
+    border-bottom-color: var(--color-accent);
+  }
 }
 
 .ui-field-input::placeholder {
