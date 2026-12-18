@@ -64,7 +64,7 @@ describe("몸 그림 부위 화면 — 증상 찾기", () => {
     expect(await h1("머리 · 얼굴")).toBeInTheDocument();
     await user.type(screen.getByRole("searchbox", { name: "증상 찾기" }), "쥐");
     await user.type(screen.getByRole("textbox", { name: /그 밖에 · 직접 쓰기/ }), "턱이 뻐근해요");
-    await user.click(screen.getByRole("button", { name: /^다음( · 확인으로)?$/ }));
+    await user.click(screen.getByRole("button", { name: "고를 것 없음 · 다음" }));
     expect(await h1("마음")).toBeInTheDocument();
     const box = screen.getByRole("searchbox", { name: "증상 찾기" });
     expect(box).toHaveValue("");

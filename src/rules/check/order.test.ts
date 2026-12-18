@@ -106,10 +106,19 @@ describe("다음으로 가기 (답해야 다음)", () => {
     expect(canNext(ctx({ ...ADULT, body: { none: false, regions: [2], picks: {} } }), "body").ok).toBe(true);
   });
 
-  it("고른 부위에서 증상을 하나 이상 골라야 다음", () => {
-    const c = ctx({ ...ADULT, body: { none: false, regions: [2], picks: {} } });
-    expect(canNext(c, "region:2").ok).toBe(false);
+  it("고른 부위에서 고를 증상이 없으면 그대로 다음 — 원문 '고를 것 없음 · 다음' (b81SymNext :22184 · :22214, #135)", () => {
+    const c = ctx({ ...ADULT, body: { none: false, regions: [2, 6], picks: {} } });
+    expect(canNext(c, "region:2").ok).toBe(true);
+    expect(nextScreen(c, "region:2")).toBe("region:6");
     expect(canNext(ctx({ ...ADULT, body: { none: false, regions: [2], picks: { "2.3.1": {} } } }), "region:2").ok).toBe(true);
+  });
+
+  it("증상 자세히 머리 · 막힘 안내는 원문 b81 ask (:22186-22193)", () => {
+    const c = ctx({ ...ADULT, body: { none: false, regions: [0], picks: { "0.0.0": {}, "0.0.1": {} } } });
+    const s = checkScreens(c).filter((x) => x.step === "days");
+    expect(s.map((x) => x.eyebrow)).toEqual(["머리 · 얼굴 · 증상 1 / 2", "머리 · 얼굴 · 증상 2 / 2"]);
+    expect(canNext(c, "days:0.0.0")).toEqual({ ok: false, reason: "지난 7일 중 며칠 있었는지 골라 주세요" });
+    expect(canNext(c, "sev:0.0.0")).toEqual({ ok: false, reason: "얼마나 불편한지 1~10에서 골라 주세요" });
   });
 
   it("증상 자세히는 답해야 다음: 며칠 1~4 · 강도 1~10 — 언제부터는 막지 않는다 (원문 must :55979)", () => {

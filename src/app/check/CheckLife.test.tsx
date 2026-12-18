@@ -25,7 +25,7 @@ async function seeded(answers: Partial<CheckAnswers>) {
 
 const h1 = (name: string) => screen.findByRole("heading", { level: 1, name });
 /** 아래 단추 — 다음 · 몸 그림의 'n곳 (더) 고름 · 증상 고르기' · '더 없어요 · 다음' (#132) */
-const next = () => screen.getByRole("button", { name: /^(다음|확인으로 돌아가기|\d+곳 (더 )?고름 · 증상 고르기|더 없어요 · 다음)$/ });
+const next = () => screen.getByRole("button", { name: /^(다음|확인으로 돌아가기|\d+곳 (더 )?고름 · 증상 고르기|더 없어요 · 다음|\d+개 고름 · 다음|고를 것 없음 · 다음|이 부위 끝 · 다음|다음 · .+)$/ });
 const pressed = (name: string | RegExp) => screen.getByRole("button", { name }).getAttribute("aria-pressed") === "true";
 
 describe("하루 시계", () => {
@@ -145,7 +145,7 @@ describe("몸 그림 — 바로 진료가 먼저인 증상 · 그 밖에 · 직�
     const mock = await seeded({ at: "region:2", body: { none: false, regions: [2], picks: {}, urgent: [], etc: {} } });
     const { user, api } = renderApp({ now: NOW, path: "/check", mock });
     expect(await h1("가슴 · 배")).toBeInTheDocument();
-    expect(next()).toBeDisabled();
+    expect(next()).toHaveTextContent("고를 것 없음 · 다음"); // 원문 b81SymNext — 고르지 않아도 다음 (#135)
     await user.click(screen.getByRole("button", { name: "가슴을 조이는 통증" }));
     expect(screen.getByRole("heading", { name: /병원 진료가 먼저예요/ })).toBeInTheDocument();
     expect(screen.getByText(/한약보다 병원 진료가 먼저예요\. 체크는 이어서 해도 되고, 한약사가 상담 때 꼭 확인해요/)).toBeInTheDocument();
@@ -167,11 +167,11 @@ describe("몸 그림 — 바로 진료가 먼저인 증상 · 그 밖에 · 직�
     expect(screen.getByText(/자살예방 상담전화 109\(24시간\)/)).toBeInTheDocument();
   });
 
-  it("'그 밖에 · 직접 쓰기'에 적은 글이 저장되고 그것만으로도 그 부위를 넘어갈 수 있다", async () => {
+  it("'그 밖에 · 직접 쓰기'에 적은 글이 저장된다", async () => {
     const mock = await seeded({ at: "region:0", body: { none: false, regions: [0], picks: {}, urgent: [], etc: {} } });
     const { user, api } = renderApp({ now: NOW, path: "/check", mock });
     expect(await h1("머리 · 얼굴")).toBeInTheDocument();
-    expect(next()).toBeDisabled();
+    expect(next()).toBeEnabled();
     await user.type(screen.getByRole("textbox", { name: /그 밖에 · 직접 쓰기/ }), "눈이 시려요");
     expect(next()).toBeEnabled();
     expect((await api.check.draft())?.body.etc).toEqual({ "0": "눈이 시려요" });

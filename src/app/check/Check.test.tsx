@@ -25,7 +25,7 @@ const REQ_ONLY: AppConsentInput = {
 
 const h1 = (name: string) => screen.findByRole("heading", { level: 1, name });
 /** 아래 단추 — 다음 · 몸 그림의 'n곳 (더) 고름 · 증상 고르기' · '더 없어요 · 다음' (#132) */
-const next = () => screen.getByRole("button", { name: /^(다음|확인으로 돌아가기|\d+곳 (더 )?고름 · 증상 고르기|더 없어요 · 다음)$/ });
+const next = () => screen.getByRole("button", { name: /^(다음|확인으로 돌아가기|\d+곳 (더 )?고름 · 증상 고르기|더 없어요 · 다음|\d+개 고름 · 다음|고를 것 없음 · 다음|이 부위 끝 · 다음|다음 · .+)$/ });
 
 /** 1순위 고민 뒤 ~ 확인 앞 (#110): 하루 시계 → 생활 4화면 → 건강 · 질병 → 안전 7문항 */
 async function throughHealth(user: UserEvent) {
@@ -105,7 +105,13 @@ describe("상담 전 체크 — 불편한 곳으로 시작", () => {
     await user.click(next());
 
     expect(await h1("무엇부터 이야기할까요?")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: /불편한 곳으로 시작/ }));
+    // 원문 문 두 개 — 고르기 전 큰 문 (화면 덤프 ik-goal)
+    expect(screen.getByText("여기를 선택해 주세요")).toBeInTheDocument();
+    expect(screen.getByText("어떻게 시작할지 먼저 골라 주세요")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /어디가 아프신가요/ }));
+    expect(screen.getByText("고민 분야로 시작하거나, 불편한 곳으로 시작할 수 있어요. 어느 쪽이든 나머지는 뒤에서 이어 여쭤요.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /어디가 아프신가요.*몸 그림에서 불편한 부위를 눌러요/ })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("다음 화면에서 몸 그림부터 골라요")).toBeInTheDocument();
     await user.click(next());
 
     // 몸 그림: 건너뛸 수 없다
@@ -119,24 +125,32 @@ describe("상담 전 체크 — 불편한 곳으로 시작", () => {
 
     expect(await h1("머리 · 얼굴")).toBeInTheDocument();
     // 맨 위 '자주 고르는 증상' 줄의 두통 (원문처럼 아래 묶음에도 같은 증상이 있다)
+    // 원문 b81SymNext 단추 (:22184): 고른 것이 없으면 '고를 것 없음 · 다음', 고르면 'n개 고름 · 다음'
+    expect(next()).toHaveTextContent("고를 것 없음 · 다음");
     await user.click(within(screen.getByRole("group", { name: "자주 고르는 증상" })).getByRole("button", { name: "두통" }));
+    expect(next()).toHaveTextContent("1개 고름 · 다음");
     await user.click(next());
 
-    // 증상 자세히: 며칠 · 강도는 답해야 다음, 언제부터는 막지 않는다 (원문 must :55979)
+    // 증상 자세히: 며칠 · 강도는 답해야 다음, 언제부터는 막지 않는다 (원문 must :55979) · 문구는 원문 b81 ask (:22186-22193)
     expect(await h1("두통")).toBeInTheDocument();
-    expect(screen.getByRole("group", { name: "언제부터 그랬나요?" })).toBeInTheDocument();
+    expect(screen.getByText("머리 · 얼굴 · 증상 1 / 1")).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "언제부터" })).toBeInTheDocument();
     expect(next()).toBeEnabled();
     await user.click(screen.getByRole("button", { name: "1달 안" }));
     await user.click(next());
-    expect(screen.getByRole("group", { name: /지난 7일 가운데 며칠/ })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "지난 7일 중 며칠 있었나요? (대략이면 돼요)" })).toBeInTheDocument();
     expect(next()).toBeDisabled();
+    expect(screen.getByText("지난 7일 중 며칠 있었는지 골라 주세요")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "3~4일" }));
     await user.click(next());
     // 하루 중 언제 (#132, 원문 :22189) — 여러 개, 비워 둬도 넘어간다
     expect(screen.getByRole("group", { name: "하루 중 언제 · 여러 개" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "아침" }));
     await user.click(next());
-    expect(screen.getByRole("group", { name: /얼마나 불편했나요/ })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "얼마나 불편했나요 · 있었던 날 기준" })).toBeInTheDocument();
+    expect(screen.getByText("얼마나 불편한지 1~10에서 골라 주세요")).toBeInTheDocument();
+    // 그 부위 마지막 증상의 마지막 질문 — '이 부위 끝 · 다음' (원문 :22193)
+    expect(next()).toHaveTextContent("이 부위 끝 · 다음");
     await user.click(screen.getByRole("button", { name: "7" }));
     await user.click(next());
 
@@ -218,12 +232,12 @@ describe("상담 전 체크 — 불편한 곳으로 시작", () => {
     expect(await h1("속쓰림")).toBeInTheDocument();
     await first.user.click(screen.getByRole("button", { name: "3달 안" }));
     await first.user.click(next());
-    expect(screen.getByRole("group", { name: /지난 7일 가운데 며칠/ })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: /지난 7일 중 며칠/ })).toBeInTheDocument();
     first.unmount();
 
     const again = renderApp({ now: NOW, path: "/check", mock: first.mock });
     expect(await h1("속쓰림")).toBeInTheDocument();
-    expect(screen.getByRole("group", { name: /지난 7일 가운데 며칠/ })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: /지난 7일 중 며칠/ })).toBeInTheDocument();
     await again.user.click(screen.getByRole("button", { name: "‹ 이전" }));
     expect(screen.getByRole("button", { name: "3달 안" })).toHaveAttribute("aria-pressed", "true");
   });

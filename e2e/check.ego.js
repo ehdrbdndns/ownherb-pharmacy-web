@@ -167,7 +167,7 @@ async function bookAndApprove(S, onb) {
 }
 
 /** 생년월일 → (동의) → 기본정보(성별 · 키 · 몸무게) → 시작 갈래 */
-async function basics(S, { consent, sex = "남자", start = "불편한 곳으로 시작" }) {
+async function basics(S, { consent, sex = "남자", start = "어디가 아프신가요?" }) {
   await step(`${S.name}: 누가 상담받으세요?(본인이 골라져 있음) → [다음]`, async () => {
     await p.click(`a${tid("check-card")}`, { label: "체크 시작하기" });
     await waitH1("누가 상담받으세요?");
@@ -257,7 +257,7 @@ async function basics(S, { consent, sex = "남자", start = "불편한 곳으로
     const d2 = await checkDesign("무엇부터");
     await p.screenshot({ path: `${SHOTS}/check-${S.key}-3-start.png`, fullPage: true });
     await next();
-    await waitH1(start.startsWith("고민") ? "어느 분야가 가장 신경 쓰이세요?" : "어디가 불편하세요?");
+    await waitH1(start.startsWith("상담") ? "어느 분야가 가장 신경 쓰이세요?" : "어디가 불편하세요?");
     return `몸무게 ${bmi.w} · BMI ${bmi.v} · 칸 ${bmi.widths.join("/")} · ${dz} / ${d2}`;
   });
 }
@@ -372,12 +372,12 @@ const sentAnswers = () => ev(() => Object.values(JSON.parse(localStorage.getItem
 const sevPath = async (since, days, sev) => {
   await press(since);
   await next();
-  await waitLegend("지난 7일 가운데 며칠");
+  await waitLegend("지난 7일 중 며칠");
   await press(days);
   await next();
   await waitLegend("하루 중 언제");
   await next();
-  await waitLegend("있었던 날, 얼마나 불편했나요?");
+  await waitLegend("얼마나 불편했나요 · 있었던 날 기준");
   await press(sev);
   await next();
 };
@@ -466,7 +466,7 @@ try {
       if ((await nextBtn()).disabled) throw new Error("언제부터가 다음을 막아요");
       await press("1달 안");
       await next();
-      await waitLegend("지난 7일 가운데 며칠");
+      await waitLegend("지난 7일 중 며칠");
       if ((await nextBtn()).disabled !== true) throw new Error("며칠 답 없이 다음이 열려 있어요");
       await press("3~4일");
       await next();
@@ -480,7 +480,7 @@ try {
       const dTod = await checkDesign("하루 중 언제");
       await p.screenshot({ path: `${SHOTS}/check-${S.key}-6a-tod.png`, fullPage: true });
       await next();
-      await waitLegend("있었던 날, 얼마나 불편했나요?");
+      await waitLegend("얼마나 불편했나요 · 있었던 날 기준");
       const d2 = await checkDesign("강도 1~10");
       await p.screenshot({ path: `${SHOTS}/check-${S.key}-6-sev.png`, fullPage: true });
       await press("7");
@@ -494,11 +494,11 @@ try {
       await waitH1("잠들기 어려움");
       await press("1년 넘게");
       await next();
-      await waitLegend("지난 7일 가운데 며칠");
+      await waitLegend("지난 7일 중 며칠");
       await p.reload({ timeout: 30000 });
       await waitH1("잠들기 어려움");
       const l = await legend();
-      if (!l.startsWith("지난 7일 가운데 며칠")) throw new Error("이어서 한 질문: " + l);
+      if (!l.startsWith("지난 7일 중 며칠")) throw new Error("이어서 한 질문: " + l);
       return `${await h1()} · ${l}`;
     });
     await step(`${S.name}: 부위를 다 마치면 '다른 부위는 어떠세요?' — 답한 조각 강도 색 · 자주 놓치는 것 · 더 없어요`, async () => {
@@ -506,7 +506,7 @@ try {
       await next();
       await waitLegend("하루 중 언제");
       await next();
-      await waitLegend("있었던 날, 얼마나 불편했나요?");
+      await waitLegend("얼마나 불편했나요 · 있었던 날 기준");
       await press("9");
       await next();
       await p.waitForFunction(() => document.querySelector("main .check-more-title")?.textContent === "다른 부위는 어떠세요?", null, { timeout: 10000 });
@@ -647,12 +647,12 @@ try {
     const S = SIZES[0];
     await device(S.w, S.h, S.mobile);
     await bookAndApprove(S, "required");
-    await basics(S, { consent: false, sex: "여자", start: "고민 분야로 시작" });
-    await step(`${S.name}(분야): 분야 카드 6칸 · 대표 증상 3개 → 소화·숙취`, async () => {
+    await basics(S, { consent: false, sex: "여자", start: "상담하고 싶은 분야는?" });
+    await step(`${S.name}(분야): 분야 카드 6칸 · 짧은 예 한 줄(원문 EX :59140) → 소화·숙취`, async () => {
       const b = await nextBtn();
       if (!b.disabled) throw new Error("분야를 안 골랐는데 다음이 열려 있어요");
-      const r = await ev(() => [...document.querySelectorAll("main .check-rows .check-choice")].map((e) => ({ t: e.querySelector(".check-choice-title")?.textContent, ex: e.querySelectorAll(".check-goal-ex span").length })));
-      if (r.length !== 6 || r.some((x) => x.ex !== 3)) throw new Error("카드: " + JSON.stringify(r));
+      const r = await ev(() => [...document.querySelectorAll("main .check-goal-grid .check-choice")].map((e) => ({ t: e.querySelector(".check-choice-title")?.textContent, ex: e.querySelector(".check-choice-desc")?.textContent || "" })));
+      if (r.length !== 6 || r.some((x) => x.ex.split(" · ").length !== 3)) throw new Error("카드: " + JSON.stringify(r));
       const dz = await checkDesign("분야 카드");
       await p.screenshot({ path: `${SHOTS}/check-${S.key}-goal-1-cards.png`, fullPage: true });
       await press("소화·숙취", { exact: false });
@@ -702,7 +702,7 @@ try {
     const S = SIZES[1];
     await device(S.w, S.h, S.mobile);
     await bookAndApprove(S, "required");
-    await basics(S, { consent: false, sex: "여자", start: "고민 분야로 시작" });
+    await basics(S, { consent: false, sex: "여자", start: "상담하고 싶은 분야는?" });
     await step(`${S.name}(분야): 다이어트 → 분야 체크(체크만 하는 칸 포함) → 자세히 → 그 밖에`, async () => {
       await press("다이어트", { exact: false });
       await next();

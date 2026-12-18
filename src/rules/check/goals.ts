@@ -48,6 +48,18 @@ const goalOk = (k: GoalKey, age: number, sex: CheckSex | null): boolean => {
 export const goalsFor = (age: number | null, sex: CheckSex | null): GoalKey[] => (age == null ? [] : GOALS.filter((g) => goalOk(g.k, age, sex)).map((g) => g.k));
 
 /** 카드의 대표 증상 3개 — 이너뷰티 둘째 줄은 남자일 때 다르다 */
+/** 분야 카드 짧은 예 한 줄 (원문 고-4 분야 6칸 EX :59140 — 카드의 대표 문장 셋을 이것으로 바꿔 보인다) */
+export const CARD_EX: Record<GoalKey, string> = {
+  뷰티: "피부 건조 · 트러블 · 칙칙한 안색",
+  다이어트: "식욕 · 야식 · 체중 증가",
+  여성: "생리 주기 · 생리통 · 생리 전 증후군",
+  수면: "잠들기 어려움 · 자주 깸 · 스트레스",
+  원기: "쉽게 피곤 · 아침 기상 · 오후 기운",
+  소화: "식후 더부룩 · 신물 · 가스",
+  남성: "피로 · 활력 · 회복",
+  아이: "키 · 성장 속도 · 식사량",
+};
+
 export function cardExamples(g: Goal, sex: CheckSex | null): string[] {
   if (g.k === "뷰티" && sex === "남") return [g.ex[0], "잠이 부족하거나 스트레스 받은 뒤 트러블이 올라와요", g.ex[2]];
   return g.ex;

@@ -1,6 +1,6 @@
 // 상담 전 체크 — 고민 분야로 시작 갈래 (티켓 #111). API 묶음(메모리 가짜 구현) 위에서 화면을 눌러 끝까지 간다.
 // 분야 카드 → 분야 체크 → 고른 증상 자세히 → 그 밖에 불편한 곳(몸 그림) → 추가 안전 확인 → 생리 · 임신 · 수유 → 확인 → 보내기.
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import type { AppConsentInput } from "../../api/types";
 import { createMemoryMock } from "../../mock";
@@ -28,7 +28,7 @@ async function started(birth: string, sex: "여" | "남", extra = {}) {
 
 const h1 = (name: string | RegExp) => screen.findByRole("heading", { level: 1, name });
 /** 아래 단추 — 다음 · 몸 그림의 'n곳 (더) 고름 · 증상 고르기' · '더 없어요 · 다음' (#132) */
-const next = () => screen.getByRole("button", { name: /^(다음|확인으로 돌아가기|\d+곳 (더 )?고름 · 증상 고르기|더 없어요 · 다음)$/ });
+const next = () => screen.getByRole("button", { name: /^(다음|확인으로 돌아가기|\d+곳 (더 )?고름 · 증상 고르기|더 없어요 · 다음|\d+개 고름 · 다음|고를 것 없음 · 다음|이 부위 끝 · 다음|다음 · .+)$/ });
 
 /** 건강 · 안전은 다 답한 것 (#110): 질환 없음 · 안전 문항 모두 아니요. 문항은 나이 · 성별로 달라진다 */
 const healthy = (age: number, sex: "여" | "남") => setAllNo({ answers: setDx(newAnswers(), "없음"), age, sex }).health;
@@ -56,10 +56,11 @@ describe("상담 전 체크 — 고민 분야로 시작", () => {
     const mock = await started("19900501", "여");
     const { user, api } = renderApp({ now: NOW, path: "/check", mock });
 
-    // 분야 카드: 6칸, 분야 이름 + 대표 증상 3개
+    // 분야 카드: 6칸, 분야 이름 + 짧은 예 한 줄 (원문 EX :59140) · 아래 '여성 · 만 36세에 맞는 분야만 보여요' (:3984)
     expect(await h1("어느 분야가 가장 신경 쓰이세요?")).toBeInTheDocument();
-    const cards = screen.getAllByRole("button").filter((b) => b.className.includes("check-choice"));
-    expect(cards.map((b) => within(b).getAllByText(/^· /).length)).toEqual([3, 3, 3, 3, 3, 3]);
+    expect(screen.getByRole("button", { name: /이너뷰티.*피부 건조 · 트러블 · 칙칙한 안색/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /소화·숙취.*식후 더부룩 · 신물 · 가스/ })).toBeInTheDocument();
+    expect(screen.getByText("여성 · 만 36세에 맞는 분야만 보여요")).toBeInTheDocument();
     for (const t of ["이너뷰티", "다이어트", "여성건강", "수면·스트레스", "원기회복", "소화·숙취"]) expect(screen.getByRole("button", { name: new RegExp(t) })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /남성 컨디션/ })).toBeNull();
     expect(next()).toBeDisabled();
@@ -74,7 +75,7 @@ describe("상담 전 체크 — 고민 분야로 시작", () => {
 
     // 고른 증상 자세히: 분야 체크로 고른 증상 둘 (식후 더부룩 → 신물 순)
     expect(await h1("식후 더부룩")).toBeInTheDocument();
-    expect(screen.getByText("고른 증상 1 / 2 · 분야 체크")).toBeInTheDocument();
+    expect(screen.getByText("소화·숙취 · 증상 1 / 2")).toBeInTheDocument(); // 원문 pdeep 머리 (증상 · 분야 · 1 / n)
     await user.click(screen.getByRole("button", { name: "1달 안" }));
     await user.click(next());
     await user.click(screen.getByRole("button", { name: "3~4일" }));

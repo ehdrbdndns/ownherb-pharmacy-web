@@ -15,7 +15,8 @@ import { emptyConsent, reqDone, reqItems, reqLeftText } from "../../rules/check/
 import { needsGuardian } from "../../rules/check/guardian";
 import { moveBodySession, newBodySession } from "../../rules/check/bodySession";
 import { doneOf, finishBody, markDone, toggleRegion, undoneRegions } from "../../rules/check/body";
-import { canNext, checkScreens, factsOf, firstIncomplete, minorSelf, newAnswers, nextScreen, pickedIds, prevScreen, progressOf, resumeAt, type CheckContext } from "../../rules/check/order";
+import { canNext, checkScreens, factsOf, firstIncomplete, minorSelf, newAnswers, nextScreen, pickedIds, picksIn, prevScreen, progressOf, resumeAt, type CheckContext } from "../../rules/check/order";
+import { SYM_BY_ID } from "../../rules/check/symptoms";
 import {
   BasicScreen,
   BirthScreen,
@@ -402,10 +403,22 @@ function CheckFlow({
     }
   })();
 
+  // 몸 그림 증상 자세히의 마지막 질문: 같은 부위에 증상이 더 있으면 '다음 · 증상', 없으면 '이 부위 끝 · 다음' (원문 b81AnsNext :22193)
+  const after = screens[index + 1];
+  const symEnd = screen.region != null && isSymptomStep(screen.step) && after?.arg !== screen.arg;
+  const regionPicks = screen.step === "region" ? picksIn(answers, Number(screen.arg)).length : 0;
   const label =
     screen.step === "review"
-        ? "제출하기" // 원문 k-foot :3112
-        : undone.length // 원문 b81Go 단추 (:22178)
+      ? "제출하기" // 원문 k-foot :3112
+      : screen.step === "region"
+        ? regionPicks
+          ? `${regionPicks}개 고름 · 다음` // 원문 b81SymNext (:22184)
+          : "고를 것 없음 · 다음"
+        : symEnd
+          ? after?.region === screen.region && after.arg
+            ? `다음 · ${SYM_BY_ID[after.arg].t}`
+            : "이 부위 끝 · 다음"
+          : undone.length // 원문 b81Go 단추 (:22178)
           ? `${undone.length}곳 ${screen.step === "more" ? "더 " : ""}고름 · 증상 고르기`
           : screen.step === "more" && !fromReview
             ? "더 없어요 · 다음"

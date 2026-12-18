@@ -1692,3 +1692,167 @@ a.home-check:hover .home-check-title {
   background: var(--color-line-strong);
   color: var(--color-text-muted);
 }
+
+/* 무엇부터 이야기할까요? — 원문 문 두 개 (화면 덤프 ik-goal): 고르기 전 큰 문 · 고른 뒤 작은 탭 두 개 + 몸 문 안내 */
+.check-door {
+  display: grid;
+  gap: 0;
+  padding: var(--space-2) var(--space-2) var(--space-4);
+  background: var(--color-accent-soft);
+}
+
+.check-door-tag {
+  justify-self: start;
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-bold);
+}
+
+.check-door-btn {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+  min-height: var(--tap-min);
+  padding: var(--space-6) var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.check-door-btn + .check-door-btn {
+  box-shadow: inset 0 1px 0 var(--color-line-strong);
+}
+
+.check-door-btn .check-door-t {
+  font-family: var(--font-family-serif);
+  font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-regular);
+}
+
+.check-door-fields {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+
+.check-door-fields span {
+  padding: var(--space-1) var(--space-4);
+  box-shadow: inset 0 -1px 0 var(--color-line-strong);
+  color: var(--color-accent);
+  font-size: var(--font-size-small);
+}
+
+.check-door-fig {
+  display: block;
+  width: 72px;
+}
+
+.check-door-fig .fig {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.check-door-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.check-door-tab {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-3);
+  align-items: start;
+  min-height: var(--tap-min);
+  padding: var(--space-3) var(--space-1);
+  border: 0;
+  background: none;
+  box-shadow: inset 0 -1px 0 var(--color-line);
+  color: var(--color-text-body);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.check-door-tab[aria-pressed="true"] {
+  box-shadow: inset 0 -2px 0 var(--color-accent);
+}
+
+.check-door-tab .check-door-t {
+  font-weight: var(--font-weight-bold);
+}
+
+.check-door-s {
+  color: var(--color-text-control);
+  font-size: var(--font-size-small);
+}
+
+.check-door-next {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-6);
+  align-items: center;
+  padding: var(--space-4) 0;
+}
+
+.check-door-next .check-door-fig {
+  width: 96px;
+}
+
+.check-door-next-h {
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-size-h3);
+}
+
+.check-door-steps {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: door;
+}
+
+.check-door-steps li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  counter-increment: door;
+  font-size: var(--font-size-small);
+}
+
+.check-door-steps li::before {
+  content: counter(door);
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--space-6);
+  height: var(--space-6);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: var(--font-weight-bold);
+}
+
+/* 분야 카드 (원문 gx15 :59141-59151): 첫 칸 한 줄 가득 · 나머지 두 칸씩 */
+.check-goal-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+.check-goal-grid > :first-child {
+  grid-column: 1 / -1;
+}
+
+.check-goal-grid .check-choice {
+  height: 100%;
+}

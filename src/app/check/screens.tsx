@@ -11,7 +11,7 @@ import { FIG_HEAT } from "../../rules/check/figureData";
 import { BodyFigure } from "./BodyFigure";
 import { AGE_BY_GUARDIAN_NOTE, APP_CONS, APP_CONS_RETRACT, APP_CONS_SENS_NOTE, APP_OPT, APP_REQ, isReqOnly, reqItems, toggleReqOnly } from "../../rules/check/consent";
 import { setExtra, setGoal, toggleCell, toggleSub } from "../../rules/check/goalCheckLink";
-import { GOAL_BY_KEY, MENS_OPTIONS, cardExamples, cellOn, cellsOf, extraList, extraVal, goalsFor, pregAsked, setPreg } from "../../rules/check/goals";
+import { CARD_EX, GOAL_BY_KEY, MENS_OPTIONS, cellOn, cellsOf, extraList, extraVal, goalsFor, pregAsked, setPreg } from "../../rules/check/goals";
 import { bySev, picksIn, type Facts, type Screen } from "../../rules/check/order";
 import { GUARDIAN_AGE, guardianFirst } from "../../rules/check/guardian";
 import { reviewBoard, type ReviewCell, type ReviewIcon } from "../../rules/check/review";
@@ -392,53 +392,82 @@ export function BasicScreen({ facts, answers, onChange }: ScreenProps) {
   );
 }
 
-export function StartScreen({ answers, onChange }: ScreenProps) {
+export function StartScreen({ facts, answers, onChange }: ScreenProps) {
+  const picked = answers.start;
+  // 원문 문 두 개 (:59020 · 고-5 문 화면): 고르기 전에는 큰 문(분야 이름 · 몸 그림), 고른 뒤에는 위에 작은 탭 두 개 + 몸 문이면 다음 화면 안내
+  const fields = goalsFor(facts.age, facts.sex).map((k) => GOAL_BY_KEY[k].t.split("·")[0].trim());
+  const door = (k: "goal" | "body", title: string, sub: string, inner: ReactNode) => (
+    <button
+      type="button"
+      className={picked ? "check-door-tab" : "check-door-btn"}
+      aria-pressed={picked === k}
+      onClick={() => onChange({ ...answers, start: k })}
+    >
+      <span className="check-door-t">{title}</span>
+      {picked ? <span className="check-door-s">{sub}</span> : inner}
+    </button>
+  );
   return (
     <fieldset className="check-q">
       <legend className="ui-visually-hidden">무엇부터 이야기할까요?</legend>
-      <div className="check-rows">
-        <Choice
-          title="고민 분야로 시작"
-          desc="이너뷰티 · 수면 · 소화처럼 분야를 먼저 고르고, 그 밖에 불편한 곳을 뒤에서 더해요"
-          selected={answers.start === "goal"}
-          onPick={() => onChange({ ...answers, start: "goal" })}
-        />
-        <Choice
-          title="불편한 곳으로 시작"
-          desc="몸에서 불편한 부위부터 골라요. 분야를 몰라도 괜찮아요"
-          selected={answers.start === "body"}
-          onPick={() => onChange({ ...answers, start: "body" })}
-        />
+      <div className={picked ? "check-door-tabs" : "check-door"}>
+        {!picked && <p className="check-door-tag">여기를 선택해 주세요</p>}
+        {door(
+          "goal",
+          "상담하고 싶은 분야는?",
+          "고민 분야를 하나 골라 주세요.",
+          <span className="check-door-fields" aria-hidden="true">
+            {fields.map((t) => (
+              <span key={t}>{t}</span>
+            ))}
+          </span>,
+        )}
+        {door(
+          "body",
+          "어디가 아프신가요?",
+          "몸 그림에서 불편한 부위를 눌러요.",
+          <span className="check-door-fig" aria-hidden="true">
+            <BodyFigure parts={{}} />
+          </span>,
+        )}
       </div>
+      {picked === "body" && (
+        <div className="check-door-next">
+          <span className="check-door-fig" aria-hidden="true">
+            <BodyFigure parts={{}} />
+          </span>
+          <div>
+            <p className="check-door-next-h">다음 화면에서 몸 그림부터 골라요</p>
+            <ol className="check-door-steps">
+              <li>불편한 부위를 눌러요</li>
+              <li>증상을 골라요</li>
+              <li>다른 불편한 곳이 더 있는지 확인해요</li>
+            </ol>
+          </div>
+        </div>
+      )}
     </fieldset>
   );
 }
 
 /** 고민 분야 카드 — 분야 이름 + 대표 증상 3개 (분야 하나만, N:59021) */
 export function GoalScreen({ facts, answers, onChange }: ScreenProps) {
+  const list = goalsFor(facts.age, facts.sex);
   return (
     <fieldset className="check-q">
       <legend className="ui-visually-hidden">고민 분야</legend>
-      <div className="check-rows">
-        {goalsFor(facts.age, facts.sex).map((k) => {
+      {/* 원문 분야 6칸 (gx15 :59141-59151): 첫 칸은 한 줄 가득, 나머지는 두 칸씩 */}
+      <div className="check-goal-grid">
+        {list.map((k) => {
           const g = GOAL_BY_KEY[k];
-          return (
-            <Choice
-              key={k}
-              title={g.t}
-              desc={
-                <span className="check-goal-ex">
-                  {cardExamples(g, facts.sex).map((t) => (
-                    <span key={t}>· {t}</span>
-                  ))}
-                </span>
-              }
-              selected={answers.goal === k}
-              onPick={() => onChange(setGoal(answers, k))}
-            />
-          );
+          return <Choice key={k} title={g.t} desc={CARD_EX[k]} selected={answers.goal === k} onPick={() => onChange(setGoal(answers, k))} />;
         })}
       </div>
+      {facts.sex && facts.age != null && (
+        <p className="check-note">
+          {facts.sex === "여" ? "여성" : "남성"} · 만 {facts.age}세에 맞는 분야만 보여요{list[0] === "원기" && facts.sex === "남" ? " · 남성은 원기회복을 먼저 보여드려요" : ""}
+        </p>
+      )}
     </fieldset>
   );
 }
@@ -843,10 +872,11 @@ function RegionBody({ screen, facts, answers, onChange, q, onQ, popAdds }: Scree
 }
 
 const QUESTIONS: Record<string, { legend: string; sub?: string; key: "since" | "days" | "intensity" | "direction" | "shape"; options: [number, string][]; scale?: boolean }> = {
-  since: { legend: "언제부터 그랬나요?", key: "since", options: indexed(SINCE) },
-  days: { legend: "지난 7일 가운데 며칠 그랬나요?", key: "days", options: DAYS },
+  // 원문 b81 ask 질문 (:22186-22193, 화면 덤프 ik-k10-ask)
+  since: { legend: "언제부터", key: "since", options: indexed(SINCE) },
+  days: { legend: "지난 7일 중 며칠 있었나요? (대략이면 돼요)", key: "days", options: DAYS },
   sev: {
-    legend: "있었던 날, 얼마나 불편했나요?",
+    legend: "얼마나 불편했나요 · 있었던 날 기준",
     key: "intensity",
     options: Array.from({ length: 10 }, (_, i) => [i + 1, String(i + 1)] as [number, string]),
     scale: true,

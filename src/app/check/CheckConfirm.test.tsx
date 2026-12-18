@@ -180,7 +180,7 @@ describe("버그: 진행 칸 수가 뛰지 않는다 (원문 ikPos — 몸 그�
     await user.click(top[1]);
     expect(count()).toBe(before);
     await user.click(foot());
-    expect(await screen.findByText(/고른 증상 1 \/ 2/)).toBeInTheDocument();
+    expect(await screen.findByText(/증상 1 \/ 2/)).toBeInTheDocument();
     expect(count()).toBe(before);
   });
 });

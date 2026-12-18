@@ -15,7 +15,6 @@
 import type { CheckAnswers, CheckSex, CheckStart, CheckTarget } from "../../api/check";
 import { ageOf, basicError, birthState } from "./basic";
 import { LIFE_SCREENS, dxCheck, safetyCheck } from "./life";
-import { urgentIn } from "./body";
 import { reqMissText } from "./consent";
 import { guardianFirst, needsGuardian } from "./guardian";
 import { WHO_LEAD, WHO_TITLE } from "./target";
@@ -131,10 +130,10 @@ function detailSpecs(id: string, eyebrow: string, region?: number): ScreenSpec[]
   return [
     // 언제부터는 막지 않는다 (원문 최종 '답해야 다음' must :55979 — 며칠 · 강도(며칠>0) · 방향 · 대변 모양만, 나머지는 :27401에서 풀림)
     q("since", () => true, ""),
-    q("days", (v) => inRange(v.days, DAYS[0][0], DAYS[DAYS.length - 1][0]), "며칠 있었는지 골라 주세요"),
+    q("days", (v) => inRange(v.days, DAYS[0][0], DAYS[DAYS.length - 1][0]), "지난 7일 중 며칠 있었는지 골라 주세요"), // 원문 b81 ask 안내
     // 하루 중 언제 (#132, 원문 :22189) — 여러 개, 막지 않는다 (원문 최종 '답해야 다음' must :55978은 며칠 · 강도 · 방향 · 대변 모양만)
     q("tod", () => true, ""),
-    q("sev", (v) => inRange(v.intensity, 1, 10), "얼마나 불편했는지 골라 주세요"),
+    q("sev", (v) => inRange(v.intensity, 1, 10), "얼마나 불편한지 1~10에서 골라 주세요"),
     ...(id === COLD_HOT ? [q("dir", (v) => inRange(v.direction, 0, A01O.length - 1), "어느 쪽인지 골라 주세요")] : []),
     ...(id === BOWEL ? [q("shape", (v) => inRange(v.shape, 0, A02O.length - 1), "대변 모양을 골라 주세요")] : []),
   ];
@@ -148,7 +147,6 @@ function bodyDetail(f: Facts): ScreenSpec[] {
   const a = f.answers;
   if (a.body.none) return [];
   const regions = a.body.regions;
-  const all = regions.flatMap((ri) => ownIn(a, ri));
   return regions.flatMap((ri, n) => {
     const r = REGIONS[ri];
     const head: ScreenSpec = {
@@ -159,13 +157,11 @@ function bodyDetail(f: Facts): ScreenSpec[] {
       lead: "해당하는 증상을 모두 골라 주세요.",
       eyebrow: `부위 ${n + 1} / ${regions.length}`,
       region: ri,
-      // '없어요 · 몸 그림 확인'으로 마친 부위는 고른 증상이 없어도 된다 (원문 b81None은 고른 부위를 남김 — 확인에서 '고른 증상 없음' :22196)
-      check: (x) =>
-        picksIn(x.answers, ri).length || urgentIn(x.answers, ri).length || x.answers.body.etc?.[String(ri)]?.trim() || x.answers.body.done?.includes(ri)
-          ? null
-          : "이 부위에서 불편한 증상을 하나 이상 골라 주세요",
+      // 고를 증상이 없으면 그대로 다음 — 원문 '고를 것 없음 · 다음'은 그 부위를 마친 것으로 두고 다음 부위로 (b81SymNext :22184 · :22214, #135)
     };
-    return [head, ...ownIn(a, ri).flatMap((id) => detailSpecs(id, `고른 증상 ${all.indexOf(id) + 1} / ${all.length} · ${r.t}`, ri))];
+    // 머리: 원문 b81 ask '머리 · 얼굴 · 증상 1 / 2' (:22186) — 부위 안에서 센다
+    const own = ownIn(a, ri);
+    return [head, ...own.flatMap((id, i) => detailSpecs(id, `${r.t} · 증상 ${i + 1} / ${own.length}`, ri))];
   });
 }
 
@@ -203,7 +199,9 @@ const consentStep = (show: (f: Facts) => boolean): StepDef => ({
 /** 분야 체크로 고른 증상마다 언제부터 · 며칠 · 강도 (#111) */
 function chkDetail(f: Facts): ScreenSpec[] {
   const ids = pickedIds(f.answers).filter((id) => f.answers.body.picks[id].fromGoalCheck);
-  return ids.flatMap((id, i) => detailSpecs(id, `고른 증상 ${i + 1} / ${ids.length} · 분야 체크`));
+  // 머리: 원문 pdeep '증상 · 분야 · 1 / n' (화면 덤프 ik-pdeep) — 증상 이름은 제목이라 분야 · 번호만
+  const goal = f.answers.goal ? GOAL_BY_KEY[f.answers.goal].t : "분야 체크";
+  return ids.flatMap((id, i) => detailSpecs(id, `${goal} · 증상 ${i + 1} / ${ids.length}`));
 }
 
 const PREG_MISS: Record<string, string> = {
@@ -289,8 +287,9 @@ export const CHECK_STEPS: StepDef[] = [
   {
     step: "start",
     title: "무엇부터 이야기할까요?",
-    lead: "어느 쪽이든 나머지는 뒤에서 이어 여쭤요.",
-    check: (f) => (f.branch ? null : "어느 쪽으로 시작할지 골라 주세요"),
+    // 원문 문 화면: 고른 뒤에만 도움말 (화면 덤프 ik-goal) · 막힘 안내 '어떻게 시작할지 먼저 골라 주세요'
+    lead: (f) => (f.branch ? "고민 분야로 시작하거나, 불편한 곳으로 시작할 수 있어요. 어느 쪽이든 나머지는 뒤에서 이어 여쭤요." : ""),
+    check: (f) => (f.branch ? null : "어떻게 시작할지 먼저 골라 주세요"),
   },
   // ← #111: 고민 분야로 시작 — 분야 카드 · 분야 체크 · 고른 증상 자세히 (when: { branch: "goal" })
   {
