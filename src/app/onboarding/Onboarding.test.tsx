@@ -34,11 +34,11 @@ describe("1 · 앱 처음 연 사람 → 앱 시작 → 이름 · 번호 → 동
     renderApp({ now: NOW });
     const start = await screen.findByTestId("start");
     const title = within(start).getByRole("heading", { level: 1, name: "상담 예약부터 복용 경과까지 한곳에서" });
-    // 원문 :18590 차례: 작은 글 '한약국 · 현대백화점 판교점' → OWNHERB → 제목, 제목은 <br>로 세 줄
+    // 화면에 그려지는 차례 (원문 실행 화면 a01, #135): OWNHERB → 작은 글 '한약국 · 현대백화점 판교점' → 제목, 제목은 <br>로 세 줄
     const eyebrow = within(start).getByText("한약국 · 현대백화점 판교점");
     const wordmark = within(start).getByRole("link", { name: "오너브 처음 화면" });
-    expect(eyebrow.compareDocumentPosition(wordmark) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(wordmark.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(wordmark.compareDocumentPosition(eyebrow) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(eyebrow.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(title.querySelectorAll("br")).toHaveLength(2);
     expect(start).toHaveTextContent("한약국 · 현대백화점 판교점");
     expect(start).toHaveTextContent("예약하신 이름과 전화번호로 시작해요."); // 원문 :18590 그대로 (#127)

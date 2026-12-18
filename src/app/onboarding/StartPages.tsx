@@ -52,9 +52,9 @@ export function StartScreen() {
   return (
     <section className="start start--home" data-testid="start">
       <header className="start-hero glow-host">
-        {/* 원문 :18590 차례: 작은 글 → OWNHERB → 제목(세 줄, 줄은 <br>로) */}
-        <p className="start-eyebrow">한약국 · 현대백화점 판교점</p>
+        {/* 차례: OWNHERB → 작은 글 → 제목(세 줄, 줄은 <br>로) — 원문 :18590 마크업은 작은 글이 먼저지만 화면에 그려지는 모습은 OWNHERB가 위 (실행 화면 a01, #135) */}
         <Logo short className="stage-wm" />
+        <p className="start-eyebrow">한약국 · 현대백화점 판교점</p>
         <h1 className="start-title glow">
           상담 예약부터 <br />
           복용 경과까지 <br />
