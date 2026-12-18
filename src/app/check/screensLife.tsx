@@ -266,12 +266,13 @@ export function SafetyScreen({ facts, answers, onChange }: ScreenProps) {
   return (
     <div className="check-body">
       {left > 0 ? (
+        // 원문 화면 ik-dx '아래 6개 모두 아니요' — 보이는 문항 수
         <Button variant="secondary" block onClick={() => onChange(setAllNo(c))}>
-          모두 아니요
+          아래 {list.length}개 모두 아니요
         </Button>
       ) : (
         <p className="check-note" aria-live="polite">
-          모두 답했어요 · 바꾸려면 아래 줄을 눌러 주세요
+          모두 답했어요 · 바꾸려면 줄을 눌러 주세요
         </p>
       )}
       {list.map((q) => {

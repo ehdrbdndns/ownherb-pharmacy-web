@@ -467,11 +467,11 @@ async function runCheck() {
       await next();
     } else if ((await nextInfo()) && !(await nextInfo()).disabled) {
       // 생활 3/4처럼 '해당 없으면 한 번에'가 있으면 먼저
-      const all = await markBy(`return [...document.querySelectorAll("main button")].find((b)=>/^(해당 없으면 한 번에 고르기|모두 아니요)/.test(label(b))&&!b.disabled) || null;`);
+      const all = await markBy(`return [...document.querySelectorAll("main button")].find((b)=>/^(해당 없으면 한 번에 고르기|아래 \\d+개 모두 아니요)/.test(label(b))&&!b.disabled) || null;`);
       if (all && !(await mainText()).includes("모두 답했어요")) { await activate(all); await seen(); }
       await next();
     } else {
-      const all = await markBy(`return [...document.querySelectorAll("main button")].find((b)=>/^(해당 없으면 한 번에 고르기|모두 아니요)/.test(label(b))&&!b.disabled) || null;`);
+      const all = await markBy(`return [...document.querySelectorAll("main button")].find((b)=>/^(해당 없으면 한 번에 고르기|아래 \\d+개 모두 아니요)/.test(label(b))&&!b.disabled) || null;`);
       if (all) await activate(all);
       await answerAndNext();
     }

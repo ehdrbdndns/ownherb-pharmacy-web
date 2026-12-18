@@ -127,7 +127,7 @@ describe("건강 · 질병 · 안전 7문항", () => {
 
     const meds = within(screen.getByRole("group", { name: /지금 먹는 약/ }));
     await user.click(meds.getByRole("button", { name: "예" }));
-    await user.click(screen.getByRole("button", { name: "모두 아니요" })); // 이미 고른 줄은 그대로
+    await user.click(screen.getByRole("button", { name: /^아래 \d+개 모두 아니요$/ })); // 이미 고른 줄은 그대로
     expect(meds.getByRole("button", { name: "예" })).toHaveAttribute("aria-pressed", "true");
     const allergy = within(screen.getByRole("group", { name: /알레르기/ }));
     await user.click(allergy.getByRole("button", { name: "모름" }));

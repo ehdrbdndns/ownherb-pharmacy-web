@@ -325,7 +325,7 @@ async function healthTail(S, via) {
     if (!(await nextBtn()).disabled) throw new Error("안전 문항을 안 답했는데 다음이 열려 있어요");
     const rows = await ev(() => document.querySelectorAll("main fieldset.check-q").length);
     if (rows !== 6) throw new Error(`안전 문항 ${rows}개 (만 36세는 6개)`);
-    await press("모두 아니요");
+    await press("아래 ", { exact: false }); // 원문 '아래 6개 모두 아니요'
     const d2 = await checkDesign("안전 문항");
     await p.screenshot({ path: `${SHOTS}/check-${S.key}-15-safety.png`, fullPage: true });
     await next();

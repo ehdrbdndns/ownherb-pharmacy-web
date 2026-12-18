@@ -46,7 +46,7 @@ async function throughHealth(user: UserEvent) {
   await user.click(screen.getByRole("button", { name: "없음" }));
   await user.click(next());
   expect(await h1("복용 · 안전 확인")).toBeInTheDocument();
-  await user.click(screen.getByRole("button", { name: "모두 아니요" }));
+  await user.click(screen.getByRole("button", { name: /^아래 \d+개 모두 아니요$/ }));
   await user.click(next());
 }
 const pressed = (name: string | RegExp) => expect(screen.getByRole("button", { name })).toHaveAttribute("aria-pressed", "true");
