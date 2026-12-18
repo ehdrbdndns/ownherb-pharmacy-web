@@ -389,7 +389,7 @@ async function periodAndSend(S, pregQs) {
   await press("보통");
   await next();
   for (let i = 0; i < pregQs; i++) {
-    await waitH1Starts(["임신 중인가요?", "임신 준비 중인가요?", "현재 수유 중인가요?", "난임 시술 중인가요?", "임신 가능성이 있나요?"][i]);
+    await waitH1Starts(["임신 중인가요?", "임신 준비 중인가요?", "현재 수유 중인가요?", "난임 시술 중인가요?", "임신 가능성을 배제할 수 없나요?"][i]);
     if (!(await nextBtn()).disabled) throw new Error("답 없이 다음이 열려 있어요");
     await press("아니요");
     await next();

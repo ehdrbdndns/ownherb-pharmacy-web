@@ -1698,8 +1698,10 @@ html:has(.check-foot) {
   font-weight: var(--font-weight-medium);
 }
 
+/* 접근성: 반투명 밝은 바탕 위 흐린 글자는 대비 1.49 — 바탕 명도만 낮추고 테두리로 동그라미 모양 유지 (#135) */
 .check-age.is-empty .check-age-s i {
-  background: var(--color-line-strong);
+  background: var(--color-surface-sunken);
+  box-shadow: inset 0 0 0 1px var(--color-line-strong);
   color: var(--color-text-muted);
 }
 
@@ -1735,7 +1737,9 @@ html:has(.check-foot) {
   cursor: pointer;
 }
 
+/* 접근성: 누르는 곳 사이 8 (#135) */
 .check-door-btn + .check-door-btn {
+  margin-top: var(--space-2);
   box-shadow: inset 0 1px 0 var(--color-line-strong);
 }
 
