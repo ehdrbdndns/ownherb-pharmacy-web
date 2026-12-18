@@ -19,7 +19,7 @@ import { emptyConsent, reqDone, reqMissText } from "../../rules/check/consent";
 import { formatPhoneApp } from "../../rules/phone";
 import { CONNECT_HELP, CONNECT_HELP_TITLE, connectReady, maskName } from "../../rules/link";
 import { Button, SkeletonScreen, TextField, usePhoneInput } from "../../ui";
-import { ConsentScreen } from "../check/screens";
+import { StartConsent } from "./StartConsent";
 import { Logo } from "../Logo";
 import { NaverLink } from "../NaverLink";
 import { forgetLinkCode, linkCode } from "./linkCode";
@@ -218,7 +218,7 @@ export function ConsentStep({ next }: { next: string }) {
         동의 설정을 해 주세요
       </h1>
       <p className="stage-lead">여기서 한 번만 받아요 · 상담 전 체크에서는 다시 묻지 않아요. 필수 세 가지에 동의하면 시작할 수 있고, 선택은 나중에 '내 정보'에서 바꿀 수 있어요.</p>
-      <ConsentScreen value={value} onChange={setValue} />
+      <StartConsent value={value} onChange={setValue} />
       {!ok && (
         <p className="stage-note" id="start-consent-hint">
           {reqMissText(false)}

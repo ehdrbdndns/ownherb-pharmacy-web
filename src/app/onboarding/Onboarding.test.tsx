@@ -259,14 +259,20 @@ describe("1 · 앱 처음 연 사람 → 앱 시작 → 이름 · 번호 → 동
     await login(user, "김지수", "01012345678");
     await screen.findByRole("heading", { level: 1, name: /동의 설정을 해 주세요/ });
     expect(screen.queryByRole("link", { name: /만 14세 미만/ })).toBeNull();
-    expect(screen.getByRole("checkbox", { name: /\[필수\] 만 14세 이상입니다/ })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "필수 만 14세 이상입니다" })).toBeInTheDocument(); // 원문 a03 '필수 만 14세 이상입니다 <자세히 보기>'
     // '만 14세 이상입니다'만 빼고 둘을 켜면 시작할 수 없다
     await user.click(screen.getByRole("checkbox", { name: /앱 이용 · 개인정보 수집/ }));
     await user.click(screen.getByRole("checkbox", { name: /건강 관련 민감정보/ }));
     expect(screen.getByRole("button", { name: "동의하고 시작" })).toBeDisabled();
     expect(await api.link.consent()).toBeNull();
-    // 자세히 보기에 보호자 휴대폰 안내 (원문 그대로)
-    expect(screen.getByText("보호자 휴대폰으로 앱을 연결하고, 아이 체크 전에 보호자 동의를 따로 받아요")).toBeInTheDocument();
+    // <자세히 보기>에 보호자 휴대폰 안내 (원문 그대로) — 원문 ag77 칸: 닫기 · 확인하고 동의
+    await user.click(screen.getByRole("button", { name: "만 14세 이상입니다 자세히 보기" }));
+    const box = await screen.findByRole("dialog", { name: "만 14세 이상입니다" });
+    expect(within(box).getByText("보호자 휴대폰으로 앱을 연결하고, 아이 체크 전에 보호자 동의를 따로 받아요")).toBeInTheDocument();
+    await user.click(within(box).getByRole("button", { name: "확인하고 동의" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.getByRole("checkbox", { name: "필수 만 14세 이상입니다" })).toBeChecked();
+    expect(screen.getByRole("button", { name: "동의하고 시작" })).toBeEnabled();
   });
 
   it("'필수 항목만 모두 동의'는 필수 셋은 켜고 선택은 모두 끈다. 이미 필수만 켜져 있으면 필수 셋을 끈다 (QA 9)", async () => {
@@ -277,15 +283,18 @@ describe("1 · 앱 처음 연 사람 → 앱 시작 → 이름 · 번호 → 동
     const all = screen.getByRole("checkbox", { name: "전체 동의 (선택 포함)" });
     const reqOnly = screen.getByRole("checkbox", { name: "필수 항목만 모두 동의" });
     const req = [/만 14세 이상입니다/, /앱 이용 · 개인정보 수집/, /건강 관련 민감정보/].map((n) => screen.getByRole("checkbox", { name: n }));
-    const mkt = screen.getByRole("checkbox", { name: /광고성 정보/ });
     const start = screen.getByRole("button", { name: "동의하고 시작" });
+    // 선택 다섯은 한 줄로 접혀 있다 (원문 g5a-opt '선택 동의 5가지 0 / 5 켬 ›')
+    const optRow = () => screen.getByRole("button", { name: /^선택 동의 5가지/ });
+    expect(optRow()).toHaveTextContent("0 / 5 켬");
+    expect(screen.queryByRole("switch")).toBeNull();
 
     // 필수 하나를 먼저 켜 둬도 한 번에 셋 다 켠다
     await user.click(req[1]);
     await user.click(reqOnly);
     for (const c of req) expect(c).toBeChecked();
     expect(reqOnly).toBeChecked();
-    expect(mkt).not.toBeChecked();
+    expect(optRow()).toHaveTextContent("0 / 5 켬");
     expect(all).not.toBeChecked();
     expect(start).toBeEnabled();
 
@@ -296,16 +305,22 @@ describe("1 · 앱 처음 연 사람 → 앱 시작 → 이름 · 번호 → 동
 
     // '전체 동의' 뒤에 누르면 필수는 그대로 켜지고 선택은 모두 꺼진다 (전에는 필수가 꺼지고 선택만 남았다)
     await user.click(all);
-    expect(mkt).toBeChecked();
+    expect(optRow()).toHaveTextContent("5 / 5 켬");
     expect(reqOnly).not.toBeChecked();
     await user.click(reqOnly);
     for (const c of req) expect(c).toBeChecked();
-    expect(mkt).not.toBeChecked();
+    expect(optRow()).toHaveTextContent("0 / 5 켬");
     expect(all).not.toBeChecked();
     expect(reqOnly).toBeChecked();
 
-    // 선택 하나를 더 켜면 '필수만'은 아니다
-    await user.click(mkt);
+    // 선택 서랍(원문 g5d: 제목 · 안내 한 줄 · 스위치 · [확인])에서 하나를 더 켜면 '필수만'은 아니다
+    await user.click(optRow());
+    const drawer = await screen.findByRole("dialog", { name: "선택 동의 5가지" });
+    expect(drawer).toHaveAccessibleDescription("선택은 동의하지 않아도 앱과 상담을 그대로 쓸 수 있어요.");
+    await user.click(within(drawer).getByRole("switch", { name: "광고성 정보 받기" }));
+    await user.click(within(drawer).getByRole("button", { name: "확인" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(optRow()).toHaveTextContent("1 / 5 켬");
     expect(reqOnly).not.toBeChecked();
     await user.click(start);
     expect(await screen.findByTestId("stage-confirmed")).toBeInTheDocument();

@@ -205,7 +205,18 @@ export function ConsentScreen({
   };
   const reqDoneN = reqOns.filter(Boolean).length + (guard?.on ? 1 : 0);
   const reqN = reqOns.length + (guard ? 1 : 0);
-  const count = (n: number, of: number) => counts && <span className="check-sub-count">{`${n} / ${of} 동의`}</span>;
+  // 'n / N 동의' 앞 점 줄 — 켠 만큼 채움 (원문 g2-dots :35089 · :35101, 화면 읽기는 글로 읽어 숨김)
+  const count = (n: number, of: number) =>
+    counts && (
+      <>
+        <span className="check-sub-dots" aria-hidden="true">
+          {Array.from({ length: of }, (_, i) => (
+            <i key={i} className={i < n ? "is-on" : undefined} />
+          ))}
+        </span>
+        <span className="check-sub-count">{`${n} / ${of} 동의`}</span>
+      </>
+    );
   return (
     <div className="check-body">
       <div className="check-consent-all">
@@ -541,11 +552,11 @@ export function MensScreen({ facts, answers, onChange, onGo }: ScreenProps & { o
         }}
       />
       {left != null && (
-        <button type="button" className={`check-more${left ? "" : " check-more--ok"}`} onClick={() => onGo(first)}>
-          <span className="check-more-title">
+        <button type="button" className={`check-mens-more${left ? "" : " check-mens-more--ok"}`} onClick={() => onGo(first)}>
+          <span className="check-mens-more-title">
             생리 자세히 <small>· 시작일 · 색 · 덩어리</small>
           </span>
-          <span className="check-more-state">{left ? `${left}개 남음` : "입력 완료"}</span>
+          <span className="check-mens-more-state">{left ? `${left}개 남음` : "입력 완료"}</span>
         </button>
       )}
     </div>

@@ -91,6 +91,9 @@ describe("상담 전 체크 — 불편한 곳으로 시작", () => {
     expect(screen.getByText("필수 동의 3개가 남았어요")).toBeInTheDocument();
     expect(screen.getByText("0 / 3 동의")).toBeInTheDocument();
     expect(screen.getByText("0 / 5 동의")).toBeInTheDocument();
+    // 'n / N 동의' 앞 점 줄 (원문 g2-dots :35089) — 필수 3 · 선택 5, 켠 만큼 채움
+    expect([...document.querySelectorAll(".check-sub-dots")].map((d) => d.children.length)).toEqual([3, 5]);
+    expect(document.querySelectorAll(".check-sub-dots i.is-on")).toHaveLength(0);
     // R4: 건강 앱 선택 동의는 남기되 지금은 연결 기능이 없음을 밝힌다
     expect(screen.getByRole("checkbox", { name: /워치 · 건강 앱 기록 보내기/ })).toHaveAccessibleDescription(/연결할 수 있게 되면 그때부터 쓰여요/);
     expect(agree).toBeDisabled();
