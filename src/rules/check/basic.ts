@@ -28,7 +28,6 @@ export function ageOf(b: string, today: string): number | null {
   return +today.slice(0, 4) - +b.slice(0, 4) - (md < b.slice(4) ? 1 : 0);
 }
 
-/** 생년월일 칸 아래 안내 */
 /** 나이대 (원문 ageBand :2797) — 13세 미만 소아 · 19세 미만 청소년 · 그 위는 '30대 중반'처럼 */
 export const ageBand = (a: number) => (a < 13 ? "소아" : a < 19 ? "청소년" : `${Math.floor(a / 10) * 10}대 ${a % 10 < 4 ? "초반" : a % 10 < 7 ? "중반" : "후반"}`);
 

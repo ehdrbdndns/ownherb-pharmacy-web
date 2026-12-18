@@ -705,7 +705,7 @@
   stroke: var(--color-bg);
 }
 
-.check-rv-rc {
+.check-rv-ring-count {
   position: absolute;
   inset: 0;
   display: flex;
@@ -715,19 +715,19 @@
   color: var(--color-accent);
 }
 
-.check-rv-rc b {
+.check-rv-ring-count b {
   font-family: var(--font-family-serif);
   font-size: var(--font-size-display);
   font-weight: var(--font-weight-regular);
   line-height: 1;
 }
 
-.check-rv-rc small {
+.check-rv-ring-count small {
   color: var(--color-text-muted);
   font-size: var(--font-size-small);
 }
 
-.check-rv-ht {
+.check-rv-head {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
@@ -764,13 +764,13 @@
 }
 
 .check-rv-bk,
-.check-rv-nt {
+.check-rv-note {
   color: var(--color-text-body);
   font-size: var(--font-size-small);
   line-height: var(--line-height-heading);
 }
 
-.check-rv-bd {
+.check-rv-board {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-auto-flow: dense;
@@ -809,7 +809,7 @@
   color: var(--color-text-muted);
 }
 
-.check-rv-mk {
+.check-rv-mark {
   grid-area: mk;
   justify-self: end;
   display: grid;
@@ -823,17 +823,17 @@
   font-style: normal;
 }
 
-.check-rv-c.is-empty:not(.is-must) .check-rv-mk {
+.check-rv-c.is-empty:not(.is-must) .check-rv-mark {
   border: var(--border-width) dashed var(--color-text-subtle);
   background: transparent;
 }
 
-.check-rv-c.is-must.is-empty .check-rv-mk,
-.check-rv-c.is-warn .check-rv-mk {
+.check-rv-c.is-must.is-empty .check-rv-mark,
+.check-rv-c.is-warn .check-rv-mark {
   background: var(--color-warn);
 }
 
-.check-rv-cl {
+.check-rv-label {
   grid-area: cl;
   margin-top: var(--space-2);
   font-size: var(--font-size-label);
@@ -842,7 +842,7 @@
   word-break: keep-all;
 }
 
-.check-rv-cv {
+.check-rv-value {
   grid-area: cv;
   display: flex;
   flex-direction: column;
@@ -854,12 +854,12 @@
   overflow-wrap: anywhere;
 }
 
-.check-rv-c.is-empty .check-rv-cv {
+.check-rv-c.is-empty .check-rv-value {
   color: var(--color-text-muted);
 }
 
-.check-rv-c.is-warn .check-rv-cv,
-.check-rv-c.is-must.is-empty .check-rv-cv {
+.check-rv-c.is-warn .check-rv-value,
+.check-rv-c.is-must.is-empty .check-rv-value {
   color: var(--color-warn);
 }
 

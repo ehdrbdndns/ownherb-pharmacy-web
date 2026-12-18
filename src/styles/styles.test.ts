@@ -214,8 +214,9 @@ describe("부품 누르는 영역 · 입력 글자 (ui.css)", () => {
 });
 
 describe("누른 뒤 테두리가 남지 않는다 (#135 — 터치 화면은 :hover가 눌린 채 남는다)", () => {
-  /** @media (hover: hover) 블록 밖에 있는 :hover 선택자 */
-  function looseHovers(css: string): string[] {
+  /** @media (hover: hover) 블록 밖에 있는 :hover 선택자. 주석 · 문자열 안 괄호는 빼고 센다 · `not (hover: hover)`는 hover 블록이 아니다 */
+  function looseHovers(raw: string): string[] {
+    const css = raw.replace(/\/\*[\s\S]*?\*\//g, "").replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, '""');
     const out: string[] = [];
     let depth = 0;
     const media: boolean[] = [];
@@ -224,7 +225,7 @@ describe("누른 뒤 테두리가 남지 않는다 (#135 — 터치 화면은 :h
       const c = css[i];
       if (c === "{") {
         const head = sel.trim();
-        media.push(/^@media[^{]*\(\s*hover\s*:\s*hover\s*\)/.test(head));
+        media.push(/^@media\b(?![^{]*\bnot\b)[^{]*\(\s*hover\s*:\s*hover\s*\)/.test(head));
         if (!head.startsWith("@") && head.includes(":hover") && !media.slice(0, depth).some(Boolean)) out.push(head);
         depth++;
         sel = "";
@@ -237,6 +238,14 @@ describe("누른 뒤 테두리가 남지 않는다 (#135 — 터치 화면은 :h
     }
     return out;
   }
+
+  it("검사기: 문자열 · 주석 안 괄호에 속지 않고, not (hover: hover)는 밖으로 친다", () => {
+    expect(looseHovers('@media (hover: hover) { .a::after { content: "}"; } .a:hover { color: red; } }')).toEqual([]);
+    expect(looseHovers("/* { */ @media (hover: hover) { .a:hover { color: red; } }")).toEqual([]);
+    expect(looseHovers("@media not (hover: hover) { .a:hover { color: red; } }")).toEqual([".a:hover"]);
+    expect(looseHovers("@media (hover: none) { .a:hover { color: red; } }")).toEqual([".a:hover"]);
+    expect(looseHovers(".b { content: '{'; } .a:hover { color: red; }")).toEqual([".a:hover"]);
+  });
 
   it.each(OTHER_CSS.map((x) => [x.file, x.css] as const))("%s: :hover는 @media (hover: hover) 안에만", (_f, css) => {
     expect(looseHovers(css)).toEqual([]);

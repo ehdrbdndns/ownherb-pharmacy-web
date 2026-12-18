@@ -41,7 +41,7 @@ export type GuardianRun = ReturnType<typeof useGuardianRun>;
  * [필수] 보호자(법정대리인) 동의 — 동의 화면 필수 목록 안 한 줄 (원문 동의 항목 guard :28164, #135 보호자 동의를 동의 화면 안으로 :28274).
  * 보호자가 함께 있으면 보호자가 직접 누른다
  */
-export function GuardianItem({ guardian, setHow, g }: { guardian: GuardianConsent; setHow: (h: GuardianHow) => void; g: GuardianRun }) {
+export function GuardianItem({ guardian, setHow, guardianRun }: { guardian: GuardianConsent; setHow: (h: GuardianHow) => void; guardianRun: GuardianRun }) {
   const api = useApi();
   const agreed = guardian.state === "agreed";
   return (
@@ -50,10 +50,10 @@ export function GuardianItem({ guardian, setHow, g }: { guardian: GuardianConsen
         label={GUARD_ITEM.t}
         description={GUARD_ITEM.d}
         checked={agreed}
-        disabled={g.busy || agreed}
+        disabled={guardianRun.busy || agreed}
         onChange={() => {
           setHow("here");
-          void g.run(() => api.check.agreeGuardianHere());
+          void guardianRun.run(() => api.check.agreeGuardianHere());
         }}
       />
       {/* 원문은 [보기]로 여는 내용 (:3115 ikView) — 동의 화면의 '자세히 보기'와 같은 모양 */}
@@ -80,7 +80,7 @@ export function GuardianHowBlock({
   own,
   how,
   setHow,
-  g,
+  guardianRun,
   onRestart,
 }: Pick<ScreenProps, "facts"> & {
   guardian: GuardianConsent;
@@ -88,7 +88,7 @@ export function GuardianHowBlock({
   own?: string;
   how: GuardianHow | null;
   setHow: (h: GuardianHow) => void;
-  g: GuardianRun;
+  guardianRun: GuardianRun;
   /** 보호자가 동의하지 않은 뒤 [처음 화면으로] (원문 ikReset :28205) */
   onRestart: () => void;
 }) {
@@ -106,7 +106,7 @@ export function GuardianHowBlock({
     return () => clearInterval(t);
   }, [waiting, reload]);
 
-  const run = (f: () => Promise<unknown>) => g.run(f, () => setEditing(false));
+  const run = (f: () => Promise<unknown>) => guardianRun.run(f, () => setEditing(false));
   const agreed = guardian.state === "agreed";
   const refused = guardian.state === "refused";
   const sent = (guardian.state === "waiting" || guardian.state === "expired") && how === "phone" && !editing;
@@ -132,7 +132,7 @@ export function GuardianHowBlock({
           <Notice tone="warn" title="보호자가 동의하지 않았어요">
             <p>문진을 여기서 마쳐요 · 입력한 생년월일 · 보호자 연락처는 지웠어요</p>
           </Notice>
-          <Button variant="secondary" block disabled={g.busy} onClick={onRestart}>
+          <Button variant="secondary" block disabled={guardianRun.busy} onClick={onRestart}>
             처음 화면으로
           </Button>
         </div>
@@ -164,7 +164,7 @@ export function GuardianHowBlock({
             {...phoneInput}
           />
           <p className="check-note">동의 전에는 보호자 이름 · 휴대폰 번호만 받아요. 링크는 {GUARDIAN_LINK_MIN}분 동안 열려요.</p>
-          <Button variant="secondary" block disabled={g.busy || !!inputErr} onClick={() => run(() => api.check.requestGuardian({ name, phone }))}>
+          <Button variant="secondary" block disabled={guardianRun.busy || !!inputErr} onClick={() => run(() => api.check.requestGuardian({ name, phone }))}>
             보호자 휴대폰으로 동의 요청 보내기
           </Button>
         </div>
@@ -188,10 +188,10 @@ export function GuardianHowBlock({
             </Notice>
           )}
           <div className="ui-row guardian-actions">
-            <Button variant="secondary" disabled={g.busy || !canResend(guardian)} onClick={() => run(() => api.check.resendGuardian())}>
+            <Button variant="secondary" disabled={guardianRun.busy || !canResend(guardian)} onClick={() => run(() => api.check.resendGuardian())}>
               다시 보내기
             </Button>
-            <Button variant="secondary" disabled={g.busy} onClick={() => setEditing(true)}>
+            <Button variant="secondary" disabled={guardianRun.busy} onClick={() => setEditing(true)}>
               번호 바꾸기
             </Button>
           </div>
@@ -203,9 +203,9 @@ export function GuardianHowBlock({
         </div>
       )}
 
-      {g.error && (
+      {guardianRun.error && (
         <p className="booking-error" role="alert">
-          {g.error}
+          {guardianRun.error}
         </p>
       )}
     </div>

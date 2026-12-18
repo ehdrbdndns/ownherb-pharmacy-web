@@ -369,7 +369,7 @@ describe("제목 · 도움말 — 원문 최종 휴대폰 화면 (#135 2차 다�
     expect(scr(ctx(GOAL), "body").lead).toBe("어디가 불편하세요?");
   });
 
-  it("부위 화면 · 생활 b · c: 원문에 없는 도움말은 없다", () => {
+  it("부위 화면 · 생활 b · c: 원문 최종 화면에 그려지지 않는 도움말은 없다", () => {
     const c = ctx({ ...ADULT, body: { none: false, regions: [0], picks: {} } });
     expect(scr(c, "region:0").lead).toBeUndefined();
     expect(scr(c, "life:b").lead).toBeUndefined();

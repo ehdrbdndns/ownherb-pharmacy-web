@@ -65,11 +65,11 @@ export function reviewBoard(f: Facts): ReviewBoard {
   add("기본정보", "doc", who && size ? `${who}\n${size}` : who || size, "basic");
 
   if (goalDoor) {
-    add("관심 분야", "pin", a.goal ? GOAL_BY_KEY[a.goal].t : "", "goal");
+    add("관심 분야", "pin", /* 용어집: 고민 분야로 시작의 분야 */ a.goal ? GOAL_BY_KEY[a.goal].t : "", "goal");
     const on = a.goal ? cellsOf(a.goal, f.sex).filter((c) => cellOn(a, c)).map((c) => c.label) : [];
-    add("분야별 체크", "check", a.goal ? (on.length ? on.join(" · ") : "해당 없음") : "", "goal-check");
+    add("분야별 체크", "check", /* 용어집: 분야 체크 */ a.goal ? (on.length ? on.join(" · ") : "해당 없음") : "", "goal-check");
   } else {
-    add("불편한 곳", "pin", bodyText(a), "body", { wide: true });
+    add("불편한 곳", "pin", /* 용어집: 몸 그림 */ bodyText(a), "body", { wide: true });
   }
 
   // 식사 칸: 원문 바탕 줄 '식사·대변'(:3097)은 묻지 않는 대변 모양(stool4)을 읽어 늘 '아직'이었다 (#135 2차 버그) — 생활 a 화면이 묻는 식사량 · 자주 먹는 것 · 소변 색으로
@@ -83,6 +83,7 @@ export function reviewBoard(f: Facts): ReviewBoard {
   const qs = safetyList(life);
   const left = qs.filter((q) => health.safety[q.k] == null).length;
   const yes = qs.filter((q) => health.safety[q.k] === 1).length;
+  // 복용·안전 = 용어집 상담 전 체크의 안전 문항 (life safetyList)
   if (left > 0) add("복용·안전", "pill", "", "safety", { must: true, empty: true, text: `질문 ${left}개 남음` });
   else add("복용·안전", "pill", yes ? `예 ${yes}개 · 한약사 확인` : "해당 없음", "safety", { must: true, warn: yes > 0 });
 
@@ -106,15 +107,15 @@ export function reviewBoard(f: Facts): ReviewBoard {
   add("음주·흡연·카페인", "flask", [lifeText(life, "alc"), lifeText(life, "smk"), lifeText(life, "caf")].join(" · "), "life:c");
 
   if (goalDoor && a.priority && SYM_BY_ID[a.priority.id]) {
-    add("가장 불편한 것", "chart", SYM_BY_ID[a.priority.id].t, pickedIds(a).length >= 2 ? "pri" : "body");
+    add("가장 불편한 것", "chart", /* 용어집: 1순위 고민 */ SYM_BY_ID[a.priority.id].t, pickedIds(a).length >= 2 ? "pri" : "body");
     add("최근 바뀐 것", "redo", lifeText(life, "chg"), "life:c");
   }
 
   const deep = pickedIds(a).filter((id) => a.body.picks[id].fromGoalCheck);
-  if (goalDoor && deep.length) add("자세히 여쭤볼 증상", "search", deep.map((id) => SYM_BY_ID[id].t).join(" · "), `since:${deep[0]}`);
+  if (goalDoor && deep.length) add("자세히 여쭤볼 증상", "search", /* 용어집: 증상 (고른 증상 자세히) */ deep.map((id) => SYM_BY_ID[id].t).join(" · "), `since:${deep[0]}`);
 
   const adhd = extraList(a).find((x) => x.id === "adhd");
-  if (adhd) add("주의력결핍 약", "doc", ANS3[extraVal(a, adhd) ?? -1] ?? DASH, "extra:adhd");
+  if (adhd) add("주의력결핍 약", "doc", /* 용어집: 추가 안전 확인 */ ANS3[extraVal(a, adhd) ?? -1] ?? DASH, "extra:adhd");
 
   const empties = cells.filter((c) => c.empty).length;
   const mustMiss = cells.some((c) => c.empty && c.must);

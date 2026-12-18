@@ -1082,7 +1082,7 @@ function ReviewRing({ cells, filled }: { cells: ReviewCell[]; filled: number }) 
           );
         })}
       </svg>
-      <span className="check-rv-rc" aria-hidden="true">
+      <span className="check-rv-ring-count" aria-hidden="true">
         <b>{filled}</b>
         <small>/{n}</small>
       </span>
@@ -1101,16 +1101,16 @@ export function ReviewScreen({ facts, answers, onEdit, booking }: Omit<ScreenPro
     <div className="check-body check-rv">
       <section className="check-rv-hd">
         <ReviewRing cells={b.cells} filled={b.filled} />
-        <div className="check-rv-ht">
+        <div className="check-rv-head">
           <b className={b.filled === b.cells.length ? "check-rv-big is-ok" : "check-rv-big"}>
             <i aria-hidden="true">{b.filled === b.cells.length ? <Ico d={REVIEW_ICON.check} size={16} /> : "!"}</i>
             {b.title}
           </b>
           {booking && <span className="check-rv-bk">{booking}</span>}
-          {b.note && <span className="check-rv-nt">{b.note}</span>}
+          {b.note && <span className="check-rv-note">{b.note}</span>}
         </div>
       </section>
-      <div className="check-rv-bd" role="group" aria-label="마지막 확인 점검판">
+      <div className="check-rv-board" role="group" aria-label="마지막 확인 점검판">
         {b.cells.map((c) => (
           <button
             key={c.label}
@@ -1122,13 +1122,13 @@ export function ReviewScreen({ facts, answers, onEdit, booking }: Omit<ScreenPro
             <span className="check-rv-ci" aria-hidden="true">
               <Ico d={REVIEW_ICON[c.icon]} size={18} />
             </span>
-            <i className="check-rv-mk" aria-hidden="true">
+            <i className="check-rv-mark" aria-hidden="true">
               {c.empty ? (c.must ? "!" : "") : c.warn ? "!" : <Ico d={REVIEW_ICON.check} size={14} />}
             </i>
-            <span className="check-rv-cl" aria-hidden="true">
+            <span className="check-rv-label" aria-hidden="true">
               {c.label}
             </span>
-            <span className="check-rv-cv" aria-hidden="true">
+            <span className="check-rv-value" aria-hidden="true">
               {c.text.split("\n").map((line, i) => (
                 <span key={i}>{line}</span>
               ))}

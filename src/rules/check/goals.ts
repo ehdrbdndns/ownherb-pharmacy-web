@@ -47,7 +47,6 @@ const goalOk = (k: GoalKey, age: number, sex: CheckSex | null): boolean => {
 /** 이 나이 · 성별에게 보이는 분야 카드 (원문 순서). 나이를 모르면 없음 */
 export const goalsFor = (age: number | null, sex: CheckSex | null): GoalKey[] => (age == null ? [] : GOALS.filter((g) => goalOk(g.k, age, sex)).map((g) => g.k));
 
-/** 카드의 대표 증상 3개 — 이너뷰티 둘째 줄은 남자일 때 다르다 */
 /** 분야 카드 짧은 예 한 줄 (원문 고-4 분야 6칸 EX :59140 — 카드의 대표 문장 셋을 이것으로 바꿔 보인다) */
 export const CARD_EX: Record<GoalKey, string> = {
   뷰티: "피부 건조 · 트러블 · 칙칙한 안색",

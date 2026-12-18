@@ -122,7 +122,7 @@ function CheckFlow({
   const [consentInput, setConsentInput] = useState<AppConsentInput>(emptyConsent);
   /** 보호자 동의 방법 — 아이 대상은 '보호자가 함께 있어요'가 기본 (#112 · 원문 화면 덤프 ik-consent) */
   const [how, setHow] = useState<GuardianHow | null>(guardian.how ?? (target === "kid" ? "here" : null));
-  const g = useGuardianRun(reload);
+  const guardianRun = useGuardianRun(reload);
   // 대상을 바꾸면 보호자 동의 방법도 처음으로 (앞 대상의 보호자 요청은 서버가 지운다, #130)
   const lastTarget = useRef(answers.target);
   useEffect(() => {
@@ -301,7 +301,7 @@ function CheckFlow({
   };
   /** 보호자 거절 뒤 [처음 화면으로] (원문 ikReset :28205): 서버의 보호자 기록 · 이어서 하기 답을 지우고 첫 화면부터 */
   const restart = () =>
-    void g.run(
+    void guardianRun.run(
       () => api.check.restartCheck(),
       () => {
         const a: CheckAnswers = { ...newAnswers(), target: answers.target };
@@ -331,9 +331,9 @@ function CheckFlow({
               needsGuardian(answers, today)
                 ? {
                     on: guardianOk,
-                    block: <GuardianHowBlock facts={props.facts} guardian={guardian} reload={reload} own={me.phone} how={how} setHow={setHow} g={g} onRestart={restart} />,
-                    item: <GuardianItem guardian={guardian} setHow={setHow} g={g} />,
-                    onAll: how === "here" ? () => void g.run(() => api.check.agreeGuardianHere()) : undefined,
+                    block: <GuardianHowBlock facts={props.facts} guardian={guardian} reload={reload} own={me.phone} how={how} setHow={setHow} guardianRun={guardianRun} onRestart={restart} />,
+                    item: <GuardianItem guardian={guardian} setHow={setHow} guardianRun={guardianRun} />,
+                    onAll: how === "here" ? () => void guardianRun.run(() => api.check.agreeGuardianHere()) : undefined,
                   }
                 : undefined
             }
