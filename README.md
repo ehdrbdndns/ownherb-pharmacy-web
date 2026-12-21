@@ -1,9 +1,13 @@
 # pharmacy-web — 고객 웹 1·2·6단계
 
-앱 연결 · 상담 전 체크 · 복약 중을 다루는 반응형 웹. 예약은 네이버 예약에서만 받고 고객 웹은 그 결과를 읽기만 한다(ADR 0003). 설계서 GitHub #102 · ADR `docs/adr/0002-*.md` · 용어 `GLOSSARY.md`.
+앱 연결 · 상담 전 체크 · 복약 중을 다루는 반응형 웹. 예약은 네이버 예약에서만 받고 고객 웹은 그 결과를 읽기만 한다(ADR 0003). 결정 기록 [docs/adr/](docs/adr/) · 용어 [GLOSSARY.md](GLOSSARY.md).
 Vite + React + TypeScript · 라우터 `react-router` · 시험 Vitest + Testing Library · 브라우저 e2e ego-browser.
 
 > **진행 상황 (2026-12-21)**: 1단계(앱 연결 · 동의) · 2단계(상담 전 체크) 완료. 6단계(복약 중) 화면은 들어 있지만 아직 손보는 중이다.
+
+> **이 저장소에 없는 것**
+> - **원문**: 코드 · 문서의 '원문 :줄 번호'와 `raw/assignment/v3/ownherb-pharmacy-v13.15R.html`은 회사가 준 원문 프로토타입 파일(v13.15R)을 가리킨다. 이 파일은 넣지 않았다. 실행 · 시험 · 빌드에는 필요 없고, 자료를 다시 뽑는 `npm run gen:symptoms` · `npm run gen:figure`만 이 파일을 프로젝트 폴더 **바깥**(`../raw/assignment/v3/ownherb-pharmacy-v13.15R.html`)에서 읽는다.
+> - **이슈 번호**: `#113` 같은 번호와 '설계서 #102'는 개발 때 쓴 이슈 번호다. 이 저장소에는 그 이슈가 없다. 결정 내용은 [docs/adr/](docs/adr/)와 코드 주석에 남겼다.
 
 ## 문서 (회사 개발자용 · 전달)
 
