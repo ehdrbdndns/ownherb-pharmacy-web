@@ -40,7 +40,7 @@ const SIZES = [
   { name: "휴대폰", key: "mobile", w: 390, h: 844, mobile: true },
   { name: "PC", key: "pc", w: 1440, h: 900, mobile: false },
 ];
-const ACTIONS = ["demo-naver-booking", "demo-guardian-agree", "demo-answer", "demo-contact", "demo-hold-on", "demo-hold-defer", "demo-hold-clear", "demo-pickup-done", "demo-advance", "demo-next-check-in", "demo-reset"];
+const ACTIONS = ["demo-naver-booking", "demo-answer", "demo-contact", "demo-hold-on", "demo-hold-defer", "demo-hold-clear", "demo-pickup-done", "demo-advance", "demo-next-check-in", "demo-reset"];
 
 try {
   for (const S of SIZES) {

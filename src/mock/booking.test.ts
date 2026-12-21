@@ -55,33 +55,12 @@ describe("예약 (가짜 구현)", () => {
 });
 
 describe("앱 연결 — 알림톡 링크 열기 · 이름 · 번호로 연결 (#127)", () => {
-  it("API 연결 영역에 인증번호 보내기 · 확인이 없고 링크 열기 · 연결하기가 있다", () => {
+  it("API 연결 영역에 인증번호 보내기 · 확인 · 링크 열기가 없고 연결하기가 있다 (링크는 연결하기 때 함께 — 사용자 결정 2026-12-21)", () => {
     const keys = Object.keys(createMemoryMock({ now: NOW }).api.link);
-    expect(keys).toEqual(expect.arrayContaining(["status", "openLink", "connect"]));
+    expect(keys).toEqual(expect.arrayContaining(["status", "connect"]));
+    expect(keys).not.toContain("openLink");
     expect(keys).not.toContain("requestCode");
     expect(keys).not.toContain("confirm");
-  });
-
-  it("링크 열기 — 확정된 예약이면 true, 없는 코드는 false (이름 · 번호 · 날짜는 알려 주지 않는다)", async () => {
-    const mock = createMemoryMock({ now: NOW });
-    const { code } = book(mock);
-    expect(await mock.api.link.openLink(code)).toBe(true);
-    expect(await mock.api.link.openLink("zzzzzzzz")).toBe(false);
-    expect(await mock.api.link.openLink("")).toBe(false);
-  });
-
-  it("링크 열기 — 취소된 예약 · 완료된 예약 · 날짜가 지난 예약은 false", async () => {
-    const mock = createMemoryMock({ now: NOW });
-    const { code } = book(mock);
-    const setStatus = (status: string) => mock.store.set("booking.list", mock.store.get<{ status: string }[]>("booking.list")!.map((b) => ({ ...b, status })));
-    setStatus("취소");
-    expect(await mock.api.link.openLink(code)).toBe(false);
-    setStatus("완료");
-    expect(await mock.api.link.openLink(code)).toBe(false);
-    setStatus("확정");
-    expect(await mock.api.link.openLink(code)).toBe(true);
-    mock.demo.advanceDays(2); // 12월 16일 — 15일 예약은 지났다
-    expect(await mock.api.link.openLink(code)).toBe(false);
   });
 
   it("연결하기 — 링크의 예약과 이름 · 번호가 맞으면 연결 · 내 예약이 보인다 (번호는 '-' 없이 넣어도 된다 · 저장은 숫자만 #129)", async () => {
@@ -178,7 +157,6 @@ describe("앱 연결 — 알림톡 링크 열기 · 이름 · 번호로 연결 (
     mock.demo.completePickup({ preset: "tang-2", days: 14, receivedOn: "2026-12-14" });
     mock.store.set("link.status", { linked: false });
     const next = book(mock, { date: "2026-12-28" });
-    expect(await mock.api.link.openLink(next.code)).toBe(true);
     await mock.api.link.connect({ linkCode: next.code, ...MINJI });
     expect((await mock.api.booking.mine()).map((b) => `${b.date} ${b.status}`)).toEqual(["2026-12-15 완료", "2026-12-28 확정"]);
   });
@@ -188,6 +166,8 @@ describe("앱 연결 — 알림톡 링크 열기 · 이름 · 번호로 연결 (
     const other = book(mock, { name: "이민수", phone: "010-9999-8888" });
     await linked(mock.api, mock.demo);
     mock.demo.completePickup({ preset: "tang-2", days: 14, receivedOn: "2026-12-14" });
-    expect(await mock.api.link.openLink(other.code)).toBe(true);
+    mock.store.set("link.status", { linked: false });
+    await mock.api.link.connect({ linkCode: other.code, name: "이민수", phone: "010-9999-8888" });
+    expect((await mock.api.booking.mine()).map((b) => b.status)).toEqual(["확정"]);
   });
 });

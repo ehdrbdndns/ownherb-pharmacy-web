@@ -41,7 +41,7 @@ import {
   type ScreenProps,
 } from "./screens";
 import { ClockScreen, DxScreen, LifeScreen, SafetyScreen } from "./screensLife";
-import { GuardianHowBlock, GuardianItem, useGuardianRun } from "./GuardianScreen";
+import { GuardianBlock, GuardianItem, useGuardianRun } from "./GuardianScreen";
 import { HANDOFF_HINT, HandoffBody, useWho, type Me, type WhoBooking } from "./WhoScreen";
 import { QuestionFrame } from "./QuestionFrame";
 import "./check.css";
@@ -78,7 +78,7 @@ export function CheckPage() {
       initial={data.draft}
       consented={reqDone(data.consent)}
       target={status.state === "elsewhere" ? "other" : status.target}
-      guardian={data.guardian ?? { state: "none", sentCount: 0 }}
+      guardian={data.guardian ?? { state: "none" }}
       booking={{ id: bookingId, date: b?.date, time: b?.time ?? "", name: b?.name ?? "", phone: b?.phone ?? "", guardianName: b?.guardianName, target: b?.target ?? "본인" }}
       me={data.link.linked ? { name: data.link.name, phone: data.link.phone } : { name: "", phone: "" }}
       handoff={!!sent}
@@ -169,18 +169,17 @@ function CheckFlow({
     return a;
   });
   const [consentInput, setConsentInput] = useState<AppConsentInput>(emptyConsent);
-  /** 보호자 동의 방법 — 아이 대상은 '보호자가 함께 있어요'가 기본 (#112 · 원문 화면 덤프 ik-consent) */
-  const [how, setHow] = useState<GuardianHow | null>(guardian.how ?? (target === "kid" ? "here" : null));
+  /** 보호자 동의 방법 — 보호자가 곁에서 동의하는 길 하나 (사용자 결정 2026-12-21: 휴대폰 문자 동의는 뺌) */
+  const how: GuardianHow = "here";
   const guardianRun = useGuardianRun(reload);
   /** 사용자 결정(2026-12-21): '보호자가 함께 있어요'에서 켠 [필수] 보호자 동의 — 저장 전. [다음]을 누를 때 서버에 저장한다 */
   const [guardTick, setGuardTick] = useState(false);
-  const guardOn = guardianOk || (how === "here" && guardTick);
-  // 대상을 바꾸면 보호자 동의 방법도 처음으로 (앞 대상의 보호자 요청은 서버가 지운다, #130)
+  const guardOn = guardianOk || guardTick;
+  // 대상을 바꾸면 켠 보호자 동의도 처음으로 (앞 대상의 보호자 동의 기록은 대상 바꾸기 때 지운다, #130)
   const lastTarget = useRef(answers.target);
   useEffect(() => {
     if (lastTarget.current === answers.target) return;
     lastTarget.current = answers.target;
-    setHow(answers.target === "kid" ? "here" : null);
     setGuardTick(false);
   }, [answers.target]);
   // 동의 화면 막힘 글도 순서 규칙 하나가 정한다 (consentVerdict) — 지금 고른 방법 · 켜지 않은 앱 필수 수를 함께 넘긴다
@@ -314,7 +313,7 @@ function CheckFlow({
     try {
       let c = ctx;
       // 보호자 동의를 먼저 저장 (앱 동의의 '보호자 동의로 대신'은 보호자 동의가 있어야 서버가 받는다)
-      if (screen.step === "consent" && how === "here" && guardTick && !guardianOk && needsGuardian(answers, today)) {
+      if (screen.step === "consent" && guardTick && !guardianOk && needsGuardian(answers, today)) {
         await api.check.agreeGuardianHere();
         await reload();
       }
@@ -374,19 +373,6 @@ function CheckFlow({
     if (to === "map") to = nextScreen(c, "map"); // 몸 그림 확인은 앞으로 갈 때 건너뜀
     if (to) go(to);
   };
-  /** 보호자 거절 뒤 [처음 화면으로] (원문 ikReset :28205): 서버의 보호자 기록 · 이어서 하기 답을 지우고 첫 화면부터 */
-  const restart = () =>
-    void guardianRun.run(
-      () => api.check.restartCheck(),
-      () => {
-        const a: CheckAnswers = { ...newAnswers(), target: answers.target };
-        setAnswers(a);
-        setHow(null);
-        moved.current = true;
-        setError("");
-        setAt(checkScreens({ answers: a, consented, today, guardianOk: false })[0].id);
-      },
-    );
   const who = useWho({ facts: props.facts, answers, setAnswers, booking, me, reload, onHandoff: reload, setError, notify: setToast });
   const body = (() => {
     switch (screen.step) {
@@ -406,10 +392,9 @@ function CheckFlow({
               needsGuardian(answers, today)
                 ? {
                     on: guardOn,
-                    refused: guardian.state === "refused",
-                    block: <GuardianHowBlock facts={props.facts} guardian={guardian} reload={reload} own={me.phone} how={how} setHow={setHow} guardianRun={guardianRun} onRestart={restart} />,
-                    item: <GuardianItem guardian={guardian} setHow={setHow} guardianRun={guardianRun} checked={guardOn} onToggle={setGuardTick} />,
-                    onAll: how === "here" && guardian.state !== "refused" && !guardianOk ? setGuardTick : undefined,
+                    block: <GuardianBlock facts={props.facts} guardianRun={guardianRun} />,
+                    item: <GuardianItem guardian={guardian} guardianRun={guardianRun} checked={guardOn} onToggle={setGuardTick} />,
+                    onAll: !guardianOk ? setGuardTick : undefined,
                   }
                 : undefined
             }

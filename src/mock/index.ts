@@ -1,11 +1,13 @@
 // 가짜 구현 (Mock) — 전달 때 이 폴더를 통째로 지운다. src/boot.tsx와 시험 도구(src/test)만 이 폴더를 가져온다.
 import type { Clock } from "../api/clock";
-import type { Course, PharmacyApi } from "../api/types";
+import type { ServerApi } from "../api/server";
+import type { Course, CourseApi, PharmacyApi } from "../api/types";
+import { createClient } from "../client";
 import { nextCheckInDate } from "../rules/course/checkin";
 import { daysBetween, kstDate } from "../rules/date";
 import { createAskMock, type AskDemo } from "./ask";
 import { createBookingMock, type BookingDemo } from "./booking";
-import { createCheckMock, type GuardianDemo } from "./check";
+import { createCheckMock } from "./check";
 import { createCheckInMock } from "./checkin";
 import type { MockContext } from "./context";
 import { createContinueMock, type ContinueDemo } from "./continue";
@@ -21,7 +23,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * 시연 페이지가 쓰는 상담실 흉내 동작. 영역 파일이 자기 동작 묶음(예: BookingDemo)을 만들고 여기에 & 로 잇는다.
  * 데이터를 바꾸는 동작은 화면에 보일 결과 글을 돌려주고, 끝에 ctx.notify()로 화면을 다시 불러오게 한다.
  */
-export interface DemoControls extends BookingDemo, CourseDemo, AskDemo, ContinueDemo, GuardianDemo, ReportDemo {
+export interface DemoControls extends BookingDemo, CourseDemo, AskDemo, ContinueDemo, ReportDemo {
   /** 저장된 데이터를 모두 지우고 시계도 처음으로 */
   reset(): void;
   /** 시계를 days일 앞으로 */
@@ -31,7 +33,10 @@ export interface DemoControls extends BookingDemo, CourseDemo, AskDemo, Continue
 }
 
 export interface Mock {
+  /** 화면이 부르는 API 묶음 = 휴대폰 안 층(src/client)이 아래 가짜 서버를 부른다 */
   api: PharmacyApi;
+  /** 가짜 서버 — 2단계까지 서버 API 셋 (src/api/server.ts) */
+  server: ServerApi;
   clock: Clock;
   demo: DemoControls;
   /** 가짜 구현의 저장소 (시험에서 미리 채울 때) */
@@ -68,21 +73,25 @@ export function createMock(store: MockStore, base: () => Date): Mock {
   const continueMock = createContinueMock(ctx);
   const checkInMock = createCheckInMock(ctx);
   const reportMock = createReportMock(ctx, checkInMock.api.submitCheckIn);
-  const checkMock = createCheckMock(ctx, { bookings: bookingMock.api.booking.mine, linkStatus: bookingMock.api.link.status });
+  const checkMock = createCheckMock(ctx, { bookings: bookingMock.mine });
 
-  const api: PharmacyApi = {
-    ...bookingMock.api,
-    link: { ...bookingMock.api.link, ...checkMock.api.link },
-    check: checkMock.api.check,
-    course: { ...courseMock.api.course, ...askMock.api, ...continueMock.api, ...checkInMock.api, ...reportMock.api },
+  const server: ServerApi = {
+    connect: async (input) => {
+      const r = await bookingMock.connect(input);
+      return { ...r, checks: checkMock.checksFor(r.bookings.map((b) => b.id)) };
+    },
+    submitCheck: checkMock.submitCheck,
+    changeTarget: bookingMock.changeTarget,
   };
+  const course: CourseApi = { ...courseMock.api.course, ...askMock.api, ...continueMock.api, ...checkInMock.api, ...reportMock.api };
+  // 휴대폰 안 층도 같은 저장소를 쓴다 (키가 겹치지 않는다 — 시연 '처음으로'가 둘 다 지운다). 전달 뒤에는 휴대폰 안 층만 자기 저장소를 쓴다
+  const api = createClient({ server, course }, store, clock.now);
 
   const demo: DemoControls = {
     ...bookingMock.demo,
     ...courseMock.demo,
     ...askMock.demo,
     ...continueMock.demo,
-    ...checkMock.demo,
     ...reportMock.demo,
     reset: () => {
       store.clear();
@@ -103,7 +112,7 @@ export function createMock(store: MockStore, base: () => Date): Mock {
     },
   };
 
-  return { api, clock, demo, store, notify };
+  return { api, server, clock, demo, store, notify };
 }
 
 /** 시험용: 메모리에만 두고 시각은 now에 고정 */

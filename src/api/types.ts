@@ -1,4 +1,5 @@
 // API 묶음 — 화면이 부르는 유일한 이음매 (ADR 0002 · 설계서 #102 '구현 결정').
+// 2단계까지는 이 묶음의 대부분을 휴대폰 안(src/client)이 맡고, 서버에는 src/api/server.ts의 셋만 묻는다 (사용자 결정 2026-12-21).
 // 화면은 이 파일의 타입과 src/api/context.tsx의 useApi()만 쓴다. 가짜 구현(src/mock)을 직접 가져오지 않는다.
 // 영역마다 인터페이스 하나. 다음 티켓이 자기 영역 인터페이스에 함수를 더한다.
 // 실제 서버로 바꿀 때는 이 인터페이스를 구현한 객체를 src/boot.tsx에서 끼우면 된다.
@@ -6,7 +7,7 @@
 // 날짜는 한국 날짜 'YYYY-MM-DD', 시간은 'HH:MM' 글자로 주고받는다 (시간대 혼동을 막으려고 Date를 넘기지 않는다).
 import type { AppConsent, AppConsentInput, AppOptKey, CheckAnswers, CheckSex, CheckStatus } from "./check";
 import type { CheckInAnswers, CheckInRecord, CheckInStage, CheckInResult, CourseAlert } from "./checkin";
-import type { GuardianConsent, GuardianRequestInput } from "./guardian";
+import type { GuardianConsent } from "./guardian";
 import type { CourseReport } from "./report";
 
 export type * from "./check";
@@ -76,8 +77,6 @@ export interface ConnectInput {
 /** 2단계 앱 연결 (#127): 알림톡 링크 열기 · 이름 · 번호로 연결하기 · 앱 동의 저장 · 바꾸기. 인증번호는 받지 않는다 */
 export interface LinkApi {
   status(): Promise<LinkStatus>;
-  /** 알림톡 링크 열기 — 그 예약이 있고 열 수 있으면(확정 · 날짜가 지나지 않음) true. 틀렸거나 취소됐거나 오래됐으면 false, 까닭 · 예약 내용은 알려 주지 않는다 */
-  openLink(linkCode: string): Promise<boolean>;
   /** 연결하기 — 링크의 예약과 이름 · 번호가 맞으면 연결. 링크 없이(linkCode null) · 링크의 예약이 그새 취소 · 지났으면 전에 연결한 이름 · 번호이거나 열 수 있는 네이버 예약(확정 · 날짜가 지나지 않음)의 예약자와 같은 이름 · 번호 (사용자 결정 2026-12-18). 맞지 않으면 ApiError("no-match"), 이름 · 번호 모양이 틀리면 ApiError("invalid-input") */
   connect(input: ConnectInput): Promise<LinkStatus>;
   /** 앱 동의 기록 (아직 안 했으면 null). 처음 한 번만 받는다 (#109) */
@@ -104,16 +103,10 @@ export interface CheckApi {
    */
   sendPartial(answers: CheckAnswers): Promise<void>;
   // ── 보호자 동의 (#112). 만 14세 미만 답은 동의 전에는 saveDraft · submit 모두 ApiError("conflict") ──
-  /** 지금 체크(확정 예약)의 보호자 동의 상태 — 링크 만료는 서버 시각으로 정한다 */
+  /** 지금 체크(확정 예약)의 보호자 동의 상태 (휴대폰 안에 둔다) */
   guardian(): Promise<GuardianConsent>;
-  /** 보호자 휴대폰으로 동의 요청 보내기 (문자는 서버가 보냄). 번호가 바뀌면 먼저 보낸 링크는 닫고 1번째부터 · 같은 번호면 다시 보내기와 같다 */
-  requestGuardian(input: GuardianRequestInput): Promise<GuardianConsent>;
-  /** 같은 번호로 다시 보내기 — 최대 3번, 넘으면 ApiError("conflict") */
-  resendGuardian(): Promise<GuardianConsent>;
-  /** 보호자가 곁에 있어 이 화면에서 직접 동의 */
+  /** 보호자가 곁에 있어 이 화면에서 직접 동의 (보호자 휴대폰 문자 동의는 뺌 — 사용자 결정 2026-12-21) */
   agreeGuardianHere(): Promise<GuardianConsent>;
-  /** 처음부터 다시 (보호자가 동의하지 않은 뒤 [처음 화면으로], 원문 ikReset :28205) — 이 예약의 보호자 동의 기록과 이어서 하기 답을 지운다. 예약 · 앱 동의는 그대로 */
-  restartCheck(): Promise<void>;
 }
 
 /** 하루 복용 시간표 한 줄 (고객 화면 '오늘 복약'. 누르는 단추 없음) */

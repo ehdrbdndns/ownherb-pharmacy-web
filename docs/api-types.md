@@ -4,6 +4,60 @@
 > 시험(`npm test`의 `src/apiDocs.test.ts`)이 이 파일이 최신인지 확인한다. 함수별 오류 · 서버 몫은 [api-bundle.md](api-bundle.md).
 > 날짜는 한국 날짜 글자 `YYYY-MM-DD`, 시각은 `HH:MM`(한국 시각) 또는 ISO 8601 글자. `Date` 객체를 넘기지 않는다.
 
+## src/api/server.ts
+
+### `ServerCheck`
+
+서버가 받아 둔 상담 전 체크 — sent = 다 보냄 · partial = '여기까지 보내기'로 덜 된 답
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `bookingId` | `string` | 예 | — |
+| `kind` | `"sent" \| "partial"` | 예 | — |
+| `sentAt` | `string` | 예 | 보낸 때 (ISO) |
+| `answers` | `CheckAnswers` | 예 | 보낸 답. sent면 서버가 핵심 18문항 · 생활 · 안전 답을 채운 모양 |
+| `guardian` | `GuardianConsent` | 아니오 | — |
+
+### `ConnectResult`
+
+본인 인증 결과 — 연결한 사람 · 그 사람의 예약 전부 · 이미 보낸 체크
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `name` | `string` | 예 | — |
+| `phone` | `string` | 예 | 숫자만 (01012345678) |
+| `bookings` | `Booking[]` | 예 | 연결한 사람의 예약 전부, 들어온 순서 (네이버 예약을 읽은 결과) |
+| `checks` | `ServerCheck[]` | 예 | 그 예약들에 이미 보낸 체크 (다른 기기에서 보낸 것 포함) |
+
+### `SubmitCheckInput`
+
+사전 문진 보내기 입력
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `bookingId` | `string` | 예 | — |
+| `answers` | `CheckAnswers` | 예 | — |
+| `consent` | `AppConsent` | 예 | 휴대폰에서 받은 앱 동의 (필수 3개가 모두 true여야 한다) |
+| `guardian` | `GuardianConsent` | 아니오 | 만 14세 미만이면 보호자 동의 (곁에서 동의한 때) |
+| `partial` | `boolean` | 아니오 | true = '여기까지 보내기'(덜 된 답). 다시 보내면 덮어쓴다 |
+
+### `ServerApi`
+
+| 함수 | 입력 | 출력 | 설명 |
+|---|---|---|---|
+| `connect` | `input: ConnectInput` | `ConnectResult` | 본인 인증. 알림톡 링크의 예약코드(linkCode)의 예약자와 이름 · 번호가 맞으면 이어진다 (인증번호 없음). 링크가 없거나 그새 취소 · 지났으면 전에 연결한 이름 · 번호, 또는 열 수 있는 네이버 예약의 예약자와 같으면 이어진다. 연결한 뒤에도 같은 이름 · 번호(linkCode null)로 다시 불러 최신 예약 · 보낸 체크를 받는다. 맞지 않으면 ApiError("no-match") |
+| `submitCheck` | `input: SubmitCheckInput` | `ServerCheck` | 사전 문진 보내기 — 서버가 체크 순서 규칙으로 다시 검사하고 핵심 18문항 · 생활 · 안전 답을 채워 둔다. 돌려주는 것은 서버가 받아 둔 모양 |
+| `changeTarget` | `bookingId: string, target: BookingTarget` | `Booking` | 상담 받을 사람 바꾸기 (본인 · 아이 · 다른 분). 다른 분이면 그분 이름 · 휴대폰이 예약자가 되어, 그분 휴대폰으로 연결해 체크한다 |
+
+### `Server`
+
+서버에 묻는 것 전부: 2단계까지 ServerApi 셋 + 6단계 CourseApi
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `server` | `ServerApi` | 예 | — |
+| `course` | `CourseApi` | 예 | — |
+
 ## src/api/types.ts
 
 ### `BookingStatus`
@@ -86,7 +140,6 @@ type LinkStatus = { linked: false } | { linked: true; name: string; phone: strin
 | 함수 | 입력 | 출력 | 설명 |
 |---|---|---|---|
 | `status` | 없음 | `LinkStatus` | — |
-| `openLink` | `linkCode: string` | `boolean` | 알림톡 링크 열기 — 그 예약이 있고 열 수 있으면(확정 · 날짜가 지나지 않음) true. 틀렸거나 취소됐거나 오래됐으면 false, 까닭 · 예약 내용은 알려 주지 않는다 |
 | `connect` | `input: ConnectInput` | `LinkStatus` | 연결하기 — 링크의 예약과 이름 · 번호가 맞으면 연결. 링크 없이(linkCode null) · 링크의 예약이 그새 취소 · 지났으면 전에 연결한 이름 · 번호이거나 열 수 있는 네이버 예약(확정 · 날짜가 지나지 않음)의 예약자와 같은 이름 · 번호 (사용자 결정 2026-12-18). 맞지 않으면 ApiError("no-match"), 이름 · 번호 모양이 틀리면 ApiError("invalid-input") |
 | `consent` | 없음 | `AppConsent \| null` | 앱 동의 기록 (아직 안 했으면 null). 처음 한 번만 받는다 (#109) |
 | `saveConsent` | `input: AppConsentInput` | `AppConsent` | 앱 동의 저장 (처음). 필수 셋이 다 아니면 ApiError("invalid-input"), 연결 전이면 ApiError("not-linked") |
@@ -103,11 +156,8 @@ type LinkStatus = { linked: false } | { linked: true; name: string; phone: strin
 | `saveDraft` | `answers: CheckAnswers` | `void` | 이어서 하기 저장. 앱 동의 전에는 저장하지 않는다 → ApiError("conflict"). 확정 예약이 없으면 ApiError("not-found") |
 | `submit` | `answers: CheckAnswers` | `void` | 보내기 — 덜 된 곳이 있으면 ApiError("invalid-input", 첫 안내). 보내면 저장된 답은 지운다 |
 | `sendPartial` | `answers: CheckAnswers` | `void` | 여기까지 보내기 (원문 '저장' → '여기까지 보내기' :54561-54571 · saveNow :25567) — 덜 된 답도 지금까지 쓴 만큼 한약사에게 보낸다. 남은 질문은 상담 때. 이어서 하기 답으로도 저장해 끝까지 이어 할 수 있다(끝까지 보내면 이 기록은 지운다). 앱 동의 · 보호자 동의 전이면 ApiError("conflict") |
-| `guardian` | 없음 | `GuardianConsent` | 지금 체크(확정 예약)의 보호자 동의 상태 — 링크 만료는 서버 시각으로 정한다 |
-| `requestGuardian` | `input: GuardianRequestInput` | `GuardianConsent` | 보호자 휴대폰으로 동의 요청 보내기 (문자는 서버가 보냄). 번호가 바뀌면 먼저 보낸 링크는 닫고 1번째부터 · 같은 번호면 다시 보내기와 같다 |
-| `resendGuardian` | 없음 | `GuardianConsent` | 같은 번호로 다시 보내기 — 최대 3번, 넘으면 ApiError("conflict") |
-| `agreeGuardianHere` | 없음 | `GuardianConsent` | 보호자가 곁에 있어 이 화면에서 직접 동의 |
-| `restartCheck` | 없음 | `void` | 처음부터 다시 (보호자가 동의하지 않은 뒤 [처음 화면으로], 원문 ikReset :28205) — 이 예약의 보호자 동의 기록과 이어서 하기 답을 지운다. 예약 · 앱 동의는 그대로 |
+| `guardian` | 없음 | `GuardianConsent` | 지금 체크(확정 예약)의 보호자 동의 상태 (휴대폰 안에 둔다) |
+| `agreeGuardianHere` | 없음 | `GuardianConsent` | 보호자가 곁에 있어 이 화면에서 직접 동의 (보호자 휴대폰 문자 동의는 뺌 — 사용자 결정 2026-12-21) |
 
 ### `CourseDose`
 
@@ -553,34 +603,21 @@ type ReportGate = { state: "not-yet" } | { state: "hold"; alertIds: string[] } |
 
 ### `GuardianHow`
 
-보호자 동의 방법: here = 보호자가 곁에서 이 화면에서 직접 동의 · phone = 보호자 휴대폰으로 동의 요청
+보호자 동의 방법: here = 보호자가 곁에서 이 화면에서 직접 동의
 
 ```ts
-type GuardianHow = "here" | "phone";
+type GuardianHow = "here";
 ```
 
 ### `GuardianConsent`
 
-지금 체크(확정 예약 하나)의 보호자 동의 상태. 서버가 시각으로 정한다. none = 아직 없음 · waiting = 요청을 보내고 기다리는 중(링크 열림) · expired = 링크 시간이 지남 · agreed = 동의 받음 · refused = 보호자가 동의하지 않음 (원문 g184No :28227 — 문진을 여기서 마침. 서버는 생년월일 · 보호자 연락처를 지운다)
+지금 체크(확정 예약 하나)의 보호자 동의. none = 아직 없음 · agreed = 동의 받음 (휴대폰 안에 두고, 체크를 보낼 때 함께 보낸다)
 
 | 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
-| `state` | `"none" \| "waiting" \| "expired" \| "agreed" \| "refused"` | 예 | — |
+| `state` | `"none" \| "agreed"` | 예 | — |
 | `how` | `GuardianHow` | 아니오 | — |
-| `name` | `string` | 아니오 | 휴대폰 요청: 보호자 이름 · 휴대폰(숫자만, #129) (동의 전에는 이 둘만 받는다) |
-| `phone` | `string` | 아니오 | — |
-| `sentCount` | `number` | 예 | 이 번호로 보낸 횟수 (최대 3) |
-| `sentAt` | `string` | 아니오 | 마지막으로 보낸 때 · 링크가 닫히는 때 (ISO) |
-| `expiresAt` | `string` | 아니오 | — |
 | `agreedAt` | `string` | 아니오 | 동의한 때 (ISO) |
-| `refusedAt` | `string` | 아니오 | 동의하지 않은 때 (ISO) |
-
-### `GuardianRequestInput`
-
-| 필드 | 타입 | 필수 | 설명 |
-|---|---|---|---|
-| `name` | `string` | 예 | — |
-| `phone` | `string` | 예 | 숫자만 (01012345678) — 화면은 '-' 없이 보낸다 (#129) |
 
 ## src/api/report.ts
 

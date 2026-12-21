@@ -205,43 +205,23 @@ describe("보호자 동의 — 대상 고르기와 함께 고친 버그", () => 
     await h1("아이: 정보 이용에 동의해 주세요");
   }
 
-  it("보호자 번호가 연결한 번호와 같으면 막는다", async () => {
-    const { user } = renderApp({ path: "/check", now: NOW, mock: withBooking() });
-    await h1("누가 상담받으세요?");
-    await kidUnder14(user);
-    await user.click(screen.getByRole("button", { name: /보호자 없이/ }));
-    await user.type(screen.getByRole("textbox", { name: "보호자 이름" }), "김보호");
-    const phone = screen.getByRole("textbox", { name: "보호자 휴대폰 번호" });
-    await user.type(phone, "01012345678");
-    expect(phone).toHaveAccessibleDescription(/지금 연결한 휴대폰 번호예요 · 보호자가 곁에 있으면 ‘보호자가 함께 있어요’를 골라 주세요/);
-    expect(screen.getByRole("button", { name: "보호자 휴대폰으로 동의 요청 보내기" })).toBeDisabled();
-    await user.clear(phone);
-    await user.type(phone, "01022223333");
-    expect(screen.getByRole("button", { name: "보호자 휴대폰으로 동의 요청 보내기" })).toBeEnabled();
-  });
-
-  it("대상을 바꾸면 앞에서 넣은 보호자 이름 · 번호 · 요청이 남지 않는다", async () => {
+  it("대상을 바꾸면 앞에서 켠 보호자 동의가 남지 않는다", async () => {
     const { user, api } = renderApp({ path: "/check", now: NOW, mock: withBooking() });
     await h1("누가 상담받으세요?");
     await kidUnder14(user);
-    await user.click(screen.getByRole("button", { name: /보호자 없이/ }));
-    await user.type(screen.getByRole("textbox", { name: "보호자 이름" }), "김보호");
-    await user.type(screen.getByRole("textbox", { name: "보호자 휴대폰 번호" }), "01022223333");
-    await user.click(screen.getByRole("button", { name: "보호자 휴대폰으로 동의 요청 보내기" }));
-    await screen.findAllByText("보호자 동의를 기다리는 중이에요");
+    await user.click(screen.getByRole("checkbox", { name: "[필수] 보호자(법정대리인) 동의" }));
+    await user.click(screen.getByRole("button", { name: "다음" }));
+    await h1("아이: 생년월일");
+    expect((await api.check.guardian()).state).toBe("agreed");
 
     // 대상 화면으로 돌아가 [취소](본인) → 다른 아이
+    await user.click(screen.getByRole("button", { name: "이전" }));
     await user.click(screen.getByRole("button", { name: "이전" }));
     await h1("누가 상담받으세요?");
     await user.click(screen.getByRole("button", { name: "취소" }));
     await screen.findByRole("button", { name: /^본인/, pressed: true });
     await kidUnder14(user, "김하윤");
-    expect(await api.check.guardian()).toEqual({ state: "none", sentCount: 0 });
-    expect(screen.queryByText("보호자 동의를 기다리는 중이에요")).toBeNull();
-    // 동의 방법도 처음으로 — 아이는 '보호자가 함께 있어요'가 기본 (#135 동의 화면 안으로 옮기며 방법을 화면 밖에 둠)
-    expect(screen.getByRole("button", { name: /보호자가 함께 있어요/ })).toHaveAttribute("aria-pressed", "true");
-    await user.click(screen.getByRole("button", { name: /보호자 없이/ }));
-    expect(screen.getByRole("textbox", { name: "보호자 이름" })).toHaveValue("");
-    expect(screen.getByRole("textbox", { name: "보호자 휴대폰 번호" })).toHaveValue("");
+    expect(await api.check.guardian()).toEqual({ state: "none" });
+    expect(screen.getByRole("checkbox", { name: "[필수] 보호자(법정대리인) 동의" })).not.toBeChecked();
   });
 });

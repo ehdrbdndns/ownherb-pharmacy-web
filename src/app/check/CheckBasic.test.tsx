@@ -195,7 +195,7 @@ describe("생년월일 화면 — 원문대로 (birthHTML :28173-28181 · G-ik2 
     await user.type(await screen.findByRole("textbox", { name: /생년월일 8자리/ }), "20150301");
     expect(screen.getByText("만 11세 · 소아")).toBeInTheDocument();
     expect(screen.getByText("보호자 동의가 먼저 필요해요")).toBeInTheDocument();
-    expect(screen.getByText(/만 14세 미만이에요 · 다음 화면에서/)).toHaveTextContent("만 14세 미만이에요 · 다음 화면에서 보호자 동의를 받아요. 보호자가 없으면 보호자 휴대폰으로 동의 요청을 보낼 수 있어요.");
+    expect(screen.getByText(/만 14세 미만이에요 · 다음 화면에서/)).toHaveTextContent("만 14세 미만이에요 · 다음 화면에서 보호자 동의를 받아요. 보호자가 곁에서 직접 동의해 주세요.");
   });
 });
 

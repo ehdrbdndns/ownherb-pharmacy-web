@@ -15,10 +15,10 @@ const SHOTS = CFG.shots || "/tmp";
 
 const RUNS = [
   { key: "mobile", name: "휴대폰", w: 390, h: 844, mobile: true, who: "self", start: "body" },
-  { key: "pc", name: "PC", w: 1440, h: 900, mobile: false, who: "kid", guardian: "phone", start: "goal" },
+  { key: "pc", name: "PC", w: 1440, h: 900, mobile: false, who: "kid", guardian: "here", start: "goal" },
   { key: "mobile-large", name: "휴대폰 · 글자 크게", w: 390, h: 844, mobile: true, large: true, who: "kid", guardian: "here", start: "goal" },
   { key: "pc-large", name: "PC · 글자 크게", w: 1440, h: 900, mobile: false, large: true, who: "self", start: "body" },
-  { key: "pc-keyboard", name: "PC · 키보드만", w: 1440, h: 900, mobile: false, kb: true, who: "kid", guardian: "phone", start: "body" },
+  { key: "pc-keyboard", name: "PC · 키보드만", w: 1440, h: 900, mobile: false, kb: true, who: "kid", guardian: "here", start: "body" },
 ];
 const want = (CFG.runs || "").split(",").map((s) => s.trim()).filter(Boolean);
 const runs = want.length ? RUNS.filter((r) => want.includes(r.key)) : RUNS;
@@ -382,22 +382,9 @@ async function resetAndBook() {
 
 // ───────────── 2단계: 상담 전 체크 ─────────────
 async function guardianScreen() {
-  if (R.guardian === "phone") {
-    await tapText("보호자 없이 왔어요", { exact: false });
-    await typeInto("보호자 이름", "김보호");
-    await typeInto("보호자 휴대폰 번호", "01022223333");
-    await seen("보호자 번호 넣기");
-    await tapText("보호자 휴대폰으로 동의 요청 보내기");
-    await waitText("보호자 동의를 기다리는 중이에요");
-    await seen("보호자 동의 기다림");
-    const r = await demo("demo-guardian-agree");
-    await waitText("✓ 보호자 동의 완료").catch(() => { throw new Error("시연 페이지 동의 뒤 완료가 안 보여요: " + r); });
-  } else {
-    // 원문 :28197 — 보호자가 위 [필수] 보호자(법정대리인) 동의를 직접 누른다
-    await tapText("보호자가 함께 있어요", { exact: false });
-    await tapCheckbox("[필수] 보호자(법정대리인) 동의");
-    await waitFn(() => !!document.querySelector("main .guardian-item input:checked"), null);
-  }
+  // 원문 :28197 — 보호자가 위 [필수] 보호자(법정대리인) 동의를 직접 누른다 (보호자 휴대폰 문자 동의는 뺌 — 사용자 결정 2026-12-21)
+  await tapCheckbox("[필수] 보호자(법정대리인) 동의");
+  await waitFn(() => !!document.querySelector("main .guardian-item input:checked"), null);
   await seen("보호자 동의 완료");
   await shot("3-guardian");
 }
@@ -507,7 +494,7 @@ const notices = () => ev(() => [...document.querySelectorAll("main article")].ma
 
 async function journey() {
   await resetAndBook();
-  await phase(`2단계 상담 전 체크(${R.start === "goal" ? "고민 분야로 시작" : "불편한 곳으로 시작"}${R.who === "kid" ? ` · 아이 · 보호자 ${R.guardian === "phone" ? "휴대폰 요청" : "곁에서"} 동의` : ""}) → 보내기`, async () => {
+  await phase(`2단계 상담 전 체크(${R.start === "goal" ? "고민 분야로 시작" : "불편한 곳으로 시작"}${R.who === "kid" ? ` · 아이 · 보호자 곁에서 동의` : ""}) → 보내기`, async () => {
     const path = await runCheck();
     await seen("체크 보낸 홈");
     await shot("5-sent");

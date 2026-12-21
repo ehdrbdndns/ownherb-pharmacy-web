@@ -19,14 +19,6 @@ import "./demo.css";
 /** 상담실 흉내 단추 묶음. 다음 티켓은 여기에 { title, testid, actions } 하나를 더한다 */
 const SECTIONS: { title: string; testid: string; actions: { label: string; testid: string; run: (c: DemoControls) => string }[] }[] = [
   {
-    title: "보호자 동의",
-    testid: "demo-guardian",
-    actions: [
-      { label: "보호자 동의함", testid: "demo-guardian-agree", run: (c) => c.agreeGuardian() },
-      { label: "보호자 동의 안 함", testid: "demo-guardian-refuse", run: (c) => c.refuseGuardian() },
-    ],
-  },
-  {
     title: "질문 답",
     testid: "demo-ask",
     actions: [{ label: "답 넣기", testid: "demo-answer", run: (c) => c.answerQuestion() }],

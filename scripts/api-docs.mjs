@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const API_DIR = join(ROOT, "src/api");
-const TYPE_FILES = ["types.ts", "check.ts", "checkin.ts", "guardian.ts", "report.ts"];
+const TYPE_FILES = ["server.ts", "types.ts", "check.ts", "checkin.ts", "guardian.ts", "report.ts"];
 const TYPES_DOC = join(ROOT, "docs/api-types.md");
 const BUNDLE_DOC = join(ROOT, "docs/api-bundle.md");
 
@@ -166,12 +166,13 @@ export function readErrorCodes() {
   return codes;
 }
 
-/** { 영역: { itf: 인터페이스 이름, fns: [멤버] } } — PharmacyApi의 영역과 그 함수들 */
+/** { 영역: { itf: 인터페이스 이름, fns: [멤버] } } — 서버에 묻는 것(Server, src/api/server.ts)의 영역과 그 함수들.
+ *  2단계까지는 server 셋, 6단계는 course (사용자 결정 2026-12-21 — 화면이 부르는 나머지는 휴대폰 안 src/client가 맡는다) */
 export function apiAreas(files = readDecls()) {
   const all = files.flatMap((f) => f.decls);
   const byName = new Map(all.map((d) => [d.name, d]));
-  const root = byName.get("PharmacyApi");
-  if (!root) throw new Error("PharmacyApi를 못 찾았어요");
+  const root = byName.get("Server");
+  if (!root) throw new Error("Server를 못 찾았어요");
   return Object.fromEntries(
     root.members.map((m) => {
       const itf = byName.get(m.type);

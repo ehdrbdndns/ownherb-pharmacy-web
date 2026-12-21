@@ -22,7 +22,7 @@ describe("시연 조정 페이지 /demo", () => {
     const open = screen.getByRole("link", { name: "고객 화면 새 탭으로 열기" });
     expect(open).toHaveAttribute("href", "/");
     expect(open).toHaveAttribute("target", "_blank");
-    for (const name of ["네이버 예약 들어옴", "보호자 동의함", "답 넣기", "연락 완료", "조제 보류", "수령 완료", "날짜 넘기기", "다음 점검 날로", "처음으로"])
+    for (const name of ["네이버 예약 들어옴", "답 넣기", "연락 완료", "조제 보류", "수령 완료", "날짜 넘기기", "다음 점검 날로", "처음으로"])
       expect(screen.getByRole("button", { name }), name).toBeInTheDocument();
     // 방문 전 확인 카드가 이제 어디에도 없어 '방문 3시간 전으로'는 뺐다 (2026-12-16 사용자)
     expect(screen.queryByRole("button", { name: "방문 3시간 전으로" })).toBeNull();

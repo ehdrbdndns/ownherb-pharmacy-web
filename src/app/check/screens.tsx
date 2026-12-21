@@ -95,10 +95,11 @@ export function BirthScreen({ facts, answers, onChange, onEnter }: ScreenProps &
         }}
       />
       {st !== "bad" && <BirthAge text={birthMessage(answers.birth, facts.today)} age={st === "ok" ? facts.age : null} guarded={facts.guardianOk} />}
-      {/* 원문 tip (:28177) — 아이 길에서 이미 앞에서 보호자 동의를 받았으면 '다음 화면'이 아니니 뺀다 */}
+      {/* 원문 tip (:28177) — 아이 길에서 이미 앞에서 보호자 동의를 받았으면 '다음 화면'이 아니니 뺀다.
+          사용자 결정(2026-12-21): 보호자 휴대폰 문자 동의를 빼서 뒷문장 '보호자가 없으면 보호자 휴대폰으로 동의 요청을 보낼 수 있어요'를 바꿨다 */}
       {facts.age != null && facts.age < GUARDIAN_AGE && !guardianFirst(answers, facts.target) && !facts.guardianOk && (
         <p className="check-note">
-          만 14세 미만이에요 · 다음 화면에서 <b>보호자 동의</b>를 받아요. 보호자가 없으면 보호자 휴대폰으로 동의 요청을 보낼 수 있어요.
+          만 14세 미만이에요 · 다음 화면에서 <b>보호자 동의</b>를 받아요. 보호자가 곁에서 직접 동의해 주세요.
         </p>
       )}
     </div>
@@ -159,10 +160,8 @@ export interface ConsentGuard {
   block: ReactNode;
   item: ReactNode;
   on: boolean;
-  /** '전체 동의'를 켜고 끌 때 보호자 동의도 (보호자가 곁에 있고 아직 저장 전일 때만 — 저장은 [다음]에서, 사용자 결정 2026-12-21) */
+  /** '전체 동의'를 켜고 끌 때 보호자 동의도 (아직 저장 전일 때만 — 저장은 [다음]에서, 사용자 결정 2026-12-21) */
   onAll?: (on: boolean) => void;
-  /** 보호자가 동의하지 않음 — 거절 안내(block)만 보인다 (버그 고침: 원문은 나이 · 동의 줄이 남음) */
-  refused?: boolean;
 }
 
 /**
@@ -224,7 +223,6 @@ export function ConsentScreen({
         <span className="check-sub-count">{`${n} / ${of} 동의`}</span>
       </>
     );
-  if (guard?.refused) return <div className="check-body">{guard.block}</div>;
   return (
     <div className="check-body">
       <div className="check-consent-all">

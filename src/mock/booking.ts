@@ -1,8 +1,8 @@
-// 가짜 구현 — 예약 · 앱 연결 영역 + 시연 페이지의 [네이버 예약 들어옴]. 전달 때 src/mock과 함께 지운다.
+// 가짜 서버 — 본인 인증 connect · 상담 받을 사람 바꾸기 changeTarget (src/api/server.ts) + 시연 페이지의 [네이버 예약 들어옴]. 전달 때 src/mock과 함께 지운다.
 // 예약은 네이버 예약으로만 들어온다(ADR 0003): 고객 웹은 읽기만 하고, 시연 페이지가 들어온 예약과 그 예약의 알림톡 링크(/r/예약코드)를 흉내 낸다.
 // 앱 연결(#127): 링크의 예약과 이름 · 번호가 맞아야 이어진다. 인증번호는 없다. 링크 없이(또는 링크의 예약이 그새 취소 · 지남)는 전에 연결한 이름 · 번호이거나
 //   열 수 있는 네이버 예약(확정 · 날짜가 지나지 않음)의 예약자와 이름 · 번호가 같으면 이어진다 (사용자 결정 2026-12-18).
-// 저장 키: booking.list(약국에 들어온 네이버 예약 전부 — 예약마다 예약자 owner · 알림톡 링크 예약코드 linkCode를 몰래 둔다) · link.status · link.accounts(연결한 적 있는 이름 · 번호)
+// 저장 키: booking.list(약국에 들어온 네이버 예약 전부 — 예약마다 예약자 owner · 알림톡 링크 예약코드 linkCode를 몰래 둔다) · link.status(서버 세션 — 마지막으로 연결한 이름 · 번호) · link.accounts(연결한 적 있는 이름 · 번호)
 import { formatSlot } from "../api/clock";
 import { isOpenBooking as isOpen, isPastBooking } from "../rules/booking";
 import { kstDate } from "../rules/date";
@@ -10,11 +10,9 @@ import { CONNECT_HELP, linkPath, phoneOk } from "../rules/link";
 // 휴대폰은 숫자만 저장 · 비교한다 (#129) — '-'는 화면이 보일 때 넣는다
 import { phoneDigits } from "../rules/phone";
 import { ApiError } from "../api/errors";
-import type { Booking, BookingApi, BookingSlotInput, BookingTarget, LinkApi, LinkStatus } from "../api/types";
+import type { ServerApi } from "../api/server";
+import type { Booking, BookingSlotInput, BookingTarget, LinkStatus } from "../api/types";
 import { type MockContext } from "./context";
-
-/** 보호자 동의 저장 키 (가짜 상담 전 체크 mock/check.ts와 같은 저장소 — 대상을 바꾸면 그 예약 것을 지운다) */
-const GUARDIAN_KEY = "check.guardian";
 
 /** 가짜 서버가 예약에 몰래 붙여 두는 것: 예약자(네이버 예약에 올라온 이름 · 번호 — 예약자 바꾸기로 바뀌지 않음)와 알림톡 링크 예약코드(방문 예약번호 code와 다르다). 화면에는 나가지 않는다 */
 type Stored = Booking & { owner?: { name: string; phone: string }; linkCode?: string };
@@ -78,23 +76,16 @@ export function createBookingMock(ctx: MockContext) {
     return strip(bs[i]);
   }
 
-  const booking: BookingApi = {
-    mine: async () => list().map(strip),
-    changeTarget: async (id, target) => {
-      const b = list().find((x) => x.id === id);
-      if (!b) throw new ApiError("not-found", "예약을 찾을 수 없어요");
-      if (!isOpen(b)) throw new ApiError("conflict", `${b.status} 예약은 대상을 바꿀 수 없어요`);
-      const who = linked();
-      if (!who.linked) throw new ApiError("not-linked", "먼저 앱을 연결해 주세요");
-      const { guardianName: _g, ...rest } = b;
-      const next: Stored = { ...rest, ...resolveTarget(target, who) };
-      if (list().some((x) => x.id !== id && isOpen(x) && !isPastBooking(x, ctx.now()) && targetKey(x) === targetKey(next))) throw new ApiError("conflict", alreadyBooked(next));
-      const changed = update(id, () => next);
-      // 상담받을 사람이 바뀌었으니 앞 대상의 보호자 요청 · 동의를 지운다 — 같은 아이로 돌아와도 새로 받는다 (#130). 이어서 하기 답은 두고, 되돌릴 칸은 화면이 정한다(rules/check/target forTarget)
-      const { [id]: _old, ...guardians } = store.get<Record<string, unknown>>(GUARDIAN_KEY) ?? {};
-      store.set(GUARDIAN_KEY, guardians);
-      return changed;
-    },
+  const changeTarget: ServerApi["changeTarget"] = async (id, target) => {
+    const b = list().find((x) => x.id === id);
+    if (!b) throw new ApiError("not-found", "예약을 찾을 수 없어요");
+    if (!isOpen(b)) throw new ApiError("conflict", `${b.status} 예약은 대상을 바꿀 수 없어요`);
+    const who = linked();
+    if (!who.linked) throw new ApiError("not-linked", "먼저 앱을 연결해 주세요");
+    const { guardianName: _g, ...rest } = b;
+    const next: Stored = { ...rest, ...resolveTarget(target, who) };
+    if (list().some((x) => x.id !== id && isOpen(x) && !isPastBooking(x, ctx.now()) && targetKey(x) === targetKey(next))) throw new ApiError("conflict", alreadyBooked(next));
+    return update(id, () => next);
   };
 
   const checkShape = (name: string, phone: string) => {
@@ -105,24 +96,24 @@ export function createBookingMock(ctx: MockContext) {
   /** 열 수 있는 링크의 예약 (없으면 undefined) */
   const linkOf = (linkCode: string) => (linkCode ? all().find((b) => b.linkCode === linkCode && openable(b, ctx.now())) : undefined);
 
-  const link: Pick<LinkApi, "status" | "openLink" | "connect"> = {
-    status: async () => linked(),
-    openLink: async (linkCode) => !!linkOf(linkCode),
-    connect: async ({ linkCode, name, phone }) => {
-      checkShape(name, phone);
-      const accounts = store.get<{ name: string; phone: string }[]>("link.accounts") ?? [];
-      // 열 수 있는 링크면 그 예약의 예약자와 견준다. 링크가 없거나 그새 취소 · 지났으면 다시 오는 고객(전에 연결한 이름 · 번호)이거나
-      // 열 수 있는 네이버 예약의 예약자와 이름 · 번호가 같으면 이어진다 — 알림톡 링크 없이도 (사용자 결정 2026-12-18)
-      const booking = linkCode ? linkOf(linkCode) : undefined;
-      const ok = booking
-        ? !!booking.owner && same(booking.owner, name, phone)
-        : accounts.some((a) => same(a, name, phone)) || all().some((b) => !!b.owner && openable(b, ctx.now()) && same(b.owner, name, phone));
-      if (!ok) throw new ApiError("no-match", CONNECT_HELP);
-      const status: LinkStatus = { linked: true, name: name.trim(), phone: phoneDigits(phone) };
-      if (!accounts.some((a) => same(a, name, phone))) store.set("link.accounts", [...accounts, { name: status.name, phone: status.phone }]);
-      store.set("link.status", status);
-      return status;
-    },
+  /** 본인 인증 — 맞으면 서버 세션(link.status)을 그 사람으로 두고, 그 사람의 예약을 돌려준다 (보낸 체크는 mock/index.ts가 붙인다) */
+  const connect = async ({ linkCode, name, phone }: { linkCode: string | null; name: string; phone: string }) => {
+    checkShape(name, phone);
+    const accounts = store.get<{ name: string; phone: string }[]>("link.accounts") ?? [];
+    const session = linked();
+    // 열 수 있는 링크면 그 예약의 예약자와 견준다. 링크가 없거나 그새 취소 · 지났으면 다시 오는 고객(전에 연결한 이름 · 번호 · 지금 세션)이거나
+    // 열 수 있는 네이버 예약의 예약자와 이름 · 번호가 같으면 이어진다 — 알림톡 링크 없이도 (사용자 결정 2026-12-18)
+    const booking = linkCode ? linkOf(linkCode) : undefined;
+    const ok = booking
+      ? !!booking.owner && same(booking.owner, name, phone)
+      : (session.linked && same(session, name, phone)) ||
+        accounts.some((a) => same(a, name, phone)) ||
+        all().some((b) => !!b.owner && openable(b, ctx.now()) && same(b.owner, name, phone));
+    if (!ok) throw new ApiError("no-match", CONNECT_HELP);
+    const status = { linked: true as const, name: name.trim(), phone: phoneDigits(phone) };
+    if (!accounts.some((a) => same(a, name, phone))) store.set("link.accounts", [...accounts, { name: status.name, phone: status.phone }]);
+    store.set("link.status", status);
+    return { name: status.name, phone: status.phone, bookings: list().map(strip) };
   };
 
   /** 알림톡 링크 예약코드: 소문자 · 숫자 8자 (4자리 방문 예약번호와 따로 — 링크로 예약을 짐작하기 어렵게) */
@@ -168,5 +159,5 @@ export function createBookingMock(ctx: MockContext) {
     allBookings: () => all().map(strip),
   };
 
-  return { api: { booking, link }, demo };
+  return { connect, changeTarget, mine: () => list().map(strip), demo };
 }

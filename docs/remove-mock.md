@@ -12,7 +12,7 @@
 | `src/test/` · `*.test.*` | 가짜 구현을 끼워 화면을 그리는 시험 도구와 시험 | 없음 (선택 B 참고) |
 | `e2e/` (선택) | 시연 페이지 단추로 상황을 만드는 브라우저 시험 | 없음 |
 
-**남는 것**: `src/api/`(API 묶음 타입 · 오류 · 시계) · `src/app/`(화면) · `src/rules/` · `src/rules/course/`(규칙 — 화면이 질문 흐름 · 점검 일정에 쓴다. 서버도 같은 값을 내야 한다: [api-bundle.md §4](api-bundle.md)) · `src/ui/` · `src/design/` · `src/styles/` · `src/main.tsx` · `src/boot.tsx`.
+**남는 것**: `src/api/`(API 묶음 타입 · 서버 API 타입 · 오류 · 시계) · `src/client/`(휴대폰 안 층 — 휴대폰 저장소 · 서버 API 부르기) · `src/app/`(화면) · `src/rules/` · `src/rules/course/`(규칙 — 화면이 질문 흐름 · 점검 일정에 쓴다. 서버도 같은 값을 내야 한다: [api-bundle.md §4](api-bundle.md)) · `src/ui/` · `src/design/` · `src/styles/` · `src/main.tsx` · `src/boot.tsx`.
 
 화면 코드는 `src/mock` · `src/demo`를 가져오지 않는다(`src/structure.test.ts`가 지킨다). 끼우는 곳은 **`src/boot.tsx` 한 파일**뿐이다.
 
@@ -29,12 +29,12 @@ npm test && npm run typecheck && npm run build && npm run check:removable
 
 ### 1. 실제 구현 만들기
 
-`PharmacyApi`(`src/api/types.ts`)를 구현하는 객체를 만든다. 파일 이름 · 위치는 자유다(예: `src/api/http.ts`). 모양:
+**서버에 묻는 것(`Server`, `src/api/server.ts`)만 만든다** — 2단계까지 `server` 3개(`connect` · `submitCheck` · `changeTarget`) + 6단계 `course` 12개. 화면이 부르는 나머지(이어서 하기 · 앱 동의 · 보호자 동의 · 상태 읽기)는 휴대폰 안 층 `createClient`(`src/client`)가 맡으니 그대로 둔다 (사용자 결정 2026-12-21). 파일 이름 · 위치는 자유다(예: `src/api/http.ts`). 모양:
 
 ```ts
 // src/api/http.ts — 예시. 주소 · 인증 방식 · 오류 모양은 회사 API에 맞게
 import { ApiError, type ApiErrorCode } from "./errors";
-import type { PharmacyApi } from "./types";
+import type { Server } from "./server";
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   const res = await fetch(`/api${path}`, {
@@ -52,20 +52,23 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
   return res.status === 204 ? (undefined as T) : ((await res.json()) as T);
 }
 
-export function createHttpApi(): PharmacyApi {
+export function createHttpServer(): Server {
   return {
-    booking: {
-      mine: () => call("GET", "/booking"),
-      changeTarget: (id, target) => call("PATCH", `/booking/${id}/target`, target),
+    server: {
+      connect: (input) => call("POST", "/connect", input),
+      submitCheck: (input) => call("POST", "/check", input),
+      changeTarget: (bookingId, target) => call("PATCH", `/booking/${bookingId}/target`, target),
+    },
+    course: {
+      current: () => call("GET", "/course"),
       // … 나머지 함수. 빠뜨리면 타입 검사가 알려 준다
     },
-    // link, check, course …
-  } as PharmacyApi; // 완성하면 `as PharmacyApi`를 지우면 빠진 함수를 컴파일러가 모두 알려 준다
+  } as Server; // 완성하면 `as Server`를 지우면 빠진 함수를 컴파일러가 모두 알려 준다
 }
 ```
 
 - 함수마다 입력 · 출력 · 오류 · 서버가 할 일은 [api-bundle.md §3~4](api-bundle.md). 주고받는 모든 필드는 [api-types.md](api-types.md).
-- **타입이 계약이다.** 구현이 `PharmacyApi`와 어긋나면 `npm run typecheck`가 실패한다. 반환값의 모양(필드 이름 · 선택 필드)은 서버 응답이 타입과 같아야 한다 — 다르면 이 파일에서 바꿔 준다(화면은 건드리지 않는다).
+- **타입이 계약이다.** 구현이 `Server`와 어긋나면 `npm run typecheck`가 실패한다. 반환값의 모양(필드 이름 · 선택 필드)은 서버 응답이 타입과 같아야 한다 — 다르면 이 파일에서 바꿔 준다(화면은 건드리지 않는다).
 - 시계는 `systemClock`(`src/api/clock.ts`)을 쓴다. 서버 시각과 어긋나도 화면은 표시에만 쓰고 판정은 서버가 한다.
 - 서버가 바꾼 것(네이버 예약 들어옴 · 답 도착)을 바로 보이려면 `Clock`을 감싸 `subscribe` 리스너를 필요할 때 부르면 된다(주기 새로 고침 · 푸시). 안 해도 창으로 돌아오면 다시 불러온다.
 
@@ -76,14 +79,16 @@ export function createHttpApi(): PharmacyApi {
 ```tsx
 // 끼우는 곳 — 실제 API 구현 · 시계.
 import { systemClock, type Clock } from "./api/clock";
-import { createHttpApi } from "./api/http";
+import { createHttpServer } from "./api/http";
 import type { PharmacyApi } from "./api/types";
 import type { ExtraRoute } from "./app/App";
+import { browserStore, createClient } from "./client";
 
 export interface Boot { api: PharmacyApi; clock: Clock; routes?: ExtraRoute[] }
 
 export function boot(): Boot {
-  return { api: createHttpApi(), clock: systemClock };
+  // 휴대폰 안 층(이어서 하기 · 앱 동의 · 보호자 동의는 이 휴대폰 저장소)이 서버 API를 부른다
+  return { api: createClient(createHttpServer(), browserStore(), () => systemClock.now()), clock: systemClock };
 }
 ```
 

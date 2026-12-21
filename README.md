@@ -15,19 +15,19 @@ API는 지금 가짜(브라우저 저장소)로 들어 있고, 실제 API로 바
 
 ## API 명세서
 
-화면은 API 묶음 하나(`src/api`)만 부릅니다. 실제 API는 `src/boot.tsx` 한 곳에서 바꿔 끼웁니다.
+서버 API는 **2단계(알림톡 링크 → 본인 인증 → 사전 문진)까지 3개**입니다. 이어서 하기 답 · 앱 동의 · 보호자 동의는 휴대폰 안(`src/client`)에 두고 사전 문진을 보낼 때 함께 보냅니다. 실제 API는 `src/boot.tsx` 한 곳에서 바꿔 끼웁니다.
 
-| 단계 | 묶음 | 함수 |
+| 단계 | 함수 | 하는 일 |
 |---|---|---|
-| 공통 | `booking` | `mine` 내 예약 읽기 · `changeTarget` 상담 받을 사람 바꾸기 |
-| 알림톡 링크 · 본인 인증 | `link` | `status` · `openLink` 링크 열기 · `connect` 이름 · 번호로 연결 · `consent` / `saveConsent` 앱 동의 · `updateOptional` 선택 동의 바꾸기 |
-| 사전 문진 | `check` | `status` · `draft` / `saveDraft` 이어서 하기 · `submit` 보내기 · `sendPartial` 여기까지 보내기 · `restartCheck` · 보호자 동의 `guardian` / `requestGuardian` / `resendGuardian` / `agreeGuardianHere` |
-| 경과 보고 (6단계) | `course` | `current` 복약 문서 · `checkIns` / `submitCheckIn` 점검 · `submitCondition` 지금 컨디션 · `ask` / `questions` / `markAnswerRead` 한약사에게 묻기 · `alerts` 경보 · `report` 경과 리포트 · `hold` 조제 보류 · `continueMarketing` / `setContinueMarketing` |
+| 알림톡 링크 · 본인 인증 | `server.connect` | 링크의 예약코드 · 이름 · 번호로 본인 인증 → 내 예약 · 보낸 문진을 돌려줌 |
+| 사전 문진 | `server.submitCheck` | 문진 답 · 앱 동의 · 보호자 동의 보내기 (여기까지 보내기 포함) |
+| 사전 문진 | `server.changeTarget` | 상담 받을 사람 바꾸기 (본인 · 아이 · 다른 분이 방문) |
+| 경과 보고 (6단계) | `course` 12개 | `current` 복약 문서 · `checkIns` / `submitCheckIn` 점검 · `submitCondition` 지금 컨디션 · `ask` / `questions` / `markAnswerRead` 한약사에게 묻기 · `alerts` 경보 · `report` 경과 리포트 · `hold` 조제 보류 · `continueMarketing` / `setContinueMarketing` |
 
 자세한 내용:
 - [docs/api-bundle.md](docs/api-bundle.md) — 함수마다 입력 · 출력 · 오류 코드 · 서버가 맡을 일 · 아직 정하지 않은 것
 - [docs/api-types.md](docs/api-types.md) — 주고받는 데이터 모양 전부
-- [docs/remove-mock.md](docs/remove-mock.md) — 가짜 API · 시연 페이지를 걷어 내고 실제 API를 끼우는 순서
+- [docs/remove-mock.md](docs/remove-mock.md) — 가짜 서버 · 시연 페이지를 걷어 내고 실제 API를 끼우는 순서
 
 ## 실행
 

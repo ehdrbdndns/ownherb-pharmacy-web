@@ -15,11 +15,10 @@ const K = ["K01", "K02", "K03", "K04", "K05", "K06", "K07", "K08", "K09", "K10",
 it("네이버 예약 → 링크 → 연결 → 동의 → 체크 → 보내기 → 수령 완료 → 점검 → 경보 → 연락 완료 → 경과 리포트", async () => {
   const { api, demo } = createMemoryMock({ now: NOW });
 
-  // 네이버 예약이 들어와 약국이 확인함(시연 '네이버 예약 들어옴') → 예약 확정 알림톡의 링크(/r/예약코드) → 링크 열기 → 이름 · 번호로 연결 (인증번호 없음)
+  // 네이버 예약이 들어와 약국이 확인함(시연 '네이버 예약 들어옴') → 예약 확정 알림톡의 링크(/r/예약코드) → 이름 · 번호로 연결 (인증번호 없음)
   const booked = demo.naverBooking({ ...ME, date: "2026-12-15", time: "11:00" });
   expect(booked.text).toMatch(/확정/);
   const code = booked.link!.slice("/r/".length);
-  expect(await api.link.openLink(code)).toBe(true);
   await expect(api.link.connect({ linkCode: code, name: ME.name, phone: "010-1234-0000" })).rejects.toMatchObject({ code: "no-match" });
   expect(await api.link.connect({ linkCode: code, ...ME })).toEqual({ linked: true, name: ME.name, phone: "01012345678" }); // 저장은 숫자만 (#129)
   expect(await api.booking.mine()).toMatchObject([{ date: "2026-12-15", time: "11:00", status: "확정", target: "본인", name: ME.name }]);

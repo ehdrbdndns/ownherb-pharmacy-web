@@ -199,21 +199,14 @@ const WHO: ScreenSpec = {
 export const askU14 = (f: Pick<Facts, "target" | "answers" | "today">) => f.target === "kid" && birthState(f.answers.birth, f.today) !== "ok";
 /** 보호자 동의를 아직 받지 않았나 (만 14세 미만만) */
 export const guardianLeft = (f: Pick<Facts, "answers" | "today" | "guardianOk">) => needsGuardian(f.answers, f.today) && !f.guardianOk;
-/** 보호자가 동의하지 않았을 때 [다음] 막힘 (원문 ikCan :28262) */
-export const GUARDIAN_REFUSED = "보호자가 동의하지 않아 문진을 이어 갈 수 없어요";
 
 /**
  * 동의 화면 [다음] 막힘 — 화면 · canNext · 보내기 검사(submitError)가 모두 이것 하나를 쓴다 (원문 ikCan :28262, #135).
- * 보호자 동의가 남았으면: 거절 → 방법 안 고름 → 휴대폰(기다림 · 보내기 전) 순서. 그 밖은 남은 필수 동의 수
- * (보호자가 함께 있으면 [필수] 보호자 동의도 한 개로 센다 · 앱 필수는 appLeft, 없으면 앱 동의 여부로).
+ * 남은 필수 동의 수를 센다 ([필수] 보호자 동의도 한 개로 센다 — 보호자는 곁에서 동의, 사용자 결정 2026-12-21 · 앱 필수는 appLeft, 없으면 앱 동의 여부로).
  */
 export function consentVerdict(f: Facts): string | null {
   const need = needsGuardian(f.answers, f.today);
-  if (need && f.guardian?.state === "refused") return GUARDIAN_REFUSED;
   const gLeft = need && !f.guardianOk;
-  const how = f.how !== undefined ? f.how : f.guardian?.how ?? null;
-  if (gLeft && how == null) return "보호자 동의 방법을 골라 주세요";
-  if (gLeft && how === "phone") return f.guardian?.state === "waiting" ? "보호자 동의를 기다리는 중이에요" : "보호자 휴대폰으로 동의 요청을 보내 주세요";
   const appLeft = f.appLeft ?? (f.consented ? 0 : reqItems(minorSelf(f)).length);
   const left = appLeft + (gLeft ? 1 : 0);
   return left ? reqLeftText(left) : null;
