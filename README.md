@@ -3,6 +3,8 @@
 앱 연결 · 상담 전 체크 · 복약 중을 다루는 반응형 웹. 예약은 네이버 예약에서만 받고 고객 웹은 그 결과를 읽기만 한다(ADR 0003). 설계서 GitHub #102 · ADR `docs/adr/0002-*.md` · 용어 `GLOSSARY.md`.
 Vite + React + TypeScript · 라우터 `react-router` · 시험 Vitest + Testing Library · 브라우저 e2e ego-browser.
 
+> **진행 상황 (2026-12-21)**: 1단계(앱 연결 · 동의) · 2단계(상담 전 체크) 완료. 6단계(복약 중) 화면은 들어 있지만 아직 손보는 중이다.
+
 ## 문서 (회사 개발자용 · 전달)
 
 | 문서 | 내용 |
