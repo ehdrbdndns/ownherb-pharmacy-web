@@ -66,7 +66,7 @@ describe("틀이 바뀌어도 본문을 다시 그리지 않는다 (QA 8)", () =
     await screen.findByRole("heading", { level: 1, name: /동의 설정을 해 주세요/ });
     const main = document.getElementById("main");
     expect(screen.getByTestId("onboarding-frame")).toContainElement(main);
-    await user.click(screen.getByRole("checkbox", { name: "필수 항목만 모두 동의" }));
+    for (const n of [/만 14세 이상입니다/, /앱 이용 · 개인정보 수집/, /건강 관련 민감정보/]) await user.click(screen.getByRole("checkbox", { name: n }));
     await user.click(screen.getByRole("button", { name: "동의하고 시작" }));
     await screen.findByRole("heading", { level: 1, name: "아직 예약이 없어요" });
     expect(await screen.findByRole("navigation", { name: "주 메뉴" })).toBeInTheDocument();
@@ -89,10 +89,10 @@ describe("/start/link — 연결 뒤에는 다시 열지 않는다 (QA 10)", () 
     expect(where()).toBe("/");
   });
 
-  it("연결만 하고 동의 전이면 동의 화면으로", async () => {
+  it("연결만 하고 동의 전이면 동의로 건너뛰지 않고 연결 화면부터 (사용자 결정 2026-12-18)", async () => {
     const { where } = draw(linkedMock({ now: NOW, consent: false }), "/start/link");
-    await screen.findByRole("heading", { level: 1, name: /동의 설정을 해 주세요/ });
-    expect(where()).toBe("/start/consent");
+    await screen.findByRole("heading", { level: 1, name: "예약하신 이름과 전화번호를 넣어 주세요" });
+    expect(where()).toBe("/start/link");
   });
 
   it("연결 전이면 연결 화면 그대로", async () => {

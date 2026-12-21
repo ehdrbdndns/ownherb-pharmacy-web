@@ -97,26 +97,6 @@
   font-size: var(--font-size-body);
 }
 
-/* 이름 · 번호 화면 안내 카드 '연결이 안 되면' (원문 .ap73-card :18905 · A :46667~46668) — 옅은 판 (모서리는 이 테마의 --radius-md = 0) */
-.start-help {
-  display: grid;
-  gap: var(--space-1);
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-sunken);
-  color: var(--color-text-muted);
-}
-
-.start-help b {
-  color: var(--color-text);
-  font-size: var(--font-size-body);
-}
-
-.start-help:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
 /* 원문 머리 띠 (.ph-bar :117): 뒤로 ‹ · 제목이 왼쪽에 이어짐 · 아래 줄 */
 .onb-bar {
   display: flex;
@@ -215,7 +195,7 @@
   margin-top: auto;
 }
 
-/* 예약 없는 홈: 머리 · '상담 예약하기' 칸 · 119 안내를 한 묶음으로 화면 가운데에 (2026-12-16 사용자 — 예약 있는 홈만 원문처럼 칸을 아래로) */
+/* 두 홈 모두: 머리 · 칸 · 안내를 한 묶음으로 화면 가운데에 (예약 없는 홈 2026-12-16 사용자, 예약 있는 홈 2026-12-18 사용자 결정) */
 .stage--center {
   justify-content: center;
 }
@@ -417,4 +397,14 @@ html:has(.onb .check-foot) {
 }
 .start-cons .start-cons-row .ui-check-label {
   cursor: pointer;
+}
+
+/* 동의 설정: 본문이 스크롤돼도 [동의하고 시작]은 화면 아래에 붙음 (사용자 결정 2026-12-18) */
+.start-actions--sticky {
+  position: sticky;
+  bottom: 0;
+  /* <자세히 보기>(z-index 2)가 스크롤로 밑에 들어갈 때 단추 위로 비치던 버그 — 그보다 위에 둔다 (2026-12-21 사용자 발견) */
+  z-index: 3;
+  padding: var(--space-3) 0 calc(var(--space-3) + env(safe-area-inset-bottom));
+  background: var(--color-bg);
 }

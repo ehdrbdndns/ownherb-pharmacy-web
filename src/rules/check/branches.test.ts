@@ -28,7 +28,7 @@ describe("두 갈래 — 고민 분야로 시작", () => {
     const a = withCell("dg.bloat");
     a.body.none = true;
     const list = ids({ answers: a, consented: true, today: TODAY });
-    inOrder(list, ["start", "goal", "goal-check", "since:2.3.0", "days:2.3.0", "tod:2.3.0", "sev:2.3.0", "body", "review"]);
+    inOrder(list, ["start", "goal", "goal-check", "deep:2.3.0", "body", "review"]); // 고른 증상 자세히는 한 화면 (사용자 결정 2026-12-21)
   });
 
   it("분야를 고르기 전에는 분야 체크가 없다 (분야 카드에서 하나를 골라야 다음)", () => {
@@ -51,19 +51,18 @@ describe("두 갈래 — 고민 분야로 시작", () => {
   it("분야 체크로 고른 증상은 언제부터 · 며칠 · 강도를 답해야 다음이고, 체크만 하는 칸은 묻지 않는다", () => {
     const a = toggleCell(withCell("dg.bloat", { goal: "다이어트" }), cell("dt.soft")); // 체크만 하는 칸
     const list = ids({ answers: a, consented: true, today: TODAY });
-    expect(list.some((x) => x.startsWith("since:"))).toBe(true); // dg.bloat은 몸 그림과 이어진 칸이라 묻는다 (다른 분야 칸이지만 번호가 같음)
+    expect(list.some((x) => x.startsWith("deep:"))).toBe(true); // dg.bloat은 몸 그림과 이어진 칸이라 묻는다 (다른 분야 칸이지만 번호가 같음)
     expect(list.filter((x) => x.includes("dt.soft"))).toEqual([]);
     const c = { answers: a, consented: true, today: TODAY };
-    expect(canNext(c, "since:2.3.0").ok).toBe(true); // 언제부터는 막지 않는다 (원문 must :55979)
-    expect(canNext(c, "days:2.3.0").ok).toBe(false);
+    expect(canNext(c, "deep:2.3.0").ok).toBe(false); // 며칠 · 얼마나가 남음 (언제부터는 막지 않는다 — 원문 must :55979)
   });
 
   it("분야 체크로 고른 증상의 자세히는 분야 체크 바로 뒤에서 묻고, 몸 그림 뒤에서 다시 묻지 않는다", () => {
     const a = withCell("dg.bloat");
     a.body = { ...a.body, regions: [2] }; // '그 밖에 불편한 곳'에서 같은 부위를 켬
     const list = ids({ answers: a, consented: true, today: TODAY });
-    expect(list.filter((x) => x === "since:2.3.0")).toHaveLength(1);
-    inOrder(list, ["goal-check", "since:2.3.0", "body", "region:2"]);
+    expect(list.filter((x) => x.endsWith(":2.3.0") && !x.startsWith("region"))).toEqual(["deep:2.3.0"]);
+    inOrder(list, ["goal-check", "deep:2.3.0", "body", "region:2"]);
   });
 
   it("1순위 고민은 분야 체크 증상과 몸 그림 증상을 함께 보고, 둘 이상이면 고르게 한다", () => {

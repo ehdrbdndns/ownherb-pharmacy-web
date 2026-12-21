@@ -1,9 +1,11 @@
 // 분야 체크 ↔ 몸 그림 이음 (티켓 #111) — 칸을 누를 때마다 부른다. 체크 = 몸 그림과 같은 증상 번호로 저장(양방향, N:56832-56835).
 // 분야 체크로 고른 증상에는 fromGoalCheck 표시를 달고 부위(regions)는 켜지 않는다 — '그 밖에 불편한 곳'에서 부위를 따로 고르게 하려고.
-import type { CheckAnswers, ExtraId, GoalKey } from "../../api/check";
+import type { CheckAnswers, ExtraId, GoalKey, GoalQId } from "../../api/check";
 import { withBody } from "./body";
 import type { Cell } from "./cells";
+import { CELLS } from "./cells";
 import { EXTRA_QS, cellIds, cellOn, goalIds } from "./goals";
+import { GOAL_QS } from "./goalQs";
 import { SYM_BY_ID, regionOf } from "./symptoms";
 
 /**
@@ -52,4 +54,32 @@ export function setExtra(a: CheckAnswers, id: ExtraId, value: 0 | 1 | 2): CheckA
   const key = EXTRA_QS.find((x) => x.id === id)?.key ?? null;
   const chk = key ? (value === 1 ? (a.chk.includes(key) ? a.chk : [...a.chk, key]) : a.chk.filter((k) => k !== key)) : a.chk;
   return { ...a, chk, extra: { ...a.extra, [id]: value } };
+}
+
+/**
+ * 분야 추가 질문 답하기 (하나 고름). 같은 내용의 체크 칸(원문 CHK_FROM :26757)은 이 답으로 켜고 끈다 —
+ * 그 칸은 화면에서 숨기므로 답이 칸을 대신한다 (켜면 몸 그림 증상으로도 저장)
+ */
+export function setGoalQ(a: CheckAnswers, id: GoalQId, v: number): CheckAnswers {
+  let out: CheckAnswers = { ...a, goalQ: { ...a.goalQ, [id]: v } };
+  for (const [key, on] of GOAL_QS.find((x) => x.id === id)?.cells ?? []) {
+    const c = CELLS.find((x) => x.key === key);
+    if (c && on(v) !== cellOn(out, c)) out = toggleCell(out, c);
+  }
+  return out;
+}
+
+/** 글 칸 답 (아이 '최근 1년 키 변화'). 쓰면 '모름'은 푼다 */
+export function setGoalMemo(a: CheckAnswers, id: GoalQId, text: string): CheckAnswers {
+  const { [id]: _m, ...q } = a.goalQ ?? {};
+  return { ...a, goalMemo: { ...a.goalMemo, [id]: text }, goalQ: text.trim() ? q : a.goalQ };
+}
+
+/** 아이 부모 키 (cm, 비우면 없앰). 쓰면 '모름'은 푼다 */
+export function setParentH(a: CheckAnswers, who: "f" | "m", cm: number | null): CheckAnswers {
+  const p = { ...a.parentH };
+  if (cm == null) delete p[who];
+  else p[who] = cm;
+  const { kdParent: _k, ...q } = a.goalQ ?? {};
+  return { ...a, parentH: p, goalQ: p.f || p.m ? q : a.goalQ };
 }

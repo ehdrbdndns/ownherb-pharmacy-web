@@ -108,24 +108,29 @@ export function CheckSlotView({ state }: { state: CheckSlotState }) {
   if (state.kind === "none") return null;
   if (state.kind === "open")
     return (
-      // 이름은 제목만, 안내 한 줄은 설명으로 (칸 전체가 단추)
-      <Link to={CHECK_PATH} className="home-check home-check--center glow-box" data-testid="check-card" data-state="open" aria-labelledby={titleId} aria-describedby={descId}>
-        <span id={titleId} className="home-check-title">
-          {state.going ? "상담 전 체크 이어서 하기" : "상담 전 체크하기"}
-        </span>
-        <span id={descId} className="home-check-desc">
-          {state.going ? "중간 저장한 곳부터 이어서 해요" : "미리 해 두면 상담 때 한약사와 더 자세히 이야기할 수 있어요"}
-        </span>
-      </Link>
+      // 칸 전체가 단추 — 단추 글은 제목만. 이어서 하기 칸은 원문의 '중간 저장한 곳부터 이어서 해요' 설명 줄을 뺀다 (사용자 결정 2026-12-18).
+      // 처음 칸의 안내 문장은 원문처럼 단추 안이 아니라 단추 바로 아래에 둔다 (사용자 결정 2026-12-21). 화면 읽기는 단추 설명으로 읽는다
+      <>
+        <Link to={CHECK_PATH} className="home-check home-check--center glow-box" data-testid="check-card" data-state="open" aria-labelledby={titleId} aria-describedby={state.going ? undefined : descId}>
+          <span id={titleId} className="home-check-title">
+            {state.going ? "상담 전 체크 이어서 하기" : "상담 전 체크하기"}
+          </span>
+        </Link>
+        {!state.going && (
+          <p id={descId} className="home-check-lead">
+            미리 해 두면 상담 때 한약사와 더 자세히 이야기할 수 있어요
+          </p>
+        )}
+      </>
     );
   if (state.kind === "sent")
     return (
-      <div className="home-check home-check--center" data-testid="check-card" data-state="sent">
-        <p className="home-check-title">체크를 보냈어요</p>
-        <p className="home-check-desc">
-          <span aria-hidden="true">✓ </span>
-          {sentText(state.sentAt)}
+      // 사용자 결정(2026-12-21): 보낸 뒤에는 단추처럼 보이는 테두리 칸을 없애고 두 줄 상태 표시로 — '보냈어요'가 두 번 나오던 것도 한 번으로
+      <div className="home-check-done" data-testid="check-card" data-state="sent">
+        <p className="home-check-done-title">
+          <span aria-hidden="true">✓ </span>상담 전 체크 완료
         </p>
+        <p className="home-check-done-lead">{sentText(state.sentAt)}</p>
       </div>
     );
   return (

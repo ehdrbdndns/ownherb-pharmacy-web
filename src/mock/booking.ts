@@ -1,6 +1,7 @@
 // 가짜 구현 — 예약 · 앱 연결 영역 + 시연 페이지의 [네이버 예약 들어옴]. 전달 때 src/mock과 함께 지운다.
 // 예약은 네이버 예약으로만 들어온다(ADR 0003): 고객 웹은 읽기만 하고, 시연 페이지가 들어온 예약과 그 예약의 알림톡 링크(/r/예약코드)를 흉내 낸다.
-// 앱 연결(#127): 링크의 예약과 이름 · 번호가 맞아야 이어진다. 인증번호는 없다. 링크 없이(또는 링크의 예약이 그새 취소 · 지남)는 전에 연결한 이름 · 번호만(다시 오는 고객).
+// 앱 연결(#127): 링크의 예약과 이름 · 번호가 맞아야 이어진다. 인증번호는 없다. 링크 없이(또는 링크의 예약이 그새 취소 · 지남)는 전에 연결한 이름 · 번호이거나
+//   열 수 있는 네이버 예약(확정 · 날짜가 지나지 않음)의 예약자와 이름 · 번호가 같으면 이어진다 (사용자 결정 2026-12-18).
 // 저장 키: booking.list(약국에 들어온 네이버 예약 전부 — 예약마다 예약자 owner · 알림톡 링크 예약코드 linkCode를 몰래 둔다) · link.status · link.accounts(연결한 적 있는 이름 · 번호)
 import { formatSlot } from "../api/clock";
 import { isOpenBooking as isOpen, isPastBooking } from "../rules/booking";
@@ -110,9 +111,12 @@ export function createBookingMock(ctx: MockContext) {
     connect: async ({ linkCode, name, phone }) => {
       checkShape(name, phone);
       const accounts = store.get<{ name: string; phone: string }[]>("link.accounts") ?? [];
-      // 열 수 있는 링크면 그 예약의 예약자와 견준다. 링크가 없거나 그새 취소 · 지났으면 다시 오는 고객(전에 연결한 이름 · 번호)인지만 본다
+      // 열 수 있는 링크면 그 예약의 예약자와 견준다. 링크가 없거나 그새 취소 · 지났으면 다시 오는 고객(전에 연결한 이름 · 번호)이거나
+      // 열 수 있는 네이버 예약의 예약자와 이름 · 번호가 같으면 이어진다 — 알림톡 링크 없이도 (사용자 결정 2026-12-18)
       const booking = linkCode ? linkOf(linkCode) : undefined;
-      const ok = booking ? !!booking.owner && same(booking.owner, name, phone) : accounts.some((a) => same(a, name, phone));
+      const ok = booking
+        ? !!booking.owner && same(booking.owner, name, phone)
+        : accounts.some((a) => same(a, name, phone)) || all().some((b) => !!b.owner && openable(b, ctx.now()) && same(b.owner, name, phone));
       if (!ok) throw new ApiError("no-match", CONNECT_HELP);
       const status: LinkStatus = { linked: true, name: name.trim(), phone: phoneDigits(phone) };
       if (!accounts.some((a) => same(a, name, phone))) store.set("link.accounts", [...accounts, { name: status.name, phone: status.phone }]);

@@ -45,7 +45,7 @@ describe("몸 그림 확인 '이렇게 보낼게요' (원문 b81 map)", () => {
     expect(await h2("다른 부위는 어떠세요?")).toBeInTheDocument();
     const moreCount = count();
     await user.click(foot()); // 더 없어요 · 다음 — 확인 칸을 안 눌러도 넘어간다 (:27385)
-    expect(await h1("하루 시계")).toBeInTheDocument();
+    expect(await h1("보통 몇 시에 자고 몇 시에 일어나세요?")).toBeInTheDocument();
 
     await user.click(prev());
     expect(await h2("이렇게 보낼게요")).toBeInTheDocument();
@@ -74,7 +74,7 @@ describe("몸 그림 확인 '이렇게 보낼게요' (원문 b81 map)", () => {
     expect(foot()).toHaveTextContent(/^다음$/);
     expect(foot()).toBeEnabled();
     await user.click(foot());
-    expect(await h1("하루 시계")).toBeInTheDocument();
+    expect(await h1("보통 몇 시에 자고 몇 시에 일어나세요?")).toBeInTheDocument();
   });
 
   it("[이전]은 몸 그림 단계 앞 화면으로 (원문 ikPrev — 몸 그림 앞 단계)", async () => {
@@ -88,7 +88,7 @@ describe("몸 그림 확인 '이렇게 보낼게요' (원문 b81 map)", () => {
     const { user, api } = renderApp({ now: NOW, path: "/check", mock: await seeded({ at: "map", body: body({}) }) });
     expect(await h2("이렇게 보낼게요")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "머리 가장 센 값 7 · 눌러서 답 고치기" }));
-    expect(await h1("머리 · 얼굴")).toBeInTheDocument();
+    expect(await screen.findByText(/^머리 · 얼굴 · 부위 \d+ \/ \d+$/)).toBeInTheDocument();
     // 고치러 들어간 부위의 [이전]은 다시 확인으로 (원문 b81Back ret 'map') — 고치러 간 순간 확인은 풀린다 (b81Edit done 0, ‹ 이전은 그대로)
     await user.click(prev());
     expect(await h2("이렇게 보낼게요")).toBeInTheDocument();
@@ -97,8 +97,8 @@ describe("몸 그림 확인 '이렇게 보낼게요' (원문 b81 map)", () => {
     expect(screen.getByText("두 가지를 확인하고 ‘확인했어요’를 눌러 주세요")).toBeInTheDocument();
 
     await user.click(within(figure()).getByRole("button", { name: "머리 頭 · 가장 센 7" }));
-    expect(await h1("머리 · 얼굴")).toBeInTheDocument();
-    for (let i = 0; i < 4; i++) await user.click(foot()); // 증상 고르기 → 언제부터 → 며칠 → 하루 중 언제
+    expect(await screen.findByText(/^머리 · 얼굴 · 부위 \d+ \/ \d+$/)).toBeInTheDocument();
+    await user.click(foot()); // 증상 고르기 → 증상 자세히 한 화면 (사용자 결정 2026-12-21)
     await user.click(screen.getByRole("button", { name: "9" }));
     await user.click(foot());
 
@@ -117,7 +117,7 @@ describe("몸 그림 확인 '이렇게 보낼게요' (원문 b81 map)", () => {
     await user.click(screen.getByRole("button", { name: "다른 부위 더 고르기" }));
     expect(await h2("다른 부위는 어떠세요?")).toBeInTheDocument();
     await user.click(foot());
-    expect(await h1("하루 시계")).toBeInTheDocument();
+    expect(await h1("보통 몇 시에 자고 몇 시에 일어나세요?")).toBeInTheDocument();
     await user.click(prev());
     expect(await h2("이렇게 보낼게요")).toBeInTheDocument();
     expect(screen.getByText("확인했어요 · 아래 ‘다음’을 눌러 주세요")).toBeInTheDocument();
@@ -128,12 +128,12 @@ describe("몸 그림 확인 '이렇게 보낼게요' (원문 b81 map)", () => {
     const first = renderApp({ now: NOW, path: "/check", mock });
     expect(await h2("이렇게 보낼게요")).toBeInTheDocument();
     await first.user.click(screen.getByRole("button", { name: "머리 가장 센 값 7 · 눌러서 답 고치기" }));
-    expect(await h1("머리 · 얼굴")).toBeInTheDocument();
+    expect(await screen.findByText(/^머리 · 얼굴 · 부위 \d+ \/ \d+$/)).toBeInTheDocument();
     expect(await mock.api.check.draft()).toMatchObject({ at: "region:0", ret: { via: "map" }, body: { confirmed: false } });
     first.unmount();
 
     const { user } = renderApp({ now: NOW, path: "/check", mock });
-    expect(await h1("머리 · 얼굴")).toBeInTheDocument();
+    expect(await screen.findByText(/^머리 · 얼굴 · 부위 \d+ \/ \d+$/)).toBeInTheDocument();
     await user.click(prev());
     expect(await h2("이렇게 보낼게요")).toBeInTheDocument();
     expect(foot()).toHaveTextContent("확인했어요");
@@ -144,12 +144,12 @@ describe("몸 그림 확인 '이렇게 보낼게요' (원문 b81 map)", () => {
     const { user } = renderApp({ now: NOW, path: "/check", mock: await seeded({ at: "map", body: body({ ok1: true, ok2: true }) }) });
     expect(await h2("이렇게 보낼게요")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "머리 가장 센 값 7 · 눌러서 답 고치기" }));
-    expect(await h1("머리 · 얼굴")).toBeInTheDocument();
-    for (let i = 0; i < 5; i++) await user.click(foot());
+    expect(await screen.findByText(/^머리 · 얼굴 · 부위 \d+ \/ \d+$/)).toBeInTheDocument();
+    for (let i = 0; i < 2; i++) await user.click(foot()); // 부위 → 증상 자세히 한 화면
     expect(await h2("이렇게 보낼게요")).toBeInTheDocument();
     expect(foot()).toHaveTextContent("확인했어요");
     await user.click(foot());
-    expect(await h1("하루 시계")).toBeInTheDocument();
+    expect(await h1("보통 몇 시에 자고 몇 시에 일어나세요?")).toBeInTheDocument();
   });
 
   it("증상 없이 마친 부위는 '… · 고른 증상 없음', 바로 진료가 먼저인 증상은 경고 한 줄 (원문 :22196 · :22198)", async () => {
@@ -173,7 +173,7 @@ describe("버그: 진행 칸 수가 뛰지 않는다 (원문 ikPos — 몸 그�
     await user.click(within(figure()).getByRole("button", { name: "머리 頭" }));
     expect(count()).toBe(before);
     await user.click(foot()); // 1곳 고름 · 증상 고르기
-    expect(await h1("머리 · 얼굴")).toBeInTheDocument();
+    expect(await screen.findByText(/^머리 · 얼굴 · 부위 \d+ \/ \d+$/)).toBeInTheDocument();
     expect(count()).toBe(before);
     const top = within(screen.getByRole("group", { name: "자주 고르는 증상" })).getAllByRole("button");
     await user.click(top[0]);
@@ -256,8 +256,8 @@ describe("확인 화면 (마지막으로 확인해 주세요)", () => {
     expect((await api.check.draft())?.body.picks["2.3.0"]).toMatchObject({ since: 1, days: 2, intensity: 5 });
     expect(count().split("/")[1]).toBe(total);
     await user.click(foot());
-    // 새 분야 체크 화면이 나온다 (전에는 바로 확인으로 건너뜀)
-    expect(await h1("분야 추가 확인")).toBeInTheDocument();
+    // 새 분야 체크 화면이 나온다 (전에는 바로 확인으로 건너뜀) — 제목은 고른 분야 (사용자 결정 2026-12-21)
+    expect(await h1("원기회복")).toBeInTheDocument();
     expect(count().split("/")[1]).toBe(total);
     await user.click(foot());
     expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("마지막으로 확인해 주세요");

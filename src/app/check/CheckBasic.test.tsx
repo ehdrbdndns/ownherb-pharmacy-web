@@ -234,6 +234,8 @@ describe("버그: 임신 중 '예'면 임신 준비 중을 다시 묻지 않는�
     const { user, api } = await at("review", { ...WOMAN, preg: { now: 1, plan: 1, lact: 0, ivf: 0, maybe: 0 } });
     expect(await h1("마지막으로 확인해 주세요")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "제출하기" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "체크를 보냈어요." })).toBeInTheDocument(); // 보낸 뒤 화면 (원문 postDone · 사용자 결정 2026-12-21)
+    await user.click(screen.getByRole("link", { name: "처음 화면으로" }));
     expect(await screen.findByTestId("check-card")).toHaveAttribute("data-state", "sent");
     const st = await api.check.status();
     expect(st.state === "sent" && st.answers.preg).toEqual({ now: 1, lact: 0, ivf: 0, maybe: 0 });
@@ -252,6 +254,8 @@ describe("버그: 임신 중 '예'면 임신 준비 중을 다시 묻지 않는�
     expect(screen.queryByText(/임신 준비 중인가요/)).toBeNull();
     expect(await api.check.draft()).not.toHaveProperty("preg.plan");
     await user.click(screen.getByRole("button", { name: "제출하기" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "체크를 보냈어요." })).toBeInTheDocument(); // 보낸 뒤 화면 (원문 postDone · 사용자 결정 2026-12-21)
+    await user.click(screen.getByRole("link", { name: "처음 화면으로" }));
     expect(await screen.findByTestId("check-card")).toHaveAttribute("data-state", "sent");
   });
 });

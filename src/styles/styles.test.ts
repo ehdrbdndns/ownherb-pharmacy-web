@@ -211,6 +211,22 @@ describe("부품 누르는 영역 · 입력 글자 (ui.css)", () => {
   it("입력 칸 글자 = --font-size-input (16)", () => {
     expect(decl(block(UI, ".ui-field-input {"), "font-size")).toBe("var(--font-size-input)");
   });
+
+  it("'무엇부터 이야기할까요?' 고른 뒤 작은 탭: 탭 둘은 반씩 · 탭 안 제목 아래 설명 (사용자 결정 2026-12-18 — 한 줄로 나란히 두지 않는다)", () => {
+    const check = OTHER_CSS.find((f) => f.file.endsWith("check.css"))!.css;
+    expect(decl(block(check, ".check-door-tabs {"), "grid-template-columns")).toBe("repeat(2, minmax(0, 1fr))");
+    expect(decl(block(check, ".check-door-tab {"), "grid-template-columns")).toBe("minmax(0, 1fr)");
+  });
+
+  it("입력 칸에 들어가면 네모 테두리 없이 밑줄만 두껍고 밝게 (사용자 결정 2026-12-18 — 초점은 밑줄로 보인다)", () => {
+    const b = block(UI, ".ui-field-input:focus-visible,");
+    expect(decl(b, "outline")).toBe("none");
+    expect(decl(b, "border-bottom-color")).toBe("var(--color-focus)");
+    expect(decl(b, "border-bottom-width")).toBe("var(--border-width-strong)");
+    const check = OTHER_CSS.find((f) => f.file.endsWith("check.css"))!.css;
+    expect(decl(block(check, ".check-hw-input:focus-visible {"), "outline")).toBe("none");
+    expect(decl(block(check, ".check-hw:focus-within {"), "border-bottom-color")).toBe("var(--color-focus)");
+  });
 });
 
 describe("누른 뒤 테두리가 남지 않는다 (#135 — 터치 화면은 :hover가 눌린 채 남는다)", () => {

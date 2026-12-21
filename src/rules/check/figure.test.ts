@@ -55,9 +55,11 @@ describe("조각 상태 (원문 bodyState :22172)", () => {
     expect(st.face).toMatchObject({ done: true, value: 1, color: FIG_HEAT[0] });
   });
 
-  it("아직 답하지 않은 부위(새로 고른 곳)는 색이 없다", () => {
+  it("아직 답하지 않은 부위(새로 고른 곳)는 강도 색 없이 켜짐 색 (사용자 결정 2026-12-21 — 원문은 꺼져 눌러도 그림이 그대로)", () => {
     const a = withBody({ regions: [0], picks: { "0.0.0": { intensity: 6 } }, done: [] });
-    expect(figureParts(a, "more").head).toEqual({ pressed: true });
+    expect(figureParts(a, "more").head).toEqual({ pressed: true, on: true });
+    expect(figureParts(withBody({ regions: [0], picks: { "0.0.0": { intensity: 6 } }, done: [0] }), "more").head).toMatchObject({ value: 6 });
+    expect(figureParts(withBody({ regions: [0], picks: { "0.0.0": { intensity: 6 } }, done: [0] }), "more").head.on).toBeUndefined();
   });
 
   it("강도 색: 1 파랑 → 10 빨강, 밖의 값은 끝으로", () => {

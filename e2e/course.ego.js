@@ -126,7 +126,7 @@ async function journey(S) {
     const t = await progressText();
     if (!/30일 가운데/.test(t) || !/다음 점검까지 7일/.test(t)) throw new Error(t);
     const home = await ev(() => document.querySelector('[data-testid="course-home"]').textContent.replace(/\s+/g, " "));
-    if (!/님을 위한 맞춤 한약/.test(home)) throw new Error("맞춤 한약 문구 없음");
+    if (!/맞춤 한약 .+일치 중 \d+일째/.test(home)) throw new Error("맞춤 한약 문구 없음");
     if (/귀비|보중익기|쌍화|처방/.test(home)) throw new Error("처방 이름이 보임");
     const chips = await ev(() => [...document.querySelectorAll('[aria-label="점검 날"] li')].map((li) => li.textContent.trim()));
     if (!/3일.*7일.*15일.*30일.*37일/.test(chips.join(" "))) throw new Error(chips.join("|"));
@@ -145,18 +145,17 @@ async function journey(S) {
   });
   await step(`${S.name}: 디자인 기준 (글자 · 누르는 곳 · 대비 · 넘침)`, () => checkDesign("복약 중 홈"));
   if (S.mobile) {
-    await step(`${S.name}: 정보 순서 — 안전 → 인사 → 진행 → 오늘 복약 → 지금 컨디션 → 글자 크게 → 질문 · 상담`, async () => {
+    await step(`${S.name}: 정보 순서 — 인사 → 진행 → 오늘 복약 → 지금 컨디션 → 글자 크게 → 질문 · 상담`, async () => {
       const ys = await ev(() => {
         const y = (el) => el?.getBoundingClientRect().top + scrollY;
         const text = (s) => [...document.querySelectorAll("main *")].find((e) => e.children.length === 0 && e.textContent.includes(s));
         return [
-          ["안전", y(document.querySelector(".course-safety"))],
           ["인사", y(document.querySelector(".course-greeting"))],
           ["진행", y(document.querySelector(".course-progress"))],
           ["오늘 복약", y(document.querySelector(".course-doses"))],
-          ["지금 컨디션", y(document.querySelector(".course-cond"))],
+          ["지금 컨디션", y(document.querySelector(".course-main"))],
           ["글자 크게", y(text("글자 크게 보기"))],
-          ["질문", y(text("한약사에게 질문"))],
+          ["질문", y(text("한약사 질문"))],
         ];
       });
       for (let i = 1; i < ys.length; i++) if (!(ys[i][1] > ys[i - 1][1])) throw new Error(JSON.stringify(ys));
@@ -172,7 +171,7 @@ async function journey(S) {
       const r = await ev(() => {
         const cols = [...document.querySelectorAll(".course-col")].map((c) => c.getBoundingClientRect());
         const doses = document.querySelector(".course-doses").getBoundingClientRect();
-        const cond = document.querySelector(".course-cond").getBoundingClientRect();
+        const cond = document.querySelector(".course-main").getBoundingClientRect();
         return { cols: cols.map((c) => [Math.round(c.x), Math.round(c.y), Math.round(c.width)]), dosesInLeft: doses.x < cols[1].x, condInRight: cond.x >= cols[1].x - 1 };
       });
       if (r.cols.length !== 2 || !(r.cols[0][0] < r.cols[1][0]) || Math.abs(r.cols[0][1] - r.cols[1][1]) > 2 || !r.dosesInLeft || !r.condInRight) throw new Error(JSON.stringify(r));

@@ -145,3 +145,4 @@ export function pregEff(preg: CheckAnswers["preg"]): CheckAnswers["preg"] {
 }
 /** 임신 질문 답 넣기 */
 export const setPreg = (a: CheckAnswers, id: PregId, v: 0 | 1 | 2): CheckAnswers => ({ ...a, preg: pregEff({ ...a.preg, [id]: v }) });
+

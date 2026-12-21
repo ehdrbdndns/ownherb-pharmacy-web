@@ -101,7 +101,7 @@ describe("앱 연결 — 알림톡 링크 열기 · 이름 · 번호로 연결 (
     ]) {
       const e = await rejects(mock.api.link.connect({ linkCode: code, ...who }));
       expect(e.code).toBe("no-match");
-      expect(e.message).toBe("이름 · 번호가 네이버 예약과 같은지 확인해 주세요. 그래도 안 되면 약국에 말씀해 주세요.");
+      expect(e.message).toBe("이름과 번호가 네이버 예약과 같은지 확인해 주세요. 그래도 안 되면 약국에 말씀해 주세요.");
     }
     expect((await mock.api.link.status()).linked).toBe(false);
   });
@@ -113,12 +113,14 @@ describe("앱 연결 — 알림톡 링크 열기 · 이름 · 번호로 연결 (
     expect((await rejects(mock.api.link.connect({ linkCode: other.code, ...MINJI }))).code).toBe("no-match");
   });
 
-  it("연결하기 — 없는 코드 · 취소된 예약의 코드는 no-match", async () => {
+  it("연결하기 — 없는 코드 · 취소된 예약의 코드는 링크 없이와 같다: 열 수 있는 내 예약이 없으면 no-match (사용자 결정 2026-12-18)", async () => {
     const mock = createMemoryMock({ now: NOW });
     const { code } = book(mock);
-    expect((await rejects(mock.api.link.connect({ linkCode: "zzzzzzzz", ...MINJI }))).code).toBe("no-match");
     mock.store.set("booking.list", mock.store.get<{ status: string }[]>("booking.list")!.map((b) => ({ ...b, status: "취소" })));
+    expect((await rejects(mock.api.link.connect({ linkCode: "zzzzzzzz", ...MINJI }))).code).toBe("no-match");
     expect((await rejects(mock.api.link.connect({ linkCode: code, ...MINJI }))).code).toBe("no-match");
+    book(mock, { date: "2026-12-20" }); // 새 예약이 열려 있으면 틀린 코드로 열었어도 이어진다
+    expect(await mock.api.link.connect({ linkCode: "zzzzzzzz", ...MINJI })).toMatchObject({ linked: true, name: "김민지" });
   });
 
   it("연결하기 — 이름 2자 미만 · 번호 모양이 틀리면 invalid-input", async () => {
@@ -129,11 +131,27 @@ describe("앱 연결 — 알림톡 링크 열기 · 이름 · 번호로 연결 (
     expect((await rejects(mock.api.link.connect({ linkCode: code, name: "김민지", phone: "020-1234-5678" }))).code).toBe("invalid-input");
   });
 
-  it("다시 오는 고객 — 링크 없이도 전에 연결한 이름 · 번호면 다시 연결된다. 처음인 사람은 링크가 있어야 한다", async () => {
+  it("링크 없이 처음인 사람 — 열 수 있는 네이버 예약과 이름 · 번호가 맞으면 연결 · 내 예약만 보인다 (사용자 결정 2026-12-18)", async () => {
     const mock = createMemoryMock({ now: NOW });
     book(mock, { name: "이민수", phone: "010-9999-8888" });
-    // 처음인 사람: 예약은 있어도 링크 없이는 이어지지 않는다
-    expect((await rejects(mock.api.link.connect({ linkCode: null, name: "이민수", phone: "010-9999-8888" }))).code).toBe("no-match");
+    book(mock);
+    expect(await mock.api.link.connect({ linkCode: null, name: "이민수", phone: "01099998888" })).toEqual({ linked: true, name: "이민수", phone: "01099998888" });
+    expect(await mock.api.booking.mine()).toMatchObject([{ name: "이민수", phone: "01099998888" }]);
+  });
+
+  it("링크 없이 처음인 사람 — 예약이 없거나 · 이름이나 번호가 다르거나 · 예약이 취소 · 지났으면 no-match", async () => {
+    const mock = createMemoryMock({ now: NOW });
+    expect((await rejects(mock.api.link.connect({ linkCode: null, ...MINJI }))).code).toBe("no-match");
+    book(mock);
+    expect((await rejects(mock.api.link.connect({ linkCode: null, name: "김민수", phone: MINJI.phone }))).code).toBe("no-match");
+    expect((await rejects(mock.api.link.connect({ linkCode: null, name: MINJI.name, phone: "010-1234-5679" }))).code).toBe("no-match");
+    mock.store.set("booking.list", mock.store.get<{ status: string }[]>("booking.list")!.map((b) => ({ ...b, status: "취소" })));
+    expect((await rejects(mock.api.link.connect({ linkCode: null, ...MINJI }))).code).toBe("no-match");
+    expect((await mock.api.link.status()).linked).toBe(false);
+  });
+
+  it("다시 오는 고객 — 링크 없이도 전에 연결한 이름 · 번호면 다시 연결된다", async () => {
+    const mock = createMemoryMock({ now: NOW });
     await linked(mock.api, mock.demo);
     mock.store.set("link.status", { linked: false }); // 다른 기기 · 다시 연결 흉내
     expect(await mock.api.link.connect({ linkCode: null, name: "김민지", phone: "01012345678" })).toMatchObject({ linked: true, name: "김민지" });

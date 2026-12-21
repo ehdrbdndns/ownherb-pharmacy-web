@@ -149,7 +149,7 @@ async function journey(S) {
     return t;
   });
   await step(`${S.name}: 다 드신 뒤 점검 답하기 (챙겨 드심 없음)${S.alert ? " · 묽은 변 예" : ""} → 보내기`, async () => {
-    await press("오늘의 점검 시작", { kind: "link" });
+    await p.click(tid("today-check"), { label: "오늘의 점검" }); // 원문처럼 점검 날 칩이 링크
     await p.waitForSelector(tid("checkin-count"), { state: "visible", timeout: 15000 });
     const c1 = await text(tid("checkin-count"));
     if (!/9일째 · 다 드신 뒤 · 질문 1 \//.test(c1)) throw new Error(c1);

@@ -13,9 +13,8 @@ export const phoneOk = (phone: string) => PHONE_RE.test(phone.replace(/\D/g, "")
 /** [확인하고 시작]이 눌리는가: 이름 2자 이상 · 번호 모양 (원문 :18594) */
 export const connectReady = (name: string, phone: string) => name.trim().length >= 2 && phoneOk(phone);
 
-/** 이름 · 번호 화면 안내 카드 (원문 :18600). 맞지 않을 때도 이 카드를 알린다 — 가짜 구현의 no-match 글도 같다 */
-export const CONNECT_HELP_TITLE = "연결이 안 되면";
-export const CONNECT_HELP = "이름 · 번호가 네이버 예약과 같은지 확인해 주세요. 그래도 안 되면 약국에 말씀해 주세요.";
+/** 이름 · 번호가 맞지 않을 때 토스트 글 (원문 안내 카드 :18600의 글, '이름 · 번호' → '이름과 번호' — 사용자 결정 2026-12-18). 가짜 구현의 no-match 글도 같다 */
+export const CONNECT_HELP = "이름과 번호가 네이버 예약과 같은지 확인해 주세요. 그래도 안 되면 약국에 말씀해 주세요.";
 
 /** 가린 이름: 첫 글자만 두고 나머지는 ○ (이미 가렸으면 그대로, 없으면 '고객') — 원문 maskName :4513 */
 export const maskName = (name: string) => {

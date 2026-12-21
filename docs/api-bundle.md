@@ -30,7 +30,7 @@ PharmacyApi = { booking, link, check, course }   // src/api/types.ts
 | 코드 | 뜻 |
 |---|---|
 | `invalid-input` | 입력 모양이 틀림 (이름 · 휴대폰 · 빠진 답 …) |
-| `no-match` | 앱 연결: 링크의 예약과 이름 · 번호가 맞지 않음(링크 없이 처음인 사람도). 화면은 글 대신 원문 안내 카드('연결이 안 되면')를 알린다 |
+| `no-match` | 앱 연결: 링크의 예약과 이름 · 번호가 맞지 않음(링크 없이면 열 수 있는 네이버 예약 · 전에 연결한 이름 · 번호 어디와도 맞지 않음). 화면은 글 대신 원문 안내 카드('연결이 안 되면')를 알린다 |
 | `not-linked` | 앱 연결이 먼저 필요함 |
 | `conflict` | 지금 상태에서는 할 수 없음 (이미 진행 중인 예약 · 때가 아님 · 이미 보냄 · 동의 전 …) |
 | `not-found` | 찾는 것이 없음 |
@@ -54,7 +54,7 @@ PharmacyApi = { booking, link, check, course }   // src/api/types.ts
 |---|---|---|---|---|
 | `link.status` | 없음 | `LinkStatus` | — | 현재 앱 연결 상태. 세션 방식(쿠키 · 토큰)은 서버가 정한다 |
 | `link.openLink` | `linkCode: string` | `boolean` | — | **예약 확정 알림톡 링크 `/r/예약코드`를 열 때.** 그 코드의 예약이 있고 `확정`이며 날짜가 오늘이나 뒤면 `true`. 없는 코드 · `취소` · `완료` · 날짜가 지난 예약은 `false` — 까닭 · 이름 · 번호 · 날짜는 돌려주지 않는다(링크만 넘어가도 남의 예약을 볼 수 없게). 화면은 `true`면 코드를 기억하고, 어느 쪽이든 일반 시작 화면으로 간다 |
-| `link.connect` | `input: ConnectInput` | `LinkStatus` | `no-match` `invalid-input` | **인증번호 없이 연결한다.** `linkCode`(알림톡 링크의 예약코드 — 방문 예약번호 `Booking.code`와 다르다)의 예약이 열 수 있는 것(`openLink`가 `true`)이면 그 예약자(네이버 예약에 올라온 이름 · 휴대폰)와 이름 · 번호가 같아야 한다. `linkCode`가 `null`(링크 없이 시작)이거나 링크의 예약이 그새 취소 · 지났으면 전에 연결한 적 있는 이름 · 번호만(다시 오는 고객의 다시 연결). 아니면 `no-match`. 이름 2자 미만 · 휴대폰이 `01[016789]` + 7~8자리가 아니면 `invalid-input`. 번호는 숫자만 견준다. 연결하면 세션을 만들고 이름 · 휴대폰이 예약자가 된다 |
+| `link.connect` | `input: ConnectInput` | `LinkStatus` | `no-match` `invalid-input` | **인증번호 없이 연결한다.** `linkCode`(알림톡 링크의 예약코드 — 방문 예약번호 `Booking.code`와 다르다)의 예약이 열 수 있는 것(`openLink`가 `true`)이면 그 예약자(네이버 예약에 올라온 이름 · 휴대폰)와 이름 · 번호가 같아야 한다. `linkCode`가 `null`(링크 없이 시작)이거나 링크의 예약이 그새 취소 · 지났으면 전에 연결한 적 있는 이름 · 번호(다시 오는 고객의 다시 연결)이거나, 열 수 있는 네이버 예약(확정 · 날짜가 지나지 않음)의 예약자와 같은 이름 · 번호면 이어진다(사용자 결정 2026-12-18). 아니면 `no-match`. 이름 2자 미만 · 휴대폰이 `01[016789]` + 7~8자리가 아니면 `invalid-input`. 번호는 숫자만 견준다. 연결하면 세션을 만들고 이름 · 휴대폰이 예약자가 된다 |
 | `link.consent` | 없음 | `AppConsent \| null` | — | 앱 동의 기록. 처음 한 번만 받는다(없으면 `null`) |
 | `link.saveConsent` | `input: AppConsentInput` | `AppConsent` | `not-linked` `invalid-input` | 필수 3개(`age` · `basic` · `sens`)가 모두 `true`여야 저장(아니면 `invalid-input`). 본인 대상이 만 14세 미만이면 `age` 대신 `ageByGuardian: true` — 지금 체크(확정 예약)의 보호자 동의가 끝나 있어야 한다(아니면 `invalid-input`), 기록에 `ageByGuardian: true`. `at`은 처음 동의한 때, `updatedAt`은 서버 시각 |
 | `link.updateOptional` | `opt: Partial<Record<AppOptKey, boolean>>` | `AppConsent` | `not-found` | 선택 동의(`noti` · `track` · `hq` · `mkt` · `wear`)만 바꾼다. 기록이 없으면 `not-found`. `mkt`는 `course.setContinueMarketing`과 같은 값 |

@@ -51,12 +51,17 @@ export function GuardianItem({
   guardian,
   setHow,
   guardianRun,
+  checked,
+  onToggle,
 }: {
   guardian: GuardianConsent;
   setHow: (h: GuardianHow) => void;
   guardianRun: GuardianRun;
+  /** 화면에서 켰나 (저장 전 포함) */
+  checked: boolean;
+  /** 사용자 결정(2026-12-21): 누를 때는 화면에서만 켜고 끈다 — 서버 저장은 [다음]에서 (원문 ikCs :3139도 켰다 껐다) */
+  onToggle: (on: boolean) => void;
 }) {
-  const api = useApi();
   const agreed = guardian.state === "agreed";
   const refused = guardian.state === "refused";
   return (
@@ -64,11 +69,11 @@ export function GuardianItem({
       <Checkbox
         label={GUARD_ITEM.t}
         description={GUARD_ITEM.d}
-        checked={agreed}
+        checked={checked}
         disabled={guardianRun.busy || agreed || refused}
         onChange={() => {
           setHow("here");
-          void guardianRun.run(() => api.check.agreeGuardianHere());
+          onToggle(!checked);
         }}
       />
       {/* 원문은 [보기]로 여는 내용 (:3115 ikView) — 동의 화면의 '자세히 보기'와 같은 모양 */}

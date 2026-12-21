@@ -88,7 +88,7 @@ const measure = () => ev(() => {
     }
   }
   // 고정 아래 탭 · [다음] 띠 뒤로 지나가는(또는 8px 안으로 닿은) 내용 단추는 스크롤 위치 탓이라 사이 재기에서 뺀다
-  const overlays = [...document.querySelectorAll('[data-testid="main-nav"], .check-foot')];
+  const overlays = [...document.querySelectorAll('[data-testid="main-nav"], .check-foot, .start-actions--sticky')];
   const reachable = (el) => {
     if (overlays.some((o) => o.contains(el))) return true;
     const r = el.getBoundingClientRect();

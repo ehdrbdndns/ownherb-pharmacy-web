@@ -36,6 +36,8 @@ export interface QuestionFrameProps {
   className?: string;
   /** 원문 휴대폰 체크 모양 (상담 전 체크): 위 오른쪽에 둘 것(여기까지 보내기) · 아래 '이전 / 다음' 띠 */
   strip?: { top?: ReactNode };
+  /** 아래 띠 바로 위에 둘 것 (상담 전 체크의 '추가 질문 건너뛰기' — 화면마다 같은 자리 · 사용자 결정 2026-12-21) */
+  footTop?: ReactNode;
   children: ReactNode;
 }
 
@@ -50,12 +52,13 @@ export function QuestionFrame(p: QuestionFrameProps) {
       <div className="check-fill" style={{ width: `${p.progress}%` }} />
     </div>
   );
+  // 아래 띠의 [이전]은 테두리 단추 — 밑줄 글자는 단추로 덜 보여서 (사용자 결정 2026-12-21)
   const prev = p.onPrev ? (
-    <Button variant="quiet" onClick={p.onPrev}>
+    <Button variant={p.strip ? "secondary" : "quiet"} onClick={p.onPrev}>
       {p.strip ? "이전" : "‹ 이전"}
     </Button>
   ) : (
-    <Link to="/" className="ui-btn ui-btn--quiet">
+    <Link to="/" className={p.strip ? "ui-btn ui-btn--secondary" : "ui-btn ui-btn--quiet"}>
       {p.strip ? "이전" : "‹ 홈"}
     </Link>
   );
@@ -111,12 +114,15 @@ export function QuestionFrame(p: QuestionFrameProps) {
         )}
         {p.strip ? (
           // 원문 k-foot '이전 | 다음' (휴대폰 화면 덤프)
-          <div className="check-strip">
-            {prev}
-            <Button disabled={p.nextDisabled} aria-describedby={p.hint ? p.hintId : undefined} onClick={p.onNext}>
-              {p.nextLabel}
-            </Button>
-          </div>
+          <>
+            {p.footTop}
+            <div className="check-strip">
+              {prev}
+              <Button disabled={p.nextDisabled} aria-describedby={p.hint ? p.hintId : undefined} onClick={p.onNext}>
+                {p.nextLabel}
+              </Button>
+            </div>
+          </>
         ) : (
           <Button block disabled={p.nextDisabled} aria-describedby={p.hint ? p.hintId : undefined} onClick={p.onNext}>
             {p.nextLabel}

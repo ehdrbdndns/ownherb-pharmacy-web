@@ -1,10 +1,11 @@
 // 앱 시작 동의 설정 — 원문 최종 모양 (#135): ap73 동의 화면 + 다듬기 g5a(:46807-46830) · ag77(:28001-28010).
-//   전체 동의 (선택 포함) · 필수 항목만 모두 동의 → 필수 셋(이름 옆 <자세히 보기>, 체크 칸은 오른쪽) → '선택 동의 5가지 n / 5 켬 ›' 한 줄(누르면 서랍).
-//   <자세히 보기>는 법정 고지 칸(원문 ag77 sheet: 닫기 · 확인하고 동의 / 동의). 선택 서랍은 원문 g5d: 제목 '선택 동의 5가지' · 안내 한 줄 · 스위치 · [확인].
+//   전체 동의 (선택 포함) → 필수 셋 → 선택 다섯(이름 옆 <자세히 보기>, 체크 칸은 오른쪽).
+//   사용자 결정(2026-12-18): '필수 항목만 모두 동의' 뺌 · 선택 다섯은 서랍에 접지 않고 화면에 펼침 (원문과 다름).
+//   <자세히 보기>는 법정 고지 칸(원문 ag77 sheet: 닫기 · 확인하고 동의 / 동의).
 import { useId, useState, type ReactNode } from "react";
 import type { AppConsentInput } from "../../api/types";
-import { APP_CONS, APP_OPT, APP_REQ, isReqOnly, reqItems, toggleReqOnly, type AppConsItem } from "../../rules/check/consent";
-import { Button, Sheet, Switch } from "../../ui";
+import { APP_CONS, APP_OPT, APP_REQ, reqItems, type AppConsItem } from "../../rules/check/consent";
+import { Button, Sheet } from "../../ui";
 import { ConsentDetailTable } from "../check/screens";
 
 type Req = keyof AppConsentInput["req"];
@@ -35,7 +36,6 @@ const tag = (req: boolean) => <span className={req ? "start-cons-tag start-cons-
 
 export function StartConsent({ value, onChange }: { value: AppConsentInput; onChange: (v: AppConsentInput) => void }) {
   const [view, setView] = useState<AppConsItem | null>(null);
-  const [optOpen, setOptOpen] = useState(false);
   const reqKeys = reqItems(false).map((c) => c.k as Req);
   const optOn = APP_OPT.filter((k) => value.opt[k]).length;
   const allOn = reqKeys.every((k) => value.req[k]) && optOn === APP_OPT.length;
@@ -52,14 +52,13 @@ export function StartConsent({ value, onChange }: { value: AppConsentInput; onCh
     <div className="check-body start-cons">
       <div className="start-cons-all">
         <EndCheck label="전체 동의 (선택 포함)" checked={allOn} onChange={() => setAll(!allOn)} />
-        <EndCheck label="필수 항목만 모두 동의" checked={isReqOnly(value, reqKeys)} onChange={() => onChange(toggleReqOnly(value, reqKeys))} />
       </div>
-      {reqItems(false).map((c) => (
+      {[...reqItems(false), ...opts].map((c) => (
         <EndCheck
           key={c.k}
           label={
             <>
-              {tag(true)} {c.t}
+              {tag(c.req)} {c.t}
             </>
           }
           checked={!!isOn(c)}
@@ -67,36 +66,6 @@ export function StartConsent({ value, onChange }: { value: AppConsentInput; onCh
           more={{ name: c.t, open: () => setView(c) }}
         />
       ))}
-      <button type="button" className="start-cons-opt" onClick={() => setOptOpen(true)}>
-        <b>선택 동의 {opts.length}가지</b>
-        <span className="start-cons-opt-n">
-          {optOn} / {opts.length} 켬
-        </span>
-        <span aria-hidden="true">›</span>
-      </button>
-
-      {optOpen && (
-        <Sheet title={`선택 동의 ${opts.length}가지`} text="선택은 동의하지 않아도 앱과 상담을 그대로 쓸 수 있어요." onClose={() => setOptOpen(false)}>
-          <ul className="start-cons-sw">
-            {opts.map((c) => (
-              <li key={c.k}>
-                <span className="start-cons-text">
-                  <span id={`start-cons-${c.k}`}>
-                    {tag(false)} {c.t}
-                  </span>
-                  <button type="button" className="start-cons-more" aria-label={`${c.t} 자세히 보기`} onClick={() => setView(c)}>
-                    &lt;자세히 보기&gt;
-                  </button>
-                </span>
-                <Switch checked={!!isOn(c)} aria-label={c.t} onChange={(on) => set(c, on)} />
-              </li>
-            ))}
-          </ul>
-          <Button block autoFocus onClick={() => setOptOpen(false)}>
-            확인
-          </Button>
-        </Sheet>
-      )}
       {view && (
         <Sheet title={view.t} onClose={() => setView(null)}>
           <p className="start-cons-sheet-tag">{tag(view.req)}</p>

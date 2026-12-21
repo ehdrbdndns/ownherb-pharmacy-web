@@ -13,6 +13,16 @@ export type CheckStart = "goal" | "body";
 export type GoalKey = "뷰티" | "다이어트" | "여성" | "수면" | "원기" | "소화" | "남성" | "아이";
 /** 추가 안전 확인 질문 (먹고 토함 · 피임약 · 주의력결핍 약, N:55910) — 값 0 아니요 · 1 예 · 2 모름 */
 export type ExtraId = "purge" | "oc" | "adhd" | "hrt";
+/** 분야 추가 질문 (원문 QBANK :2763 · 고객 화면 분야 추가 확인, 사용자 결정 2026-12-18) — 질문 · 보기는 rules/check/goalQs.ts */
+export type GoalQId =
+  | "dtTerm" | "dtPrior" | "dtWater" | "dtBinge" | "dtThy" | "dtMens"
+  | "fmCycle" | "fmPainkill" | "fmAmt" | "fmFibroid"
+  | "kdParent" | "kdYear" | "kdPuberty" | "kdClinic" | "kdGh"
+  | "enStart" | "enCaf" | "enSkip" | "enCheckup"
+  | "mlNight" | "mlAlc" | "mlRecov" | "mlUro"
+  | "btArea" | "btWater" | "btStool" | "btMens"
+  | "digestWhen" | "dgStool" | "dgAlc" | "dgCold"
+  | "slFall" | "slWake" | "slCaf" | "slNight" | "slPill" | "slStress" | "slSnore" | "slShift";
 /** 생리 · 임신 · 수유 질문 (N:56000 부근 PGQ) — 값 0 아니요 · 1 예 · 2 모름. 만 15~18세는 maybe 하나만 */
 export type PregId = "now" | "plan" | "lact" | "ivf" | "maybe";
 /** 성별 (화면 표기는 나이와 상관없이 '여자 · 남자', N:1855) */
@@ -65,6 +75,8 @@ export interface CheckClock {
   h: Record<string, "slp" | "meal" | "caf">;
   bad: number[];
   edited: boolean;
+  /** 식사 · 커피·차를 칠해 가려진 잠 칸 — 그 칸을 지우면 잠이 돌아온다 (버그 고침 2026-12-21: 지우면 잠도 사라졌다). 잠 시간은 h의 잠 칸만 센다 */
+  under?: Record<string, "slp">;
 }
 
 /** 생활 한 칸의 저장 값 (고객이 직접 고른 것만). 하나 고르기 = 보기 번호 · 여러 개 = 보기 번호 목록 */
@@ -107,12 +119,18 @@ export interface CheckAnswers {
   core?: CheckCore;
   /** 고민 분야로 시작했을 때 고른 분야 하나 (불편한 곳으로 시작하면 null) */
   goal: GoalKey | null;
-  /** '이 단계 건너뛰기'를 눌렀나 — 분야 추가 확인 · 고른 증상 자세히를 상담 때 한약사와 (원문 pro56Skip :20294 · skip56). 자세히 빈 칸이 막지 않는다 */
+  /** '추가 질문 모두 건너뛰기'(원문 '이 단계 건너뛰기')를 눌렀나 — 분야 추가 확인 · 고른 증상 자세히를 상담 때 한약사와 (원문 pro56Skip :20294 · skip56). 자세히 빈 칸이 막지 않는다 */
   skipChk?: true;
   /** 분야 체크 가운데 '체크만 하는 칸'(몸 그림 증상과 안 이어진 칸) 이름표. 이어진 칸은 body.picks에서 읽는다 */
   chk: string[];
   /** 추가 안전 확인 답. 피임약 · 토함은 예일 때 chk에도 켜진다 */
   extra: Partial<Record<ExtraId, 0 | 1 | 2>>;
+  /** 분야 추가 질문 답 — 보기 번호 (보기는 goalQs.ts GOAL_QS). 안 골라도 된다. 글 칸 질문은 '모름'만 여기에 */
+  goalQ?: Partial<Record<GoalQId, number>>;
+  /** 분야 추가 질문의 글 칸 답 (아이 '최근 1년 키 변화' — 원문 qt54) */
+  goalMemo?: Partial<Record<GoalQId, string>>;
+  /** 아이 부모 키 cm (원문 ph72: 아빠 f · 엄마 m) — 한약사가 중간 부모 키를 계산한다 */
+  parentH?: { f?: number; m?: number };
   /** 지난 생리 양: 0 없음 · 1 적음 · 2 보통 · 3 많음 (여자 만 15~55세) */
   mens: number | null;
   /** 생리 자세히 (생리 양이 '없음'이 아닐 때, 원문 g6 서랍 :36252 · MQ :25412). lmp = 마지막 생리 시작일 YYYY-MM-DD 또는 "unknown"(모름) ·

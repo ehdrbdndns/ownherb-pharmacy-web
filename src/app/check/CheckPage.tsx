@@ -27,6 +27,7 @@ import {
   GoalCheckScreen,
   GoalScreen,
   MapScreen,
+  DeepScreen,
   MensDetailScreen,
   MensScreen,
   MoreScreen,
@@ -56,12 +57,13 @@ export function CheckPage() {
   const { status } = data;
   // '다른 분'에게 보낸 예약은 보낸 뒤 화면을 그대로 보인다 (원문 :23952-23957 · 다시 열어도 같음)
   const sent = status.state === "elsewhere" ? data.bookings.find((x) => x.id === status.bookingId) : undefined;
-  if (status.state === "no-booking" || status.state === "sent" || (status.state === "elsewhere" && !sent))
+  if (status.state === "sent") return <SentScreen />;
+  if (status.state === "no-booking" || (status.state === "elsewhere" && !sent))
     return (
       <section className="check">
         <h1>상담 전 체크</h1>
         <Card>
-          <p>{status.state === "sent" ? "체크를 보냈어요. 한약사가 상담 전에 미리 살펴봐요." : "예약이 확정되면 상담 전 체크를 할 수 있어요."}</p>
+          <p>예약이 확정되면 상담 전 체크를 할 수 있어요.</p>
           <Link to="/" className="ui-btn ui-btn--secondary ui-btn--block">
             홈으로
           </Link>
@@ -82,6 +84,53 @@ export function CheckPage() {
       handoff={!!sent}
       reload={reload}
     />
+  );
+}
+
+/** 체크를 보낸 뒤 화면 — 원문 postDone (:36498-36506): '체크를 보냈어요' · '한약사가 미리 읽고 상담을 준비해요.' · 다음에 할 일 3단계 (사용자 결정 2026-12-21: 보낸 뒤 바로 홈으로 가던 것을 이 화면으로) */
+const NEXT_STEPS: [icon: string, title: string, sub: string][] = [
+  ["M12 21s7-6.5 7-12a7 7 0 1 0-14 0c0 5.5 7 12 7 12zM12 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4z", "매장에 도착", "입구 태블릿으로"],
+  ["M5 4h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 6a2 2 0 0 1 2-2z", "휴대폰 번호로 방문 등록", "태블릿에 번호 입력"],
+  ["M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2", "대기", "한약사가 불러요"],
+];
+function SentScreen() {
+  return (
+    <section className="check check-sent glow-host">
+      {/* 원문 순서: 큰 체크 원(.bigcheck :223) → 제목 '체크를<br>보냈어요.' → 안내 → 다음에 할 일 카드 */}
+      <div className="check-sent-mark" aria-hidden="true">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">
+          <path d="M5 12l5 5 9-10" />
+        </svg>
+      </div>
+      {/* 원문 b8title (A N:58050): 화면 첫 큰 제목 뒤 금빛 번짐 */}
+      <h1 className="check-sent-title glow">
+        {"체크를 "}
+        <br />
+        보냈어요.
+      </h1>
+      <p className="check-sent-lead">한약사가 미리 읽고 상담을 준비해요.</p>
+      <Card className="check-sent-next">
+        <h2 className="check-sent-h">다음에 할 일</h2>
+        <ol className="check-sent-ol">
+          {NEXT_STEPS.map(([d, t, sub], i) => (
+            <li key={t}>
+              <span className={i === 1 ? "check-sent-ic is-on" : "check-sent-ic"} aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+                  <path d={d} />
+                </svg>
+                <span className="check-sent-no">{i + 1}</span>
+              </span>
+              <b>{t}</b>
+              <small>{sub}</small>
+            </li>
+          ))}
+        </ol>
+        {/* 원문 단추는 기본 .kb(카드 바탕 · 테두리) — 꽉 찬 강조색 아님 · 글자도 원문 '처음 화면으로'(사용자 결정 2026-12-21) */}
+        <Link to="/" className="ui-btn ui-btn--secondary ui-btn--block">
+          처음 화면으로
+        </Link>
+      </Card>
+    </section>
   );
 }
 
@@ -123,18 +172,25 @@ function CheckFlow({
   /** 보호자 동의 방법 — 아이 대상은 '보호자가 함께 있어요'가 기본 (#112 · 원문 화면 덤프 ik-consent) */
   const [how, setHow] = useState<GuardianHow | null>(guardian.how ?? (target === "kid" ? "here" : null));
   const guardianRun = useGuardianRun(reload);
+  /** 사용자 결정(2026-12-21): '보호자가 함께 있어요'에서 켠 [필수] 보호자 동의 — 저장 전. [다음]을 누를 때 서버에 저장한다 */
+  const [guardTick, setGuardTick] = useState(false);
+  const guardOn = guardianOk || (how === "here" && guardTick);
   // 대상을 바꾸면 보호자 동의 방법도 처음으로 (앞 대상의 보호자 요청은 서버가 지운다, #130)
   const lastTarget = useRef(answers.target);
   useEffect(() => {
     if (lastTarget.current === answers.target) return;
     lastTarget.current = answers.target;
     setHow(answers.target === "kid" ? "here" : null);
+    setGuardTick(false);
   }, [answers.target]);
   // 동의 화면 막힘 글도 순서 규칙 하나가 정한다 (consentVerdict) — 지금 고른 방법 · 켜지 않은 앱 필수 수를 함께 넘긴다
   const minorNow = minorSelf(factsOf({ answers, consented, today, guardianOk }));
   const appLeft = consented ? 0 : reqItems(minorNow).filter((c) => !consentInput.req[c.k as keyof AppConsentInput["req"]]).length;
-  const ctx: CheckContext = { answers, consented, today, guardianOk, guardian, how, appLeft };
+  const ctx: CheckContext = { answers, consented, today, guardianOk: guardOn, guardian, how, appLeft };
   const [at, setAt] = useState(() => (handoff ? "who" : initial ? resumeAt(ctx) : checkScreens(ctx)[0].id));
+  // 분야 추가 확인을 화면 높이에 맞게 나눈 화면 (사용자 결정 2026-12-21 · 원문 pageChk :35485) — gSub −1은 마지막 화면(뒤에서 ‹ 이전으로 돌아옴)
+  const [gSub, setGSub] = useState(0);
+  const [gPages, setGPages] = useState(1);
   /** 몸 그림 화면 사이에 이어지는 찾는 글 · '많이 고른' 더하기 (#131, 저장 안 함) */
   const [bodySession, setBodySession] = useState(newBodySession);
   /** 고치러 들어간 화면에서 돌아갈 곳 (#134, answers.ret로 저장 — 다시 열어도 남는다) */
@@ -178,6 +234,9 @@ function CheckFlow({
       ? prevScreen(ctx, "body")
       : screen.step === "region" && ret?.via
         ? ret.via
+        : // 분야 카드 화면은 문 탭을 위에 같이 보이므로 ‹ 이전은 문 화면을 건너뛴다 (사용자 결정 2026-12-18)
+          screen.step === "goal"
+          ? prevScreen(ctx, "start")
           : prevScreen(ctx, screen.id);
   /** 확인 화면에서 분야를 바꿨으면 새 분야 체크 → 새로 고른 증상의 자세히는 차례대로, 그 뒤는 확인으로 (이미 답한 증상은 다시 묻지 않음) */
   const goalWalk = (c: CheckContext) => {
@@ -234,15 +293,31 @@ function CheckFlow({
     moved.current = true;
     setError("");
     setToast("");
+    setGSub(how === "prev" ? -1 : 0);
+    setGPages(1);
     setAt(id);
+  };
+  /** 분야 추가 확인 안에서 지금 화면 번호 · 한 화면 넘기기 (넘기면 제목으로 초점 · 맨 위로) */
+  const gCur = gSub < 0 ? gPages - 1 : Math.min(gSub, gPages - 1);
+  const gTurn = (d: 1 | -1) => {
+    setGSub(gCur + d);
+    setError("");
+    headingRef.current?.focus();
+    window.scrollTo?.({ top: 0 });
   };
 
   const onNext = async () => {
     if (!verdict.ok || busy) return;
+    if (screen.step === "goal-check" && gCur < gPages - 1) return gTurn(1);
     setBusy(true);
     setError("");
     try {
       let c = ctx;
+      // 보호자 동의를 먼저 저장 (앱 동의의 '보호자 동의로 대신'은 보호자 동의가 있어야 서버가 받는다)
+      if (screen.step === "consent" && how === "here" && guardTick && !guardianOk && needsGuardian(answers, today)) {
+        await api.check.agreeGuardianHere();
+        await reload();
+      }
       if (screen.step === "consent" && !consented) {
         await api.link.saveConsent(consentToSave);
         setConsented(true);
@@ -250,7 +325,7 @@ function CheckFlow({
       }
       if (screen.step === "review") {
         await api.check.submit(answers);
-        navigate("/", { replace: true });
+        await reload(); // 보낸 상태로 다시 불러 '체크를 보냈어요' 화면을 띄운다
         return;
       }
       // 다음 화면은 지금 목록에서 고른다 (동의 화면은 동의하면 목록에서 빠지므로)
@@ -330,11 +405,11 @@ function CheckFlow({
             guard={
               needsGuardian(answers, today)
                 ? {
-                    on: guardianOk,
+                    on: guardOn,
                     refused: guardian.state === "refused",
                     block: <GuardianHowBlock facts={props.facts} guardian={guardian} reload={reload} own={me.phone} how={how} setHow={setHow} guardianRun={guardianRun} onRestart={restart} />,
-                    item: <GuardianItem guardian={guardian} setHow={setHow} guardianRun={guardianRun} />,
-                    onAll: how === "here" && guardian.state !== "refused" ? () => void guardianRun.run(() => api.check.agreeGuardianHere()) : undefined,
+                    item: <GuardianItem guardian={guardian} setHow={setHow} guardianRun={guardianRun} checked={guardOn} onToggle={setGuardTick} />,
+                    onAll: how === "here" && guardian.state !== "refused" && !guardianOk ? setGuardTick : undefined,
                   }
                 : undefined
             }
@@ -343,11 +418,11 @@ function CheckFlow({
       case "basic":
         return <BasicScreen {...props} />;
       case "start":
-        return <StartScreen {...props} />;
+        return <StartScreen {...props} onGoal={() => go("goal")} />;
       case "goal":
-        return <GoalScreen {...props} />;
+        return <GoalScreen {...props} onBody={() => go("start")} />;
       case "goal-check":
-        return <GoalCheckScreen {...props} />;
+        return <GoalCheckScreen {...props} paging={{ sub: gSub, onPages: setGPages }} />;
       case "body":
         return <BodyScreen {...props} onOpen={openRegion} onNone={finishFigure} />;
       case "more":
@@ -396,6 +471,8 @@ function CheckFlow({
         return <ExtraScreen {...props} />;
       case "mens":
         return <MensScreen {...props} onGo={(id) => go(id)} />;
+      case "deep":
+        return <DeepScreen {...props} />;
       case "mens-detail":
         return <MensDetailScreen {...props} />;
       case "preg":
@@ -443,13 +520,14 @@ function CheckFlow({
     </Sheet>
   );
 
-  /** 분야 추가 확인 · 고른 증상 자세히 — 원문 pro56 줄 '더 자세히 · 건너뛰어도…' + [이 단계 건너뛰기] (:20292 · :20294 · :26850) */
+  /** 분야 추가 확인 · 증상 화면 — 원문 pro56 [이 단계 건너뛰기] (:20292 · :20294 · :26850).
+   *  원문의 '더 자세히 · 건너뛰어도 상담 때 한약사와 해요' 글은 빼고 단추 하나만 (사용자 결정 2026-12-21 — 줄이 너무 커서 스크롤이 생김, 같은 말은 누른 뒤 알림에 있음).
+   *  자리는 화면마다 같게 아래 [이전 / 다음] 띠 바로 위 (사용자 결정 2026-12-21).
+   *  이름: 분야 추가 확인은 '추가 질문 모두 건너뛰기', 증상 화면은 넘어갈 것이 보이게 '남은 증상 n개 건너뛰기' (사용자 결정 2026-12-21 — 원문 '이 단계'는 지금 화면만으로 읽힘) */
+  const leftSyms = screen.step === "deep" ? new Set(screens.slice(index).filter((s) => s.step === "deep" && s.unit === "goal-check").map((s) => s.arg)).size : 0;
   const skipStrip =
     screen.unit === "goal-check" && !fromReview ? (
-      <div className="check-skip">
-        <p>
-          <b>더 자세히</b> · 건너뛰어도 상담 때 한약사와 해요
-        </p>
+      <div className="check-skip check-skip--foot">
         <Button
           variant="quiet"
           onClick={() => {
@@ -457,10 +535,10 @@ function CheckFlow({
             setAnswers(a);
             const to = skipChkTo({ ...ctx, answers: a });
             if (to) go(to);
-            setToast("이 단계는 상담 때 한약사와 함께 해요");
+            setToast("추가 질문은 상담 때 한약사와 함께 해요");
           }}
         >
-          이 단계 건너뛰기
+          {leftSyms ? `남은 증상 ${leftSyms}개 건너뛰기` : "추가 질문 모두 건너뛰기"}
         </Button>
       </div>
     ) : null;
@@ -499,15 +577,15 @@ function CheckFlow({
 
   // 몸 그림 증상 자세히의 마지막 질문: 같은 부위에 증상이 더 있으면 '다음 · 증상', 없으면 '이 부위 끝 · 다음' (원문 b81AnsNext :22193)
   const after = screens[index + 1];
-  const symEnd = screen.region != null && isSymptomStep(screen.step) && after?.arg !== screen.arg;
+  const symEnd = screen.region != null && (screen.step === "deep" || isSymptomStep(screen.step)) && after?.arg !== screen.arg;
   const regionPicks = screen.step === "region" ? picksIn(answers, Number(screen.arg)).length : 0;
   const label =
     screen.step === "review"
       ? "제출하기" // 원문 k-foot :3112
       : screen.step === "region"
         ? regionPicks
-          ? `${regionPicks}개 고름 · 다음` // 원문 b81SymNext (:22184)
-          : "고를 것 없음 · 다음"
+          ? `다음 · ${regionPicks}개 선택` // 원문 b81SymNext (:22184) 'n개 고름 · 다음' — 평범한 말로 (사용자 결정 2026-12-21)
+          : "증상 없음" // 원문 ‘고를 것 없음 · 다음’ — '이 부위 빼기'와 합침 (사용자 결정 2026-12-21)
         : symEnd
           ? after?.region === screen.region && after.arg
             ? `다음 · ${SYM_BY_ID[after.arg].t}`
@@ -523,7 +601,9 @@ function CheckFlow({
                 : "다음";
   // 진행은 단계로 센다 (원문 ikPos :3664 — #134 버그: 부위 · 증상을 고르면 칸 수가 뛰었다)
   const pg = progressOf(ctx, screen.id);
-  const progress = Math.round((pg.n / pg.total) * 100);
+  // 분야 추가 확인을 나눴으면 맨 위 진행 줄이 나눈 화면마다 조금씩 찬다 — 따로 된 '분야 질문 n / N' 막대 대신 (사용자 결정 2026-12-21)
+  const gSplit = screen.step === "goal-check" && gPages > 1;
+  const progress = Math.round(((gSplit ? pg.n - 1 + (gCur + 1) / gPages : pg.n) / pg.total) * 100);
   // 대상 화면: 칸이 열리면 아래 [다음] 자리가 칸 안 단추가 된다 (G-ik2) · 다른 분에게 보낸 뒤에는 [다음]을 막는다 (원문 :23970)
   const foot =
     screen.step === "who" && handoff
@@ -537,8 +617,8 @@ function CheckFlow({
       titleId="check-title"
       className={screen.step === "who" ? "check--who" : undefined}
       headingRef={headingRef}
-      onPrev={prev ? () => go(prev, "prev") : undefined}
-      count={`질문 ${pg.n} / ${pg.total}`}
+      onPrev={screen.step === "goal-check" && gCur > 0 ? () => gTurn(-1) : prev ? () => go(prev, "prev") : undefined}
+      count={`질문 ${pg.n} / ${pg.total}${gSplit ? ` · 분야 질문 ${gCur + 1} / ${gPages}` : ""}`}
       progress={progress}
       strip={{
         top: canSend ? (
@@ -547,10 +627,12 @@ function CheckFlow({
           </Button>
         ) : undefined,
       }}
-      eyebrow={screen.eyebrow}
+      // 분야 추가 확인을 나눴으면 윗줄에 '분야 추가 확인 · 1 / 2' (증상 화면의 '증상 i / n'과 같은 꼴 · 사용자 결정 2026-12-21)
+      eyebrow={gSplit ? `${screen.eyebrow} · ${gCur + 1} / ${gPages}` : screen.eyebrow}
       chip={answers.target === "kid" ? "아이 기준" : undefined}
       title={screen.title}
-      titleClassName={isSymptomStep(screen.step) && screen.region != null ? "check-title check-title--display" : "check-title"}
+      // 대상(분야 · 부위) 이름 제목은 크게 — 분야 추가 확인도 몸 그림 증상 화면과 같은 크기. 증상 화면은 묻는 문장이라 보통 크기 (사용자 결정 2026-12-21)
+      titleClassName={(isSymptomStep(screen.step) && screen.region != null) || screen.step === "goal-check" ? "check-title check-title--display" : "check-title"}
       lead={screen.lead}
       hint={foot ? foot.hint : verdict.ok ? null : verdict.reason}
       hintId="check-hint"
@@ -559,8 +641,8 @@ function CheckFlow({
       nextLabel={foot ? foot.label : label}
       nextDisabled={foot ? foot.disabled : !verdict.ok || busy}
       onNext={foot ? foot.onNext : onNext}
+      footTop={skipStrip}
     >
-      {skipStrip}
       {body}
       {growth}
       {sendBox}

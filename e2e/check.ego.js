@@ -5,7 +5,7 @@
 //          → 몸 그림(건너뛰기 막힘) → 부위 2곳 → 증상마다 언제부터 · 며칠 · 강도(답해야 다음) → 새로 고침 뒤 이어서 → 1순위 고민 → 확인 → 보내기 → 홈 '체크를 보냈어요'
 //   PC:   (연결 때 필수 동의만) 같은 예약 → 체크 가운데 한 칸 → 동의 화면 없이 기본정보(동의는 처음 한 번) → '불편한 곳 없어요' → 확인 → 보내기 → 내 정보에서 선택 동의 바꾸기
 //   #110 확장: 부위 화면의 '바로 진료가 먼저인 증상'(안내) · '그 밖에 · 직접 쓰기' → 1순위 고민 뒤 하루 시계 → 생활 4화면(해당 없으면 한 번에) → 건강 · 질병 → 안전 7문항 → 확인 → 보냄(핵심 18문항 · 불편 합계 · 안전 답 확인)
-//   고민 분야로 시작(#111) 휴대폰(연결 때 필수 동의): 여자 만 36세 · 소화 — 분야 카드 6칸 → 분야 체크(칸 · '어느 쪽') → 고른 증상 자세히 → 그 밖에 불편한 곳(분야 체크 증상 표시) → 1순위 → (#110 하루 시계 · 생활 · 건강 · 안전) → 생리 양 → 임신 5문항 → 확인 → 보내기
+//   고민 분야로 시작(#111) 휴대폰(연결 때 필수 동의): 여자 만 36세 · 소화 — 분야 카드 6칸 → 분야 체크(칸 · '어느 쪽') → 증상마다 한 화면 → 그 밖에 불편한 곳(분야 체크 증상 표시) → 1순위 → (#110 하루 시계 · 생활 · 건강 · 안전) → 생리 양 → 임신 5문항 → 확인 → 보내기
 //                         PC(앱 동의 건너뜀 → 체크 안에서): 여자 만 36세 · 다이어트 — 분야 카드 → 분야 체크 → 자세히 → 그 밖에 → (#110 하루 시계 · 생활 · 건강 · 안전) → 추가 안전 확인(먹고 토함) → 생리 · 임신 → 보내기
 //   (#109 길은 남자로 간다: 여자 만 15~55세는 확인 앞에 생리 · 임신 화면이 붙어서)
 //   화면마다: 가장 작은 글자 ≥ 14 · 입력 글자 ≥ 16 · 누르는 곳 ≥ 44 · 누르는 곳 사이 ≥ 8 · 대비 ≥ 4.5 · 가로 넘침 없음
@@ -90,7 +90,7 @@ const measure = () => ev(() => {
     }
   }
   // 고정 아래 탭 · [다음] 띠 뒤로 지나가는(또는 8px 안으로 닿은) 내용 단추는 스크롤 위치 탓이라 사이 재기에서 뺀다
-  const overlays = [...document.querySelectorAll('[data-testid="main-nav"], .check-foot')];
+  const overlays = [...document.querySelectorAll('[data-testid="main-nav"], .check-foot, .start-actions--sticky')];
   const reachable = (el) => {
     if (overlays.some((o) => o.contains(el))) return true;
     const r = el.getBoundingClientRect();
@@ -273,23 +273,34 @@ const pressSel = async (sel, label) => {
   if (!ok) throw new Error(`${label || sel} 단추가 없어요 (화면: ${await h1()})`);
   await p.click(`[data-e2e="${id}"]`, { label: label || sel });
 };
-/** 1순위 고민 뒤 ~ 확인 앞 (#110): 하루 시계 → 생활 4화면 → 건강 · 질병 → 안전 7문항. via = 'usual'([이대로 맞아요]) | 'touch'(시간 칸 눌러 고침) */
+/** 1순위 고민 뒤 ~ 확인 앞 (#110): 하루 시계 → 생활 4화면 → 건강 · 질병 → 안전 7문항. via = 'usual'(잠만 칠함) | 'touch'(아래 칸 · 식사 칸도 고침) */
 async function healthTail(S, via) {
-  await step(`${S.name}: 하루 시계 — ${via === "usual" ? "[이대로 맞아요]" : "시간 칸을 눌러 고침"} (비워도 다음은 열림)`, async () => {
-    await waitH1("하루 시계");
+  await step(`${S.name}: 하루 시계 — ${via === "usual" ? "잠만 칠함" : "아래 칸 · 식사 칸도 고침"} (비워도 다음은 열림)`, async () => {
+    // 질문 4개 (사용자 결정 2026-12-21): 잠은 잠드는 · 일어나는 시각, 식사 · 커피 · 불편한 때는 원의 칸을 누른다
+    await waitH1("보통 몇 시에 자고 몇 시에 일어나세요?");
     if ((await nextBtn()).disabled) throw new Error("하루 시계에서 다음이 막혀 있어요");
-    const cells = await ev(() => document.querySelectorAll("main .check-hour").length);
-    if (cells !== 24) throw new Error(`시간 칸 ${cells}개`);
-    const dz = await checkDesign("하루 시계(예시)");
+    const dz = await checkDesign("하루 시계 · 잠(예시)");
     await p.screenshot({ path: `${SHOTS}/check-${S.key}-10-clock.png`, fullPage: true });
-    if (via === "usual") await press("이대로 맞아요");
-    else await pressSel('main button[aria-label^="15시 · "]', "15시 칸");
-    await p.waitForFunction(() => !document.querySelector(".check-hour--ghost"), null, { timeout: 5000 });
-    const saved = await ev(() => Object.values(JSON.parse(localStorage.getItem("pharmacy-web:check.drafts") || "{}"))[0]?.clock);
-    if (!saved?.edited) throw new Error("시계가 저장되지 않음 " + JSON.stringify(saved));
-    const d2 = await checkDesign("하루 시계(내 값)");
+    let d2 = "";
+    // 빈 원에서 시작 (보통 하루 예시 없음 · 사용자 결정 2026-12-21): 잠은 원에서 23시 → 7시, 'touch'는 아래 칸으로 일어나는 시각을 고침
+    await p.selectOption('main select >> nth=0', "23");
+    await p.selectOption('main select >> nth=1', "7");
+    // 'touch': 3시에 깸 — 원 칸을 눌러 비운다 (중간에 깨는 사람 · 사용자 결정 2026-12-21)
+    if (via !== "usual") await pressSel('main [aria-label="3시 · 잠"]', "3시 칸");
+    await next();
+    await waitH1("식사는 보통 몇 시에 하세요?");
+    const cells = await ev(() => document.querySelectorAll('main .check-ring-seg[role="button"]').length);
+    if (cells !== 24) throw new Error(`원 칸 ${cells}개`);
+    if (via !== "usual") await pressSel('main [aria-label^="15시 · "]', "15시 칸");
+    d2 = await checkDesign("하루 시계 · 식사");
     await p.screenshot({ path: `${SHOTS}/check-${S.key}-11-clock-mine.png`, fullPage: true });
     await next();
+    await waitH1("커피 · 차는 몇 시에 드세요?");
+    await next();
+    await waitH1("불편이 특히 심한 때가 있나요?");
+    await next();
+    const saved = await ev(() => Object.values(JSON.parse(localStorage.getItem("pharmacy-web:check.drafts") || "{}"))[0]?.clock);
+    if (!saved?.edited) throw new Error("시계가 저장되지 않음 " + JSON.stringify(saved));
     return `${dz} / ${d2}`;
   });
   await step(`${S.name}: 생활 4화면 — 시계로 채운 수면 시간 · 커피는 다시 안 묻고, '해당 없으면 한 번에'`, async () => {
@@ -297,12 +308,14 @@ async function healthTail(S, via) {
     const dA = await checkDesign("생활 1/4");
     await p.screenshot({ path: `${SHOTS}/check-${S.key}-12-life-a.png`, fullPage: true });
     await next();
-    await waitH1("수면 · 운동 · 스트레스");
+    await waitH1("평소 잠은 어떤가요?");
     const info = await ev(() => ({ clk: document.querySelector(".check-clk")?.textContent || "", legends: [...document.querySelectorAll("main legend")].map((l) => l.textContent) }));
     if (!info.clk.includes("하루 시계에서 가져왔어요")) throw new Error("가져왔다는 안내가 없어요: " + info.clk);
     if (info.legends.some((t) => t.startsWith("수면 시간"))) throw new Error("수면 시간을 다시 물어요: " + info.legends.join("|"));
     const dB = await checkDesign("생활 2/4");
     await p.screenshot({ path: `${SHOTS}/check-${S.key}-13-life-b.png`, fullPage: true });
+    await next();
+    await waitH1("운동과 스트레스는 어느 정도인가요?"); // 수면 화면을 둘로 나눔 (사용자 결정 2026-12-21)
     await next();
     await waitH1("술 · 담배 · 최근 변화");
     const legC = await ev(() => [...document.querySelectorAll("main legend")].map((l) => l.textContent));
@@ -372,16 +385,10 @@ const tapPart = async (k) => {
 // ── 고민 분야로 시작 (#111) 도우미 ──
 const waitH1Starts = (t) => p.waitForFunction((t) => (document.querySelector("main h1")?.textContent || "").startsWith(t), t, { timeout: 15000 });
 const sentAnswers = () => ev(() => Object.values(JSON.parse(localStorage.getItem("pharmacy-web:check.sent") || "{}"))[0]?.answers);
-/** 증상 자세히 네 화면: 언제부터 → 며칠 → 하루 중 언제(#132, 비워 둬도 됨) → 강도 */
-const sevPath = async (since, days, sev) => {
+/** 고른 증상 자세히 — 한 증상 한 화면 (사용자 결정 2026-12-21): 언제부터 · 며칠 · 얼마나를 한 화면에서 누르고 [다음] */
+const deepPath = async (since, days, sev) => {
   await press(since);
-  await next();
-  await waitLegend("지난 7일 중 며칠");
   await press(days);
-  await next();
-  await waitLegend("하루 중 언제");
-  await next();
-  await waitLegend("얼마나 불편했나요 · 있었던 날 기준");
   await press(sev);
   await next();
 };
@@ -412,6 +419,8 @@ async function periodAndSend(S, pregQs) {
   const d1 = await checkDesign("확인(분야)");
   await p.screenshot({ path: `${SHOTS}/check-${S.key}-goal-8-review.png`, fullPage: true });
   await next();
+  await waitH1("체크를 보냈어요."); // 보낸 뒤 화면 (원문 postDone · 사용자 결정 2026-12-21) → 홈으로
+  await p.click('main a:has-text("처음 화면으로")');
   await p.waitForFunction(() => document.querySelector('[data-testid="check-card"]')?.dataset.state === "sent", null, { timeout: 15000 });
   return `${d0} / ${d1}`;
 }
@@ -438,9 +447,9 @@ try {
       await p.waitForFunction(() => document.querySelector('main svg.fig [data-part="head"]')?.getAttribute("aria-pressed") === "false", null, { timeout: 5000 });
       await p.press('main svg.fig [data-part="face"]', "Enter");
       await p.waitForFunction(() => document.querySelector('main svg.fig [data-part="head"]')?.getAttribute("aria-pressed") === "true", null, { timeout: 5000 });
-      // 고른 조각: 칠 #1E4A47 · 금 선 2.4 (원문 B-8 테마 :58176-58177)
+      // 고른 조각: 옅은 금 #C9B98F · 금 선 2.4 (원문 B-8 테마 :58176-58177의 #1E4A47은 몸 색과 같아 바꿈 · 사용자 결정 2026-12-21)
       const on = await ev(() => { const s = getComputedStyle(document.querySelector('main svg.fig [data-part="head"] path')); return `${s.fill}|${s.stroke}|${s.strokeWidth}`; });
-      if (on !== "rgb(30, 74, 71)|rgb(216, 184, 120)|2.4px") throw new Error("고른 조각 색: " + on);
+      if (on !== "rgb(201, 185, 143)|rgb(216, 184, 120)|2.4px") throw new Error("고른 조각 색: " + on);
       // 키보드 초점: 그 조각만 밝게 칠한다 (그림 전체 테 없음)
       const focusFill = await ev(() => getComputedStyle(document.querySelector('main svg.fig [data-part="face"] path')).fill);
       const otherFill = await ev(() => getComputedStyle(document.querySelector('main svg.fig [data-part="chest"] path')).fill);
@@ -454,7 +463,7 @@ try {
       const dz = await checkDesign("몸 그림");
       await p.screenshot({ path: `${SHOTS}/check-${S.key}-4-body.png`, fullPage: true });
       await next();
-      await waitH1("머리 · 얼굴");
+      await waitEyebrow("머리 · 얼굴 · 부위");
       return `부위 7개 · ${dz}`;
     });
     await step(`${S.name}: 부위 안 증상 고르기 → 두통 언제부터 · 며칠 · 강도 (답해야 다음)`, async () => {
@@ -475,52 +484,32 @@ try {
       const dz = await checkDesign("증상 고르기");
       await p.screenshot({ path: `${SHOTS}/check-${S.key}-5-region.png`, fullPage: true });
       await next();
-      await waitH1("두통");
-      // 언제부터는 막지 않고(원문 must :55979) 며칠은 답해야 다음
+      await waitH1("‘두통’ 증상은 어느 정도인가요?");
+      // 한 화면에 언제부터 · 며칠 · 얼마나 — 며칠 · 강도는 답해야 다음, 언제부터는 막지 않는다 (원문 must :55979)
+      if ((await nextBtn()).disabled !== true) throw new Error("며칠 · 강도 답 없이 다음이 열려 있어요");
+      await press("3~4일");
+      await press("7");
       if ((await nextBtn()).disabled) throw new Error("언제부터가 다음을 막아요");
       await press("1달 안");
+      const d2 = await checkDesign("증상 자세히 한 화면");
+      await p.screenshot({ path: `${SHOTS}/check-${S.key}-6-deep.png`, fullPage: true });
       await next();
-      await waitLegend("지난 7일 중 며칠");
-      if ((await nextBtn()).disabled !== true) throw new Error("며칠 답 없이 다음이 열려 있어요");
-      await press("3~4일");
-      await next();
-      // 하루 중 언제 (#132, 원문 :22189) — 여러 개 · '때 없음'은 혼자
-      await waitLegend("하루 중 언제 · 여러 개");
-      await press("아침");
-      await press("밤");
-      await press("때 없음");
-      const tod = await ev(() => [...document.querySelectorAll("main fieldset button[aria-pressed=true]")].map((b) => b.textContent.replace("✓", "")).join(","));
-      if (tod !== "때 없음") throw new Error("때 없음은 혼자: " + tod);
-      const dTod = await checkDesign("하루 중 언제");
-      await p.screenshot({ path: `${SHOTS}/check-${S.key}-6a-tod.png`, fullPage: true });
-      await next();
-      await waitLegend("얼마나 불편했나요 · 있었던 날 기준");
-      const d2 = await checkDesign("강도 1~10");
-      await p.screenshot({ path: `${SHOTS}/check-${S.key}-6-sev.png`, fullPage: true });
-      await press("7");
-      await next();
-      await waitH1("마음");
-      return `${dz} / 위험 신호 ${dUrg} / 하루 중 언제 ${dTod} / 강도 ${d2}`;
+      await waitEyebrow("마음 · 부위");
+      return `${dz} / 위험 신호 ${dUrg} / 증상 자세히 ${d2}`;
     });
     await step(`${S.name}: 중간에 새로 고침해도 이어서 한다`, async () => {
       await press("잠들기 어려움");
       await next();
-      await waitH1("잠들기 어려움");
+      await waitH1("‘잠들기 어려움’ 증상은 어느 정도인가요?");
       await press("1년 넘게");
-      await next();
-      await waitLegend("지난 7일 중 며칠");
       await p.reload({ timeout: 30000 });
-      await waitH1("잠들기 어려움");
-      const l = await legend();
-      if (!l.startsWith("지난 7일 중 며칠")) throw new Error("이어서 한 질문: " + l);
-      return `${await h1()} · ${l}`;
+      await waitH1("‘잠들기 어려움’ 증상은 어느 정도인가요?");
+      const kept = await ev(() => [...document.querySelectorAll("main button[aria-pressed=true]")].map((b) => b.textContent.replace("✓", "")).join(","));
+      if (!kept.includes("1년 넘게")) throw new Error("이어서 한 답: " + kept);
+      return `${await h1()} · ${kept}`;
     });
     await step(`${S.name}: 부위를 다 마치면 '다른 부위는 어떠세요?' — 답한 조각 강도 색 · 자주 놓치는 것 · 더 없어요`, async () => {
       await press("매일");
-      await next();
-      await waitLegend("하루 중 언제");
-      await next();
-      await waitLegend("얼마나 불편했나요 · 있었던 날 기준");
       await press("9");
       await next();
       await p.waitForFunction(() => document.querySelector("main .check-more-title")?.textContent === "다른 부위는 어떠세요?", null, { timeout: 10000 });
@@ -535,11 +524,11 @@ try {
       await p.screenshot({ path: `${SHOTS}/check-${S.key}-6b-more.png`, fullPage: true });
       // 강도 색 칠한 조각(머리)을 손가락으로 누르면 답이 남은 채 고치러 들어가고, 끝까지 가면 다시 이 화면
       await tapPart("head");
-      await waitH1("머리 · 얼굴");
-      for (let i = 0; i < 5; i++) { await next(); await p.waitForTimeout(200); }
+      await waitEyebrow("머리 · 얼굴 · 부위");
+      for (let i = 0; i < 2; i++) { await next(); await p.waitForTimeout(200); } // 부위 → 증상 자세히 한 화면
       await p.waitForFunction(() => document.querySelector("main .check-more-title")?.textContent === "다른 부위는 어떠세요?", null, { timeout: 10000 });
       const kept = await ev(() => Object.values(JSON.parse(localStorage.getItem("pharmacy-web:check.drafts") || "{}"))[0]?.body?.picks?.["0.0.0"]);
-      if (kept?.intensity !== 7 || JSON.stringify(kept.tod) !== "[5]") throw new Error("고치러 다녀온 뒤 답: " + JSON.stringify(kept));
+      if (kept?.intensity !== 7 || kept?.days !== 2) throw new Error("고치러 다녀온 뒤 답: " + JSON.stringify(kept));
       // 새 부위를 고르면 'n곳 더 고름' + '없어요 · 몸 그림 확인' (새로 고른 부위는 빼고 넘어간다)
       await press("팔 · 손");
       if ((await nextBtn()).text !== "1곳 더 고름 · 증상 고르기") throw new Error("아래 단추: " + (await nextBtn()).text);
@@ -597,7 +586,9 @@ try {
       const d2 = await checkDesign("확인");
       await p.screenshot({ path: `${SHOTS}/check-${S.key}-8-review.png`, fullPage: true });
       await next();
-      await p.waitForFunction(() => document.querySelector('[data-testid="check-card"]')?.dataset.state === "sent", null, { timeout: 15000 });
+      await waitH1("체크를 보냈어요."); // 보낸 뒤 화면 (원문 postDone · 사용자 결정 2026-12-21) → 홈으로
+  await p.click('main a:has-text("처음 화면으로")');
+  await p.waitForFunction(() => document.querySelector('[data-testid="check-card"]')?.dataset.state === "sent", null, { timeout: 15000 });
       await p.screenshot({ path: `${SHOTS}/check-${S.key}-9-sent.png`, fullPage: true });
       const sent = await ev(() => Object.values(JSON.parse(localStorage.getItem("pharmacy-web:check.sent") || "{}"))[0]?.answers?.priority);
       if (!sent || sent.id !== "6.1.0" || sent.value !== 9) throw new Error("보낸 1순위: " + JSON.stringify(sent));
@@ -639,7 +630,9 @@ try {
       if (!draft?.none) throw new Error("없어요가 저장되지 않음 " + JSON.stringify(draft));
       await p.screenshot({ path: `${SHOTS}/check-${S.key}-8-review.png`, fullPage: true });
       await next();
-      await p.waitForFunction(() => document.querySelector('[data-testid="check-card"]')?.dataset.state === "sent", null, { timeout: 15000 });
+      await waitH1("체크를 보냈어요."); // 보낸 뒤 화면 (원문 postDone · 사용자 결정 2026-12-21) → 홈으로
+  await p.click('main a:has-text("처음 화면으로")');
+  await p.waitForFunction(() => document.querySelector('[data-testid="check-card"]')?.dataset.state === "sent", null, { timeout: 15000 });
       return `${dz} · 저장 ${JSON.stringify(draft)}`;
     });
     await step(`${S.name}: 내 정보 '앱 동의' 한 줄 → 동의 화면에서 선택 동의(광고성 정보) 스위치 켜기`, async () => {
@@ -671,20 +664,21 @@ try {
       await p.screenshot({ path: `${SHOTS}/check-${S.key}-goal-1-cards.png`, fullPage: true });
       await press("소화·숙취", { exact: false });
       await next();
-      await waitH1("분야 추가 확인");
+      await waitH1("소화·숙취"); // 윗줄 '분야 추가 확인' · 제목은 고른 분야 (사용자 결정 2026-12-21)
       return `${r.map((x) => x.t).join(" · ")} / ${dz}`;
     });
     await step(`${S.name}(분야): 분야 체크 — 칸 · '어느 쪽이에요?' → 고른 증상 자세히 둘`, async () => {
       await press("식후 더부룩함");
+      await press("트림·신물이 올라옴"); // 갈래 칸은 체크하면 '어느 쪽이에요?'가 열린다 (원문 g06 꼴 · 사용자 결정 2026-12-18)
       await press("신물");
       const dz = await checkDesign("분야 체크");
       await p.screenshot({ path: `${SHOTS}/check-${S.key}-goal-2-chk.png`, fullPage: true });
       await next();
-      await waitH1("고른 증상 자세히"); // 원문 ik-pdeep 제목 · 머리 '증상 · 분야 · i / n'
-      await waitEyebrow("식후 더부룩 · ");
-      await sevPath("1달 안", "3~4일", "4");
-      await waitEyebrow("신물이 올라옴 · ");
-      await sevPath("1주 안", "매일", "8");
+      await waitH1("‘식후 더부룩’ 증상은 어느 정도인가요?"); // 제목은 증상 이름 · 머리 '분야 · 증상 i / n' (사용자 결정 2026-12-21)
+      await waitEyebrow("소화·숙취 · 증상 1 / 2");
+      await deepPath("1달 안", "3~4일", "4");
+      await waitH1("‘신물이 올라옴’ 증상은 어느 정도인가요?");
+      await deepPath("1주 안", "매일", "8");
       await waitH1("그 밖에 불편한 곳");
       return d;
     });
@@ -721,15 +715,14 @@ try {
     await step(`${S.name}(분야): 다이어트 → 분야 체크(체크만 하는 칸 포함) → 자세히 → 그 밖에`, async () => {
       await press("다이어트", { exact: false });
       await next();
-      await waitH1("분야 추가 확인");
+      await waitH1("다이어트");
       await press("체중이 잘 늘어남");
       await press("살이 단단하지 않고 처지는 편");
       const dz = await checkDesign("분야 체크 PC");
       await p.screenshot({ path: `${SHOTS}/check-${S.key}-goal-2-chk.png`, fullPage: true });
       await next();
-      await waitH1("고른 증상 자세히");
-      await waitEyebrow("몸무게가 자꾸 늚 · ");
-      await sevPath("1년 넘게", "매일", "5");
+      await waitH1("‘몸무게가 자꾸 늚’ 증상은 어느 정도인가요?");
+      await deepPath("1년 넘게", "매일", "5");
       await waitH1("그 밖에 불편한 곳");
       await press("더 이상 불편한 곳이 없어요", { exact: false });
       await next();

@@ -31,15 +31,16 @@ describe("오늘의 점검", () => {
 
   it("점검 날이 지나도 다음 점검 날 전까지는 홈에 점검이 남아 있다 (R1)", async () => {
     renderApp({ now: NOW, mock: onCourse("2026-12-10") }); // 5일째 — 3일째 점검에 아직 안 답함
+    // 원문처럼 따로 카드는 없고 그 점검 날 칩이 [오늘의 점검] 링크로 남는다 (원문 kqDay)
     const card = await screen.findByTestId("today-check");
-    expect(card).toHaveTextContent("3일째 · 첫 반응. 아직 답하지 않았어요 · 다음 점검 날 전까지 답할 수 있어요.");
+    expect(card).toHaveAccessibleName("3일째 · 첫 반응 · 오늘의 점검 시작");
   });
 
   it("점검 날: 홈 '오늘의 점검'(단계 이름) → 한 화면 한 문항 → 새 증상 '검은 변'이면 119 안내가 바로 → 보내면 경보 '약국이 연락드릴게요'", async () => {
     const { user, api } = renderApp({ now: NOW, mock: onCourse("2026-12-12") }); // 3일째 = 첫 반응
     const card = await screen.findByTestId("today-check");
-    expect(within(card).getByText(/3일째 · 첫 반응/)).toBeInTheDocument();
-    await user.click(within(card).getByRole("link", { name: "오늘의 점검 시작" }));
+    expect(card).toHaveAccessibleName(/3일째 · 첫 반응/);
+    await user.click(card);
 
     expect(await screen.findByTestId("checkin-count")).toHaveTextContent("3일째 · 첫 반응 · 질문 1 / 23");
     expect(h1()).toHaveTextContent("얼마나 챙겨 드셨나요?");
@@ -107,9 +108,9 @@ describe("오늘의 점검", () => {
     expect(within(doses).getByTestId("dose-stop")).toHaveTextContent("복용을 멈춰 주세요");
     expect(within(doses).queryByText("▶ 다음")).not.toBeInTheDocument();
 
-    // 약국이 연락하면(연락 완료) 다시 평소 홈
+    // 약국이 연락하면(연락 완료) 다시 평소 홈 — 머리 글이 '… · 조제 기록대로'로 돌아온다
     await user.click(screen.getByTestId("demo-contact"));
-    expect(await within(screen.getByRole("region", { name: "오늘 복약" })).findByText("▶ 다음")).toBeInTheDocument();
+    expect(await within(screen.getByRole("region", { name: "오늘 복약" })).findByText(/· 조제 기록대로$/)).toBeInTheDocument();
     expect(screen.queryByTestId("safety-signal")).not.toBeInTheDocument();
   });
 
@@ -163,7 +164,8 @@ describe("오늘의 점검", () => {
     const home = await screen.findByTestId("course-home");
     expect(within(home).getByTestId("alert-notice")).toBeInTheDocument();
     expect(within(home).queryByTestId("safety-signal")).not.toBeInTheDocument();
-    expect(within(home).getByText("▶ 다음")).toBeInTheDocument();
+    expect(within(home).queryByTestId("dose-stop")).not.toBeInTheDocument();
+    expect(within(home).getByText(/· 조제 기록대로$/)).toBeInTheDocument();
   });
 
   it("하루 3번 이상 묽은 변 '예'를 누르면 그 화면에서 '오늘 연락' 안내", async () => {
@@ -194,7 +196,7 @@ describe("오늘의 점검", () => {
 describe("지금 컨디션", () => {
   it("'전부 없었어요'는 한 번 더 확인하고, 어느 쪽 문항(추위 · 더위)부터 이어서 묻는다 → 기록 → 홈 '마지막 기록'", async () => {
     const { user } = renderApp({ now: NOW, mock: onCourse("2026-12-10") }); // 5일째
-    await user.click(await screen.findByRole("link", { name: "지금 컨디션 남기기" }));
+    await user.click(await screen.findByRole("link", { name: /^지금 컨디션 남기기/ }));
     expect(await screen.findByTestId("checkin-count")).toHaveTextContent("지금 컨디션 · 질문 1 / 19");
     expect(h1()).toHaveTextContent("지난 7일 동안, 오후가 되면 기운이 떨어졌나요?");
 
@@ -220,7 +222,7 @@ describe("지금 컨디션", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "컨디션을 기록했어요" })).toBeInTheDocument();
     expect(screen.queryByTestId("alert-notice")).not.toBeInTheDocument();
     await user.click(screen.getByRole("link", { name: "홈으로" }));
-    expect(await screen.findByText(/마지막 기록: .* 5일째/)).toBeInTheDocument();
+    expect(await screen.findByText("1분 · 마지막 기록 오늘")).toBeInTheDocument();
   });
 });
 

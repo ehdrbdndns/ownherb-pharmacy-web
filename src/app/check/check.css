@@ -539,9 +539,14 @@
   opacity: 1;
 }
 
+/* 키 · 몸무게 칸: 네모 테두리 없이 줄(.check-hw) 밑줄을 두껍고 밝게 (사용자 결정 2026-12-18) */
 .check-hw-input:focus-visible {
-  outline: var(--focus-width) solid var(--color-focus);
-  outline-offset: var(--focus-offset);
+  outline: none;
+}
+
+.check-hw:focus-within {
+  border-bottom-color: var(--color-focus);
+  border-bottom-width: var(--border-width-strong);
 }
 
 .check-hw-unit {
@@ -873,7 +878,7 @@
 .check-foot {
   position: sticky;
   bottom: calc(var(--shell-tab-height) + var(--space-2) + env(safe-area-inset-bottom));
-  z-index: 1;
+  z-index: 3; /* 동의 화면 <자세히 보기>(z-index 2)가 띠 위로 비치지 않게 (2026-12-21) */
   display: grid;
   gap: var(--space-2);
   padding: var(--space-3) 0;
@@ -923,6 +928,28 @@ html:has(.check-foot) {
   margin: 0;
 }
 
+/* 보낸 뒤 홈 칸: 테두리 없는 두 줄 상태 표시 (사용자 결정 2026-12-21) */
+.home-check-done {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: center;
+  text-align: center;
+}
+.home-check-done > p {
+  margin: 0;
+}
+.home-check-done-title {
+  color: var(--color-warn);
+  font-size: var(--font-size-h3);
+  letter-spacing: var(--tracking-label);
+  line-height: var(--line-height-heading);
+}
+.home-check-done-lead {
+  color: var(--color-text-body);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-body);
+}
+
 /* 홈 칸 글자는 가운데 — '상담 예약하기'(2026-12-15) · '상담 전 체크하기'(2026-12-16 사용자) */
 .home-check--center {
   justify-items: center;
@@ -940,6 +967,16 @@ html:has(.check-foot) {
   color: var(--color-warn);
   font-size: var(--font-size-small);
   line-height: var(--line-height-body);
+}
+
+/* 단추 아래 안내 한 줄 (사용자 결정 2026-12-21) — 원문 단추 안 안내와 같은 금빛 작은 글, 가운데 · 단추와 8 띄움 */
+.home-check-lead {
+  margin: var(--space-2) 0 0;
+  color: var(--color-warn);
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-body);
+  text-align: center;
+  word-break: keep-all;
 }
 
 @media (hover: hover) {
@@ -982,19 +1019,48 @@ html:has(.check-foot) {
   text-align: center;
 }
 
-/* 하루 시계 (#110) — 24시간 원(보기용) + 시간 단추 6칸 × 4줄. 색만으로 뜻을 전하지 않는다: 칸마다 글자(잠 · 식사 · 커피)가 있다 */
-.check-ring {
-  width: min(100%, calc(var(--space-12) * 5));
-  margin: 0 auto;
+/* 하루 시계 (#110) — 질문 4개, 원이 입력 (원문 data-ck :36034). 지금 묻는 것만 진하게 · 색만으로 전하지 않는다: 칸 이름 · 아래 글줄에 시각 (사용자 결정 2026-12-21) */
+.check-clock {
+  justify-items: center;
 }
 
-.check-ring--ghost {
-  opacity: 0.6;
+.check-clock > * {
+  width: 100%;
 }
+
+.check-ring {
+  width: min(100%, calc(var(--space-12) * 7));
+  margin: 0 auto;
+  overflow: visible;
+  /* 원 위에서 끌 때 화면이 같이 밀리지 않게 */
+  touch-action: none;
+  user-select: none;
+}
+
 
 .check-ring-seg {
   stroke: var(--color-bg);
-  stroke-width: 1;
+  stroke-width: 1.5;
+}
+
+.check-ring-seg[role="button"] {
+  cursor: pointer;
+}
+
+/* 누를 때 브라우저가 그리는 네모 테두리는 없앤다 — 키보드로 옮겨 올 때만 아래 밝은 선 (사용자 결정 2026-12-21) */
+.check-ring:focus,
+.check-ring-seg:focus {
+  outline: none;
+}
+
+.check-ring-seg[role="button"]:focus-visible {
+  outline: none;
+  stroke: var(--color-focus);
+  stroke-width: 3;
+}
+
+.check-ring-seg.is-dim {
+  fill-opacity: 0.35;
 }
 
 .check-ring-seg--none {
@@ -1026,81 +1092,27 @@ html:has(.check-foot) {
   font-size: var(--font-size-small);
 }
 
-.check-clock-part {
-  margin: 0 0 var(--space-2);
-  padding: 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-small);
-}
-
-.check-hours {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: var(--space-2);
-}
-
-.check-hour {
-  display: grid;
-  place-items: center;
-  gap: var(--space-1);
-  min-width: var(--tap-min);
-  min-height: calc(var(--tap-min) + var(--space-3));
-  padding: var(--space-1);
-  border: var(--border-width) solid var(--color-line-strong);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface-sunken);
-  color: var(--color-text);
-  font: inherit;
-  cursor: pointer;
-}
-
-.check-hour:focus-visible {
-  outline: var(--focus-width) solid var(--color-focus);
-  outline-offset: var(--focus-offset);
-}
-
-.check-hour-h {
-  font-size: var(--font-size-small);
-}
-
-.check-hour-t {
-  font-size: var(--font-size-small);
+.check-ring-mid {
+  fill: var(--color-text);
+  font-size: var(--font-size-body);
   font-weight: var(--font-weight-bold);
 }
 
-.check-hour--slp {
-  background: var(--color-info);
-  color: var(--color-on-accent);
+.check-ring-mid-sub {
+  fill: var(--color-text-muted);
+  font-size: var(--font-size-small);
 }
 
-.check-hour--meal {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
-}
-
-.check-hour--caf {
-  background: var(--color-ok);
-  color: var(--color-on-accent);
-}
-
-/* 보통 하루 예시(아직 내 값이 아님): 색을 빼고 점선으로 — 글자 대비는 그대로 */
-.check-hour--ghost,
-.check-hour--ghost.check-hour--slp,
-.check-hour--ghost.check-hour--meal,
-.check-hour--ghost.check-hour--caf {
-  border-style: dashed;
-  background: var(--color-surface-sunken);
-  color: var(--color-text);
-}
-
-.check-hour--bad {
-  border-color: var(--color-danger);
-  border-width: var(--border-width-strong);
+/* 잠드는 · 일어나는 시각 — 두 칸 나란히 */
+.check-clock-sleep {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
 }
 
 .check-clock-actions {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  justify-items: center;
   gap: var(--space-2);
 }
 
@@ -1173,6 +1185,73 @@ html:has(.check-foot) {
   border-top: var(--border-width) dashed var(--color-border);
 }
 
+/* 바로 진료: 점선 대신 옅은 붉은 테두리 상자 하나 · 칩은 다른 칩과 같은 꼴에 테두리만 붉게 (원문 :22307 warn · 사용자 결정 2026-12-21) */
+.check-urgent.check-urgent--warn {
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border: var(--border-width) solid color-mix(in srgb, var(--color-danger) 50%, transparent);
+  border-radius: var(--radius-md);
+}
+
+.check-urgent--warn .check-sec {
+  color: var(--color-danger);
+}
+
+.check-urgent--warn .check-chip-warn {
+  border-color: var(--color-danger);
+}
+
+.check-urgent--warn .check-chip-warn[aria-pressed="true"] {
+  background: var(--color-danger-soft);
+}
+
+/* ── 부위 화면 (사용자 결정 2026-12-21) ── */
+/* 소제목: 큰 제목과 겨루지 않게 작은 굵은 글 · 흐린 색 · 본문 글꼴 */
+.check-q-legend.check-sec {
+  margin-bottom: var(--space-2);
+  color: var(--color-text-muted);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-bold);
+}
+
+/* 찾기 칸: 칸으로 보이게 테두리 상자 · 높이 48 · 아이콘은 칸 안 왼쪽 */
+.check-region .check-search {
+  min-height: var(--space-12);
+  padding: 0 var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.check-region .check-search:focus-within {
+  border-color: var(--color-focus);
+}
+
+.check-region .check-search-input,
+.check-region .check-search-input:focus-visible {
+  padding-left: 0;
+  border: 0;
+}
+
+/* '증상 전체 보기 ›' · '+ 목록에 없는 증상 적기' — 같은 꼴의 목록 줄 */
+.check-region .check-groups {
+  gap: 0;
+}
+
+.check-row-btn {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: var(--space-2) 0;
+  border: 0;
+  background: transparent;
+  box-shadow: var(--shadow-hairline);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
 .check-review-warn {
   display: grid;
   gap: var(--space-2);
@@ -1225,7 +1304,7 @@ html:has(.check-foot) {
   fill: var(--color-bg);
 }
 
-/* 고른 조각: 원문 #CFE3E8 + 선 2.4를 B-8 테마가 바꾼 값 — 칠 #1E4A47(--fig-picked, BodyFigure) · 금 선 2.4 (:58176-58177) */
+/* 고른 조각: 옅은 금 #C9B98F(--fig-picked, BodyFigure · 원문 B-8 #1E4A47은 몸 색과 같아 바꿈, 사용자 결정 2026-12-21) · 금 선 2.4 (:58176-58177) */
 .fig-part.is-on path {
   fill: var(--fig-picked);
   stroke: var(--color-accent);
@@ -1247,6 +1326,20 @@ html:has(.check-foot) {
   stroke: var(--pz);
   stroke-width: 1;
   filter: drop-shadow(0 0 var(--exact-fig-glow) var(--pz));
+}
+
+/* 앞에서 답한 조각을 다시 고르면 '고름' 금 선 (버그 고침 — 답 색이 고른 색을 덮어 눌러도 그대로였다 · 사용자 결정 2026-12-21) */
+.fig-part.is-pre.is-on path,
+.fig-part.is-hot.is-on path {
+  stroke: var(--color-accent);
+  stroke-width: 2.4;
+}
+
+/* 분야 체크 답 색 조각을 고르면 고른 색으로 바꾼다 — 금 선만으로는 눌렀는지 안 보임 (사용자 결정 2026-12-21) */
+.fig-part.is-pre.is-on path {
+  fill: var(--fig-picked);
+  fill-opacity: 1;
+  filter: none;
 }
 
 .fig-part[role="button"] {
@@ -1804,16 +1897,18 @@ html:has(.check-foot) {
   height: auto;
 }
 
+/* 고른 뒤 작은 탭 두 개는 반씩. 탭 안은 제목 아래 설명 (사용자 결정 2026-12-18 — 원문 s05b는 나란히, auto 1fr이면 설명이 한 글자씩 세로로 깨졌다) */
 .check-door-tabs {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-3);
 }
 
 .check-door-tab {
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: var(--space-3);
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: var(--space-1);
   align-items: start;
   min-height: var(--tap-min);
   padding: var(--space-3) var(--space-1);
@@ -1831,10 +1926,12 @@ html:has(.check-foot) {
 }
 
 .check-door-tab .check-door-t {
+  word-break: keep-all;
   font-weight: var(--font-weight-bold);
 }
 
 .check-door-s {
+  word-break: keep-all;
   color: var(--color-text-control);
   font-size: var(--font-size-small);
 }
@@ -1946,23 +2043,11 @@ html:has(.check-foot) {
   color: var(--color-accent);
 }
 
-/* 이 단계 건너뛰기 줄 (원문 pro56 · 고-25 :54272-54275) — 글 왼쪽, 글자 단추 오른쪽 */
+/* 이 단계 건너뛰기 줄 (원문 pro56 · 고-25 :54272-54275) — 글자 단추 하나만 가운데 (사용자 결정 2026-12-21) */
 .check-skip {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
+  justify-content: center;
   margin: 0 0 var(--space-3);
-}
-
-.check-skip p {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-label);
-}
-
-.check-skip b {
-  color: var(--color-text);
 }
 
 /* ── 원문 휴대폰 체크 틀 (#135 사용자 결정): 위 진행 줄 + 오른쪽 단추 · 아래 '이전 / 다음' 띠, 탭 없음 ── */
@@ -2101,4 +2186,420 @@ html:has(.check--strip) {
   text-align: center;
   transform: translateX(-50%);
   pointer-events: none;
+}
+
+/* ── 분야 추가 확인 (원문 g06 · 사용자 결정 2026-12-18): '[분야]' 제목 · 어두운 판 위 '여기를 선택해 주세요' + 네모 체크 두 줄 ── */
+.check-gchk {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.check-gchk-box {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+}
+
+.check-gchk-box .check-door-tag {
+  justify-self: start;
+}
+
+.check-gchk-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.check-gchk-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: var(--tap-min);
+  padding: var(--space-2) 0;
+  border: 0;
+  box-shadow: var(--shadow-hairline);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-body);
+  text-align: left;
+  word-break: keep-all;
+  cursor: pointer;
+}
+
+.check-gchk-cell--wide {
+  grid-column: 1 / -1;
+}
+
+.check-gchk-cb {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--check-size);
+  height: var(--check-size);
+  border: var(--border-width-strong) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-bold);
+  line-height: 1;
+}
+
+.check-gchk-cell[aria-pressed="true"] .check-gchk-cb {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.check-gchk-cell[aria-pressed="true"] .check-gchk-cb::after {
+  content: "✓";
+}
+
+.check-gchk-cell:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: var(--focus-offset);
+}
+
+/* 건너뛰기 줄이 칸들 아래일 때 (원문 g06) — 위 칸과 띄운다 (단추 하나라 구분선 없이, 사용자 결정 2026-12-21) */
+/* 아래 [이전 / 다음] 띠 바로 위 (사용자 결정 2026-12-21) */
+.check-skip--foot {
+  margin: 0;
+}
+
+/* 분야 추가 질문 (원문 fs74 · seg :35326 · 사용자 결정 2026-12-18): 번호 붙은 질문 + 보기 칸 (가장 긴 보기 글자 수로 2~4칸) */
+.check-gq {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+}
+
+.check-gq-q {
+  padding: 0;
+  color: var(--color-text);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+}
+
+.check-gq-seg {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.check-gq-seg--c1 {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.check-gq-seg--c2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.check-gq-seg--c3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.check-gq-seg--c4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.check-gq-seg--c5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+/* 얼마나 1~10 숫자 칸 (고른 증상 자세히 · 사용자 결정 2026-12-21) — 점 없이 숫자만 */
+.check-gq-opt--num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 고른 증상 자세히 한 화면 — 세 질문 사이를 분야 추가 질문보다 조금 좁게 (스크롤 없이) */
+.check-deep {
+  gap: var(--space-3);
+}
+
+.check-deep .check-gq {
+  margin-top: 0;
+}
+
+/* 1~10 양끝 설명은 칸 바로 아래 양끝에 붙인다 */
+.check-deep .check-q-ends {
+  margin: 0;
+}
+
+/* 막지 않는 질문 표시 */
+.check-gq-optional {
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-regular);
+}
+
+/* 글 칸 옆 '모름' 하나 */
+.check-gq-seg--one {
+  grid-template-columns: minmax(0, 1fr);
+  justify-self: start;
+  min-width: 96px;
+}
+
+.check-gq-memo {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.check-gq-opt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 52px;
+  padding: var(--space-2) var(--space-1);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-small);
+  line-height: 1.25;
+  text-align: center;
+  word-break: keep-all;
+  cursor: pointer;
+}
+
+.check-gq-opt[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+  color: var(--color-accent);
+  font-weight: var(--font-weight-bold);
+}
+
+.check-gq-opt:focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: var(--focus-offset);
+}
+
+.check-gq-dot {
+  display: none;
+}
+
+/* 불편한 시점 (원문 g3-time :35331-35339): 식사 전후 막대 위 점 셋 + 따로 떨어진 점선 칸 '일정하지 않음' */
+.check-gq--time .check-gq-seg {
+  position: relative;
+  gap: 0;
+}
+
+.check-gq--time .check-gq-seg::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--space-2) + var(--check-size) / 2 - var(--border-width-strong));
+  left: 12.5%;
+  width: 50%;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--color-line-strong);
+}
+
+.check-gq--time .check-gq-opt {
+  position: relative;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: var(--space-2);
+  min-height: var(--tap-min);
+  border: 0;
+  color: var(--color-text-muted);
+}
+
+.check-gq--time .check-gq-opt[aria-pressed="true"] {
+  box-shadow: none;
+  color: var(--color-accent);
+}
+
+.check-gq--time .check-gq-dot {
+  display: block;
+  flex: none;
+  width: var(--check-size);
+  height: var(--check-size);
+  border: var(--border-width-strong) solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background: var(--color-bg);
+}
+
+.check-gq--time .check-gq-opt[aria-pressed="true"] .check-gq-dot {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+}
+
+.check-gq--time .check-gq-opt:nth-child(4) {
+  justify-content: center;
+  margin-left: var(--space-2);
+  border: var(--border-width) dashed var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.check-gq--time .check-gq-opt:nth-child(4) .check-gq-dot {
+  display: none;
+}
+
+.check-gq--time .check-gq-opt:nth-child(4)[aria-pressed="true"] {
+  border-style: solid;
+  border-color: var(--color-accent);
+}
+
+
+/* 생활 보기 그림 (원문 .g5f · .g5v · .g5i · .g5lv :36088-36097) — 세 칸 같은 너비, 그림 위 · 글자 아래 (사용자 결정 2026-12-21) */
+.check-chips--fig {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+.check-chip-fig,
+.check-chip-lv {
+  position: relative;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-1);
+}
+.check-chip-fig {
+  min-height: 76px;
+}
+.check-chip-lv {
+  min-height: 64px;
+}
+.check-chip-fig .ui-chip-mark,
+.check-chip-lv .ui-chip-mark {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-2);
+}
+.check-opt-fig,
+.check-lv {
+  display: block;
+  flex: none;
+}
+.check-opt-fig-line {
+  fill: var(--color-surface);
+  stroke: var(--color-text-muted);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.check-opt-fig-line.check-opt-fig-nofill {
+  fill: none;
+}
+.check-opt-fig-fill {
+  fill: var(--color-accent-soft);
+  stroke: var(--color-accent);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+.check-opt-fig-water {
+  fill: var(--color-text-muted);
+}
+.ui-chip[aria-pressed="true"] .check-opt-fig-line {
+  stroke: var(--color-accent);
+}
+.check-lv rect {
+  fill: var(--color-line-strong);
+}
+.check-lv rect.is-on {
+  fill: var(--color-text-muted);
+}
+.ui-chip[aria-pressed="true"] .check-lv rect.is-on {
+  fill: var(--color-accent);
+}
+
+/* 체크를 보낸 뒤 (원문 .g7-fw · .g7-ol · .g7-ic · .g7-no :36498-36506) */
+.check-sent-mark {
+  display: grid;
+  place-items: center;
+  width: 96px;
+  height: 96px;
+  margin-bottom: var(--space-4);
+  border-radius: 50%;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+/* 원문 제목 30px · 토큰 중 가장 가까운 display(32px) */
+.check-sent-title {
+  margin: 0 0 var(--space-3);
+  font-size: var(--font-size-display);
+}
+.check-sent-lead {
+  margin: 0 0 var(--space-6);
+  font-size: var(--font-size-lead);
+  color: var(--color-text-body);
+}
+.check-sent-next {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+/* 원문 .g7-fh: 18px · 보통 굵기 */
+.check-sent-h {
+  margin: 0;
+  font-size: var(--font-size-lead);
+  font-weight: var(--font-weight-bold);
+}
+.check-sent-ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.check-sent-ol li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-1);
+}
+/* 단계 사이 점선 (원문 .g7-ol li + li::before) */
+.check-sent-ol li + li::before {
+  content: "";
+  position: absolute;
+  top: 24px;
+  right: calc(50% + 28px);
+  width: calc(100% - 56px);
+  border-top: 2px dashed var(--color-line);
+}
+.check-sent-ol b {
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.3;
+  word-break: keep-all;
+}
+.check-sent-ol small {
+  line-height: 1.3;
+  word-break: keep-all;
+  font-size: var(--font-size-small);
+  color: var(--color-text-muted);
+}
+.check-sent-ic {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+.check-sent-ic.is-on {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+.check-sent-no {
+  position: absolute;
+  top: calc(var(--space-1) * -1);
+  left: calc(50% + var(--space-4));
+  display: grid;
+  place-items: center;
+  width: var(--space-6);
+  height: var(--space-6);
+  border-radius: 50%;
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-line);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text);
 }

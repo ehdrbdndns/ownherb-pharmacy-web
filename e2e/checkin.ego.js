@@ -144,7 +144,7 @@ async function journey(S) {
     return `${t} · ${await checkDesign("점검 날 홈")}`;
   });
   await step(`${S.name}: 한 화면 한 문항 n/N → 새 증상 '검은 변' → 그 자리에서 안전 신호 119`, async () => {
-    await press("오늘의 점검 시작", { kind: "link" });
+    await p.click(tid("today-check"), { label: "오늘의 점검" }); // 원문처럼 점검 날 칩이 링크
     await p.waitForSelector(tid("checkin-count"), { state: "visible", timeout: 15000 });
     const c1 = await text(tid("checkin-count"));
     if (!/3일째 · 첫 반응 · 질문 1 \/ 23/.test(c1)) throw new Error(c1);
@@ -230,8 +230,8 @@ async function journey(S) {
     await next(); // 기록하기
     await waitH1("컨디션을 기록했어요");
     await press("홈으로", { kind: "link" });
-    await p.waitForFunction(() => /마지막 기록: .* 3일째/.test(document.querySelector(".course-cond")?.textContent || ""), null, { timeout: 10000 });
-    return `${c} · ${dDialog} · ${await text(".course-cond .course-muted")}`;
+    await p.waitForFunction(() => /1분 · 마지막 기록 오늘/.test(document.querySelector(".course-main")?.textContent || ""), null, { timeout: 10000 });
+    return `${c} · ${dDialog} · ${await text(".course-main small")}`;
   });
   await step(`${S.name}: 날짜 넘기기 1일 → 답한 점검 뒤라 열린 점검 없음 → /check-in 열리지 않음`, async () => {
     await advance(1);

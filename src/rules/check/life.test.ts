@@ -4,7 +4,9 @@
 import type { CheckAnswers } from "../../api/check";
 import { newAnswers } from "./order";
 import {
-  CLOCK_USUAL,
+  clearBrush,
+  setSleep,
+  sleepRange,
   LIFE_SCREENS,
   clearClock,
   clockCounts,
@@ -23,7 +25,6 @@ import {
   setDx,
   setLife,
   setSafety,
-  confirmUsualClock,
   type LifeCtx,
 } from "./life";
 
@@ -34,26 +35,24 @@ const ctx = (a: Partial<CheckAnswers> = {}, o: Partial<Omit<LifeCtx, "answers">>
   target: "self",
   ...o,
 });
-const keys = (c: LifeCtx, screen: "a" | "b" | "c" | "d") => lifeRows(c, screen).map((q) => q.k);
+const keys = (c: LifeCtx, screen: "a" | "b" | "b2" | "c" | "d") => lifeRows(c, screen).map((q) => q.k);
 
 describe("하루 시계", () => {
-  it("안 건드렸으면 저장하지 않고 '보통 하루' 예시만 옅게 보여 준다", () => {
-    const v = clockView(newAnswers());
-    expect(v.ghost).toBe(true);
-    expect(clockCounts(v)).toEqual({ slp: 8, meal: 3, caf: 1, bad: 0 });
+  it("안 건드렸으면 빈 원 — 보통 하루 예시를 미리 칠하지 않는다 (사용자 결정 2026-12-21)", () => {
+    expect(clockCounts(clockView(newAnswers()))).toEqual({ slp: 0, meal: 0, caf: 0, bad: 0 });
+    expect(newAnswers().clock).toBeUndefined();
   });
 
-  it("한 칸을 칠하면 보통 하루를 내 값으로 바꾼 뒤 그 칸을 고친다 · 같은 붓으로 다시 누르면 지운다", () => {
+  it("한 칸을 칠하면 그 칸만 내 값 · 같은 붓으로 다시 누르면 지운다", () => {
     let a = paintHour(newAnswers(), "caf", 15);
-    expect(a.clock?.edited).toBe(true);
-    expect(a.clock?.h["15"]).toBe("caf");
-    expect(a.clock?.h["10"]).toBe("caf"); // 보통 하루 값이 그대로 들어옴
+    expect(a.clock).toEqual({ h: { "15": "caf" }, bad: [], edited: true });
     a = paintHour(a, "caf", 15);
     expect(a.clock?.h["15"]).toBeUndefined();
   });
 
   it("'불편이 심한 때'는 잠 · 식사 칸과 겹쳐 여러 시간을 켜고 끈다", () => {
-    let a = paintHour(newAnswers(), "bad", 22);
+    let a = setSleep(newAnswers(), 23, 7);
+    a = paintHour(a, "bad", 22);
     a = paintHour(a, "bad", 3);
     expect(a.clock?.bad).toEqual([3, 22]);
     expect(a.clock?.h["3"]).toBe("slp"); // 잠 칸은 그대로
@@ -61,21 +60,43 @@ describe("하루 시계", () => {
     expect(a.clock?.bad).toEqual([22]);
   });
 
-  it("[이대로 맞아요]는 보통 하루를 내 값으로 저장하고, [모두 지우기]는 빈 시계로 저장한다", () => {
-    expect(confirmUsualClock(newAnswers()).clock).toEqual(CLOCK_USUAL());
-    const cleared = clearClock(newAnswers()).clock;
-    expect(cleared).toEqual({ h: {}, bad: [], edited: true });
+  it("[모두 지우기]는 빈 시계로 저장한다", () => {
+    expect(clearClock(newAnswers()).clock).toEqual({ h: {}, bad: [], edited: true });
+  });
+});
+
+describe("하루 시계 잠 구간 (사용자 결정 2026-12-21)", () => {
+  it("버그 고침: 잠 위에 칠한 식사 · 커피를 지우면 잠이 돌아온다 (2026-12-21 — 잠도 같이 사라졌다)", () => {
+    const a = setSleep(newAnswers(), 23, 7);
+    const m = paintHour(a, "meal", 3);
+    expect(m.clock!.h["3"]).toBe("meal");
+    expect(sleepRange(m.clock!.h)?.n).toBe(7);
+    expect(paintHour(m, "meal", 3).clock!.h["3"]).toBe("slp");
+    expect(paintHour(m, "meal", 3).clock!.under).toBeUndefined();
+    expect(clearBrush(paintHour(a, "caf", 2), "caf").clock!.h["2"]).toBe("slp");
+    // 잠이 아니던 칸은 지우면 빈 칸
+    expect(paintHour(paintHour(a, "meal", 12), "meal", 12).clock!.h["12"]).toBeUndefined();
   });
 
-  it("버그 고침(원문에도 있음): 아이 보통 하루에는 커피가 없다 — 잠 · 식사는 원문 그대로", () => {
-    const kid = CLOCK_USUAL(true);
-    expect(Object.values(kid.h)).not.toContain("caf");
-    const { ["10"]: caf, ...rest } = CLOCK_USUAL().h;
-    expect(caf).toBe("caf");
-    expect(kid.h).toEqual(rest);
-    expect(clockCounts(clockView(newAnswers(), true))).toEqual({ slp: 8, meal: 3, caf: 0, bad: 0 });
-    expect(confirmUsualClock(newAnswers(), true).clock).toEqual(kid);
-    expect(paintHour(newAnswers(), "meal", 15, true).clock?.h["10"]).toBeUndefined();
+  it("잠 구간: 자정을 넘어도 하나 · 같은 시각이면 잠 없음 · 그 사이 식사는 그대로 · 중간에 깬 때", () => {
+    const a = setSleep(paintHour(newAnswers(), "meal", 8), 23, 7);
+    expect(sleepRange(a.clock!.h)).toEqual({ from: 23, to: 7, n: 8, wakes: 0 });
+    // 중간에 깸 (사용자 결정 2026-12-21): 3시를 비우면 23~7시 그대로 · 잔 시간 7 · 깸 1번
+    expect(sleepRange(paintHour(a, "slp", 3).clock!.h)).toEqual({ from: 23, to: 7, n: 7, wakes: 1 });
+    expect(a.clock!.h["8"]).toBe("meal");
+    const b = setSleep(a, 1, 9);
+    expect(sleepRange(b.clock!.h, b.clock!.under)).toEqual({ from: 1, to: 9, n: 7, wakes: 0 }); // 8시 식사는 범위 안 · 잔 시간에서는 빠짐
+    expect(b.clock!.h["23"]).toBeUndefined();
+    expect(b.clock!.h["8"]).toBe("meal"); // 잠 사이 식사는 그대로 두고 밑에 잠을 남긴다
+    expect(b.clock!.under).toEqual({ "8": "slp" });
+    expect(sleepRange(setSleep(a, 5, 5).clock!.h)).toBeNull();
+  });
+  it("[안 마셔요] · [없어요]는 그 종류만 비운다", () => {
+    const a = paintHour(paintHour(newAnswers(), "caf", 10), "bad", 22);
+    expect(clearBrush(a, "caf").clock!.h["10"]).toBeUndefined();
+    expect(clearBrush(a, "caf").clock!.bad).toEqual([22]);
+    expect(clearBrush(a, "bad").clock!.bad).toEqual([]);
+    expect(clearBrush(a, "bad").clock!.h["10"]).toBe("caf");
   });
 });
 
@@ -126,7 +147,7 @@ describe("하루 시계로 채운 문항은 다시 묻지 않는다", () => {
 
 describe("생활 4화면 — 묻는 문항", () => {
   it("식사 시간 질문은 없다 (하루 시계와 겹쳐 뺌 N:55907). 술은 한 질문이다", () => {
-    const all = (["a", "b", "c", "d"] as const).flatMap((s) => keys(ctx(), s));
+    const all = (["a", "b", "b2", "c", "d"] as const).flatMap((s) => keys(ctx(), s));
     expect(all).not.toContain("mealReg");
     expect(all.filter((k) => k === "alc")).toHaveLength(1);
   });
@@ -134,7 +155,8 @@ describe("생활 4화면 — 묻는 문항", () => {
   it("화면 구성: 식사 · 소변 / 수면 · 운동 · 스트레스 / 술 · 담배 · 최근 변화 / 평소 몸의 경향 — '대변 모양'은 묻지 않는다 (원문 noStool :59082-59099)", () => {
     expect(keys(ctx(), "a")).toEqual(["mealAmt", "food", "con3"]);
     expect(LIFE_SCREENS[0].title).toBe("식사 · 소변");
-    expect(keys(ctx(), "b")).toEqual(["sleepH5", "sleepQ", "ex", "stress5"]);
+    expect(keys(ctx(), "b")).toEqual(["sleepH5", "sleepQ"]); // 수면 화면을 둘로 나눔 (사용자 결정 2026-12-21)
+    expect(keys(ctx(), "b2")).toEqual(["ex", "stress5"]);
     expect(keys(ctx(), "c")).toEqual(["alc", "smk", "caf", "chg"]);
   });
 

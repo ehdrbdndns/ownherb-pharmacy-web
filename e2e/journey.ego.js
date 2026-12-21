@@ -192,7 +192,7 @@ const measure = () => ev(() => {
       if (t < minTap) { minTap = t; tapWorst = el.textContent.trim().slice(0, 12) || el.getAttribute("aria-label") || el.tagName; }
     }
   }
-  const overlays = [...document.querySelectorAll('[data-testid="main-nav"], .check-foot')];
+  const overlays = [...document.querySelectorAll('[data-testid="main-nav"], .check-foot, .start-actions--sticky')];
   const reachable = (el) => {
     if (overlays.some((o) => o.contains(el))) return true;
     const r = el.getBoundingClientRect();
@@ -263,7 +263,7 @@ async function next() {
   if (b.disabled) throw new Error(`[${b.text}]가 막혀 있어요 (화면: ${await h1()})`);
   const before = await screenKey();
   await tapSel(".check-foot .ui-btn--primary", 0, b.text);
-  if (b.text === "다음" || b.text === "보호자 동의 완료" || /고름 · 증상 고르기$|^더 없어요 · 다음$|^\d+개 고름 · 다음$|^고를 것 없음 · 다음$|^이 부위 끝 · 다음$|^다음 · /.test(b.text)) await waitFn((k) => {
+  if (b.text === "다음" || b.text === "보호자 동의 완료" || /고름 · 증상 고르기$|^더 없어요 · 다음$|^증상 없음$|^이 부위 끝 · 다음$|^다음 · /.test(b.text)) await waitFn((k) => {
     const now = [location.pathname, document.querySelector("main h1")?.textContent || "", ...[...document.querySelectorAll("main legend")].map((l) => l.textContent), document.querySelector('[data-testid="checkin-count"]')?.textContent || ""].join("|");
     return now !== k;
   }, before, 10000);
@@ -451,14 +451,14 @@ async function runCheck() {
     }
     else if (t === "무엇부터 이야기할까요?" && (await ev(() => !!document.querySelector("main .check-goal-grid")))) { await tapSel("main .check-goal-grid .check-choice", 0, "첫 분야"); await next(); } // 분야 카드 — 문 화면과 같은 제목 (원문 ik-goal)
     else if (t === "무엇부터 이야기할까요?") { await tapText(R.start === "goal" ? "상담하고 싶은 분야는?" : "어디가 아프신가요?", { exact: false }); await next(); } // 원문 문 두 개 (#135)
-    else if (t.endsWith("분야 추가 확인")) { await tapSel("main fieldset button.check-choice, main .check-choice", 0, "첫 칸"); await answerAndNext(); }
+    else if (await ev(() => !!document.querySelector("main .check-gchk"))) { await tapSel("main fieldset button.check-choice, main .check-choice", 0, "첫 칸"); await answerAndNext(); } // 분야 추가 확인 — 제목은 고른 분야 (사용자 결정 2026-12-21)
     else if (await ev(() => !!document.querySelector("main .check-more-title"))) { await seen("체크 · 다른 부위는 어떠세요?"); await next(); } // #132 부위를 다 마친 뒤
     else if (t === "어디가 불편하세요?") { await tapText("머리 · 얼굴", { exact: false }); await seen("체크 · 몸 그림 고름"); await next(); }
     else if (t === "그 밖에 불편한 곳") { await tapText("더 이상 불편한 곳이 없어요", { exact: false }); await next(); }
     else if (t === "가장 불편한 것 하나") { await tapSel("main .check-pri .check-map-row", 0, "첫 고민"); await seen("체크 · 1순위 고름"); await next(); }
-    else if (t === "하루 시계") { await tapText("이대로 맞아요"); await next(); }
+    else if (t === "보통 몇 시에 자고 몇 시에 일어나세요?") { await next(); } // 하루 시계는 비워도 넘어간다 (질문 4개 · 사용자 결정 2026-12-21)
     else if (t === "진단받은 질환 · 해당하는 것 모두") { await tapText("없음"); await next(); }
-    else if (t === "마지막으로 확인해 주세요") { await shot("4-review"); await next(); await waitFn(() => document.querySelector('[data-testid="check-card"]')?.dataset.state === "sent", null); }
+    else if (t === "마지막으로 확인해 주세요") { await shot("4-review"); await next(); await waitFn(() => document.querySelector("main h1")?.textContent === "체크를 보냈어요.", null); await tapText("처음 화면으로", { kind: "link" }); await waitFn(() => document.querySelector('[data-testid="check-card"]')?.dataset.state === "sent", null); }
     else if (await ev(() => !!document.querySelector("main details.check-group"))) {
       // 부위 화면: 첫 묶음을 펼쳐 첫 증상을 고른다
       if (await ev(() => !document.querySelector("main details.check-group").open)) await tapSel("main details.check-group summary", 0, "묶음 펼치기");
@@ -482,7 +482,7 @@ async function runCheck() {
 // ───────────── 6단계: 점검 ─────────────
 /** 오늘의 점검을 끝까지. alert = 새 증상 '검은 변'(안전 신호 119) */
 async function runCheckIn({ alert }) {
-  await tapText("오늘의 점검 시작", { kind: "link" });
+  await tapSel(tid("today-check"), 0, "오늘의 점검"); // 원문처럼 점검 날 칩이 링크
   await waitSel(tid("checkin-count"));
   let signal = "", n = 0;
   for (let i = 0; i < 60; i++) {

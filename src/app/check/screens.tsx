@@ -1,21 +1,23 @@
 // 상담 전 체크 화면 본문 — 한 화면 한 질문 (시안 선택 ①-A). 틀(제목 · 진행 · 이전 / 다음)은 CheckPage가 그린다.
 // 몸 그림은 원문 목각인형 SVG(BodyFigure, #132) + 부위 줄 7개, 부위 안 증상은 Chip 부품으로. 고름은 ✓ + aria-pressed(색만으로 전하지 않음).
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { CheckAnswers, CheckTarget } from "../../api/types";
 import { Checkbox, Chip, TextField } from "../../ui";
 import { BMI_SCALE, BMI_TICKS, KID_BMI_NOTE, ageBand, birthDots, birthMessage, birthMonthText, birthState, bmiOf, bmiPos, bmiZone, hwExample, parseSize, settleSize, showBmiBar, sizeBad } from "../../rules/check/basic";
-import { answerPick, choosePri, regionTap, setNone, setSex, togglePick, toggleRegion, toggleTod, undoneRegions } from "../../rules/check/body";
+import { answerPick, choosePri, regionTap, setNone, setSex, togglePick, toggleTod, undoneRegions } from "../../rules/check/body";
 import { mensLeft, pickedIds } from "../../rules/check/order";
 import { FIG_PARTS, doneRegions, figureParts, heatOf, mapRows, missedFor, preList } from "../../rules/check/figure";
 import { FIG_HEAT } from "../../rules/check/figureData";
 import { BodyFigure } from "./BodyFigure";
+import { packPages } from "./pagePack";
 import { AGE_BY_GUARDIAN_NOTE, APP_CONS, APP_CONS_RETRACT, APP_CONS_SENS_NOTE, APP_OPT, APP_REQ, isReqOnly, reqItems, toggleReqOnly } from "../../rules/check/consent";
-import { setExtra, setGoal, toggleCell, toggleSub } from "../../rules/check/goalCheckLink";
+import { setExtra, setGoal, setGoalMemo, setGoalQ, setParentH, toggleCell, toggleSub } from "../../rules/check/goalCheckLink";
 import { CARD_EX, GOAL_BY_KEY, MENS_CLOT, MENS_COLOR, MENS_OPTIONS, cellOn, cellsOf, extraList, extraVal, goalsFor, pregAsked, setPreg } from "../../rules/check/goals";
+import { goalQCellKeys, goalQsFor, type GoalQ } from "../../rules/check/goalQs";
 import { bySev, picksIn, type Facts, type Screen } from "../../rules/check/order";
 import { GUARDIAN_AGE, guardianFirst } from "../../rules/check/guardian";
 import { reviewBoard, type ReviewCell, type ReviewIcon } from "../../rules/check/review";
-import { A01O, A02O, DAYS, REGIONS, TOD, SEARCH_LABEL, SINCE, SYM_BY_ID, groupsOf, regionOf, searchLine, searchPlaceholder, searchSyms, topOf, GROUP_PAGE, type PopAdds } from "../../rules/check/symptoms";
+import { A01O, A02O, COLD_HOT, DAYS, REGIONS, TOD, SEARCH_LABEL, SINCE, SYM_BY_ID, groupsOf, regionOf, searchLine, searchPlaceholder, searchSyms, topOf, GROUP_PAGE, type PopAdds } from "../../rules/check/symptoms";
 import type { AppConsentInput } from "../../api/types";
 import { UrgentAndEtc } from "./screensLife";
 import { SUICIDE_HOTLINE, URGENT_ADVICE, isSelfHarm, urgentPicked } from "../../rules/check/body";
@@ -157,8 +159,8 @@ export interface ConsentGuard {
   block: ReactNode;
   item: ReactNode;
   on: boolean;
-  /** '전체 동의'를 켤 때 보호자 동의도 (보호자가 곁에 있을 때만) */
-  onAll?: () => void;
+  /** '전체 동의'를 켜고 끌 때 보호자 동의도 (보호자가 곁에 있고 아직 저장 전일 때만 — 저장은 [다음]에서, 사용자 결정 2026-12-21) */
+  onAll?: (on: boolean) => void;
   /** 보호자가 동의하지 않음 — 거절 안내(block)만 보인다 (버그 고침: 원문은 나이 · 동의 줄이 남음) */
   refused?: boolean;
 }
@@ -188,7 +190,7 @@ export function ConsentScreen({
   const allOn = [...reqOns, ...optOns, ...(guard ? [guard.on] : [])].every(Boolean);
   const reqOn = isReqOnly(value, reqKeys);
   const setAll = (on: boolean) => {
-    if (on && guard && !guard.on) guard.onAll?.();
+    guard?.onAll?.(on);
     if (!app) return;
     onChange({
       req: Object.fromEntries(APP_REQ.map((k) => [k, on])) as AppConsentInput["req"],
@@ -226,16 +228,17 @@ export function ConsentScreen({
   return (
     <div className="check-body">
       <div className="check-consent-all">
-        <Checkbox label={app ? "전체 동의 (선택 포함)" : "전체 동의"} checked={allOn} disabled={!app && (!guard?.onAll || guard.on)} onChange={() => setAll(!allOn)} />
+        <Checkbox label={app ? "전체 동의 (선택 포함)" : "전체 동의"} checked={allOn} disabled={!app && !guard?.onAll} onChange={() => setAll(!allOn)} />
         {app && <Checkbox label="필수 항목만 모두 동의" checked={reqOn} onChange={setReq} />}
       </div>
-      {guard?.block}
       <h2 className="check-sub-h">필수 {count(reqDoneN, reqN)}</h2>
       {app && minor && <p className="check-note">{AGE_BY_GUARDIAN_NOTE}</p>}
       <ul className="check-consent">
         {app && reqItems(minor).map(item)}
         {guard?.item}
       </ul>
+      {/* 보호자 동의 방법은 [필수] 보호자 동의 항목 바로 아래 (원문 :28272-28274 — 그래서 안내가 '위 [필수] 보호자 동의를…') */}
+      {guard?.block}
       {app && (
         <>
           <h2 className="check-sub-h">선택 {count(optOns.filter(Boolean).length, optOns.length)}</h2>
@@ -409,45 +412,59 @@ export function BasicScreen({ facts, answers, onChange }: ScreenProps) {
   );
 }
 
-export function StartScreen({ facts, answers, onChange }: ScreenProps) {
-  const picked = answers.start;
-  // 원문 문 두 개 (:59020 · 고-5 문 화면): 고르기 전에는 큰 문(분야 이름 · 몸 그림), 고른 뒤에는 위에 작은 탭 두 개 + 몸 문이면 다음 화면 안내
+type Door = "goal" | "body";
+
+/**
+ * '무엇부터 이야기할까요?' 문 두 개 (원문 :59020 · 고-5 문 화면). 고르기 전에는 큰 문(분야 이름 · 몸 그림), 고른 뒤에는 작은 탭 두 개.
+ * 문 화면(start)과 분야 카드 화면(goal)이 같이 쓴다 — 고른 문의 내용이 탭 아래에 펼쳐지는 것처럼 보인다 (사용자 결정 2026-12-18)
+ */
+function DoorTabs({ facts, picked, onPick }: { facts: Facts; picked: Door | null; onPick: (k: Door) => void }) {
   const fields = goalsFor(facts.age, facts.sex).map((k) => GOAL_BY_KEY[k].t.split("·")[0].trim());
-  const door = (k: "goal" | "body", title: string, sub: string, inner: ReactNode) => (
-    <button
-      type="button"
-      className={picked ? "check-door-tab" : "check-door-btn"}
-      aria-pressed={picked === k}
-      onClick={() => onChange({ ...answers, start: k })}
-    >
+  const door = (k: Door, title: string, sub: string, inner: ReactNode) => (
+    <button type="button" className={picked ? "check-door-tab" : "check-door-btn"} aria-pressed={picked === k} onClick={() => onPick(k)}>
       <span className="check-door-t">{title}</span>
       {picked ? <span className="check-door-s">{sub}</span> : inner}
     </button>
   );
   return (
+    <div className={picked ? "check-door-tabs" : "check-door"}>
+      {!picked && <p className="check-door-tag">여기를 선택해 주세요</p>}
+      {door(
+        "goal",
+        "상담하고 싶은 분야는?",
+        "고민 분야를 하나 골라 주세요.",
+        <span className="check-door-fields" aria-hidden="true">
+          {fields.map((t) => (
+            <span key={t}>{t}</span>
+          ))}
+        </span>,
+      )}
+      {door(
+        "body",
+        "어디가 아프신가요?",
+        "몸 그림에서 불편한 부위를 눌러요.",
+        <span className="check-door-fig" aria-hidden="true">
+          <BodyFigure parts={{}} />
+        </span>,
+      )}
+    </div>
+  );
+}
+
+/** onGoal: '상담하고 싶은 분야는?'을 누르면 탭 아래에 분야 카드가 펼쳐진다 — 분야 카드 화면(goal)으로 옮기되 같은 제목 · 같은 탭 (사용자 결정 2026-12-18) */
+export function StartScreen({ facts, answers, onChange, onGoal }: ScreenProps & { onGoal?: () => void }) {
+  const picked = answers.start;
+  return (
     <fieldset className="check-q">
       <legend className="ui-visually-hidden">무엇부터 이야기할까요?</legend>
-      <div className={picked ? "check-door-tabs" : "check-door"}>
-        {!picked && <p className="check-door-tag">여기를 선택해 주세요</p>}
-        {door(
-          "goal",
-          "상담하고 싶은 분야는?",
-          "고민 분야를 하나 골라 주세요.",
-          <span className="check-door-fields" aria-hidden="true">
-            {fields.map((t) => (
-              <span key={t}>{t}</span>
-            ))}
-          </span>,
-        )}
-        {door(
-          "body",
-          "어디가 아프신가요?",
-          "몸 그림에서 불편한 부위를 눌러요.",
-          <span className="check-door-fig" aria-hidden="true">
-            <BodyFigure parts={{}} />
-          </span>,
-        )}
-      </div>
+      <DoorTabs
+        facts={facts}
+        picked={picked}
+        onPick={(k) => {
+          onChange({ ...answers, start: k });
+          if (k === "goal") onGoal?.();
+        }}
+      />
       {picked === "body" && (
         <div className="check-door-next">
           <span className="check-door-fig" aria-hidden="true">
@@ -468,55 +485,227 @@ export function StartScreen({ facts, answers, onChange }: ScreenProps) {
 }
 
 /** 고민 분야 카드 — 분야 이름 + 대표 증상 3개 (분야 하나만, N:59021) */
-export function GoalScreen({ facts, answers, onChange }: ScreenProps) {
+/** onBody: 위 탭에서 '어디가 아프신가요?'를 누르면 문 화면으로 돌아가 그 아래 몸 그림 안내를 펼친다 */
+export function GoalScreen({ facts, answers, onChange, onBody }: ScreenProps & { onBody?: () => void }) {
   const list = goalsFor(facts.age, facts.sex);
   return (
-    <fieldset className="check-q">
-      <legend className="ui-visually-hidden">고민 분야</legend>
-      {/* 원문 분야 6칸 (gx15 :59141-59151): 첫 칸은 한 줄 가득, 나머지는 두 칸씩 */}
-      <div className="check-goal-grid">
-        {list.map((k) => {
-          const g = GOAL_BY_KEY[k];
-          return <Choice key={k} className="check-goal-card" title={g.t} desc={CARD_EX[k]} selected={answers.goal === k} onPick={() => onChange(setGoal(answers, k))} />;
-        })}
-      </div>
-      {facts.sex && facts.age != null && (
-        <p className="check-note">
-          {facts.sex === "여" ? "여성" : "남성"} · 만 {facts.age}세에 맞는 분야만 보여요{list[0] === "원기" && facts.sex === "남" ? " · 남성은 원기회복을 먼저 보여드려요" : ""}
-        </p>
-      )}
-    </fieldset>
+    <>
+      <DoorTabs
+        facts={facts}
+        picked="goal"
+        onPick={(k) => {
+          if (k !== "body") return;
+          onChange({ ...answers, start: "body" });
+          onBody?.();
+        }}
+      />
+      <fieldset className="check-q">
+        <legend className="ui-visually-hidden">고민 분야</legend>
+        {/* 원문 분야 6칸 (gx15 :59141-59151): 첫 칸은 한 줄 가득, 나머지는 두 칸씩 */}
+        <div className="check-goal-grid">
+          {list.map((k) => {
+            const g = GOAL_BY_KEY[k];
+            return <Choice key={k} className="check-goal-card" title={g.t} desc={CARD_EX[k]} selected={answers.goal === k} onPick={() => onChange(setGoal(answers, k))} />;
+          })}
+        </div>
+        {facts.sex && facts.age != null && (
+          <p className="check-note">
+            {facts.sex === "여" ? "여성" : "남성"} · 만 {facts.age}세에 맞는 분야만 보여요{list[0] === "원기" && facts.sex === "남" ? " · 남성은 원기회복을 먼저 보여드려요" : ""}
+          </p>
+        )}
+      </fieldset>
+    </>
   );
 }
 
-/** 분야 체크 — 고른 분야의 칸. 고른 칸은 몸 그림에도 이어 저장된다 (그 밖에 불편한 곳 화면에 '분야 체크에서 고른 증상'으로 보임) */
-export function GoalCheckScreen({ facts, answers, onChange }: ScreenProps) {
-  const cells = cellsOf(answers.goal!, facts.sex);
+/** 원문 칸 수 셈 (:25621 lenOf): 한글 1 · 숫자 · 영문 0.6 · 띄어쓰기 · 가운뎃점 · 괄호 0.5 */
+const labelLen = (t: string) => [...t].reduce((n, c) => n + (/[ ·\-~()]/.test(c) ? 0.5 : /[0-9a-zA-Z]/.test(c) ? 0.6 : 1), 0);
+/** 두 칸 줄에서 한 줄 가득 쓸 칸 — 휴대폰 폭에서 반 칸에 안 들어가는 긴 글 (원문 :25633 span) */
+const GCHK_WIDE = 10;
+
+/**
+ * 분야 체크 — 고른 분야의 칸. 고른 칸은 몸 그림에도 이어 저장된다 (그 밖에 불편한 곳 화면에 '분야 체크에서 고른 증상'으로 보임).
+ * 꼴은 원문 g06 (사용자 결정 2026-12-18): 네모 체크 칸 두 줄(긴 글은 한 줄 가득). '[분야]' 제목은 화면 제목으로 올리고 '여기를 선택해 주세요' 꼬리표는 뺐다 (사용자 결정 2026-12-21 — 흔한 앱에 없는 장치).
+ * 갈래가 있는 칸('어느 쪽이에요?')은 체크하면 칸들 아래에 갈래 고르기가 열린다 — 원문은 고른 증상 자세히 화면 위에 두지만, 우리는 증상 번호를 갈래로 고르므로 이 화면에 둔다.
+ */
+/** 분야 질문 화면 나누기 — sub: 보일 화면(−1이면 마지막) · onPages: 나눈 화면 수 (CheckPage가 [다음] · [이전]으로 넘긴다) */
+export interface GoalCheckPaging {
+  sub: number;
+  onPages: (n: number) => void;
+}
+
+/** 한 화면에 덩어리를 담을 높이 (원문 pageChk cap :35490). 모두 그린 채로 잰다:
+ *  아래 막대(이전 / 다음, 화면 아래에 붙어 있음)의 위 − 덩어리가 시작하는 자리(top: [분야] 제목 아래 · 상자 머리는 따로 셈)
+ *  − 본문 뒤 차례(틀의 띔 · 건너뛰기 단추 줄 · 틀의 띔 — 아래 막대가 제자리보다 위로 끌려 올라오지 않게).
+ *  아래 막대가 없으면(시험 환경 등) 창 높이까지 */
+function pageCap(top: number): number {
+  const foot = document.querySelector<HTMLElement>(".check-foot");
+  const floor = foot ? foot.getBoundingClientRect().top : 0;
+  const frameGap = foot?.parentElement ? parseFloat(getComputedStyle(foot.parentElement).rowGap) || 0 : 0;
+  const skip = document.querySelector<HTMLElement>(".check-skip--below");
+  const skipH = skip ? frameGap + (parseFloat(getComputedStyle(skip).marginTop) || 0) + skip.getBoundingClientRect().height : 0;
+  return (floor > top ? floor : window.innerHeight) - top - skipH - frameGap - 8; // 8: 반올림 · 테두리 여유 (칸 상자만 든 화면에서 2px 넘침을 잰 뒤 정함)
+}
+
+export function GoalCheckScreen({ facts, answers, onChange, paging }: ScreenProps & { paging?: GoalCheckPaging }) {
+  const qs = goalQsFor(facts, answers);
+  // 추가 질문이 같은 내용을 물으면 그 체크 칸은 숨긴다 (원문 CHK_FROM :26757 — 답이 칸을 켠다)
+  const fromQ = goalQCellKeys(qs);
+  const cells = cellsOf(answers.goal!, facts.sex).filter((c) => !fromQ.has(c.key));
+  // 갈래 칸을 체크했지만 아직 갈래를 안 고른 것 (고르면 몸 그림 증상으로 저장되어 cellOn이 켜진다)
+  const [open, setOpen] = useState<string[]>([]);
+  const on = (c: (typeof cells)[number]) => cellOn(answers, c) || (!!c.sub && open.includes(c.key));
+  const tap = (c: (typeof cells)[number]) => {
+    if (!c.sub) return onChange(toggleCell(answers, c));
+    if (on(c)) {
+      setOpen(open.filter((k) => k !== c.key));
+      if (cellOn(answers, c)) onChange(toggleCell(answers, c));
+    } else setOpen([...open, c.key]);
+  };
+  const goal = GOAL_BY_KEY[answers.goal!].t;
+
+  // 스크롤 없이 [다음]으로 (사용자 결정 2026-12-21 · 원문 pageChk :35485): 모두 그려 높이를 잰 뒤 화면 높이에 맞게 묶고, 지금 화면 것만 보인다.
+  // 칸 · 질문 · 열린 갈래 · 창 크기가 바뀌면 다시 잰다
+  const root = useRef<HTMLDivElement>(null);
+  const [vh, setVh] = useState(() => (typeof window === "undefined" ? 0 : window.innerHeight));
+  useEffect(() => {
+    const on = () => setVh(window.innerHeight);
+    window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
+  }, []);
+  const subOpen = cells.filter((c) => c.sub && on(c)).map((c) => c.key);
+  // 칸이 많으면 상자를 줄 단위로 나눈다 — 줄: 긴 칸은 혼자, 짧은 칸은 둘씩 (그리드 자리 채우기와 같은 순서)
+  const rows: (typeof cells)[] = [];
+  for (const c of cells) {
+    const last = rows[rows.length - 1];
+    if (labelLen(c.label) > GCHK_WIDE) rows.push([c]);
+    else if (last && last.length === 1 && labelLen(last[0].label) <= GCHK_WIDE) last.push(c);
+    else rows.push([c]);
+  }
+  const R = rows.length;
+  const S = subOpen.length;
+  const key = [answers.goal, cells.map((c) => c.key).join(","), qs.map((x) => x.id).join(","), subOpen.join(","), vh].join("|");
+  const [layout, setLayout] = useState<{ key: string; pages: number[][] } | null>(null);
+  const measuring = layout?.key !== key;
+  const onPages = paging?.onPages;
+  useLayoutEffect(() => {
+    if (!measuring || !root.current) return;
+    const items = [...root.current.querySelectorAll<HTMLElement>("[data-page-item]")];
+    // 덩어리 사이 띔(grid gap)은 덩어리마다 더하고 화면 높이에도 한 번 더한다 (화면 첫 덩어리 앞에는 띔이 없으므로)
+    const gap = parseFloat(getComputedStyle(root.current).rowGap) || 0;
+    const hOf = (el: Element) => el.getBoundingClientRect().height;
+    // 상자 안 줄은 상자 안 띔을 더하고, 상자 머리(테두리 · 안쪽 여백 · 안내 꼬리표 · 바깥 띔)는 상자 줄이 처음 들어가는 화면마다 한 번
+    const box = root.current.querySelector(".check-gchk-box");
+    const boxGap = box ? parseFloat(getComputedStyle(box).rowGap) || 0 : 0;
+    const hs = items.map((el, i) => hOf(el) + (parseFloat(getComputedStyle(el).marginTop) || 0) + (i < R ? boxGap : gap));
+    const rowSum = hs.slice(0, R).reduce((x, y) => x + y, 0);
+    const head = { box: box ? hOf(box) - rowSum + gap : 0 }; // 상자 안 띔은 줄마다 이미 셈 (꼬리표 ↔ 첫 줄 · 줄 사이)
+    const group = items.map((_, i) => (i < R ? "box" : undefined));
+    const start = root.current.getBoundingClientRect().top; // 본문 맨 위 = 첫 덩어리(상자 머리 포함) 자리
+    const pages = items.length ? packPages(hs, pageCap(start) + gap, group, head) : [[]];
+    setLayout({ key, pages });
+    onPages?.(pages.length);
+  }, [measuring, key, onPages]);
+  const pages = layout?.pages ?? [[]];
+  const cur = paging == null ? 0 : paging.sub < 0 ? pages.length - 1 : Math.min(paging.sub, pages.length - 1);
+  const shown = (i: number) => measuring || pages[cur]?.includes(i);
+
   return (
-    <div className="check-body">
-      <fieldset className="check-q">
-        <legend className="ui-visually-hidden">{GOAL_BY_KEY[answers.goal!].t} 체크</legend>
-        <div className="check-rows">
-          {cells.map((c) =>
-            c.sub ? (
-              <div key={c.key} className="check-subcell" role="group" aria-label={`${c.label} · 어느 쪽이에요?`}>
-                <p className="check-q-legend">{c.label}</p>
-                <p className="check-q-sub">어느 쪽이에요? 여러 개 골라도 돼요</p>
-                <div className="check-chips">
-                  {c.sub.map(([label, id]) => (
-                    <Chip key={id} selected={!!answers.body.picks[id]} onChange={() => onChange(toggleSub(answers, id))}>
-                      {label}
-                    </Chip>
-                  ))}
-                </div>
-              </div>
-            ) : (
-              <Choice key={c.key} title={c.label} selected={cellOn(answers, c)} onPick={() => onChange(toggleCell(answers, c))} />
-            ),
+    <div className="check-body" ref={root}>
+      {/* 고른 분야는 화면 제목(h1) — 원문 g06의 [분야] 본문 제목을 제목 자리로 올렸다 (사용자 결정 2026-12-21) */}
+      {(rows.some((_, r) => shown(r)) || subOpen.some((_, j) => shown(R + j))) && (
+        <fieldset className="check-q check-gchk">
+          <legend className="ui-visually-hidden">{goal} 체크</legend>
+          {rows.some((_, r) => shown(r)) && (
+            <div className="check-gchk-box">
+              {rows.map((row, r) =>
+                shown(r) ? (
+                  <div key={row[0].key} className="check-gchk-grid" data-page-item>
+                    {row.map((c) => (
+                      <button
+                        key={c.key}
+                        type="button"
+                        className={`check-gchk-cell${labelLen(c.label) > GCHK_WIDE ? " check-gchk-cell--wide" : ""}`}
+                        aria-pressed={on(c)}
+                        onClick={() => tap(c)}
+                      >
+                        <span className="check-gchk-cb" aria-hidden="true" />
+                        <span>{c.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                ) : null,
+              )}
+            </div>
           )}
-        </div>
-      </fieldset>
+          {cells
+            .filter((c) => c.sub && on(c))
+            .map((c, j) =>
+              shown(R + j) ? (
+                <div key={c.key} className="check-subcell" role="group" aria-label={`${c.label} · 어느 쪽이에요?`} data-page-item>
+                  <p className="check-q-legend">{c.label}</p>
+                  <p className="check-q-sub">어느 쪽이에요? 여러 개 골라도 돼요</p>
+                  <div className="check-chips">
+                    {c.sub!.map(([label, id]) => (
+                      <Chip key={id} selected={!!answers.body.picks[id]} onChange={() => onChange(toggleSub(answers, id))}>
+                        {label}
+                      </Chip>
+                    ))}
+                  </div>
+                </div>
+              ) : null,
+            )}
+        </fieldset>
+      )}
+      {/* 분야 추가 질문 (원문 fs74 · 칸들 아래 번호 · 사용자 결정 2026-12-18) */}
+      {qs.map((x, i) => (shown(R + S + i) ? <GoalQField key={x.id} n={i + 1} x={x} answers={answers} onChange={onChange} /> : null))}
     </div>
+  );
+}
+
+/** 보기 칸 수 — 원문 fs74 .seg (:25638): 가장 긴 보기가 3.5자 이하면 4칸 · 6자 이하면 3칸 · 그보다 길면 2칸 (보기 수보다 많지 않게) */
+const segCols = (options: string[]) => {
+  const mx = Math.max(...options.map(labelLen));
+  return Math.min(options.length, mx <= 3.5 ? 4 : mx <= 6 ? 3 : 2);
+};
+
+/** 분야 추가 질문 하나 — 보기 하나 고름 · 아이 키는 글 칸 + 모름 (원문 :19952 · ph72 :27422) */
+function GoalQField({ n, x, answers, onChange }: { n: number; x: GoalQ; answers: CheckAnswers; onChange: (a: CheckAnswers) => void }) {
+  const v = answers.goalQ?.[x.id];
+  const unknown = x.options.findIndex((t) => t === "모름");
+  const opt = (t: string, i: number) => (
+    <button key={t} type="button" className="check-gq-opt" aria-pressed={v === i} onClick={() => onChange(setGoalQ(answers, x.id, i))}>
+      <span className="check-gq-dot" aria-hidden="true" />
+      <span>{t}</span>
+    </button>
+  );
+  const cm = (t: string) => {
+    const c = parseFloat(t.replace(/[^\d.]/g, ""));
+    return Number.isFinite(c) && c > 0 ? c : null;
+  };
+  return (
+    <fieldset className={`check-q check-gq${x.id === "digestWhen" ? " check-gq--time" : ""}`} data-page-item>
+      <legend className="check-gq-q">
+        {n}. {x.q}
+      </legend>
+      {x.kind === "parent" ? (
+        <div className="check-gq-memo">
+          <TextField label="아빠 키 (cm)" inputMode="decimal" maxLength={5} placeholder="예: 175" value={answers.parentH?.f ?? ""} onChange={(e) => onChange(setParentH(answers, "f", cm(e.target.value)))} />
+          <TextField label="엄마 키 (cm)" inputMode="decimal" maxLength={5} placeholder="예: 160" value={answers.parentH?.m ?? ""} onChange={(e) => onChange(setParentH(answers, "m", cm(e.target.value)))} />
+          <div className="check-gq-seg check-gq-seg--one">{opt("모름", unknown)}</div>
+        </div>
+      ) : x.kind === "memo" ? (
+        <div className="check-gq-memo">
+          <TextField label="키 변화" placeholder="예: 1년에 5cm" value={answers.goalMemo?.[x.id] ?? ""} onChange={(e) => onChange(setGoalMemo(answers, x.id, e.target.value))} />
+          <div className="check-gq-seg check-gq-seg--one">{opt("모름", unknown)}</div>
+        </div>
+      ) : (
+        // 불편한 시점 · 음주 빈도는 원문이 늘 4칸 (g3-time · g3-rule :35331 · :35341)
+        <div className={`check-gq-seg check-gq-seg--c${x.id === "digestWhen" || x.id === "dgAlc" ? 4 : segCols(x.options)}`}>
+          {x.options.map(opt)}
+        </div>
+      )}
+    </fieldset>
   );
 }
 
@@ -843,42 +1032,35 @@ function RegionBody({ screen, facts, answers, onChange, q, onQ, popAdds }: Scree
   const lineId = useId();
   const top = topOf(ri, facts.sex, picked, popAdds);
   const groups = groupsOf(ri, facts.sex, picked, popAdds);
-  // 펼친 묶음 · 묶음마다 보는 쪽 (원문 gx146 :25660 · g4pg :35760 — 이 부위 화면 상태)
-  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
+  // 펼친 묶음 · 묶음마다 보는 쪽 (원문 gx146 :25660 · g4pg :35760 — 이 부위 화면 상태).
+  // 한 번에 한 묶음만 그 자리에서 펼친다 — 원문 G-ik4(:35631)처럼 다른 칸을 숨기면 다른 화면으로 넘어간 줄 안다 (사용자 결정 2026-12-21)
+  const [open, setOpen] = useState<string | null>(null);
   const [pages, setPages] = useState<Readonly<Record<string, number>>>({});
-  // 묶음을 하나라도 펴면 맨 위 줄 · 찾기 · 그 밖에 · 바로 진료를 숨긴다 (원문 G-ik4 :35631)
-  const drilled = !hits && groups.some((g) => open.has(g.g));
-  const toggle = (g: string, on: boolean) =>
-    setOpen((cur) => {
-      if (cur.has(g) === on) return cur;
-      const next = new Set(cur);
-      if (on) next.add(g);
-      else next.delete(g);
-      return next;
-    });
+  const toggle = (g: string, on: boolean) => setOpen((cur) => (on ? g : cur === g ? null : cur));
   const chip = (id: string, t: string) => (
     <Chip key={id} selected={!!answers.body.picks[id]} onChange={() => onChange(togglePick(answers, id))}>
       {t}
     </Chip>
   );
+  // 순서 (사용자 결정 2026-12-21): 찾기 칸 → 자주 고르는 증상(작은 소제목) → 증상 전체 보기 줄 → 목록에 없는 증상 적기 줄 → 바로 진료 상자.
+  // '이 부위 빼기'는 아래 [증상 없음]과 뜻이 겹쳐 뺐다 — 고른 증상 없이 [증상 없음]이면 그 부위를 마친 것으로 둔다.
+  // 소제목은 큰 제목과 겨루지 않게 작게, '더 찾아보기' 소제목은 지움 (줄 하나뿐이라)
   return (
-    <div className="check-body">
-      {!drilled && (
-        <label className="check-search">
-          <span className="check-search-icon" aria-hidden="true">
-            ⌕
-          </span>
-          <input
-            type="search"
-            className="ui-field-input check-search-input"
-            aria-label={SEARCH_LABEL}
-            aria-describedby={lineId}
-            placeholder={searchPlaceholder(ri)}
-            value={q}
-            onChange={(e) => onQ(e.target.value)}
-          />
-        </label>
-      )}
+    <div className="check-body check-region">
+      <label className="check-search">
+        <span className="check-search-icon" aria-hidden="true">
+          ⌕
+        </span>
+        <input
+          type="search"
+          className="ui-field-input check-search-input"
+          aria-label={SEARCH_LABEL}
+          aria-describedby={lineId}
+          placeholder={searchPlaceholder(ri)}
+          value={q}
+          onChange={(e) => onQ(e.target.value)}
+        />
+      </label>
       {/* 결과 줄 알림 자리는 늘 두고 글만 바꾼다 (화면 읽기 프로그램이 바뀐 글을 읽게) */}
       <p id={lineId} className={hits ? "check-q-sub check-search-line" : "ui-visually-hidden"} aria-live="polite">
         {hits ? searchLine(q, hits.length) : ""}
@@ -886,50 +1068,46 @@ function RegionBody({ screen, facts, answers, onChange, q, onQ, popAdds }: Scree
       {hits ? (
         hits.length > 0 && <div className="check-chips">{hits.map((s) => chip(s.id, s.t))}</div>
       ) : (
-        <>
-          {!drilled && (
-            <fieldset className="check-q">
-              <legend className="check-q-legend">자주 고르는 증상</legend>
-              <div className="check-chips">{top.map((s) => chip(s.id, s.t))}</div>
-            </fieldset>
-          )}
-          <div className="check-groups">
-            <p className="check-q-legend">더 찾아보기</p>
-            {groups.map((g) => {
-              const n = g.items.filter((s) => answers.body.picks[s.id]).length;
-              // 14개씩 쪽 나누기 (원문 decoSym :35761-35771 — 이전 쪽 · n / m · 다음 쪽, 끝에서는 단추를 막음)
-              const tot = Math.ceil(g.items.length / GROUP_PAGE);
-              const pg = Math.min(tot - 1, pages[g.g] ?? 0);
-              const turn = (d: number) => setPages((cur) => ({ ...cur, [g.g]: Math.max(0, Math.min(tot - 1, pg + d)) }));
-              return (
-                <details key={g.g} className="check-group" open={open.has(g.g)} onToggle={(e) => toggle(g.g, e.currentTarget.open)}>
-                  <summary>
-                    {g.g} · {g.items.length}개{n ? ` · ${n}개 고름` : ""}
-                  </summary>
-                  <div className="check-chips">{g.items.slice(pg * GROUP_PAGE, (pg + 1) * GROUP_PAGE).map((s) => chip(s.id, s.t))}</div>
-                  {tot > 1 && (
-                    <div className="check-pager">
-                      <button type="button" className="ui-btn ui-btn--secondary" disabled={pg === 0} onClick={() => turn(-1)}>
-                        이전 쪽
-                      </button>
-                      <span>
-                        {pg + 1} / {tot}
-                      </span>
-                      <button type="button" className="ui-btn ui-btn--secondary" disabled={pg === tot - 1} onClick={() => turn(1)}>
-                        다음 쪽
-                      </button>
-                    </div>
-                  )}
-                </details>
-              );
-            })}
-          </div>
-        </>
+        <fieldset className="check-q">
+          <legend className="check-q-legend check-sec">자주 고르는 증상</legend>
+          <div className="check-chips">{top.map((s) => chip(s.id, s.t))}</div>
+        </fieldset>
       )}
-      {!drilled && <UrgentAndEtc ri={ri} answers={answers} onChange={onChange} />}
-      <button type="button" className="ui-btn ui-btn--quiet" onClick={() => onChange(toggleRegion(answers, ri))}>
-        이 부위 빼기
-      </button>
+      {!hits && (
+        <div className="check-groups">
+          {groups.map((g) => {
+            const n = g.items.filter((s) => answers.body.picks[s.id]).length;
+            // 14개씩 쪽 나누기 (원문 decoSym :35761-35771 — 이전 쪽 · n / m · 다음 쪽, 끝에서는 단추를 막음)
+            const tot = Math.ceil(g.items.length / GROUP_PAGE);
+            const pg = Math.min(tot - 1, pages[g.g] ?? 0);
+            const turn = (d: number) => setPages((cur) => ({ ...cur, [g.g]: Math.max(0, Math.min(tot - 1, pg + d)) }));
+            return (
+              <details key={g.g} className="check-group" open={open === g.g} onToggle={(e) => toggle(g.g, e.currentTarget.open)}>
+                <summary>
+                  {/* 묶음이 하나면 부위 이름을 되풀이하지 않고 '증상 전체 보기' (사용자 결정 2026-12-21) */}
+                  {groups.length === 1 ? "증상 전체 보기" : g.g} · {g.items.length}개{n ? ` · ${n}개 고름` : ""}
+                </summary>
+                <div className="check-chips">{g.items.slice(pg * GROUP_PAGE, (pg + 1) * GROUP_PAGE).map((s) => chip(s.id, s.t))}</div>
+                {tot > 1 && (
+                  <div className="check-pager">
+                    <button type="button" className="ui-btn ui-btn--secondary" disabled={pg === 0} onClick={() => turn(-1)}>
+                      이전 쪽
+                    </button>
+                    <span>
+                      {pg + 1} / {tot}
+                    </span>
+                    <button type="button" className="ui-btn ui-btn--secondary" disabled={pg === tot - 1} onClick={() => turn(1)}>
+                      다음 쪽
+                    </button>
+                  </div>
+                )}
+              </details>
+            );
+          })}
+        </div>
+      )}
+      {/* 찾는 동안은 바로 진료 칸을 숨긴다 — 결과보다 커 보여서 (사용자 결정 2026-12-21) */}
+      <UrgentAndEtc ri={ri} answers={answers} onChange={onChange} hideUrgent={!!hits} />
     </div>
   );
 }
@@ -981,6 +1159,48 @@ export function SymptomScreen({ screen, answers, onChange }: ScreenProps) {
       value={answers.body.picks[id]?.[q.key]}
       onPick={(v) => onChange(answerPick(answers, id, { [q.key]: v }))}
     />
+  );
+}
+
+/** 분야 체크로 고른 증상 하나의 질문을 한 화면에 (원문 L1 pdeep :32807 — 언제부터 · 며칠 · 얼마나 · 사용자 결정 2026-12-21).
+ *  스크롤 없이 한 화면에 들도록 보기는 분야 추가 질문과 같은 칸 격자(원문 fs74 .seg): 언제부터 3칸 · 며칠 4칸 한 줄 · 얼마나 1~10은 5칸 두 줄.
+ *  질문 번호는 붙이지 않는다 — 화면마다 1부터 다시 세면 같은 설문이 되풀이되는 것처럼 보임. 막지 않는 '언제부터'는 '선택'으로 보인다.
+ *  추위 · 더위 방향 · 대변 모양(넷째 질문)은 같은 증상의 다음 화면(id ':more'). 증상 이름은 화면 제목(h1) */
+const DEEP_COLS: Record<string, number> = { since: 3, days: 4, sev: 5 };
+export function DeepScreen({ screen, answers, onChange }: ScreenProps) {
+  const id = screen.arg!;
+  const steps = screen.id.endsWith(":more") ? (id === COLD_HOT ? ["dir"] : ["shape"]) : ["since", "days", "sev"];
+  const endsId = useId();
+  return (
+    <div className="check-body check-deep">
+      {steps.map((st) => {
+        const q = QUESTIONS[st];
+        const v = answers.body.picks[id]?.[q.key];
+        const cols = DEEP_COLS[st] ?? segCols(q.options.map(([, t]) => t));
+        return (
+          <fieldset key={`${screen.id}:${st}`} className="check-q check-gq" aria-describedby={q.scale ? endsId : undefined}>
+            <legend className="check-gq-q">
+              {q.legend}
+              {st === "since" && <span className="check-gq-optional"> (선택)</span>}
+            </legend>
+            <div className={`check-gq-seg check-gq-seg--c${cols}`}>
+              {q.options.map(([val, t]) => (
+                <button key={val} type="button" className={`check-gq-opt${q.scale ? " check-gq-opt--num" : ""}`} aria-pressed={v === val} onClick={() => onChange(answerPick(answers, id, { [q.key]: val }))}>
+                  {!q.scale && <span className="check-gq-dot" aria-hidden="true" />}
+                  {t}
+                </button>
+              ))}
+            </div>
+            {q.scale && (
+              <p id={endsId} className="check-q-ends">
+                <span>1 아주 가벼움</span>
+                <span>10 견디기 힘듦</span>
+              </p>
+            )}
+          </fieldset>
+        );
+      })}
+    </div>
   );
 }
 

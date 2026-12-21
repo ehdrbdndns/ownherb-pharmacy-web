@@ -3,6 +3,7 @@ import type { CheckAnswers } from "../../api/check";
 import { answerPick, setEtc, toggleUrgent, togglePick } from "./body";
 import { clearClock, paintHour, setAllNo, setDx, setSafety, setThy } from "./life";
 import { canNext, checkScreens, firstIncomplete, newAnswers, nextScreen, prevScreen, progressOf, resumeAt, skipChkTo, submitError, syncPri, type CheckContext, type StepDef } from "./order";
+import { BOWEL, COLD_HOT } from "./symptoms";
 
 const TODAY = "2026-12-14";
 const ctx = (a: Partial<CheckAnswers> = {}, consented = true): CheckContext => ({ answers: { ...newAnswers(), ...a }, consented, today: TODAY });
@@ -12,7 +13,7 @@ const ids = (c: CheckContext, steps?: StepDef[]) => checkScreens(c, steps).map((
 const ADULT: Partial<CheckAnswers> = { birth: "19900501", sex: "남", height: 174, weight: 72, start: "body" };
 const full = { since: 2, days: 3, intensity: 7 };
 /** 1순위 고민 뒤 ~ 확인 앞: 하루 시계 · 생활 4화면 · 건강 · 안전 (#110) */
-const TAIL = ["clock", "life:a", "life:b", "life:c", "life:d", "dx", "safety"];
+const TAIL = ["clock", "clock:meal", "clock:caf", "clock:bad", "life:a", "life:b", "life:b2", "life:c", "life:d", "dx", "safety"];
 /** 건강 · 질병 · 안전 7문항을 다 답한 답 (만 36세) */
 const HEALTHY = setAllNo({ answers: setDx(newAnswers(), "없음"), age: 36, sex: "여" }).health;
 
@@ -27,15 +28,9 @@ describe("체크 순서 — 불편한 곳으로 시작", () => {
       "start",
       "body",
       "region:0",
-      "since:0.0.0",
-      "days:0.0.0",
-      "tod:0.0.0",
-      "sev:0.0.0",
+      "deep:0.0.0", // 증상마다 한 화면 (사용자 결정 2026-12-21)
       "region:6",
-      "since:6.1.0",
-      "days:6.1.0",
-      "tod:6.1.0",
-      "sev:6.1.0",
+      "deep:6.1.0",
       "more",
       "map", // #134 몸 그림 확인 — 앞으로 갈 때는 CheckPage가 건너뛴다
       "pri",
@@ -65,17 +60,11 @@ describe("체크 순서 — 불편한 곳으로 시작", () => {
     const s = ids(c);
     expect(s.slice(s.indexOf("region:6"), s.indexOf("more"))).toEqual([
       "region:6",
-      "since:6.2.0",
-      "days:6.2.0",
-      "tod:6.2.0",
-      "sev:6.2.0",
-      "dir:6.2.0",
+      "deep:6.2.0",
+      "deep:6.2.0:more",
       "region:4",
-      "since:4.2.0",
-      "days:4.2.0",
-      "tod:4.2.0",
-      "sev:4.2.0",
-      "shape:4.2.0",
+      "deep:4.2.0",
+      "deep:4.2.0:more",
     ]);
   });
 
@@ -115,26 +104,27 @@ describe("다음으로 가기 (답해야 다음)", () => {
 
   it("증상 자세히 머리 · 막힘 안내는 원문 b81 ask (:22186-22193)", () => {
     const c = ctx({ ...ADULT, body: { none: false, regions: [0], picks: { "0.0.0": {}, "0.0.1": {} } } });
-    const s = checkScreens(c).filter((x) => x.step === "days");
+    const s = checkScreens(c).filter((x) => x.step === "deep");
     expect(s.map((x) => x.eyebrow)).toEqual(["머리 · 얼굴 · 증상 1 / 2", "머리 · 얼굴 · 증상 2 / 2"]);
-    expect(canNext(c, "days:0.0.0")).toEqual({ ok: false, reason: "지난 7일 중 며칠 있었는지 골라 주세요" });
-    expect(canNext(c, "sev:0.0.0")).toEqual({ ok: false, reason: "얼마나 불편한지 1~10에서 골라 주세요" });
+    expect(canNext(c, "deep:0.0.0")).toEqual({ ok: false, reason: "지난 7일 중 며칠 있었는지 골라 주세요" });
+    expect(canNext(ctx({ ...ADULT, body: { none: false, regions: [0], picks: { "0.0.0": { days: 2 }, "0.0.1": {} } } }), "deep:0.0.0")).toEqual({ ok: false, reason: "얼마나 불편한지 1~10에서 골라 주세요" });
+    expect(s[0]).toMatchObject({ title: "‘두통’ 증상은 어느 정도인가요?", region: 0 }); // 분야 체크 증상과 같은 꼴 (사용자 결정 2026-12-21)
   });
 
   it("증상 자세히는 답해야 다음: 며칠 1~4 · 강도 1~10 — 언제부터는 막지 않는다 (원문 must :55979)", () => {
     const at = (a: object) => ctx({ ...ADULT, body: { none: false, regions: [0], picks: { "0.0.0": a } } });
-    expect(canNext(at({}), "since:0.0.0").ok).toBe(true);
-    expect(canNext(at({ since: 4 }), "since:0.0.0").ok).toBe(true);
-    expect(canNext(at({ days: 0 }), "days:0.0.0").ok).toBe(false);
-    expect(canNext(at({ days: 4 }), "days:0.0.0").ok).toBe(true);
-    expect(canNext(at({ intensity: 0 }), "sev:0.0.0").ok).toBe(false);
-    expect(canNext(at({ intensity: 10 }), "sev:0.0.0").ok).toBe(true);
+    expect(canNext(at({ days: 2, intensity: 5 }), "deep:0.0.0").ok).toBe(true); // 언제부터 없이도
+    expect(canNext(at({ since: 4, days: 2, intensity: 5 }), "deep:0.0.0").ok).toBe(true);
+    expect(canNext(at({ days: 0, intensity: 5 }), "deep:0.0.0").ok).toBe(false);
+    expect(canNext(at({ days: 4, intensity: 0 }), "deep:0.0.0").ok).toBe(false);
+    expect(canNext(at({ days: 4, intensity: 10 }), "deep:0.0.0").ok).toBe(true);
   });
 
-  it("하루 중 언제는 막지 않는다 — 비워도 다음 (원문 최종 '답해야 다음'은 며칠 · 강도만 :55978-55984)", () => {
+  it("증상 자세히에 하루 중 언제는 없다 — 한 화면에 끝내려 (사용자 결정 2026-12-21, 원문 b81 ask :22189 · pdeep :32807에는 없음)", () => {
     const at = (a: object) => ctx({ ...ADULT, body: { none: false, regions: [0], picks: { "0.0.0": a } } });
-    expect(canNext(at({}), "tod:0.0.0").ok).toBe(true);
+    expect(ids(at({})).some((x) => x.startsWith("tod:"))).toBe(false);
   });
+
 
   it("다른 부위는 어떠세요?: 부위를 골랐을 때만 (없어요면 없음), 제목은 몸 그림과 같다", () => {
     const body = { none: false, regions: [0], picks: { "0.0.0": full } };
@@ -182,7 +172,7 @@ describe("옮기기 · 이어서 하기", () => {
   it("다음 · 이전은 보이는 화면 순서를 따른다 (첫 화면의 이전은 없음)", () => {
     const c = ctx({ ...ADULT, body });
     expect(nextScreen(c, "start")).toBe("body");
-    expect(nextScreen(c, "sev:0.0.0")).toBe("more");
+    expect(nextScreen(c, "deep:0.0.0")).toBe("more");
     expect(nextScreen(c, "more")).toBe("map");
     expect(nextScreen(c, "map")).toBe("clock");
     expect(prevScreen(c, "clock")).toBe("map");
@@ -193,14 +183,14 @@ describe("옮기기 · 이어서 하기", () => {
   });
 
   it("저장한 자리로 돌아오되, 그 앞에 덜 된 화면이 있으면 거기서 시작한다", () => {
-    expect(resumeAt(ctx({ ...ADULT, body, at: "days:0.0.0" }))).toBe("days:0.0.0");
-    expect(resumeAt(ctx({ ...ADULT, body, at: "sev:0.0.0" }))).toBe("days:0.0.0");
-    expect(resumeAt(ctx({ ...ADULT, body, at: "없는-화면" }))).toBe("days:0.0.0");
+    expect(resumeAt(ctx({ ...ADULT, body, at: "deep:0.0.0" }))).toBe("deep:0.0.0");
+    expect(resumeAt(ctx({ ...ADULT, body, at: "more" }))).toBe("deep:0.0.0");
+    expect(resumeAt(ctx({ ...ADULT, body, at: "없는-화면" }))).toBe("deep:0.0.0");
     expect(resumeAt(ctx({}))).toBe("birth");
   });
 
   it("덜 된 첫 화면 (확인에서 고친 뒤 돌아갈 곳): 다 됐으면 확인", () => {
-    expect(firstIncomplete(ctx({ ...ADULT, body }))).toBe("days:0.0.0");
+    expect(firstIncomplete(ctx({ ...ADULT, body }))).toBe("deep:0.0.0");
     expect(firstIncomplete(ctx({ ...ADULT, body: { none: true, regions: [], picks: {} } }))).toBe("dx");
     expect(firstIncomplete(ctx({ ...ADULT, body: { none: true, regions: [], picks: {} }, health: HEALTHY }))).toBe("review");
   });
@@ -238,17 +228,17 @@ describe("체크 순서 — 하루 시계 · 생활 4화면 · 건강 · 안전 
 
   it("1순위 고민 뒤: 하루 시계 → 생활 4화면 → 건강 · 질병 → 안전 7문항 → 확인 (하루 시계는 생활 앞)", () => {
     const s = ids(ctx({ ...ADULT, body: oneSym }));
-    expect(s.slice(s.indexOf("sev:0.0.0") + 1)).toEqual(["more", "map", "clock", "life:a", "life:b", "life:c", "life:d", "dx", "safety", "review"]);
+    expect(s.slice(s.indexOf("deep:0.0.0") + 1)).toEqual(["more", "map", "clock", "clock:meal", "clock:caf", "clock:bad", "life:a", "life:b", "life:b2", "life:c", "life:d", "dx", "safety", "review"]);
   });
 
   it("'불편한 곳 없어요'여도 하루 시계 · 생활 · 건강 · 안전은 묻는다", () => {
     const s = ids(ctx({ ...ADULT, body: { none: true, regions: [], picks: {} } }));
-    expect(s.slice(s.indexOf("body") + 1)).toEqual(["clock", "life:a", "life:b", "life:c", "life:d", "dx", "safety", "review"]);
+    expect(s.slice(s.indexOf("body") + 1)).toEqual(["clock", "clock:meal", "clock:caf", "clock:bad", "life:a", "life:b", "life:b2", "life:c", "life:d", "dx", "safety", "review"]);
   });
 
   it("하루 시계 · 생활 화면은 비워 둬도 넘어간다 (빈 칸은 상담 때 한약사가 여쭤봄)", () => {
     const c = ctx({ ...ADULT, body: oneSym });
-    for (const id of ["clock", "life:a", "life:b", "life:c", "life:d"]) expect(canNext(c, id).ok).toBe(true);
+    for (const id of ["clock", "life:a", "life:b", "life:b2", "life:c", "life:d"]) expect(canNext(c, id).ok).toBe(true);
   });
 
   it("건강 · 질병은 질환(또는 '없음')을 골라야 다음, 안전 문항은 모두 답해야 다음", () => {
@@ -303,7 +293,7 @@ describe("진행 칸 (#134 — 원문 posN :54509-54529처럼 단계로 센다)"
     const many = ctx({ ...ADULT, body: { none: false, regions: [0, 6], picks: { "0.0.0": {}, "6.1.0": {} } } });
     expect(progressOf(many, "body").total).toBe(progressOf(none, "body").total);
     const n = progressOf(many, "body").n;
-    for (const id of ["region:0", "since:0.0.0", "sev:6.1.0", "more", "map"]) expect(progressOf(many, id)).toEqual(progressOf(many, "body"));
+    for (const id of ["region:0", "deep:0.0.0", "deep:6.1.0", "more", "map"]) expect(progressOf(many, id)).toEqual(progressOf(many, "body"));
     expect(progressOf(many, "review")).toEqual({ n: progressOf(many, "review").total, total: progressOf(many, "review").total });
     expect(progressOf(many, "clock").n).toBe(n + 2);
   });
@@ -327,7 +317,7 @@ describe("진행 칸 (#134 — 원문 posN :54509-54529처럼 단계로 센다)"
   });
   it("분야 체크와 그 자세히는 한 번호 (원문 pdeep :54512 · :54523)", () => {
     const c = ctx({ ...ADULT, start: "goal", goal: "소화", body: { none: false, regions: [], picks: { "2.3.0": { fromGoalCheck: true } } } });
-    expect(progressOf(c, "since:2.3.0").n).toBe(progressOf(c, "goal-check").n);
+    expect(progressOf(c, "deep:2.3.0").n).toBe(progressOf(c, "goal-check").n);
     expect(progressOf(c, "body").n).toBe(progressOf(c, "goal-check").n + 1);
   });
   it("확인 화면 전에는 N-1까지만 (원문 :54525)", () => {
@@ -371,7 +361,8 @@ describe("제목 · 도움말 — 원문 최종 휴대폰 화면 (#135 2차 다�
 
   it("부위 화면 · 생활 b · c: 원문 최종 화면에 그려지지 않는 도움말은 없다", () => {
     const c = ctx({ ...ADULT, body: { none: false, regions: [0], picks: {} } });
-    expect(scr(c, "region:0").lead).toBeUndefined();
+    expect(scr(c, "region:0").lead).toBe("있는 증상을 모두 골라 주세요"); // 부위 화면은 안내 한 줄 (사용자 결정 2026-12-21)
+    expect(scr(c, "region:0")).toMatchObject({ title: "어떤 증상이 있나요?", eyebrow: "머리 · 얼굴 · 부위 1 / 1" });
     expect(scr(c, "life:b").lead).toBeUndefined();
     expect(scr(c, "life:c").lead).toBeUndefined();
     expect(scr(c, "life:a").lead).toBe("평소 모습에 가장 가까운 것을 골라 주세요.");
@@ -384,18 +375,45 @@ describe("제목 · 도움말 — 원문 최종 휴대폰 화면 (#135 2차 다�
     expect(s.eyebrow).toBe("생리 · 임신 · 수유");
   });
 
-  it("고른 증상 자세히: 제목 '고른 증상 자세히' · 머리 '증상 · 분야 · i / n' (원문 ik-pdeep)", () => {
-    const c = ctx({ ...GOAL, body: { none: true, regions: [], picks: { "2.3.0": { fromGoalCheck: true } } } });
-    const s = checkScreens(c).find((x) => x.step === "since")!;
-    expect(s.title).toBe("고른 증상 자세히");
-    expect(s.eyebrow).toMatch(/ · 소화·숙취 · 1 \/ 1$/);
+  it("고른 증상 자세히: 한 증상에 한 화면 (원문 L1 pdeep :32807) — 제목은 증상 이름 · 머리 '분야 · 증상 i / n' (사용자 결정 2026-12-21)", () => {
+    const c = ctx({ ...GOAL, body: { none: true, regions: [], picks: { "2.3.0": { fromGoalCheck: true }, "2.3.3": { fromGoalCheck: true } } } });
+    const deep = checkScreens(c).filter((x) => x.unit === "goal-check" && x.step !== "goal-check");
+    expect(deep.map((x) => x.id)).toEqual(["deep:2.3.0", "deep:2.3.3"]);
+    expect(deep[0].title).toBe("‘식후 더부룩’ 증상은 어느 정도인가요?");
+    expect(deep[0].eyebrow).toBe("소화·숙취 · 증상 1 / 2");
+    expect(deep[0].lead).toBe("앞에서 고르신 증상을 조금 더 여쭤볼게요."); // 무슨 설문인지 알게 (사용자 결정 2026-12-21)
+    // 답해야 다음: 며칠 · 얼마나 (언제부터는 막지 않음 — 원문 must :55979)
+    expect(canNext(c, "deep:2.3.0")).toEqual({ ok: false, reason: "지난 7일 중 며칠 있었는지 골라 주세요" });
+    const d = ctx({ ...GOAL, body: { none: true, regions: [], picks: { "2.3.0": { fromGoalCheck: true, days: 2 } } } });
+    expect(canNext(d, "deep:2.3.0")).toEqual({ ok: false, reason: "얼마나 불편한지 1~10에서 골라 주세요" });
+    const e = ctx({ ...GOAL, body: { none: true, regions: [], picks: { "2.3.0": { fromGoalCheck: true, days: 2, intensity: 4 } } } });
+    expect(canNext(e, "deep:2.3.0").ok).toBe(true);
+  });
+});
+
+describe("분야 추가 확인 · 증상 화면 배치 (사용자 결정 2026-12-21)", () => {
+  const G: Partial<CheckAnswers> = { birth: "19900501", sex: "여", height: 162, weight: 56, start: "goal", goal: "소화" };
+  it("분야 추가 확인: 윗줄 '분야 추가 확인' · 큰 제목은 고른 분야", () => {
+    const s = checkScreens(ctx({ ...G, body: { none: true, regions: [], picks: {} } })).find((x) => x.step === "goal-check")!;
+    expect(s).toMatchObject({ title: "소화·숙취", eyebrow: "분야 추가 확인" });
+  });
+  it("넷째 질문(추위 · 더위 방향 · 대변 모양)은 같은 증상의 다음 화면 — 윗줄 · 제목은 그대로", () => {
+    for (const id of [COLD_HOT, BOWEL]) {
+      const c = ctx({ ...G, body: { none: true, regions: [], picks: { [id]: { fromGoalCheck: true, days: 2, intensity: 4 } } } });
+      const deep = checkScreens(c).filter((x) => x.step === "deep");
+      expect(deep.map((x) => x.id)).toEqual([`deep:${id}`, `deep:${id}:more`]);
+      expect(deep[1].title).toBe(deep[0].title);
+      expect(deep[1].eyebrow).toBe(deep[0].eyebrow);
+      expect(canNext(c, `deep:${id}`).ok).toBe(true);
+      expect(canNext(c, `deep:${id}:more`).ok).toBe(false);
+    }
   });
 });
 
 describe("이 단계 건너뛰기 — 분야 추가 확인 · 고른 증상 자세히 (원문 pro56Skip :20294 · :26850)", () => {
   const GOAL: Partial<CheckAnswers> = { birth: "19900501", sex: "여", height: 162, weight: 56, start: "goal", goal: "소화", body: { none: true, regions: [], picks: { "2.3.0": { fromGoalCheck: true } } } };
   it("건너뛰면 자세히 화면이 막지 않는다 (상담 때 한약사와)", () => {
-    const sid = checkScreens(ctx(GOAL)).find((x) => x.step === "days")!.id;
+    const sid = "deep:2.3.0";
     expect(canNext(ctx(GOAL), sid).ok).toBe(false);
     expect(canNext(ctx({ ...GOAL, skipChk: true }), sid)).toEqual({ ok: true });
   });

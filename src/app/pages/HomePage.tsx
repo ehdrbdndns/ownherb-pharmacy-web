@@ -5,6 +5,8 @@
 import { homeStage, nextBookings } from "../../rules/booking";
 import { formatKstDate } from "../../api/clock";
 import { useApiData, useNow } from "../../api/context";
+import { reqDone } from "../../rules/check/consent";
+import { Navigate } from "react-router";
 import { SkeletonScreen } from "../../ui";
 import { CheckStatusPreload } from "../check/CheckSlot";
 import { CourseHome } from "../course/CourseHome";
@@ -16,8 +18,9 @@ export function HomePage() {
   const now = useNow();
   const { data, reload } = useApiData(async (api) => {
     // 체크 상태도 함께 불러온다 — '상담 전 체크하기' 칸이 홈과 같이 나타나게 (따로 불러오면 늦게 떠서 아래를 민다, QA 8)
-    const [link, bookings, course, hold, marketing, checkIns, alerts, check] = await Promise.all([
+    const [link, consent, bookings, course, hold, marketing, checkIns, alerts, check, questions] = await Promise.all([
       api.link.status(),
+      api.link.consent(),
       api.booking.mine(),
       api.course.current(),
       api.course.hold(),
@@ -25,8 +28,9 @@ export function HomePage() {
       api.course.checkIns(),
       api.course.alerts(),
       api.check.status(),
+      api.course.questions(),
     ]);
-    return { link, bookings, course, hold, marketing, checkIns, alerts, check };
+    return { link, consent, bookings, course, hold, marketing, checkIns, alerts, check, questions };
   });
 
   const refreshFrame = useRefreshFrame();
@@ -39,6 +43,8 @@ export function HomePage() {
   if (!data) return <SkeletonScreen label="홈을 불러오는 중" />;
   if (!data.course) {
     if (!data.link.linked) return <StartScreen />;
+    // 연결했어도 앱 동의(필수 셋)를 저장하기 전에는 홈 대신 동의 설정으로 (2026-12-18 사용자 발견 버그)
+    if (!reqDone(data.consent)) return <Navigate to="/start/consent" replace />;
     const stage = homeStage(data.bookings, now);
     if (stage.kind === "none") return <NoBookingHome name={data.link.name} />;
     return (
@@ -62,6 +68,7 @@ export function HomePage() {
           marketing={data.marketing}
           checkIns={data.checkIns}
           alerts={data.alerts}
+          questions={data.questions}
           onChanged={changed}
         />
       </section>

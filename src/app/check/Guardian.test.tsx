@@ -169,14 +169,43 @@ describe("보호자가 곁에 있으면", () => {
     const guard = screen.getByRole("checkbox", { name: "[필수] 보호자(법정대리인) 동의" });
     await user.click(guard);
     expect(await screen.findByRole("checkbox", { name: "[필수] 보호자(법정대리인) 동의", checked: true })).toBeInTheDocument();
-    expect(await api.check.guardian()).toMatchObject({ state: "agreed", how: "here" });
+    // 사용자 결정(2026-12-21): 누르는 동안은 화면에서만 — 저장은 [다음]에서
+    expect((await api.check.guardian()).state).toBe("none");
     await user.click(next());
     expect(await h1("아이: 생년월일")).toBeInTheDocument();
+    expect(await api.check.guardian()).toMatchObject({ state: "agreed", how: "here" });
     // 버그 고침(원문에도 있음): 보호자가 이미 동의했으면 '보호자 동의가 먼저 필요해요' · '다음 화면에서 보호자 동의를 받아요'를 보이지 않는다
     await user.type(screen.getByRole("textbox", { name: /생년월일 8자리/ }), "20150301");
     expect(screen.getByText("만 11세 · 소아")).toBeInTheDocument();
     expect(screen.queryByText("보호자 동의가 먼저 필요해요")).toBeNull();
     expect(screen.queryByText(/다음 화면에서/)).toBeNull();
+  });
+});
+
+describe("보호자 동의는 사용자가 켜고 끈다 (사용자 결정 2026-12-21 · 원문 ikAll · ikCs :3138-3139)", () => {
+  it("[필수] 보호자 동의 · 전체 동의는 다시 누르면 꺼지고, 꺼져 있으면 [다음]이 막힌다 — 저장은 [다음]을 누를 때", async () => {
+    const { user, api } = renderApp({ path: "/check", now: NOW, mock: withBooking("kid") });
+    await user.click(await screen.findByRole("button", { name: /예 · 만 14세 미만/ }));
+    await user.click(next());
+    await h1(KID_CONSENT);
+    const guard = () => screen.getByRole("checkbox", { name: "[필수] 보호자(법정대리인) 동의" });
+    const all = () => screen.getByRole("checkbox", { name: "전체 동의" });
+    await user.click(guard());
+    expect(guard()).toBeChecked();
+    expect(all()).toBeChecked();
+    await user.click(guard());
+    expect(guard()).not.toBeChecked();
+    expect(all()).not.toBeChecked();
+    expect(next()).toBeDisabled();
+    await user.click(all());
+    expect(guard()).toBeChecked();
+    await user.click(all());
+    expect(guard()).not.toBeChecked();
+    expect((await api.check.guardian()).state).toBe("none");
+    await user.click(all());
+    await user.click(next());
+    expect(await h1("아이: 생년월일")).toBeInTheDocument();
+    expect(await api.check.guardian()).toMatchObject({ state: "agreed", how: "here" });
   });
 });
 

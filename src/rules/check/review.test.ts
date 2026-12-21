@@ -10,6 +10,14 @@ const f = (a: Partial<CheckAnswers>) => factsOf({ answers: { ...newAnswers(), bi
 const healthNo = (a: CheckAnswers, sex: "여" | "남" = "여") => setAllNo({ answers: setDx(a, "없음"), age: 36, sex }).health;
 
 describe("마지막 확인 점검판 칸", () => {
+  it("분야 추가 질문 답은 '분야별 체크' 칸 뒤에 붙는다 (원문 QBANK 소화 '불편한 시점' · 사용자 결정 2026-12-18)", () => {
+    const v = (a: Partial<CheckAnswers>) => Object.fromEntries(reviewBoard(f({ start: "goal", goal: "소화", ...a })).cells.map((c) => [c.label, c.text]))["분야별 체크"];
+    expect(v({})).toBe("해당 없음");
+    expect(v({ goalQ: { digestWhen: 1 } })).toBe("해당 없음 · 불편한 시점: 식후 바로");
+    // 다른 분야로 바꾸면 그 분야의 질문이 아니므로 읽지 않는다
+    expect(v({ goal: "수면", goalQ: { digestWhen: 1 } })).toBe("해당 없음");
+  });
+
   it("고민 분야로 시작: 대상 · 기본정보 · 관심 분야 · 분야별 체크 · 식사·소변 · 수면·운동 · 복용·안전 · 임신·수유 · 진단받은 질환 · 음주·흡연·카페인 · 가장 불편한 것 · 최근 바뀐 것 · 자세히 여쭤볼 증상 (13칸)", () => {
     const base: CheckAnswers = { ...newAnswers(), birth: "19900612", sex: "여", height: 162, weight: 56 };
     const a: Partial<CheckAnswers> = {

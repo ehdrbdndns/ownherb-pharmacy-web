@@ -164,16 +164,15 @@ async function journey(S) {
     return t.slice(0, 50);
   });
   if (S.mobile) {
-    await step(`${S.name}: 정보 순서 — 안전 → 인사 → 진행 → 이어서 받기 → 오늘 복약 → 지금 컨디션`, async () => {
+    await step(`${S.name}: 정보 순서 — 인사 → 진행 → 이어서 받기 → 오늘 복약 → 지금 컨디션`, async () => {
       const ys = await ev(() => {
         const y = (el) => el?.getBoundingClientRect().top + scrollY;
         return [
-          ["안전", y(document.querySelector(".course-safety"))],
           ["인사", y(document.querySelector(".course-greeting"))],
           ["진행", y(document.querySelector(".course-progress"))],
           ["이어서 받기", y(document.querySelector('[data-testid="continue-card"]'))],
           ["오늘 복약", y(document.querySelector(".course-doses"))],
-          ["지금 컨디션", y(document.querySelector(".course-cond"))],
+          ["지금 컨디션", y(document.querySelector(".course-main"))],
         ];
       });
       for (let i = 1; i < ys.length; i++) if (!(ys[i][1] > ys[i - 1][1])) throw new Error(JSON.stringify(ys));
@@ -210,18 +209,18 @@ async function journey(S) {
     await p.goto(APP + "/", { timeout: 30000 });
     await waitSel("course-home");
     await advance(3);
-    await waitRing("다 드신 뒤 1일");
+    await p.waitForFunction(() => /복약이 끝났어요 · 다 드신 지 1일째/.test(document.querySelector('[data-testid="course-home"]')?.textContent || ""), null, { timeout: 15000 });
     const t = await textOf("continue-card");
     if (!/다 드신 뒤 1일/.test(t)) throw new Error(t);
     const home = await textOf("course-home");
-    if (!/복약이 끝났어요/.test(home) || !/오늘 먹을 약은 없어요/.test(home)) throw new Error("끝난 홈 글 없음");
+    if (!/복약이 끝났어요 · 다 드신 지 1일째/.test(home) || (await ringText()) !== "다 드셨어요") throw new Error("끝난 홈 글 없음");
     if (await ev(() => !!document.querySelector(".course-dose-list"))) throw new Error("끝났는데 복약 시간표가 보임");
     await p.screenshot({ path: `${SHOTS}/continue-${S.key}-3-after.png`, fullPage: true });
     return await checkDesign("복약 끝난 홈");
   });
   await step(`${S.name}: 다 드신 뒤 15일째(14일 더 넘김) → 카드 사라짐`, async () => {
     await advance(14);
-    await waitRing("다 드신 뒤 15일");
+    await p.waitForFunction(() => /다 드신 지 15일째/.test(document.querySelector('[data-testid="course-home"]')?.textContent || ""), null, { timeout: 15000 });
     await gone("continue-card");
   });
   await step(`${S.name}: 시연 페이지 조제 보류 → 카드 · 진료 뒤 재방문 → 다른 카드 · 보류 풀기 → 사라짐`, async () => {

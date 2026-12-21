@@ -14,7 +14,7 @@
 //       · 추가 안전 확인 · 생리 · 임신 · 수유 = #110 건강 뒤 / #110 하루 시계 · 생활 4화면 · 건강 · 안전 7문항 = pri 뒤 · review 앞
 import type { CheckAnswers, CheckSex, CheckStart, CheckTarget } from "../../api/check";
 import { ageOf, basicError, birthState } from "./basic";
-import { LIFE_SCREENS, dxCheck, safetyCheck } from "./life";
+import { CLOCK_STEPS, LIFE_SCREENS, dxCheck, safetyCheck } from "./life";
 import { reqItems, reqLeftText } from "./consent";
 import type { GuardianConsent, GuardianHow } from "../../api/guardian";
 import { guardianFirst, needsGuardian } from "./guardian";
@@ -124,28 +124,36 @@ export function syncPri(a: CheckAnswers): CheckAnswers["priority"] {
 
 export const kidPrefix = (f: Facts) => (f.target === "kid" && (f.age == null || f.age < 19) ? "아이: " : "");
 
-/** 고른 증상 하나의 자세히 화면들: 언제부터 · 며칠 · 하루 중 언제 · 강도 (+ 추위 · 더위 방향 · 대변 모양) */
-function detailSpecs(id: string, eyebrow: string, region?: number, title = SYM_BY_ID[id].t): ScreenSpec[] {
-  const q = (step: string, ok: (v: CheckAnswers["body"]["picks"][string]) => boolean, msg: string): ScreenSpec => ({
-    id: `${step}:${id}`,
-    step,
+type SymPick = CheckAnswers["body"]["picks"][string];
+/** 고른 증상 하나의 자세히 — 한 화면에 언제부터 · 며칠 · 얼마나 (원문 L1 pdeep :32807 '증상 하나씩 한 화면' · 사용자 결정 2026-12-21).
+ *  분야 체크 증상(chkDetail)과 몸 그림 증상이 같은 꼴: 윗줄 '분야 또는 부위 · 증상 i / n' · 제목은 묻는 말 · 안내 한 줄.
+ *  하루 중 언제(원문 b81 ask :22189)는 원문 pdeep에 없고 한 화면에 넣으려 묻지 않는다 (사용자 결정 2026-12-21 — 앞서 받은 답은 그대로 둔다).
+ *  추위 · 더위 방향 · 대변 모양은 넷째 질문이라 같은 증상의 다음 화면(':more').
+ *  답해야 다음: 며칠 · 얼마나 · 방향 · 대변 모양 (원문 must :55979, 언제부터는 막지 않음). 분야 체크 증상은 '추가 질문 모두 건너뛰기'를 눌렀으면 막지 않는다 */
+function deepSpecs(f: Facts, id: string, eyebrow: string, region?: number): ScreenSpec[] {
+  const skip = (x: Facts) => region == null && !!x.answers.skipChk;
+  const base = {
+    step: "deep",
     arg: id,
-    title,
+    title: `${kidPrefix(f)}‘${SYM_BY_ID[id].t}’ 증상은 어느 정도인가요?`,
     eyebrow,
+    lead: "앞에서 고르신 증상을 조금 더 여쭤볼게요.",
     ...(region == null ? {} : { region }),
-    // 분야 체크의 자세히는 '이 단계 건너뛰기'를 누르면 막지 않는다 (원문 pro56Skip :20294 · skip56)
-    check: (x) => (ok(x.answers.body.picks[id] ?? {}) || (region == null && x.answers.skipChk) ? null : msg),
-  });
-  return [
-    // 언제부터는 막지 않는다 (원문 최종 '답해야 다음' must :55979 — 며칠 · 강도(며칠>0) · 방향 · 대변 모양만, 나머지는 :27401에서 풀림)
-    q("since", () => true, ""),
-    q("days", (v) => inRange(v.days, DAYS[0][0], DAYS[DAYS.length - 1][0]), "지난 7일 중 며칠 있었는지 골라 주세요"), // 원문 b81 ask 안내
-    // 하루 중 언제 (#132, 원문 :22189) — 여러 개, 막지 않는다 (원문 최종 '답해야 다음' must :55978은 며칠 · 강도 · 방향 · 대변 모양만)
-    q("tod", () => true, ""),
-    q("sev", (v) => inRange(v.intensity, 1, 10), "얼마나 불편한지 1~10에서 골라 주세요"),
-    ...(id === COLD_HOT ? [q("dir", (v) => inRange(v.direction, 0, A01O.length - 1), "어느 쪽인지 골라 주세요")] : []),
-    ...(id === BOWEL ? [q("shape", (v) => inRange(v.shape, 0, A02O.length - 1), "대변 모양을 골라 주세요")] : []),
-  ];
+  };
+  const main: ScreenSpec = {
+    ...base,
+    id: `deep:${id}`,
+    check: (x) => {
+      if (skip(x)) return null;
+      const v = x.answers.body.picks[id] ?? {};
+      if (!inRange(v.days, DAYS[0][0], DAYS[DAYS.length - 1][0])) return "지난 7일 중 며칠 있었는지 골라 주세요";
+      if (!inRange(v.intensity, 1, 10)) return "얼마나 불편한지 1~10에서 골라 주세요";
+      return null;
+    },
+  };
+  const more = id === COLD_HOT ? (v: SymPick) => (inRange(v.direction, 0, A01O.length - 1) ? null : "어느 쪽인지 골라 주세요") : id === BOWEL ? (v: SymPick) => (inRange(v.shape, 0, A02O.length - 1) ? null : "대변 모양을 골라 주세요") : null;
+  if (!more) return [main];
+  return [main, { ...base, id: `deep:${id}:more`, check: (x) => (skip(x) ? null : more(x.answers.body.picks[id] ?? {})) }];
 }
 
 /** 몸 그림에서 직접 고른 증상 (분야 체크로 고른 fromGoalCheck 증상은 분야 체크 바로 뒤에서 이미 물었다) */
@@ -162,14 +170,16 @@ function bodyDetail(f: Facts): ScreenSpec[] {
       id: `region:${ri}`,
       step: "region",
       arg: String(ri),
-      title: `${kidPrefix(f)}${r.t}`,
-      eyebrow: `부위 ${n + 1} / ${regions.length}`,
+      // 윗줄 '부위 이름 · 부위 i / n' · 큰 제목은 묻는 말 · 안내 한 줄 — 이름만 있는 제목은 무엇을 하라는지 몰라서 (사용자 결정 2026-12-21, 원문 안내 :22179 '해당하는 것을 모두')
+      title: `${kidPrefix(f)}어떤 증상이 있나요?`,
+      eyebrow: `${r.t} · 부위 ${n + 1} / ${regions.length}`,
+      lead: "있는 증상을 모두 골라 주세요",
       region: ri,
       // 고를 증상이 없으면 그대로 다음 — 원문 '고를 것 없음 · 다음'은 그 부위를 마친 것으로 두고 다음 부위로 (b81SymNext :22184 · :22214, #135)
     };
     // 머리: 원문 b81 ask '머리 · 얼굴 · 증상 1 / 2' (:22186) — 부위 안에서 센다
     const own = ownIn(a, ri);
-    return [head, ...own.flatMap((id, i) => detailSpecs(id, `${r.t} · 증상 ${i + 1} / ${own.length}`, ri))];
+    return [head, ...own.flatMap((id, i) => deepSpecs(f, id, `${r.t} · 증상 ${i + 1} / ${own.length}`, ri))];
   });
 }
 
@@ -221,12 +231,11 @@ const consentStep = (show: (f: Facts) => boolean): StepDef => ({
   check: consentVerdict,
 });
 
-/** 분야 체크로 고른 증상마다 언제부터 · 며칠 · 강도 (#111) */
+/** 분야 체크로 고른 증상마다 한 화면 (#111) — 꼴은 deepSpecs. 윗줄 '분야 · 증상 i / n' */
 function chkDetail(f: Facts): ScreenSpec[] {
   const ids = pickedIds(f.answers).filter((id) => f.answers.body.picks[id].fromGoalCheck);
-  // 제목 '고른 증상 자세히' · 머리 '증상 · 분야 · 1 / n' (원문 화면 덤프 ik-pdeep)
   const goal = f.answers.goal ? GOAL_BY_KEY[f.answers.goal].t : "분야 체크";
-  return ids.flatMap((id, i) => detailSpecs(id, `${SYM_BY_ID[id].t} · ${goal} · ${i + 1} / ${ids.length}`, undefined, kidPrefix(f) + "고른 증상 자세히"));
+  return ids.flatMap((id, i) => deepSpecs(f, id, `${goal} · 증상 ${i + 1} / ${ids.length}`));
 }
 
 const PREG_MISS: Record<string, string> = {
@@ -347,8 +356,8 @@ export const CHECK_STEPS: StepDef[] = [
   {
     step: "start",
     title: "무엇부터 이야기할까요?",
-    // 원문 문 화면: 고른 뒤에만 도움말 (화면 덤프 ik-goal) · 막힘 안내 '어떻게 시작할지 먼저 골라 주세요'
-    lead: (f) => (f.branch ? "고민 분야로 시작하거나, 불편한 곳으로 시작할 수 있어요. 어느 쪽이든 나머지는 뒤에서 이어 여쭤요." : ""),
+    // 원문 문 화면은 고른 뒤 도움말 '고민 분야로 시작하거나, …이어 여쭤요'가 있으나 뺐다 — 탭 설명과 겹침 (사용자 결정 2026-12-18) · 막힘 안내 '어떻게 시작할지 먼저 골라 주세요'
+    lead: "",
     check: (f) => (f.branch ? null : "어떻게 시작할지 먼저 골라 주세요"),
   },
   // ← #111: 고민 분야로 시작 — 분야 카드 · 분야 체크 · 고른 증상 자세히 (when: { branch: "goal" })
@@ -360,8 +369,12 @@ export const CHECK_STEPS: StepDef[] = [
   },
   {
     step: "goal-check",
-    title: "분야 추가 확인", // 원문 화면 ik-chk
-    lead: "고른 관심 분야에서만 조금 더 여쭤봐요. 앞에서 답한 것은 다시 묻지 않아요.",
+    // 윗줄 '분야 추가 확인'(단계) · 큰 제목은 고른 분야 — 원문 화면 ik-chk의 '[분야]' 본문 제목을 제목 자리로 올린다.
+    // 다음 증상 화면(윗줄 '분야 · 증상 i / n' · 제목 증상 이름)과 몸 그림 부위 화면(윗줄 '부위 i / n' · 제목 부위)과 같은 꼴 (사용자 결정 2026-12-21)
+    title: (f) => (f.answers.goal ? GOAL_BY_KEY[f.answers.goal].t : "분야 추가 확인"),
+    eyebrow: "분야 추가 확인",
+    // 원문 안내 '고른 관심 분야에서만 조금 더 여쭤봐요. 앞에서 답한 것은 다시 묻지 않아요.'는 뺀다 — 스크롤 없이 한 화면에 담기 위해 (사용자 결정 2026-12-21)
+    lead: "",
     when: { branch: "goal" },
     unit: "goal-check",
     show: (f) => !!f.answers.goal && goalsFor(f.age, f.sex).includes(f.answers.goal),
@@ -406,17 +419,29 @@ export const CHECK_STEPS: StepDef[] = [
   },
   // ← #110: 하루 시계 → 생활 4화면 → 건강 · 질병 → 안전 7문항
   {
+    // 하루 시계: 질문 4개 (잠 · 식사 · 커피 · 차 · 불편한 때), 진행 칸은 하나 (사용자 결정 2026-12-21)
     step: "clock",
-    title: "하루 시계",
+    unit: "clock",
+    expand: (f) =>
+      CLOCK_STEPS.map((s, i) => ({
+        id: s.id,
+        step: "clock",
+        arg: s.k,
+        title: kidPrefix(f) + s.title,
+        eyebrow: `하루 일과 · ${i + 1} / ${CLOCK_STEPS.length}`, // '하루 시계'는 우리 쪽 이름이라 손님 말로 (사용자 결정 2026-12-21)
+        lead: s.lead,
+      })),
   },
   {
     step: "life",
     expand: (f) =>
-      LIFE_SCREENS.map((s) => ({
+      LIFE_SCREENS.map((s, i) => ({
         id: `life:${s.key}`,
         step: "life",
         arg: s.key,
         title: kidPrefix(f) + s.title,
+        // 윗줄 = 묶음 이름 · 위치 — 먼저 수면 두 화면에만 시험 적용 (사용자 결정 2026-12-21)
+        eyebrow: s.key === "b" || s.key === "b2" ? `생활 습관 · ${i + 1} / ${LIFE_SCREENS.length}` : undefined,
         lead: s.lead || undefined,
         // check 없음 = 막지 않는다: 빈 칸이 있어도 넘어가고 상담 때 한약사가 여쭤본다 (N:35859 SOFT · N:35980)
       })),
@@ -545,7 +570,7 @@ export function resumeAt(ctx: CheckContext, steps: StepDef[] = CHECK_STEPS): str
   return (list.slice(0, i).find((s) => failOf(s, f)) ?? list[i]).id;
 }
 
-/** '이 단계 건너뛰기'(분야 추가 확인 · 고른 증상 자세히, 원문 pro56Skip :20294 · :26850) 뒤 갈 화면: 분야 체크 묶음 다음 첫 화면 */
+/** '추가 질문 모두 건너뛰기'(원문 '이 단계 건너뛰기' · 분야 추가 확인 · 고른 증상 자세히, 원문 pro56Skip :20294 · :26850) 뒤 갈 화면: 분야 체크 묶음 다음 첫 화면 */
 export function skipChkTo(ctx: CheckContext, steps: StepDef[] = CHECK_STEPS): string | null {
   const list = build(ctx, steps);
   const last = list.map((s) => s.unit).lastIndexOf("goal-check");

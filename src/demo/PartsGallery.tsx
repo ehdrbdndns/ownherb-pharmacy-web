@@ -74,7 +74,7 @@ export function PartsGallery() {
             </Button>
             <div className="ui-row">
               <Button variant="quiet">이전</Button>
-              <Button variant="quiet">이 단계 건너뛰기</Button>
+              <Button variant="quiet">추가 질문 모두 건너뛰기</Button>
             </div>
             <Button block disabled aria-label="다음 (꺼짐)">
               다음

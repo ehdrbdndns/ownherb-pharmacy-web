@@ -28,36 +28,96 @@ export const BRUSHES: { k: Brush; t: string; unit: string }[] = [
 ];
 export const HOURS = Array.from({ length: 24 }, (_, h) => h);
 
-/** 보통 하루: 23~6시 잠 · 8 · 12 · 19시 식사 · 10시 커피 (N:36029). 아이(kid)는 커피를 뺀다 — 버그 고침, 원문은 아이에게도 커피 */
-export const CLOCK_USUAL = (kid = false): CheckClock => {
-  const h: CheckClock["h"] = {};
-  for (const x of [23, 0, 1, 2, 3, 4, 5, 6]) h[String(x)] = "slp";
-  for (const x of [8, 12, 19]) h[String(x)] = "meal";
-  if (!kid) h["10"] = "caf";
-  return { h, bad: [], edited: true };
-};
-
-/** 지금 보이는 시계. 안 건드렸으면(저장 없음) 보통 하루를 옅게(ghost) 보여 준다 */
-export function clockView(a: CheckAnswers, kid = false): { h: CheckClock["h"]; bad: number[]; ghost: boolean } {
-  return a.clock ? { h: a.clock.h, bad: a.clock.bad, ghost: false } : { h: CLOCK_USUAL(kid).h, bad: [], ghost: true };
+/** 지금 보이는 시계 — 안 건드렸으면 빈 원. 원문의 '보통 하루' 예시(N:36029 · 옅게 · [이대로 맞아요])는 뺐다: 남의 값이 내 답처럼 보여서 (사용자 결정 2026-12-21) */
+const EMPTY: CheckClock = { h: {}, bad: [], edited: true };
+export function clockView(a: CheckAnswers): { h: CheckClock["h"]; bad: number[]; under: NonNullable<CheckClock["under"]> } {
+  return a.clock ? { h: a.clock.h, bad: a.clock.bad, under: a.clock.under ?? {} } : { h: {}, bad: [], under: {} };
 }
 export const clockCounts = (v: { h: CheckClock["h"]; bad: number[] }) => {
   const n = (b: string) => Object.values(v.h).filter((x) => x === b).length;
   return { slp: n("slp"), meal: n("meal"), caf: n("caf"), bad: v.bad.length };
 };
 
-/** 한 시 칠하기 · 지우기 (같은 붓으로 다시 누르면 지움). 안 건드렸던 시계면 보통 하루를 내 값으로 바꾼 뒤 그 칸을 고친다 */
-export function paintHour(a: CheckAnswers, brush: Brush, hour: number, kid = false): CheckAnswers {
-  const base = a.clock ?? CLOCK_USUAL(kid);
-  const h = { ...base.h };
-  let bad = [...base.bad];
-  if (brush === "bad") bad = bad.includes(hour) ? bad.filter((x) => x !== hour) : [...bad, hour].sort((x, y) => x - y);
-  else if (h[String(hour)] === brush) delete h[String(hour)];
-  else h[String(hour)] = brush;
-  return { ...a, clock: { h, bad, edited: true } };
+/** 한 시 칠하기 · 지우기 (같은 붓으로 다시 누르면 지움) */
+export function paintHour(a: CheckAnswers, brush: Brush, hour: number): CheckAnswers {
+  const base = a.clock ?? EMPTY;
+  const on = brush === "bad" ? base.bad.includes(hour) : base.h[String(hour)] === brush;
+  return setHour(a, brush, hour, !on);
 }
-/** [이대로 맞아요] — 보통 하루를 내 값으로 */
-export const confirmUsualClock = (a: CheckAnswers, kid = false): CheckAnswers => ({ ...a, clock: CLOCK_USUAL(kid) });
+/** 하루 시계를 질문 4개로 나눔 — 칠할 것을 먼저 고르는 붓(모드)은 알아채기 어려워서 한 화면에 하나만 묻는다 (사용자 결정 2026-12-21, 원문 N:36028은 한 화면 + 붓 4개).
+ *  잠은 원을 끌어 칠하거나 잠드는 · 일어나는 시각 두 칸으로 한 번에 정하고, 중간에 깬 시각은 눌러 비운다. 식사 · 커피 · 차 · 불편한 때는 원에서 그 시각을 누르거나 끈다 */
+export const CLOCK_STEPS: { k: Brush; id: string; title: string; lead: string }[] = [
+  { k: "slp", id: "clock", title: "보통 몇 시에 자고 몇 시에 일어나세요?", lead: "원을 끌어 칠하거나 아래에서 골라 주세요. 중간에 깬 시각은 눌러서 비워요." },
+  { k: "meal", id: "clock:meal", title: "식사는 보통 몇 시에 하세요?", lead: "원에서 식사하는 시각을 누르거나 끌어 주세요." },
+  { k: "caf", id: "clock:caf", title: "커피 · 차는 몇 시에 드세요?", lead: "원에서 마시는 시각을 누르거나 끌어 주세요." },
+  { k: "bad", id: "clock:bad", title: "불편이 특히 심한 때가 있나요?", lead: "원에서 그 시각을 누르거나 끌어 주세요." },
+];
+
+/** 한 시를 켜거나 끄기 (끌어서 칠할 때 — 누른 첫 칸이 켜져 있었으면 지나가는 칸을 끄고, 아니면 켠다).
+ *  잠 위에 식사 · 커피·차를 칠하면 잠을 under에 남겨 두고, 그 칸을 지우면 잠이 돌아온다 */
+export function setHour(a: CheckAnswers, brush: Brush, hour: number, on: boolean): CheckAnswers {
+  const base = a.clock ?? EMPTY;
+  const k = String(hour);
+  if (brush === "bad") {
+    const bad = on ? [...new Set([...base.bad, hour])].sort((x, y) => x - y) : base.bad.filter((x) => x !== hour);
+    return { ...a, clock: { ...base, bad, edited: true } };
+  }
+  const h = { ...base.h };
+  const under = { ...base.under };
+  if (on) {
+    if (brush !== "slp" && h[k] === "slp") under[k] = "slp";
+    if (brush === "slp") delete under[k];
+    h[k] = brush;
+  } else if (h[k] === brush) {
+    if (under[k]) h[k] = under[k];
+    else delete h[k];
+    delete under[k];
+  }
+  return { ...a, clock: withUnder({ h, bad: base.bad, edited: true }, under) };
+}
+const withUnder = (c: CheckClock, under: Record<string, "slp">): CheckClock => (Object.keys(under).length ? { ...c, under } : c);
+
+/** 잠 구간: 잠드는 시각 ~ 일어나는 시각 (가장 긴 깨어 있는 때를 빼고 본 범위, 자정을 넘어도 하나) · n = 실제로 잔 시간 · wakes = 그 사이 깬 때 수.
+ *  중간에 깨는 사람도 있어 잠은 여러 칸으로 나뉠 수 있다 (사용자 결정 2026-12-21). 잠이 없으면 null */
+export function sleepRange(h: CheckClock["h"], under: CheckClock["under"] = {}): { from: number; to: number; n: number; wakes: number } | null {
+  // 범위는 식사 · 커피에 가려진 잠(under)까지 보고, 잔 시간은 보이는 잠 칸만 센다
+  const on = (x: number) => h[String((x + 24) % 24)] === "slp" || !!under?.[String((x + 24) % 24)];
+  const n = HOURS.filter((x) => h[String(x)] === "slp").length;
+  if (!n) return null;
+  if (HOURS.every(on)) return { from: 0, to: 0, n, wakes: 0 };
+  // 깨어 있는 덩어리들 (시작 · 길이)
+  const gaps: { at: number; len: number }[] = [];
+  for (const x of HOURS) {
+    if (on(x) || !on(x - 1)) continue;
+    let len = 0;
+    while (!on(x + len)) len++;
+    gaps.push({ at: x, len });
+  }
+  const big = gaps.reduce((a, b) => (b.len > a.len ? b : a));
+  return { from: (big.at + big.len) % 24, to: big.at, n, wakes: gaps.length - 1 };
+}
+
+/** 잠을 잠드는 시각 ~ 일어나는 시각 한 덩어리로 칠한다 (다른 잠 칸은 지움). 그 사이 식사 · 커피 칸은 그대로 두고 밑에 잠을 남긴다. 같은 시각이면 잠 없음 */
+export function setSleep(a: CheckAnswers, from: number, to: number): CheckAnswers {
+  const base = a.clock ?? EMPTY;
+  const h = Object.fromEntries(Object.entries(base.h).filter(([, v]) => v !== "slp"));
+  const under: Record<string, "slp"> = {};
+  for (let x = from; x !== to; x = (x + 1) % 24) {
+    if (h[String(x)]) under[String(x)] = "slp";
+    else h[String(x)] = "slp";
+  }
+  return { ...a, clock: withUnder({ h, bad: base.bad, edited: true }, under) };
+}
+
+/** [안 마셔요] · [없어요] — 그 종류 칸을 모두 비운다 (식사 · 커피 · 차 · 불편한 때) */
+export function clearBrush(a: CheckAnswers, brush: Brush): CheckAnswers {
+  const base = a.clock ?? EMPTY;
+  if (brush === "bad") return { ...a, clock: { h: base.h, bad: [], edited: true } };
+  let out: CheckAnswers = a.clock ? a : { ...a, clock: EMPTY };
+  for (const [k, v] of Object.entries(base.h)) if (v === brush) out = setHour(out, brush, Number(k), false);
+  return { ...out, clock: { ...out.clock!, edited: true } };
+}
+
 /** [모두 지우기] — 빈 시계를 내 값으로 (수면 시간 · 커피는 다시 묻는다) */
 export const clearClock = (a: CheckAnswers): CheckAnswers => ({ ...a, clock: { h: {}, bad: [], edited: true } });
 
@@ -77,7 +137,7 @@ function fromClock(a: CheckAnswers): { sleepH5?: { v: number; n: number }; caf?:
 }
 
 // ═════════ 생활 4화면 ═════════
-export type LifeScreenKey = "a" | "b" | "c" | "d";
+export type LifeScreenKey = "a" | "b" | "b2" | "c" | "d";
 export interface LifeQ {
   k: string;
   t: string;
@@ -91,7 +151,9 @@ export interface LifeQ {
 export const LIFE_SCREENS: { key: LifeScreenKey; title: string; lead: string }[] = [
   { key: "a", title: "식사 · 소변", lead: "평소 모습에 가장 가까운 것을 골라 주세요." },
   // b · c는 원문 화면에 도움말이 없다 (ik-lifeB · ik-lifeC)
-  { key: "b", title: "수면 · 운동 · 스트레스", lead: "" },
+  // 수면 · 운동 · 스트레스 한 화면은 휴대폰에서 넘쳐 둘로 나누고, 큰 제목을 묻는 말로 (시험 적용 · 사용자 결정 2026-12-21)
+  { key: "b", title: "평소 잠은 어떤가요?", lead: "" },
+  { key: "b2", title: "운동과 스트레스는 어느 정도인가요?", lead: "" },
   { key: "c", title: "술 · 담배 · 최근 변화", lead: "" },
   { key: "d", title: "평소 몸의 경향", lead: "평소 모습에 가장 가까운 것을 하나씩 골라 주세요." },
 ];
@@ -135,7 +197,8 @@ export const cafText = (age: number | null) => (age != null && age <= 12 ? "콜�
 const SCREEN_KEYS: Record<Exclude<LifeScreenKey, "d">, string[]> = {
   // '대변 모양'(stool4)은 묻지 않는다 — 원문 noStool (:59082-59099, 12.11 결정). 몸 그림 '변비' 등에서 접어 채운 값(lifeFold)은 그대로 쓴다
   a: ["mealAmt", "food", "con3"],
-  b: ["sleepH5", "sleepQ", "ex", "stress5"],
+  b: ["sleepH5", "sleepQ"],
+  b2: ["ex", "stress5"],
   c: ["alc", "smk", "caf", "chg"],
 };
 

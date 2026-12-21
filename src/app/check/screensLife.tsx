@@ -1,22 +1,20 @@
 // 상담 전 체크 화면 본문 — 하루 시계 · 생활 4화면 · 건강 · 질병 · 안전 7문항 · 부위 화면의 위험 신호 / 직접 쓰기 (티켓 #110).
 // 틀(제목 · 진행 · 이전 / 다음)은 CheckPage가 그린다. 어떤 문항이 보이는지는 규칙 모듈(rules/check/life.ts)이 정한다.
 // 근거(N:): 하루 시계 N:1805 · N:36028 · 생활 4화면 N:35859 · 해당 없으면 한 번에 N:59725 · 안전 N:14267 · 위험 신호 N:22182 · 직접 쓰기 N:22183.
-import { useState } from "react";
+import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Button, Chip, Notice, TextField } from "../../ui";
 import { SUICIDE_HOTLINE, URGENT_ADVICE, isSelfHarm, setEtc, toggleUrgent, urgentIn } from "../../rules/check/body";
 import {
   ANS3,
-  BRUSHES,
   DX,
   HOURS,
   SAFE_NOTE,
   THY,
   cafText,
-  clearClock,
+  clearBrush,
   clockCounts,
   clockSource,
   clockView,
-  confirmUsualClock,
   fillNone,
   lifeFold,
   lifeLeft,
@@ -25,6 +23,9 @@ import {
   lifeVal,
   openLife,
   paintHour,
+  setHour,
+  setSleep,
+  sleepRange,
   safetyFold,
   safetyList,
   safetyText,
@@ -45,112 +46,264 @@ import type { ScreenProps } from "./screens";
 const ctxOf = ({ facts, answers }: Pick<ScreenProps, "facts" | "answers">): LifeCtx => ({ answers, age: facts.age, sex: facts.sex, target: facts.target });
 
 // ═════════ 하루 시계 ═════════
+// 질문 4개로 나눔 — 화면마다 하나만 칠한다 (붓 고르기 없음 · 사용자 결정 2026-12-21). 원은 앞에서 답한 것까지 쌓아 보여 주고, 지금 묻는 것만 진하게.
 const KIND_NAME = { slp: "잠", meal: "식사", caf: "커피 · 차" } as const;
-const KIND_TAG = { slp: "잠", meal: "식사", caf: "커피" } as const;
-const PARTS: [string, number][] = [
-  ["새벽", 0],
-  ["오전", 6],
-  ["오후", 12],
-  ["저녁", 18],
-];
+const RING_LABELS = [0, 3, 6, 9, 12, 15, 18, 21];
+const R_IN = 50;
+const R_OUT = 92;
 
-/** 24시간 원 (보기용 · 읽는 프로그램에는 숨김 — 칠하는 것은 아래 시간 단추) */
-function ClockRing({ v }: { v: { h: Record<string, string>; bad: number[]; ghost: boolean } }) {
-  const arc = (h: number, r1: number, r2: number) => {
-    const a0 = (h / 24) * 2 * Math.PI - Math.PI / 2;
-    const a1 = ((h + 1) / 24) * 2 * Math.PI - Math.PI / 2;
-    const P = (r: number, a: number) => `${(100 + r * Math.cos(a)).toFixed(1)} ${(100 + r * Math.sin(a)).toFixed(1)}`;
-    return `M${P(r2, a0)} A${r2} ${r2} 0 0 1 ${P(r2, a1)} L${P(r1, a1)} A${r1} ${r1} 0 0 0 ${P(r1, a0)} Z`;
+const arcPath = (h: number, r1: number, r2: number) => {
+  const a0 = (h / 24) * 2 * Math.PI - Math.PI / 2;
+  const a1 = ((h + 1) / 24) * 2 * Math.PI - Math.PI / 2;
+  const P = (r: number, a: number) => `${(100 + r * Math.cos(a)).toFixed(1)} ${(100 + r * Math.sin(a)).toFixed(1)}`;
+  return `M${P(r2, a0)} A${r2} ${r2} 0 0 1 ${P(r2, a1)} L${P(r1, a1)} A${r1} ${r1} 0 0 0 ${P(r1, a0)} Z`;
+};
+
+/** 원 위 한 점 → 몇 시 칸 (가운데에서 본 각도, 12시 방향이 0시) */
+function hourAt(svg: SVGSVGElement, x: number, y: number): number | null {
+  const r = svg.getBoundingClientRect();
+  if (!r.width) return null;
+  // viewBox -18 -18 236 236 · 가운데 (100, 100)
+  const cx = r.left + (r.width * 118) / 236;
+  const cy = r.top + (r.height * 118) / 236;
+  const a = (Math.atan2(y - cy, x - cx) + Math.PI / 2 + 2 * Math.PI) % (2 * Math.PI);
+  return Math.floor((a / (2 * Math.PI)) * 24) % 24;
+}
+
+/** 원을 끄는 손길: 누른 칸 → 지나간 칸들 → 뗌. 움직이지 않고 떼면 누르기 (원문 끌기 :36027 · 누르기 data-ck :36034) */
+export interface RingStroke {
+  down: (h: number) => void;
+  move: (h: number) => void;
+  /** moved = 끌었음. false면 그냥 누른 것 */
+  up: (moved: boolean, h: number) => void;
+}
+
+/** 24시간 원 — 칸마다 누르는 단추이자 끌어서 칠하는 판 (키보드는 칸마다 Enter · Space) */
+function ClockRing({ v, brush, center, onTap, stroke }: { v: { h: Record<string, string>; bad: number[] }; brush: Brush; center: [string, string?]; onTap: (h: number) => void; stroke: RingStroke }) {
+  const drag = useRef<{ h0: number; last: number; moved: boolean } | null>(null);
+  const swallow = useRef(false); // 손길로 이미 처리한 뒤 따라오는 click은 무시
+  const seg = (e: ReactPointerEvent) => {
+    const d = (e.target as Element).getAttribute?.("data-h");
+    return d == null ? null : Number(d);
+  };
+  const onDown = (e: ReactPointerEvent<SVGSVGElement>) => {
+    const h = seg(e);
+    if (h == null) return;
+    drag.current = { h0: h, last: h, moved: false };
+    swallow.current = true;
+    stroke.down(h);
+  };
+  const onMove = (e: ReactPointerEvent<SVGSVGElement>) => {
+    const d = drag.current;
+    if (!d) return;
+    const h = hourAt(e.currentTarget, e.clientX, e.clientY);
+    if (h == null || h === d.last) return;
+    if (!d.moved) e.currentTarget.setPointerCapture?.(e.pointerId);
+    d.last = h;
+    d.moved = true;
+    stroke.move(h);
+  };
+  const onUp = () => {
+    const d = drag.current;
+    drag.current = null;
+    if (d) stroke.up(d.moved, d.h0);
   };
   return (
-    <svg className={v.ghost ? "check-ring check-ring--ghost" : "check-ring"} viewBox="0 0 200 200" aria-hidden="true" focusable="false">
+    <svg className="check-ring" viewBox="-18 -18 236 236" role="group" aria-label="하루 시계" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
+      {HOURS.map((h) => {
+        const kind = v.h[String(h)] as keyof typeof KIND_NAME | undefined;
+        const bad = v.bad.includes(h);
+        // 지금 묻는 것만 진하게 (불편한 때 화면은 바깥 띠가 주인공이라 안쪽은 옅게)
+        const dim = kind && (brush === "bad" || kind !== brush);
+        const label = `${h}시 · ${kind ? KIND_NAME[kind] : "비어 있음"}${bad ? " · 불편이 심한 때" : ""}`;
+        return (
+          <path
+            key={h}
+            d={arcPath(h, R_IN, R_OUT)}
+            data-h={h}
+            className={["check-ring-seg", `check-ring-seg--${kind ?? "none"}`, dim && "is-dim"].filter(Boolean).join(" ")}
+            role="button"
+            tabIndex={0}
+            aria-label={label}
+            aria-pressed={brush === "bad" ? bad : kind === brush}
+            onClick={() => {
+              if (swallow.current) {
+                swallow.current = false;
+                return;
+              }
+              onTap(h);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onTap(h);
+              }
+            }}
+          />
+        );
+      })}
       {HOURS.map((h) => (
-        <path key={h} d={arc(h, 54, 84)} className={`check-ring-seg check-ring-seg--${v.h[String(h)] ?? "none"}`} />
+        <path key={`b${h}`} d={arcPath(h, R_OUT + 3, R_OUT + 9)} data-h={h} className={v.bad.includes(h) ? "check-ring-bad check-ring-bad--on" : "check-ring-bad"} aria-hidden="true" />
       ))}
-      {HOURS.map((h) => (
-        <path key={`b${h}`} d={arc(h, 88, 96)} className={v.bad.includes(h) ? "check-ring-bad check-ring-bad--on" : "check-ring-bad"} />
-      ))}
-      {[0, 6, 12, 18].map((h) => {
+      {RING_LABELS.map((h) => {
         const a = (h / 24) * 2 * Math.PI - Math.PI / 2;
         return (
-          <text key={h} className="check-ring-label" x={100 + 38 * Math.cos(a)} y={100 + 38 * Math.sin(a) + 4} textAnchor="middle">
-            {h}시
+          <text key={h} className="check-ring-label" x={100 + 110 * Math.cos(a)} y={100 + 110 * Math.sin(a) + 5} textAnchor="middle" aria-hidden="true">
+            {h}
           </text>
         );
       })}
+      <text className="check-ring-mid" x="100" y={center[1] ? 98 : 106} textAnchor="middle" aria-hidden="true">
+        {center[0]}
+      </text>
+      {center[1] && (
+        <text className="check-ring-mid-sub" x="100" y="120" textAnchor="middle" aria-hidden="true">
+          {center[1]}
+        </text>
+      )}
     </svg>
   );
 }
 
-export function ClockScreen({ facts, answers, onChange }: ScreenProps) {
-  const [brush, setBrush] = useState<Brush>("slp");
-  const kid = facts.target === "kid";
-  const v = clockView(answers, kid);
+const hourList = (hs: number[]) => hs.map((h) => `${h}시`).join(" · ");
+
+export function ClockScreen({ screen, answers, onChange }: ScreenProps) {
+  const brush = (screen.arg ?? "slp") as Brush;
+  const v = clockView(answers);
   const n = clockCounts(v);
-  const word = BRUSHES.find((b) => b.k === brush)!;
+  const hoursOf = (b: Brush) => (b === "bad" ? v.bad : HOURS.filter((h) => v.h[String(h)] === b));
+  if (brush === "slp") return <SleepClock answers={answers} onChange={onChange} />;
+  const name = brush === "bad" ? "불편이 심한 때" : KIND_NAME[brush];
+  const hs = hoursOf(brush);
+  const count = brush === "bad" ? `${n.bad}칸` : `${n[brush]}번`;
+  const none = brush === "caf" ? "안 마셔요" : brush === "bad" ? "없어요" : null;
+  const stroke = useBrushStroke(answers, onChange, brush);
   return (
-    <div className="check-body">
-      <fieldset className="check-q">
-        <legend className="check-q-legend">칠할 것 고르기</legend>
-        <div className="check-chips">
-          {BRUSHES.map((b) => (
-            <Chip key={b.k} selected={brush === b.k} onChange={() => setBrush(b.k)}>
-              {b.t} {n[b.k]}
-              {b.unit}
-            </Chip>
-          ))}
-        </div>
-      </fieldset>
-      <ClockRing v={v} />
+    <div className="check-body check-clock">
+      <ClockRing v={v} brush={brush} center={[`${brush === "caf" ? "커피 · 차" : brush === "bad" ? "불편한 때" : name} ${count}`]} onTap={(h) => onChange(paintHour(answers, brush, h))} stroke={stroke} />
       <p className="check-note" aria-live="polite">
-        {v.ghost
-          ? "옅은 칸은 보통 하루 예시예요 · 누르면 내 하루로 바뀌고, [이대로 맞아요]를 눌러도 저장돼요"
-          : `잠 ${n.slp}시간 · 식사 ${n.meal}번 · 커피 · 차 ${n.caf}번 · 불편이 심한 때 ${n.bad}칸`}
+        {hs.length ? `${name}: ${hourList(hs)}` : `아직 고른 시각이 없어요`}
       </p>
-      {PARTS.map(([name, from]) => (
-        <fieldset key={name} className="check-q">
-          <legend className="check-clock-part">
-            {name} · {from}~{from + 5}시
-          </legend>
-          <div className="check-hours">
-            {HOURS.slice(from, from + 6).map((h) => {
-              const kind = v.h[String(h)] as keyof typeof KIND_NAME | undefined;
-              const bad = v.bad.includes(h);
-              return (
-                <button
-                  key={h}
-                  type="button"
-                  className={["check-hour", `check-hour--${kind ?? "none"}`, bad && "check-hour--bad", v.ghost && "check-hour--ghost"].filter(Boolean).join(" ")}
-                  aria-label={`${h}시 · ${kind ? KIND_NAME[kind] : "비어 있음"}${bad ? " · 불편이 심한 때" : ""}`}
-                  title={`지금 칠하는 것: ${word.t}`}
-                  onClick={() => onChange(paintHour(answers, brush, h, kid))}
-                >
-                  <span className="check-hour-h">{h}시</span>
-                  <span className="check-hour-t">
-                    {kind ? KIND_TAG[kind] : "·"}
-                    {bad ? " !" : ""}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </fieldset>
-      ))}
-      <div className="check-clock-actions">
-        {v.ghost && (
-          <Button variant="secondary" onClick={() => onChange(confirmUsualClock(answers, kid))}>
-            이대로 맞아요
-          </Button>
-        )}
-        <Button variant="quiet" onClick={() => onChange(clearClock(answers))}>
-          모두 지우기
-        </Button>
+      {none && (
+        <div className="check-clock-actions">
+          <Chip selected={!!answers.clock && hs.length === 0} onChange={() => onChange(clearBrush(answers, brush))}>
+            {none}
+          </Chip>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** 원 칸 누르기 · 끌기로 한 종류를 켜고 끈다 — 끌 때는 누른 첫 칸이 켜져 있었으면 지나가는 칸을 끄고, 아니면 켠다.
+ *  빠르게 끌어도 답이 밀리지 않게 마지막 답을 들고 간다 */
+function useBrushStroke(answers: ScreenProps["answers"], onChange: ScreenProps["onChange"], brush: Brush): RingStroke {
+  const cur = useRef(answers);
+  cur.current = answers;
+  const paint = useRef(true);
+  const put = (h: number) => {
+    cur.current = setHour(cur.current, brush, h, paint.current);
+    onChange(cur.current);
+  };
+  return {
+    down: (h) => {
+      const v = clockView(cur.current);
+      paint.current = !(brush === "bad" ? v.bad.includes(h) : v.h[String(h)] === brush);
+      put(h);
+    },
+    move: put,
+    up: () => {},
+  };
+}
+
+/** 잠 — 원을 누르거나 끌어 칠하고(중간에 깬 시각은 눌러 비움), 아래 두 칸으로 잠드는 · 일어나는 시각을 한 번에 정한다 (같은 값 · 미리 칠한 값 없음, 사용자 결정 2026-12-21) */
+function SleepClock({ answers, onChange }: Pick<ScreenProps, "answers" | "onChange">) {
+  const v = clockView(answers);
+  const r = sleepRange(v.h, v.under);
+  // 두 칸 가운데 하나만 고른 동안은 이 화면에만 들고 있는다
+  const [half, setHalf] = useState<{ from: number | null; to: number | null }>({ from: null, to: null });
+  const from = r?.from ?? half.from;
+  const to = r?.to ?? half.to;
+  const pick = (f: number | null, t: number | null) => {
+    if (f != null && t != null) {
+      setHalf({ from: null, to: null });
+      onChange(setSleep(answers, f, t));
+    } else setHalf({ from: f, to: t });
+  };
+  const stroke = useBrushStroke(answers, onChange, "slp");
+  const line = !r
+    ? "잠든 때부터 일어난 때까지 원을 끌거나, 아래에서 골라 주세요"
+    : `${r.from}시에 자서 ${r.to}시에 일어나요 · 잠 ${r.n}시간${r.wakes ? ` · 중간에 깸 ${r.wakes}번` : ""}`;
+  const field = (label: string, val: number | null, set: (h: number) => void) => (
+    <label className="ui-field">
+      <span className="ui-field-label">{label}</span>
+      <select className="ui-field-input" value={val ?? ""} onChange={(e) => set(Number(e.target.value))}>
+        <option value="" disabled>
+          고르기
+        </option>
+        {HOURS.map((h) => (
+          <option key={h} value={h}>
+            {h}시
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+  return (
+    <div className="check-body check-clock">
+      <ClockRing
+        v={v}
+        brush="slp"
+        center={r ? [`잠 ${r.n}시간`, r.wakes ? `중간에 깸 ${r.wakes}번` : `${r.from}시 ~ ${r.to}시`] : ["잠"]}
+        onTap={(h) => onChange(paintHour(answers, "slp", h))}
+        stroke={stroke}
+      />
+      {/* 원 가운데 · 아래 두 칸과 같은 말이라 화면에는 안 보이고 읽는 프로그램에만 (사용자 결정 2026-12-21) */}
+      <p className="ui-visually-hidden" aria-live="polite">
+        {line}
+      </p>
+      <div className="check-clock-sleep">
+        {field("잠드는 시각", from, (h) => pick(h, to))}
+        {field("일어나는 시각", to, (h) => pick(from, h))}
       </div>
     </div>
   );
 }
 
 // ═════════ 생활 4화면 ═════════
+// 보기 그림 — 원문 그림 부품 그대로 (BOWL · CUP · LV :35910-35921). 그림은 보조라 읽는 프로그램에는 숨기고 글자와 같이 둔다 (사용자 결정 2026-12-21)
+const FigSvg = ({ w, children }: { w: number; children: React.ReactNode }) => (
+  <svg className="check-opt-fig" width={w} height={36} viewBox={`0 0 ${w} 36`} aria-hidden="true" focusable="false">
+    {children}
+  </svg>
+);
+const BOWL_LID = ["M12 17c6-3 26-3 32 0z", "M10 17c2-9 34-9 36 0z", "M8 17c0-15 40-15 40 0z"];
+const bowl = (i: number) => (
+  <FigSvg w={56}>
+    <path className="check-opt-fig-fill" d={BOWL_LID[i]} />
+    <path className="check-opt-fig-line" d="M6 17h44c0 10-8 17-22 17S6 27 6 17z" />
+  </FigSvg>
+);
+const cup = (i: number) => (
+  <FigSvg w={40}>
+    <path className="check-opt-fig-water" d="M9 14h22l-2.4 20H11.4z" fillOpacity={[0.15, 0.45, 0.8][i]} />
+    <path className="check-opt-fig-line check-opt-fig-nofill" d="M7 4h26l-3 30H10z" />
+  </FigSvg>
+);
+/** 세 칸 막대 — n칸을 채움 (운동 · 스트레스) */
+const level = (n: number) => (
+  <svg className="check-lv" width={24} height={18} viewBox="0 0 24 18" aria-hidden="true" focusable="false">
+    {[[1, 10, 6], [9, 6, 10], [17, 2, 14]].map(([x, y, h], i) => (
+      <rect key={i} x={x} y={y} width={6} height={h} rx={1.5} className={i < n ? "is-on" : undefined} />
+    ))}
+  </svg>
+);
+const OPT_FIG: Record<string, { kind: "fig" | "lv"; draw: (i: number) => React.ReactNode }> = {
+  mealAmt: { kind: "fig", draw: bowl },
+  con3: { kind: "fig", draw: cup },
+  ex: { kind: "lv", draw: (i) => level(i + 1) },
+  stress5: { kind: "lv", draw: (i) => level(i + 1) },
+};
 const labelsOf = (q: LifeQ, v: number | number[]) => (Array.isArray(v) ? v : [v]).map((x) => lifeOpt(q.k, x)).join(" · ");
 
 function LifeRow({ q, c, onChange }: { q: LifeQ; c: LifeCtx; onChange: (a: ScreenProps["answers"]) => void }) {
@@ -170,15 +323,17 @@ function LifeRow({ q, c, onChange }: { q: LifeQ; c: LifeCtx; onChange: (a: Scree
     );
   const val = lifeVal(c, q.k);
   const on = (v: number) => (Array.isArray(val) ? val.includes(v) : val === v);
+  const fig = OPT_FIG[q.k];
   return (
     <fieldset className="check-q">
       <legend className="check-q-legend">
         {title}
         {q.multi && <span className="check-q-multi"> · 여러 개</span>}
       </legend>
-      <div className="check-chips">
-        {q.o.map(([v, t]) => (
-          <Chip key={v} selected={on(v)} onChange={() => onChange(setLife(c.answers, q.k, v, c))}>
+      <div className={fig ? "check-chips check-chips--fig" : "check-chips"}>
+        {q.o.map(([v, t], i) => (
+          <Chip key={v} selected={on(v)} className={fig ? `check-chip-${fig.kind}` : undefined} onChange={() => onChange(setLife(c.answers, q.k, v, c))}>
+            {fig?.draw(i)}
             {t}
           </Chip>
         ))}
@@ -200,7 +355,7 @@ export function LifeScreen({ screen, facts, answers, onChange, onGo }: ScreenPro
       {fromClock.length > 0 && (
         <p className="check-clk">
           <span>하루 시계에서 가져왔어요 · {fromClock.join(" · ")}</span>
-          <button type="button" className="ui-btn ui-btn--quiet" onClick={() => onGo("clock")}>
+          <button type="button" className="ui-btn ui-btn--quiet" onClick={() => onGo(key === "c" ? "clock:caf" : "clock")}>
             시계 고치기
           </button>
         </p>
@@ -303,35 +458,48 @@ export function SafetyScreen({ facts, answers, onChange }: ScreenProps) {
 }
 
 // ═════════ 몸 그림 부위 화면 — 바로 진료가 먼저인 증상 · 그 밖에 · 직접 쓰기 ═════════
-export function UrgentAndEtc({ ri, answers, onChange }: { ri: number; answers: ScreenProps["answers"]; onChange: ScreenProps["onChange"] }) {
+export function UrgentAndEtc({ ri, answers, onChange, hideUrgent }: { ri: number; answers: ScreenProps["answers"]; onChange: ScreenProps["onChange"]; hideUrgent?: boolean }) {
   const picked = urgentIn(answers, ri);
+  const etc = answers.body.etc?.[String(ri)] ?? "";
+  // 직접 쓰기는 접어 둔다 — 눌러야 칸이 열린다 (적은 글이 있으면 열린 채) (사용자 결정 2026-12-21)
+  const [etcOpen, setEtcOpen] = useState(etc !== "");
   return (
     <>
-      <div className="check-urgent">
-        <fieldset className="check-q">
-          <legend className="check-q-legend check-q-legend--small">바로 진료가 먼저인 증상</legend>
-          <div className="check-chips">
-            {urgentOf(ri).map((s) => (
-              <Chip key={s.id} selected={answers.body.urgent?.includes(s.id) ?? false} onChange={() => onChange(toggleUrgent(answers, s.id))}>
-                {s.t}
-              </Chip>
-            ))}
-          </div>
-        </fieldset>
-      </div>
+      {etcOpen ? (
+        <TextField
+          label="목록에 없는 증상"
+          hint="목록에 없는 불편함을 적어 주세요"
+          maxLength={200}
+          autoFocus={etc === ""}
+          value={etc}
+          onChange={(e) => onChange(setEtc(answers, ri, e.target.value))}
+        />
+      ) : (
+        <button type="button" className="check-row-btn" onClick={() => setEtcOpen(true)}>
+          + 목록에 없는 증상 적기
+        </button>
+      )}
+      {/* 원문처럼 붉은 경고 칸 (원문 :22307 chip(…,'warn')) · 이름은 원문 '바로 진료가 먼저인 증상' 대신 문장으로 (사용자 결정 2026-12-21) */}
+      {(!hideUrgent || picked.length > 0) && (
+        <div className="check-urgent check-urgent--warn">
+          <fieldset className="check-q">
+            <legend className="check-q-legend check-sec">이런 증상은 병원 진료가 먼저예요</legend>
+            <div className="check-chips">
+              {urgentOf(ri).map((s) => (
+                <Chip key={s.id} className="check-chip-warn" selected={answers.body.urgent?.includes(s.id) ?? false} onChange={() => onChange(toggleUrgent(answers, s.id))}>
+                  {s.t}
+                </Chip>
+              ))}
+            </div>
+          </fieldset>
+        </div>
+      )}
       {picked.length > 0 && (
         <Notice tone="danger" title="병원 진료가 먼저예요">
           <p>{URGENT_ADVICE}</p>
           {picked.some(isSelfHarm) && <p>{SUICIDE_HOTLINE}</p>}
         </Notice>
       )}
-      <TextField
-        label="그 밖에 · 직접 쓰기"
-        hint="목록에 없는 불편함을 적어 주세요"
-        maxLength={200}
-        value={answers.body.etc?.[String(ri)] ?? ""}
-        onChange={(e) => onChange(setEtc(answers, ri, e.target.value))}
-      />
     </>
   );
 }

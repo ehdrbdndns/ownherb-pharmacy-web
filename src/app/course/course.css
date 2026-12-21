@@ -5,29 +5,17 @@
   gap: var(--space-4);
 }
 
-/* 119 띠: 화면 맨 위 얇은 경고 띠 (원문 A .kq119 — #3A2422 바탕 · 빨강계 글자) */
-.course-safety.ui-notice {
-  margin: 0;
-  padding: var(--space-2) var(--space-3);
-  gap: var(--space-2);
-}
-
-.course-safety .ui-notice-title {
-  color: var(--color-danger);
-  font-size: var(--font-size-small);
-  font-weight: var(--font-weight-regular);
-}
-
-/* 휴대폰 한 줄 · PC 두 칸 (왼쪽: 알림 · 인사 · 진행 · 오늘 복약 / 오른쪽: 컨디션 · 글자 크게 · 질문 · 다음 상담) */
+/* 휴대폰 한 줄 · PC 두 칸 (왼쪽: 알림 · 인사 · 진행 · 오늘 복약 / 오른쪽: 컨디션 · 글자 크게 · 작은 칸 · 최근 답변) */
 .course-grid {
   display: grid;
   gap: var(--space-4);
 }
 
+/* 원문 홈은 칸 사이가 좁다(g5h gap 6) — 사이 8 하한으로 */
 .course-col {
   display: grid;
   align-content: start;
-  gap: var(--space-4);
+  gap: var(--space-2);
   min-width: 0;
 }
 
@@ -39,19 +27,14 @@
   }
 }
 
-/* ── 인사 · 맞춤 한약 ── */
-/* 인사: 큰 가는 명조 + 금빛 번짐 (원문 A 6단계 '최○○님, 오늘 몸은 어떠세요?') */
+/* ── 인사 · 맞춤 한약 (원문 kq-hi: 명조 22 가는 제목 · 아래 작은 글 14) ── */
 .course-greeting {
-  padding: var(--space-4) 0;
+  padding: var(--space-2) 0 0;
 }
 
 .course-greeting h2 {
-  margin: 0 0 var(--space-2);
+  margin: 0 0 var(--space-1);
   font-size: var(--font-size-h1);
-}
-
-.course-greeting .course-med-sub {
-  color: var(--color-text-control);
 }
 
 .course-greeting p {
@@ -59,11 +42,9 @@
 }
 
 .course-med {
-  font-size: var(--font-size-lead);
-}
-
-.course-med-sub {
   color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-medium);
 }
 
 .course-muted {
@@ -72,22 +53,25 @@
   font-size: var(--font-size-small);
 }
 
-/* ── 진행 고리 + 다음 점검 + 점검 날 칩 + 날짜 띠 ── */
+/* ── 진행 칸 (원문 g5p): 고리 | 다음 점검 + 칩 → 날짜 띠. 칸은 아래 헤어라인만 (B-8 kq-card) ── */
 .course-progress {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-2);
+  padding: var(--space-3) 0 var(--space-2);
+  box-shadow: var(--shadow-hairline);
 }
 
 .course-progress-top {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-3);
 }
 
+/* 고리 88px (원문 DS.ring size 88 · 굵기 10은 svg 속성) */
 .course-ring {
   position: relative;
-  width: calc(var(--space-12) * 3);
+  width: calc(var(--space-12) + var(--space-10));
   aspect-ratio: 1;
 }
 
@@ -97,20 +81,19 @@
   height: 100%;
 }
 
-/* 진행 고리: 금 고리 (원문 A ds-ring) — 바탕 고리는 깊은 면, 채움은 각진 끝 */
 .course-ring-track,
 .course-ring-fill {
   fill: none;
-  stroke-width: 8px;
 }
 
+/* 바탕 고리는 옅은 밝은 고리, 채움은 금색 둥근 끝 (원문 ds-ring-tr · ds-ring-a) */
 .course-ring-track {
-  stroke: var(--color-surface-sunken);
+  stroke: var(--color-text-body);
 }
 
 .course-ring-fill {
   stroke: var(--color-accent);
-  stroke-linecap: butt;
+  stroke-linecap: round;
 }
 
 .course-ring-text {
@@ -119,34 +102,27 @@
   display: grid;
   place-content: center;
   margin: 0;
-  text-align: center;
-}
-
-.course-ring-main {
-  color: var(--color-accent-hover);
-  font-family: var(--font-family-serif);
-  font-size: var(--font-size-h2);
-  font-weight: var(--font-weight-light);
-  line-height: var(--line-height-heading);
-}
-
-.course-ring-sub {
+  padding: var(--space-3);
   color: var(--color-text-muted);
   font-size: var(--font-size-small);
-}
-
-/* 다 드신 뒤: '다 드신 뒤 n일'이 길어 본문 크기로 줄이고 고리 안쪽 폭에서 낱말 단위로 줄바꿈 (390px · 글자 크게 1.2배에서도 고리 밖으로 안 나감) */
-.course-ring--after .course-ring-text {
-  padding: var(--space-5);
+  line-height: var(--line-height-heading);
+  text-align: center;
   word-break: keep-all;
 }
 
-.course-ring--after .course-ring-main {
-  font-size: var(--font-size-body);
+.course-ring-main {
+  font-weight: var(--font-weight-medium);
 }
 
+.course-next {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+/* 다음 점검: 명조 20 가는 글 (원문 g5p-c b) */
 .course-next-title {
-  margin: 0 0 var(--space-1);
+  margin: 0;
   color: var(--color-text);
   font-family: var(--font-family-serif);
   font-size: var(--font-size-h2);
@@ -155,177 +131,319 @@
   line-height: var(--line-height-heading);
 }
 
-.course-next-sub {
-  margin: 0 0 var(--space-3);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-small);
-}
-
+/* 점검 날 칩: 한 줄에 똑같이 나눈 44px 칸 · 아래 헤어라인 (원문 g5p-ch · B-8 b8opt) */
 .course-chips {
   display: flex;
-  flex-wrap: wrap;
   gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-/* 3일 · 7일 · 21일: 각진 윤곽 칸 (원문 A) */
+.course-chips li {
+  flex: 1;
+  min-width: 0;
+}
+
 .course-chip {
-  padding: var(--space-2) var(--space-4);
-  border: var(--border-width) solid var(--color-line-strong);
-  border-radius: var(--radius-sm);
-  color: var(--color-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap-min);
+  padding: 0 var(--space-1);
+  box-shadow: var(--shadow-hairline);
+  color: var(--color-text-control);
   font-size: var(--font-size-body);
-}
-
-.course-chip[data-next] {
-  border-color: var(--color-accent);
-  box-shadow: inset 0 0 0 var(--border-width) var(--color-accent);
-  color: var(--color-accent-hover);
   font-weight: var(--font-weight-medium);
+  text-decoration: none;
+  white-space: nowrap;
 }
 
-.course-chip[data-passed] {
-  border-style: dashed;
+/* 답한 점검: 안쪽 1px 완료색 상자 (원문 .ok) */
+.course-chip[data-done] {
+  box-shadow: inset 0 0 0 var(--border-width) var(--color-ok);
   color: var(--color-text-muted);
 }
 
-.course-strip {
+/* 지금 답할 점검: 누르면 점검이 열린다 — 금색 윤곽 */
+a.course-chip[data-open] {
+  box-shadow: inset 0 0 0 var(--border-width) var(--color-accent);
+  color: var(--color-accent-hover);
+}
+
+@media (hover: hover) {
+  a.course-chip[data-open]:hover {
+    background: var(--color-accent-soft);
+  }
+}
+
+/* 날짜 띠 (원문 DS.band: 위 '오늘' 표 자리 · 옅은 금 판 16 · 채움 8 · 점 12 · 아래 눈금 글) */
+.course-band {
   padding-top: var(--space-6);
 }
 
-/* 날짜 띠: 옅은 금 판 위 가는 막대 (원문 A 날짜 띠 rgba(216,184,120,.14)) */
-.course-strip-track {
+.course-band-track {
   position: relative;
-  height: var(--space-2);
-  border-radius: var(--radius-sm);
+  height: var(--space-4);
   background: var(--color-accent-soft);
 }
 
-.course-strip-fill {
-  height: 100%;
-  border-radius: var(--radius-sm);
-  background: var(--color-accent);
+.course-band-fill {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  height: var(--space-2);
+  transform: translateY(-50%);
+  border-radius: var(--radius-pill);
+  background: var(--color-text-body);
 }
 
-.course-strip-tick {
+.course-band-dot {
   position: absolute;
   top: 50%;
   width: var(--space-3);
   height: var(--space-3);
   transform: translate(-50%, -50%);
-  border: var(--border-width-strong) solid var(--color-text-control);
   border-radius: var(--radius-pill);
-  background: var(--color-bg);
+  background: var(--color-danger);
+  box-shadow: 0 0 0 var(--border-width-strong) var(--color-line-strong);
 }
 
-.course-strip-tick[data-passed] {
-  background: var(--color-text-control);
+/* 지난 점검 날: 옅은 금 점 (원문 ds-t-navy) */
+.course-band-dot[data-passed] {
+  background: var(--color-accent-soft);
 }
 
-/* '오늘' 알약: 옅은 금 판 + 주의색 글자 (원문 A 작은 태그 N:58127). 가로 당김은 CourseHome DayStrip이 위치 비율대로 준다(띠 밖으로 안 나가게) */
-.course-strip-today {
+.course-band-now {
+  position: absolute;
+  top: calc(var(--space-1) * -1);
+  bottom: calc(var(--space-1) * -1);
+  width: var(--border-width-strong);
+  transform: translateX(-50%);
+  background: var(--color-accent-soft);
+}
+
+/* '오늘' 표: 옅은 금 판 + 흐린 글. 가로 당김은 CourseHome DayBand가 위치 비율대로 준다(띠 밖으로 안 나가게) */
+.course-band-today {
   position: absolute;
   bottom: calc(100% + var(--space-1));
-  transform: translateX(-50%);
   padding: 0 var(--space-2);
-  border-radius: var(--radius-sm);
   background: var(--color-accent-soft);
-  color: var(--color-warn);
+  color: var(--color-text-muted);
   font-size: var(--font-size-small);
   font-weight: var(--font-weight-medium);
   white-space: nowrap;
 }
 
-/* ── 오늘 복약 (시간 크게 · 누르는 곳 없음) ── */
-.course-doses-note {
-  margin: 0 0 var(--space-3);
+.course-band-ticks {
+  position: relative;
+  height: var(--space-5);
+  margin-top: var(--space-1);
   color: var(--color-text-muted);
   font-size: var(--font-size-small);
 }
 
+.course-band-ticks span {
+  position: absolute;
+  top: 0;
+  white-space: nowrap;
+}
+
+/* ── 칸 머리 (원문 kq-ch: 굵은 글 16 | 오른쪽 작은 글 14) · 칸은 아래 헤어라인만 ── */
+.course-card {
+  padding: var(--space-3) 0;
+  box-shadow: var(--shadow-hairline);
+}
+
+.course-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+}
+
+.course-card-head h3 {
+  margin: 0;
+  color: var(--color-text-body);
+  font-family: var(--font-family);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-body);
+}
+
+.course-card-head span {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.course-ended .course-card-head h3 {
+  font-size: var(--font-size-h3);
+}
+
 /* 복용 멈춤 안내 (연락 전 안전 신호) — 글로 전하고 주의색은 덧붙임 */
-.course-doses-stop {
+.course-card-head .course-doses-stop {
   color: var(--color-warn);
   font-weight: var(--font-weight-medium);
 }
 
+/* ── 오늘 복약 줄: 왼쪽 '아침 / 탕약 1봉' · 오른쪽 시간 (명조 가는 큰 글, 원문 fik-tm) ── */
 .course-dose-list {
   display: grid;
-  margin: 0;
+  margin: var(--space-2) 0 0;
   padding: 0;
   list-style: none;
 }
 
 .course-dose {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas:
-    "what time"
-    "state time";
+  display: flex;
   align-items: center;
-  gap: 0 var(--space-3);
-  padding: var(--space-3) 0;
-  border-top: var(--border-width) solid var(--color-line);
-}
-
-.course-dose:first-child {
-  border-top: 0;
-  padding-top: 0;
-}
-
-/* 복약 시각: 금색 가는 명조 큰 숫자 (원문 A 26px 이상 숫자) */
-.course-dose-time {
-  grid-area: time;
-  color: var(--color-accent);
-  font-family: var(--font-family-serif);
-  font-size: var(--font-size-display);
-  font-weight: var(--font-weight-light);
-  line-height: var(--line-height-heading);
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-1) 0;
 }
 
 .course-dose-what {
-  grid-area: what;
-  font-size: var(--font-size-lead);
+  display: grid;
 }
 
-.course-dose-state {
-  grid-area: state;
+.course-dose-what b {
+  color: var(--color-text-body);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-medium);
+}
+
+.course-dose-what small {
   color: var(--color-text-muted);
   font-size: var(--font-size-small);
 }
 
-.course-dose-state:empty {
-  display: none;
+.course-dose-time {
+  color: var(--color-text);
+  font-family: var(--font-family-serif);
+  font-size: var(--font-size-h1);
+  font-weight: var(--font-weight-light);
+  letter-spacing: var(--tracking-title);
+  line-height: var(--line-height-heading);
 }
 
-.course-dose[data-state="next"] .course-dose-state {
-  color: var(--color-accent);
-  font-weight: var(--font-weight-bold);
+/* ── 지금 컨디션 남기기 (원문 g5-main: 왼쪽 맞춤 · 둥근 + 36 · 굵은 글 18 · 작은 글 14) ── */
+.course-main.ui-btn {
+  justify-content: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-4);
+  letter-spacing: normal;
+  text-align: left;
 }
 
-.course-dose[data-state="past"] .course-dose-time,
-.course-dose[data-state="past"] .course-dose-what {
-  color: var(--color-text-muted);
+.course-main-ic {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--space-8) + var(--space-1));
+  height: calc(var(--space-8) + var(--space-1));
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-soft);
 }
 
-/* ── 지금 컨디션 · 작은 칸 ── */
-.course-cond {
+.course-main-text {
   display: grid;
-  gap: var(--space-2);
-  text-align: center;
 }
 
-/* 단추가 둘이면 반씩, 하나면(다음 상담이 이미 있음) 한 줄 가득 */
-.course-pair {
+.course-main-text b {
+  font-size: var(--font-size-lead);
+  font-weight: var(--font-weight-medium);
+}
+
+.course-main-text small {
+  color: var(--color-text-control);
+  font-size: var(--font-size-small);
+}
+
+/* ── 한 줄 단추 (원문 ap20-sz · g5-an: 48 높이 · 왼쪽 맞춤 · 아래 헤어라인) ── */
+.course-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--space-12);
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  background: transparent;
+  box-shadow: var(--shadow-hairline);
+  color: var(--color-text-control);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.course-row b {
+  color: var(--color-text);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-medium);
+}
+
+@media (hover: hover) {
+  .course-row:hover,
+  .course-tile:hover {
+    background: var(--color-accent-soft);
+  }
+}
+
+/* 최근 답변: '최근 답변'(금 14) + 질문 글(16, 한 줄 줄임) + › */
+.course-ans b {
+  flex: none;
+  color: var(--color-accent);
+  font-size: var(--font-size-small);
+}
+
+.course-ans span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-text);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── 작은 칸 (원문 g5-t: 72 이상 · 금 아이콘 위 · 굵은 글 16 · 작은 글 14 · 아래 헤어라인) ── */
+.course-tiles {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
   gap: var(--space-2);
 }
 
-.course-pair .ui-btn {
-  padding-left: var(--space-3);
-  padding-right: var(--space-3);
+.course-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: calc(var(--space-12) + var(--space-6));
+  padding: var(--space-2) var(--space-3);
+  box-shadow: var(--shadow-hairline);
+  color: var(--color-accent);
+  text-align: left;
+  text-decoration: none;
+}
+
+.course-tile span {
+  display: grid;
+}
+
+.course-tile b {
+  color: var(--color-text);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-medium);
+  line-height: var(--line-height-heading);
+}
+
+.course-tile small {
+  color: var(--color-text-control);
+  font-size: var(--font-size-small);
 }

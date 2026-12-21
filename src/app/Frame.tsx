@@ -46,12 +46,15 @@ export function Frame() {
   // 홈(/) · /start는 화면 안에 작은 OWNHERB(로고 링크)가 있다 — 앱 시작 · 2단계 홈. 6단계 복약 중 홈은 머리 로고 그대로.
   // 알림톡 링크(/r/예약코드)는 확인한 뒤 홈(/)으로 가므로 그동안도 머리 로고 줄을 두지 않는다 — 앱 시작 화면 위에 로고 줄이 끼었다 빠지지 않게 (#127)
   const ownLogo = pathname === "/start" || pathname.startsWith(LINK_PREFIX) || (pathname === "/" && !data.inCourse);
+  // 동의 설정(/start/consent)은 머리 띠 '동의 설정'이 있어 위 로고 줄이 불필요 — 뺀다 (사용자 결정 2026-12-18)
+  // 연결 · 로그인(/start/link, 이름 · 번호)도 같은 까닭으로 위 로고 줄을 뺀다 (사용자 결정 2026-12-18)
+  const noLogo = ownLogo || pathname === "/start/consent" || pathname === "/start/link";
   return (
     <FrameRefresh.Provider value={reload}>
       <ScrollToTop />
       {/* 탭 틀 · 온보딩 틀을 같은 부품으로 — 틀이 바뀌어도 본문을 다시 그리지 않는다 (AppShell) */}
       {/* 상담 전 체크는 원문 휴대폰 체크처럼 탭 없이 로고 + 아래 '이전 / 다음' 띠만 (#135 사용자 결정) — 주소로 바로 정해 탭이 깜빡이지 않게 */}
-      <AppShell tabs={data.shell === "tabs" && pathname !== "/check"} logo={!ownLogo} />
+      <AppShell tabs={data.shell === "tabs" && pathname !== "/check"} logo={!noLogo} />
     </FrameRefresh.Provider>
   );
 }

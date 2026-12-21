@@ -74,6 +74,11 @@ describe("확정된 네이버 예약 — 칸이 열린다", () => {
     expect(slot).toHaveAttribute("href", "/check");
     expect(slot).toHaveAttribute("data-state", "open");
     expect(slot).toHaveAccessibleDescription("미리 해 두면 상담 때 한약사와 더 자세히 이야기할 수 있어요");
+    // 안내 문장은 단추 밖, 바로 아래 (사용자 결정 2026-12-21 — 단추 안 긴 문장이 어색함). 단추 글은 제목 하나
+    expect(slot).toHaveTextContent(/^상담 전 체크하기$/);
+    const lead = screen.getByText("미리 해 두면 상담 때 한약사와 더 자세히 이야기할 수 있어요");
+    expect(slot).not.toContainElement(lead);
+    expect(slot.nextElementSibling).toBe(lead);
     expect(tabNames()).toEqual(["홈", "상담", "내 경과", "내 정보"]);
 
     await user.click(slot);
@@ -107,7 +112,7 @@ describe("수령 뒤 — 탭 넷 그대로 · 다음 상담 확정 때 카드 �
 });
 
 describe("예약 없는 홈 (#124)", () => {
-  it("모양: 작은 OWNHERB · 이름 님 · 큰 '아직 예약이 없어요' · '상담 예약하기' 칸(체크 칸과 같은 모양 · 보조 설명 없음 · 네이버 예약) · 119 안내", async () => {
+  it("모양: 작은 OWNHERB · 이름 님 · 큰 '아직 예약이 없어요' · '상담 예약하기' 칸(체크 칸과 같은 모양 · 보조 설명 없음 · 네이버 예약) · 안내(119 문장 없음)", async () => {
     renderApp({ mock: linkedMock({ now: NOW }) });
     const hero = await screen.findByTestId("stage-none");
     expect(within(hero).getByRole("link", { name: "오너브 처음 화면" })).toHaveTextContent(/^OWNHERB$/);
@@ -118,7 +123,9 @@ describe("예약 없는 홈 (#124)", () => {
     expect(slot).toHaveClass("home-check", "glow-box");
     expect(slot).toHaveTextContent(/^상담 예약하기$/);
     expect(slot).not.toHaveAccessibleDescription();
-    expect(screen.getByText("진단이 아닌 상담 참고용이에요. 숨쉬기 어렵거나 가슴이 아프면 바로 119에 연락하세요.")).toBeInTheDocument();
+    // '숨쉬기 어렵거나 가슴이 아프면 바로 119에 연락하세요.'는 홈에서 뺀다 (사용자 결정 2026-12-18)
+    expect(screen.getByText("진단이 아닌 상담 참고용이에요.")).toBeInTheDocument();
+    expect(screen.queryByText(/119/)).toBeNull();
     expect(screen.queryByRole("group", { name: "날짜" })).toBeNull();
   });
 

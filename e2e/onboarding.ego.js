@@ -3,7 +3,7 @@
 //   → 틀린 링크(/r/…)는 일반 시작 화면 → 시연 페이지 '네이버 예약 들어옴'(이름 · 번호) → [알림톡 링크 열기] 주소로 앱 시작 → [이름 · 전화번호로 시작]
 //   → 이름 · 번호(원문 글 · [확인하고 시작]은 모양이 맞아야 · 틀리면 원문 안내 카드 알림 · 인증번호 없음) → 동의 → 'OOO 님 · 상담까지 1일' · [네이버 예약에서 바꾸기 · 취소] · 칸 열림
 //   → (예약 취소 흉내) 예약 없는 홈('아직 예약이 없어요' · '상담 예약하기' 칸 = 네이버 새 탭 · 주소 /check도 안 열림 · /book → 홈) → 예약 되살림 → 하루 넘김 → '오늘 상담이 있어요'
-//   → 시연 페이지 '수령 완료' → 6단계 탭 넷 · 다음 상담 카드 [네이버 예약 열기] = 네이버 새 탭 → 시연 페이지 '네이버 예약 들어옴'(3일 뒤) → '다음 상담까지 3일' + 카드 안 체크 칸 · 읽기만 하는 예약 카드
+//   → 시연 페이지 '수령 완료' → 6단계 탭 넷 · 작은 칸 [다음 상담 · 네이버 예약] = 네이버 새 탭 → 시연 페이지 '네이버 예약 들어옴'(3일 뒤) → '다음 상담까지 3일' + 카드 안 체크 칸 · 읽기만 하는 예약 카드
 //   앱 안 예약(날짜 · 시간 고르기 · 신청 · 승인 대기 · 시간 제안 · 거절 · 만료)은 없다 (ADR 0003)
 //   화면마다: 가장 작은 글자 ≥ 14 · 입력 글자 ≥ 16 · 누르는 곳 ≥ 44 · 누르는 곳 사이 ≥ 8 · 대비 ≥ 4.5 · 가로 넘침 없음
 // 실행: e2e/run-e2e.sh onboarding   (스크린샷: SHOTS=/절대/경로 e2e/run-e2e.sh onboarding)
@@ -62,7 +62,7 @@ const measure = () => ev(() => {
     }
   }
   // 고정 띠(아래 탭) 밑 · 바로 옆을 지나가는 본문 단추는 사이를 재지 않는다 — check · journey와 같은 잣대 (#122 탭이 생기며 붙임)
-  const overlays = [...document.querySelectorAll('[data-testid="main-nav"]')];
+  const overlays = [...document.querySelectorAll('[data-testid="main-nav"], .start-actions--sticky')];
   const reachable = (el) => {
     if (overlays.some((o) => o.contains(el))) return true;
     const r = el.getBoundingClientRect();
@@ -108,15 +108,15 @@ const FOUR = "홈,상담,내 경과,내 정보";
 const slotState = () => ev(() => document.querySelector('[data-testid="check-card"]')?.getAttribute("data-state") || "");
 /** 로고 링크 수 · 틀 머리 로고 줄 유무 */
 const logos = () => ev(() => ({ links: document.querySelectorAll('a[aria-label="오너브 처음 화면"]').length, head: !!document.querySelector(".onb-head, .shell-top") }));
-const NOTE = "이름 · 번호가 네이버 예약과 같은지 확인해 주세요. 그래도 안 되면 약국에 말씀해 주세요.";
+const NOTE = "이름과 번호가 네이버 예약과 같은지 확인해 주세요. 그래도 안 되면 약국에 말씀해 주세요.";
 /** [확인하고 시작]이 눌리는가 */
 const loginEnabled = () => ev(() => { const b = [...document.querySelectorAll("main button")].find((e) => e.textContent.trim() === "확인하고 시작"); return !!b && !b.disabled; });
-/** 이름 · 번호 (#127 · 원문 :18593~18601) → 틀린 이름이면 원문 안내 카드 알림 → 맞는 이름 → 전체 동의. 이름 · 번호 화면에서 시작 */
+/** 이름 · 번호 (#127 · 원문 :18593~18601) → 틀린 이름이면 토스트 알림 (안내 문단 · 카드는 뺌, 사용자 결정 2026-12-18) → 맞는 이름 → 전체 동의. 이름 · 번호 화면에서 시작 */
 const linkAndConsent = async (shotLink, shotConsent) => {
   await waitH1("예약하신 이름과 전화번호를 넣어 주세요");
   const copy = await textOf("main");
-  for (const t of ["네이버 예약 때 쓰신 그대로요. 처음이면 연결, 다시 오셨으면 로그인이에요. 방법은 같아요.", "연결이 안 되면", NOTE])
-    if (!copy.includes(t)) throw new Error("원문 글 없음: " + t);
+  for (const t of ["쓰신 그대로요", "연결이 안 되면", NOTE])
+    if (copy.includes(t)) throw new Error("뺀 글이 남음: " + t);
   if (/인증번호|예약 정보로 채우기/.test(copy)) throw new Error("인증번호 · 시험 단추가 있어요");
   if (await loginEnabled()) throw new Error("비어 있는데 [확인하고 시작]이 눌려요");
   await p.fill('input[autocomplete="name"]', "김지우");
@@ -124,14 +124,13 @@ const linkAndConsent = async (shotLink, shotConsent) => {
   if (await loginEnabled()) throw new Error("번호 모양이 틀린데 [확인하고 시작]이 눌려요");
   await p.fill('input[type="tel"]', "010-1234-5678");
   if (!(await loginEnabled())) throw new Error("[확인하고 시작]이 안 눌려요");
-  // 예약과 다른 이름 → 연결 안 됨 · 원문 안내 카드를 알림으로
+  // 예약과 다른 이름 → 연결 안 됨 · 토스트
   await p.click("loc=role:button[name='확인하고 시작']", { label: "확인하고 시작 (틀린 이름)" });
-  await p.waitForSelector('[data-testid="start-help"][role="alert"]', { state: "visible", timeout: 10000 });
+  await p.waitForSelector('[data-testid="connect-toast"][role="alert"]', { state: "visible", timeout: 10000 });
+  if ((await textOf(tid("connect-toast"))) !== NOTE) throw new Error("토스트 글 " + (await textOf(tid("connect-toast"))));
   // 머리 띠 (원문 :18594): 제목 '연결 · 로그인' · 뒤로 → 앱 시작
   const bar = await ev(() => { const b = document.querySelector('[data-testid="onb-bar"]'); const a = b?.querySelector('a[aria-label="뒤로"]'); return b && { title: b.textContent.trim(), back: a?.getAttribute("href") }; });
   if (!bar || !bar.title.includes("연결 · 로그인") || bar.back !== "/start") throw new Error("머리 띠 " + JSON.stringify(bar));
-  const focused = await ev(() => document.activeElement?.getAttribute("data-testid"));
-  if (focused !== "start-help") throw new Error("알림 카드로 초점이 가지 않았어요: " + focused);
   if (shotLink) await shotLink();
   const d1 = await checkDesign("이름 · 번호 (안 맞음)");
   await p.fill('input[autocomplete="name"]', "김지수");
@@ -248,7 +247,7 @@ async function journey(S) {
     await shot("06-today", false);
     return await checkDesign("상담 날");
   });
-  await step(`${S.name}: 상담 날 시연 페이지 '수령 완료' → 6단계 탭 넷 · 다음 상담 카드 [네이버 예약 열기] = 네이버 예약`, async () => {
+  await step(`${S.name}: 상담 날 시연 페이지 '수령 완료' → 6단계 탭 넷 · 작은 칸 [다음 상담 · 네이버 예약] = 네이버 예약`, async () => {
     // 상담 다음 날까지 받지 않으면 진행 중인 예약이 없어 홈이 예약 없는 홈이 된다 (#124) — 상담 날 받는다
     await demo("demo-pickup-done");
     await waitSel("course-home");
@@ -256,8 +255,8 @@ async function journey(S) {
     const tabs = await tabState();
     if (tabs.names.join(",") !== FOUR) throw new Error("수령 뒤 탭 " + tabs.names.join(","));
     if (await has(tid("onboarding-frame"))) throw new Error("온보딩 틀이 남음");
-    const next = await ev(() => { const a = [...document.querySelectorAll("main a")].find((e) => e.textContent.trim() === "네이버 예약 열기"); if (a) a.setAttribute("data-e2e", "next-book"); return !!a; });
-    if (!next || !(await naverLink('[data-e2e="next-book"]'))) throw new Error("[네이버 예약 열기]가 네이버 예약 링크가 아님");
+    const next = await ev(() => { const a = [...document.querySelectorAll("main a.course-tile")].find((e) => /다음 상담\s*네이버 예약/.test(e.textContent.trim())); if (a) a.setAttribute("data-e2e", "next-book"); return !!a; });
+    if (!next || !(await naverLink('[data-e2e="next-book"]'))) throw new Error("작은 칸 [다음 상담]이 네이버 예약 링크가 아님");
     await shot("07-course");
     return await checkDesign("복약 중 홈");
   });

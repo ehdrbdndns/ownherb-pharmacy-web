@@ -72,7 +72,8 @@ export function figureParts(a: CheckAnswers, mode: "pick" | "more"): Record<stri
       const pm = partMax(a, p);
       const st: PartState = {};
       if (sel) st.pressed = true;
-      if (mode === "pick" && sel) st.on = true;
+      // 다른 부위 화면에서도 새로 고른(아직 안 마친) 부위는 켜짐 색 — 원문은 이 화면에서 늘 꺼져 눌러도 그림이 그대로였다 (사용자 결정 2026-12-21)
+      if (sel && (mode === "pick" || !dn)) st.on = true;
       if (dn && (pm.n > 0 || sel)) st.done = true;
       if (mode === "more" && dn && pm.n) {
         st.value = pm.m ?? 1;

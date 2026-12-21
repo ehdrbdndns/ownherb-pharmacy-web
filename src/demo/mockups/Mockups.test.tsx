@@ -41,7 +41,7 @@ describe("대표 화면 시안 /mockups (시연 · 개발용, 전달 때 지움)
       if (screenId !== "check") {
         expect(screen.getAllByText("김지수님을 위한 맞춤 한약").length).toBeGreaterThan(0);
         expect(screen.getAllByText(/8일째/).length).toBeGreaterThan(0);
-        expect(screen.getAllByRole("button", { name: "지금 컨디션 남기기" })).toHaveLength(1);
+        expect(screen.getAllByRole("button", { name: /^지금 컨디션 남기기/ })).toHaveLength(1);
         expect(screen.getByRole("region", { name: "이어서 받기 자리" })).toBeInTheDocument();
         // 오늘 복약은 시간표만 (원문과 같음)
         expect(screen.queryByRole("button", { name: /먹었어요|건너뛰기/ })).not.toBeInTheDocument();

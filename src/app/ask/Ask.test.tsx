@@ -132,10 +132,10 @@ describe("한약사에게 묻기", () => {
     expect(await screen.findByText("12월 14일 (월) 16:00까지")).toBeInTheDocument();
   });
 
-  it("홈의 [한약사에게 질문]으로도 들어간다", async () => {
+  it("홈의 작은 칸 [한약사 질문]으로도 들어간다", async () => {
     const { user } = renderApp({ now: MON_1400_KST });
     await completePickup(user);
-    await user.click(await screen.findByRole("link", { name: "한약사에게 질문" }));
+    await user.click(await screen.findByRole("link", { name: /^한약사 질문/ }));
     expect(await screen.findByRole("link", { name: "질문 남기기" })).toBeInTheDocument();
   });
 

@@ -7,6 +7,7 @@
 import type { CheckAnswers } from "../../api/check";
 import { pickedIds, picksIn, type Facts } from "./order";
 import { GOAL_BY_KEY, cellOn, cellsOf, extraList, extraVal, pregAsk, pregAsked } from "./goals";
+import { goalQText } from "./goalQs";
 import { ANS3, THY, healthEff, lifeOpt, lifeVal, safetyList, type LifeCtx } from "./life";
 import { REGIONS, SYM_BY_ID } from "./symptoms";
 
@@ -67,7 +68,8 @@ export function reviewBoard(f: Facts): ReviewBoard {
   if (goalDoor) {
     add("관심 분야", "pin", /* 용어집: 고민 분야로 시작의 분야 */ a.goal ? GOAL_BY_KEY[a.goal].t : "", "goal");
     const on = a.goal ? cellsOf(a.goal, f.sex).filter((c) => cellOn(a, c)).map((c) => c.label) : [];
-    add("분야별 체크", "check", /* 용어집: 분야 체크 */ a.goal ? (on.length ? on.join(" · ") : "해당 없음") : "", "goal-check");
+    // 분야 추가 질문 답은 같은 칸 뒤에 (사용자 결정 2026-12-18)
+    add("분야별 체크", "check", /* 용어집: 분야 체크 */ a.goal ? [on.length ? on.join(" · ") : "해당 없음", ...goalQText(f, a)].join(" · ") : "", "goal-check");
   } else {
     add("불편한 곳", "pin", /* 용어집: 몸 그림 */ bodyText(a), "body", { wide: true });
   }
@@ -112,7 +114,7 @@ export function reviewBoard(f: Facts): ReviewBoard {
   }
 
   const deep = pickedIds(a).filter((id) => a.body.picks[id].fromGoalCheck);
-  if (goalDoor && deep.length) add("자세히 여쭤볼 증상", "search", /* 용어집: 증상 (고른 증상 자세히) */ deep.map((id) => SYM_BY_ID[id].t).join(" · "), `since:${deep[0]}`);
+  if (goalDoor && deep.length) add("자세히 여쭤볼 증상", "search", /* 용어집: 증상 (고른 증상 자세히) */ deep.map((id) => SYM_BY_ID[id].t).join(" · "), `deep:${deep[0]}`);
 
   const adhd = extraList(a).find((x) => x.id === "adhd");
   if (adhd) add("주의력결핍 약", "doc", /* 용어집: 추가 안전 확인 */ ANS3[extraVal(a, adhd) ?? -1] ?? DASH, "extra:adhd");

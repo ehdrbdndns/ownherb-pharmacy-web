@@ -165,7 +165,8 @@ export function topOf(ri: number, sex: CheckSex | null, picked: Iterable<string>
 export const SEARCH_LABEL = "증상 찾기";
 const SEARCH_EX = ["두통", "저림", "속쓰림", "저림", "변비", "쥐", "땀"];
 /** 입력 칸 안내 글 — 부위마다 예시 (원문 :22180) */
-export const searchPlaceholder = (ri: number) => `증상 찾기 (예: ${SEARCH_EX[ri]})`;
+// 사용자 결정 2026-12-21: 원문 '증상 찾기 (예: …)' → '증상 이름으로 찾기 (예: …)'
+export const searchPlaceholder = (ri: number) => `증상 이름으로 찾기 (예: ${SEARCH_EX[ri]})`;
 /** 찾는 글 — 앞뒤 빈칸을 빼고, 한글을 자모로 나눠 적어도 같게(NFC) */
 const clean = (q: string) => q.normalize("NFC").trim();
 /**

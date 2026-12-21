@@ -47,7 +47,8 @@ describe("이어서 받기 카드 — 노출 기간", () => {
     await screen.findAllByText(/다 드신 뒤 1일/);
     const card = screen.getByTestId("continue-card");
     expect(within(card).getByText("다 드신 뒤 1일")).toBeInTheDocument();
-    expect(screen.queryByText(/다 드신 지/)).not.toBeInTheDocument();
+    // 홈의 끝난 줄은 원문 글 그대로 '다 드신 지 n일째' (원문 f3-end, 사용자 결정 2026-12-21 원문 홈과 맞추기)
+    expect(screen.getByText("복약이 끝났어요 · 다 드신 지 1일째")).toBeInTheDocument();
   });
 
   it("다 드신 뒤에는 광고 수신 칸에 '다 드시기 전에'가 없다", async () => {
@@ -66,7 +67,7 @@ describe("이어서 받기 카드 — 노출 기간", () => {
     expect(within(await screen.findByTestId("continue-card")).getByText("다 드신 뒤 14일")).toBeInTheDocument();
 
     await user.click(screen.getByTestId("demo-advance")); // 29일째
-    await screen.findAllByText(/다 드신 뒤 15일/);
+    await screen.findByText("복약이 끝났어요 · 다 드신 지 15일째");
     expect(screen.queryByTestId("continue-card")).not.toBeInTheDocument();
   });
 });
@@ -169,12 +170,11 @@ describe("조제 보류 · 진료 뒤 재방문 카드", () => {
 });
 
 describe("복약 끝난 홈 · 자녀 띠", () => {
-  it("다 드신 뒤에는 '복약이 끝났어요 · 다 드신 뒤 n일'이고 오늘 복약 시간표는 없다", async () => {
+  it("다 드신 뒤에는 '복약이 끝났어요 · 다 드신 지 n일째'(원문 f3-end 한 줄)이고 오늘 복약 시간표는 없다", async () => {
     const { user } = renderApp({ now: MON_1400_KST });
     const home = await pickup(user, { receivedOn: "2026-11-25" }); // 14일치, 20일째 = 다 드신 뒤 6일
     const ended = within(home).getByRole("region", { name: "복약이 끝났어요" });
-    expect(within(ended).getByText("다 드신 뒤 6일")).toBeInTheDocument();
-    expect(within(ended).getByText(/오늘 먹을 약은 없어요/)).toBeInTheDocument();
+    expect(within(ended).getByText("복약이 끝났어요 · 다 드신 지 6일째")).toBeInTheDocument();
     expect(within(home).queryByRole("region", { name: "오늘 복약" })).not.toBeInTheDocument();
   });
 

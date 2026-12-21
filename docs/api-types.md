@@ -87,7 +87,7 @@ type LinkStatus = { linked: false } | { linked: true; name: string; phone: strin
 |---|---|---|---|
 | `status` | 없음 | `LinkStatus` | — |
 | `openLink` | `linkCode: string` | `boolean` | 알림톡 링크 열기 — 그 예약이 있고 열 수 있으면(확정 · 날짜가 지나지 않음) true. 틀렸거나 취소됐거나 오래됐으면 false, 까닭 · 예약 내용은 알려 주지 않는다 |
-| `connect` | `input: ConnectInput` | `LinkStatus` | 연결하기 — 링크의 예약과 이름 · 번호가 맞으면 연결. 링크 없이(linkCode null) · 링크의 예약이 그새 취소 · 지났으면 전에 연결한 이름 · 번호만. 맞지 않으면 ApiError("no-match"), 이름 · 번호 모양이 틀리면 ApiError("invalid-input") |
+| `connect` | `input: ConnectInput` | `LinkStatus` | 연결하기 — 링크의 예약과 이름 · 번호가 맞으면 연결. 링크 없이(linkCode null) · 링크의 예약이 그새 취소 · 지났으면 전에 연결한 이름 · 번호이거나 열 수 있는 네이버 예약(확정 · 날짜가 지나지 않음)의 예약자와 같은 이름 · 번호 (사용자 결정 2026-12-18). 맞지 않으면 ApiError("no-match"), 이름 · 번호 모양이 틀리면 ApiError("invalid-input") |
 | `consent` | 없음 | `AppConsent \| null` | 앱 동의 기록 (아직 안 했으면 null). 처음 한 번만 받는다 (#109) |
 | `saveConsent` | `input: AppConsentInput` | `AppConsent` | 앱 동의 저장 (처음). 필수 셋이 다 아니면 ApiError("invalid-input"), 연결 전이면 ApiError("not-linked") |
 | `updateOptional` | `opt: Partial<Record<AppOptKey, boolean>>` | `AppConsent` | 선택 동의 바꾸기 ('내 정보'). 동의 기록이 없으면 ApiError("not-found") |
@@ -257,6 +257,14 @@ type GoalKey = "뷰티" | "다이어트" | "여성" | "수면" | "원기" | "소
 type ExtraId = "purge" | "oc" | "adhd" | "hrt";
 ```
 
+### `GoalQId`
+
+분야 추가 질문 (원문 QBANK :2763 · 고객 화면 분야 추가 확인, 사용자 결정 2026-12-18) — 질문 · 보기는 rules/check/goalQs.ts
+
+```ts
+type GoalQId = | "dtTerm" | "dtPrior" | "dtWater" | "dtBinge" | "dtThy" | "dtMens" | "fmCycle" | "fmPainkill" | "fmAmt" | "fmFibroid" | "kdParent" | "kdYear" | "kdPuberty" | "kdClinic" | "kdGh" | "enStart" | "enCaf" | "enSkip" | "enCheckup" | "mlNight" | "mlAlc" | "mlRecov" | "mlUro" | "btArea" | "btWater" | "btStool" | "btMens" | "digestWhen" | "dgStool" | "dgAlc" | "dgCold" | "slFall" | "slWake" | "slCaf" | "slNight" | "slPill" | "slStress" | "slSnore" | "slShift";
+```
+
 ### `PregId`
 
 생리 · 임신 · 수유 질문 (N:56000 부근 PGQ) — 값 0 아니요 · 1 예 · 2 모름. 만 15~18세는 maybe 하나만
@@ -321,6 +329,7 @@ type CheckSex = "여" | "남";
 | `h` | `Record<string, "slp" \| "meal" \| "caf">` | 예 | — |
 | `bad` | `number[]` | 예 | — |
 | `edited` | `boolean` | 예 | — |
+| `under` | `Record<string, "slp">` | 아니오 | 식사 · 커피·차를 칠해 가려진 잠 칸 — 그 칸을 지우면 잠이 돌아온다 (버그 고침 2026-12-21: 지우면 잠도 사라졌다). 잠 시간은 h의 잠 칸만 센다 |
 
 ### `LifeAnswers`
 
@@ -370,9 +379,12 @@ type LifeAnswers = Record<string, number | number[]>;
 | `health` | `CheckHealth` | 아니오 | — |
 | `core` | `CheckCore` | 아니오 | 보낼 때만 붙는다 (보낸 뒤 읽기용) |
 | `goal` | `GoalKey \| null` | 예 | 고민 분야로 시작했을 때 고른 분야 하나 (불편한 곳으로 시작하면 null) |
-| `skipChk` | `true` | 아니오 | '이 단계 건너뛰기'를 눌렀나 — 분야 추가 확인 · 고른 증상 자세히를 상담 때 한약사와 (원문 pro56Skip :20294 · skip56). 자세히 빈 칸이 막지 않는다 |
+| `skipChk` | `true` | 아니오 | '추가 질문 모두 건너뛰기'(원문 '이 단계 건너뛰기')를 눌렀나 — 분야 추가 확인 · 고른 증상 자세히를 상담 때 한약사와 (원문 pro56Skip :20294 · skip56). 자세히 빈 칸이 막지 않는다 |
 | `chk` | `string[]` | 예 | 분야 체크 가운데 '체크만 하는 칸'(몸 그림 증상과 안 이어진 칸) 이름표. 이어진 칸은 body.picks에서 읽는다 |
 | `extra` | `Partial<Record<ExtraId, 0 \| 1 \| 2>>` | 예 | 추가 안전 확인 답. 피임약 · 토함은 예일 때 chk에도 켜진다 |
+| `goalQ` | `Partial<Record<GoalQId, number>>` | 아니오 | 분야 추가 질문 답 — 보기 번호 (보기는 goalQs.ts GOAL_QS). 안 골라도 된다. 글 칸 질문은 '모름'만 여기에 |
+| `goalMemo` | `Partial<Record<GoalQId, string>>` | 아니오 | 분야 추가 질문의 글 칸 답 (아이 '최근 1년 키 변화' — 원문 qt54) |
+| `parentH` | `{ f?: number; m?: number }` | 아니오 | 아이 부모 키 cm (원문 ph72: 아빠 f · 엄마 m) — 한약사가 중간 부모 키를 계산한다 |
 | `mens` | `number \| null` | 예 | 지난 생리 양: 0 없음 · 1 적음 · 2 보통 · 3 많음 (여자 만 15~55세) |
 | `mensDetail` | `{ lmp?: string; col?: number; clot?: number }` | 아니오 | 생리 자세히 (생리 양이 '없음'이 아닐 때, 원문 g6 서랍 :36252 · MQ :25412). lmp = 마지막 생리 시작일 YYYY-MM-DD 또는 "unknown"(모름) · col = 생리혈 색 MENS_COLOR 번호 · clot = 덩어리 MENS_CLOT 번호. 생리 양을 '없음'으로 고르면 지운다 |
 | `preg` | `Partial<Record<PregId, 0 \| 1 \| 2>>` | 예 | — |

@@ -80,7 +80,7 @@ src/
                         · /start/consent 앱 동의 · ConsentStep(동의 화면)) · StageHome(2단계 홈 원문 A 모양 가운데 한 줄: OWNHERB → 이름 →
                         '오늘 상담이 있어요' · '상담까지 n일' → 큰 시각 → 장소 → '네이버 예약에서 바꾸기 · 취소'(늘 보임) → 체크 칸 → 119 안내
                         · NoBookingHome: 같은 틀에 '아직 예약이 없어요' → '상담 예약하기' 칸 → 119 안내) · onboarding.css
-    course/             6단계 복약 중 홈 (#113 · #117): CourseHome(안전 → 인사 → 진행 고리 · 점검 칩 · 열린 점검 카드 → 오늘 복약 → 컨디션 · 글자 크게 · 질문 → 다음 상담 카드 [네이버 예약 열기](늘 보임), 네이버 예약이 확정돼 들어오면 '다음 상담까지 n일' 띠 + 읽기만 하는 예약 카드)
+    course/             6단계 복약 중 홈 (#113 · #117): CourseHome(원문 최종 홈 짜임: 인사 → 진행 칸(고리 · 다음 점검 · 점검 날 칩 — 답할 점검 칩이 [오늘의 점검] 링크 · 날짜 띠) → 오늘 복약 → [지금 컨디션 남기기] · 글자 크게 보기 · 작은 칸(한약사 질문 · 다음 상담 네이버 예약) · 최근 답변, 네이버 예약이 확정돼 들어오면 '다음 상담까지 n일' 띠 + 읽기만 하는 예약 카드)
                         · ContinueCard(이어서 받기) · HoldCard(조제 보류 · 진료 뒤 재방문) · course.css · continue.css
     checkin/            6단계 오늘의 점검(/check-in) · 지금 컨디션(/condition) (#114): CheckInPages · CheckInFlow(QuestionFrame 위 한 화면 한 문항 n/N) · screens · ResultView · signals(안전 신호 · 경보 표시)
     progress/           6단계 내 경과 (/progress, #115): ProgressPage(경과 리포트 · 보류 안내 · 내 기록 막대 불편 합계 0~60) · progress.css

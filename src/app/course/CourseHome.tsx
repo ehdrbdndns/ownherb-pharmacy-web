@@ -1,23 +1,24 @@
-// 복약 중 홈 (티켓 #113). 정보 순서는 시안 선택(노트 06 ②)을 따른다:
-//  안전 안내 → 인사 · 맞춤 한약 → 진행 고리 + 다음 점검 + 점검 날 칩 → 날짜 띠 → 오늘 복약(시간 크게) → 지금 컨디션 → 글자 크게 → 작은 칸(질문) → 다음 상담 카드(원문 :18755)
-// 휴대폰은 한 줄, PC(1024px~)는 두 칸: 왼쪽(경보 · 인사 · 진행 · 오늘 복약) / 오른쪽(컨디션 · 글자 크게 · 질문 · 다음 상담).
-// 근거: 새 기준 raw/assignment/v3/ownherb-pharmacy-v13.15R.html:46855-46906 (홈) · :52266 (오늘 복약은 시간표만).
+// 복약 중 홈 (티켓 #113). 원문 최종 홈(G-app5 ⑥ xHome, 원문 :46855-46906 · CSS :46722-46775 · B-8 겉모습)과 같은 짜임 (사용자 결정 2026-12-21 "원문의 홈 화면과 맞추기"):
+//  인사(명조 제목 + 맞춤 한약 · n일치 중 n일째) → 진행 칸(고리 + 다음 점검 + 점검 날 칩 3 · 7 · 21일 + 날짜 띠) → 오늘 복약(시간 크게)
+//  → [지금 컨디션 남기기](큰 단추 · 1분 · 마지막 기록) → 글자 크게 보기(한 줄) → 작은 칸(한약사 질문 · 다음 상담 네이버 예약) → 최근 답변 한 줄.
+//  원문의 '건강 앱 연결' 칸은 우리 앱에 없어 뺀다. 원문처럼 '오늘의 점검' 카드는 따로 없고, 답할 점검 날 칩을 누르면 점검이 열린다(원문 kqDay).
+// 휴대폰은 한 줄, PC(1024px~)는 두 칸: 왼쪽(경보 · 인사 · 진행 · 오늘 복약) / 오른쪽(컨디션 · 글자 크게 · 작은 칸 · 최근 답변).
 // 뒤 티켓 자리: 지금 컨디션 #114 · 한약사 질문 #116 (아래 'SLOT' 표시).
 // #117: 이어서 받기 · 보류 카드는 진행(3 · 4) 바로 아래, 오늘 복약(5) 위 — 정보 순서 안. 복약이 끝나면 오늘 복약 대신 '복약이 끝났어요'. 아이 계정은 인사 위에 자녀 띠.
 import { useState } from "react";
 import { Link } from "react-router";
-import { formatDay, formatSlot } from "../../api/clock";
+import { formatSlot } from "../../api/clock";
 import { useNow } from "../../api/context";
-import type { Booking, CheckInRecord, ContinueMarketing, Course, CourseAlert, CourseCheck, CourseHold, SafetyLevel } from "../../api/types";
+import type { Booking, CheckInRecord, ContinueMarketing, Course, CourseAlert, CourseCheck, CourseHold, Question, SafetyLevel } from "../../api/types";
 import { openAlerts, openCheckIn } from "../../rules/course/checkin";
 import { stopLevel } from "../../rules/course/safety";
 import { continueWindow } from "../../rules/course/continueRules";
 import { dayNumber, nextCheck } from "../../rules/course/schedule";
 import { daysUntil, targetLabel } from "../../rules/booking";
-import { kstDate, kstTime } from "../../rules/date";
+import { kstDate } from "../../rules/date";
 import { getTextSize } from "../../design/textSize";
 import { saveTextSize } from "../me/textSizePref";
-import { Button, Card, Notice } from "../../ui";
+import { Card } from "../../ui";
 import { CheckSlot } from "../check/CheckSlot";
 import { AlertNotice, SafetySignal } from "../checkin/signals";
 import { ContinueCard } from "./ContinueCard";
@@ -38,143 +39,152 @@ export interface CourseHomeProps {
   checkIns: CheckInRecord[];
   /** 경보 (#114) — 연락 필요가 있으면 '약국이 연락드릴게요' */
   alerts: CourseAlert[];
+  /** 한약사에게 보낸 질문 (작은 칸 '답변 n개' · 최근 답변 한 줄) */
+  questions: Question[];
   onChanged: () => void;
 }
 
-/** 안전 안내 한 줄 (옛 SAFE_T 119 단계와 같은 증상). 아이콘 + 글 — 색만으로 전하지 않는다 */
-function Safety() {
-  return <Notice tone="danger" title="숨이 차거나 입술 · 목이 붓거나 가슴이 아프면 지금 119" className="course-safety" />;
-}
-
-/** 진행 고리: 숫자 + 글이 함께 (고리만으로 전하지 않음). after = 다 드신 뒤 — 글이 길어 작게 · 두 줄로 고리 안에 넣는다 */
-function Ring({ day, total, label, sub, after = false }: { day: number; total: number; label: string; sub: string; after?: boolean }) {
-  const r = 52;
+/** 진행 고리 (원문 DS.ring 88px · 굵기 10): 가운데 '8일째' · '14일 중'. 다 드신 뒤는 '다 드셨어요' · '14일치' */
+function Ring({ day, total, taking }: { day: number; total: number; taking: boolean }) {
+  const r = 39;
   const c = 2 * Math.PI * r;
   const filled = c * Math.min(1, Math.max(0, day / total));
   return (
-    <div className={after ? "course-ring course-ring--after" : "course-ring"}>
-      <svg viewBox="0 0 120 120" aria-hidden="true" className="course-ring-svg">
-        <circle cx="60" cy="60" r={r} className="course-ring-track" />
-        <circle cx="60" cy="60" r={r} className="course-ring-fill" strokeDasharray={`${filled} ${c}`} transform="rotate(-90 60 60)" />
+    <div className="course-ring">
+      <svg viewBox="0 0 88 88" aria-hidden="true" className="course-ring-svg">
+        <circle cx="44" cy="44" r={r} strokeWidth="10" className="course-ring-track" />
+        <circle cx="44" cy="44" r={r} strokeWidth="10" className="course-ring-fill" strokeDasharray={`${filled} ${c}`} transform="rotate(-90 44 44)" />
       </svg>
       <p className="course-ring-text">
-        <span className="course-ring-main">{label}</span>
-        <span className="course-ring-sub">{sub}</span>
+        <span className="course-ring-main">{taking ? `${day}일째` : "다 드셨어요"}</span>
+        <span className="course-ring-sub">{taking ? `${total}일 중` : `${total}일치`}</span>
       </p>
     </div>
   );
 }
 
-/** 날짜 띠: 지난 날 채움 · 점검 날 표시 (띠는 장식, 같은 내용을 글로도 쓴다) */
-function DayStrip({ day, span, checks }: { day: number; span: number; checks: CourseCheck[] }) {
-  const pct = (d: number) => `${Math.min(100, Math.max(0, (d / span) * 100))}%`;
+/** 날짜 띠 (원문 DS.band): 1일 ~ 마지막 점검 날(오늘이 더 뒤면 오늘)까지. 지난 날 채움 · 점검 날 점 · '오늘' 표 · 7일마다 눈금 글.
+ *  띠는 장식이고 같은 내용을 글로도 쓴다 (role=img 이름) */
+function DayBand({ day, checks }: { day: number; checks: CourseCheck[] }) {
+  const max = Math.max(day, checks[checks.length - 1].day);
+  const pct = (d: number) => (max <= 1 ? 0 : Math.min(100, Math.max(0, ((d - 1) / (max - 1)) * 100)));
+  const ticks: number[] = [];
+  for (let t = 7; t <= max; t += 7) ticks.push(t);
+  // 글은 자기 너비의 같은 비율만큼 당겨 띠 안에 둔다 (0%면 왼쪽 끝 맞춤 · 100%면 오른쪽 끝 맞춤 — 화면 밖으로 나가 가로 스크롤이 생기지 않게)
+  const at = (d: number) => ({ left: `${pct(d)}%`, transform: `translateX(-${pct(d)}%)` });
   return (
-    <div className="course-strip" role="img" aria-label={`오늘 ${day}일째. 점검 날 ${checks.map((c) => `${c.day}일째`).join(", ")}`}>
-      <div className="course-strip-track" aria-hidden="true">
-        <div className="course-strip-fill" style={{ width: pct(day) }} />
+    <div className="course-band" role="img" aria-label={`오늘 ${day}일째. 점검 날 ${checks.map((c) => `${c.day}일째`).join(", ")}`}>
+      <div className="course-band-track" aria-hidden="true">
+        <div className="course-band-fill" style={{ width: `${pct(day)}%` }} />
         {checks.map((c) => (
-          <span key={c.day} className="course-strip-tick" data-passed={c.day < day ? "" : undefined} style={{ left: pct(c.day) }} />
+          <span key={c.day} className="course-band-dot" data-passed={c.day < day ? "" : undefined} style={{ left: `${pct(c.day)}%` }} />
         ))}
-        {/* 알약을 자기 너비의 같은 비율만큼 당겨 띠 안에 둔다 (0%면 왼쪽 끝 맞춤 · 100%면 오른쪽 끝 맞춤 — 화면 밖으로 나가 가로 스크롤이 생기지 않게) */}
-        <span className="course-strip-today" style={{ left: pct(day), transform: `translateX(-${pct(day)})` }}>
+        <span className="course-band-now" style={{ left: `${pct(day)}%` }} />
+        <span className="course-band-today" style={at(day)}>
           오늘
         </span>
+      </div>
+      <div className="course-band-ticks" aria-hidden="true">
+        {ticks.map((t) => (
+          <span key={t} style={at(t)}>
+            {t}일
+          </span>
+        ))}
       </div>
     </div>
   );
 }
 
-function Progress({ course, day, done }: { course: Course; day: number; done: number[] }) {
+/** 진행 칸 (원문 g5p): 고리 | 다음 점검 제목 + 점검 날 칩 → 날짜 띠.
+ *  open = 지금 답할 점검 — 그 칩이 [오늘의 점검] 링크다 (원문 칩은 누르면 그날 점검이 열리는 단추 kqDay) */
+function Progress({ course, day, done, open }: { course: Course; day: number; done: number[]; open: CourseCheck | null }) {
   const next = nextCheck(course.checks, day, done);
   const taking = day <= course.days;
-  const afterDays = day - course.days;
-  const span = course.checks[course.checks.length - 1].day;
+  const missed = course.checks.filter((c) => c.day < day && !done.includes(c.day)).length;
   return (
     <section className="course-progress" aria-label="복용 진행">
       <div className="course-progress-top">
-        <Ring
-          day={Math.min(day, course.days)}
-          total={course.days}
-          label={taking ? `${day}일째` : `다 드신 뒤 ${afterDays}일`}
-          sub={taking ? `${course.days}일 가운데` : `${course.days}일치 끝`}
-          after={!taking}
-        />
+        <Ring day={Math.min(day, course.days)} total={course.days} taking={taking} />
         <div className="course-next">
-          {next ? (
-            <>
-              <p className="course-next-title">
-                {done.includes(day) && course.checks.some((c) => c.day === day) ? "오늘 점검을 보냈어요 · " : ""}
-                {next.left === 0 ? "오늘은 점검 날이에요" : `다음 점검까지 ${next.left}일`}
-              </p>
-              <p className="course-next-sub">
-                {formatDay(course.checks.find((c) => c.day === next.day)?.date ?? "")} · {next.day}일째 {next.stage}
-              </p>
-            </>
-          ) : (
-            <p className="course-next-title">예정된 점검을 모두 마쳤어요</p>
-          )}
+          <p className="course-next-title">
+            {next
+              ? `${done.includes(day) && course.checks.some((c) => c.day === day) ? "오늘 점검을 보냈어요 · " : ""}${next.left === 0 ? "오늘은 점검 날이에요" : `다음 점검까지 ${next.left}일`}`
+              : `점검 ${course.checks.length}번 ${missed ? `놓친 점검 ${missed}개` : "모두 답했어요"}`}
+          </p>
           <ul className="course-chips" aria-label="점검 날">
             {course.checks.map((c) => (
-              <li key={c.day} className="course-chip" data-passed={c.day < day || done.includes(c.day) ? "" : undefined} data-next={next?.day === c.day ? "" : undefined}>
-                {done.includes(c.day) ? "✓ " : ""}
-                {c.day}일
-                <span className="ui-visually-hidden">{done.includes(c.day) ? " 답함" : c.day < day ? " 지남" : next?.day === c.day ? " 다음" : ""}</span>
+              <li key={c.day}>
+                {open?.day === c.day ? (
+                  <Link to="/check-in" className="course-chip" data-open="" data-testid="today-check">
+                    <span aria-hidden="true">{c.day}일</span>
+                    <span className="ui-visually-hidden">
+                      {c.day}일째 · {c.stage} · 오늘의 점검 시작
+                    </span>
+                  </Link>
+                ) : (
+                  <span className="course-chip" data-done={done.includes(c.day) ? "" : undefined}>
+                    {c.day}일
+                    <span className="ui-visually-hidden">{done.includes(c.day) ? " 답함" : c.day < day ? " 지남" : ""}</span>
+                  </span>
+                )}
               </li>
             ))}
           </ul>
         </div>
       </div>
-      <DayStrip day={day} span={span} checks={course.checks} />
+      <DayBand day={day} checks={course.checks} />
     </section>
   );
 }
 
-/** 오늘 복약 — 시간표만 (누르는 단추 없음). 지난 시간 · 다음 표시는 글로도 쓴다.
- *  stop = 연락 전인 안전 신호(119 · 오늘 연락)가 있음 — 결과 화면이 '복용을 멈추고 …'라 했으니 '▶ 다음'을 띄우지 않고 멈춤 안내를 쓴다 */
-function Doses({ course, nowHHMM, stop }: { course: Course; nowHHMM: string; stop: SafetyLevel | null }) {
-  const nextIdx = stop ? -1 : course.doses.findIndex((d) => d.time > nowHHMM);
+/** 오늘 복약 (원문 ap73-kq): 머리 '오늘 복약 | 식후 30분 · 조제 기록대로', 줄마다 '아침 / 탕약 1봉' + 시간 크게. 누르는 단추 없음.
+ *  stop = 연락 전인 안전 신호(119 · 오늘 연락)가 있음 — 결과 화면이 '복용을 멈추고 …'라 했으니 머리 글 대신 멈춤 안내를 쓴다 */
+function Doses({ course, stop }: { course: Course; stop: SafetyLevel | null }) {
   return (
-    <Card title="오늘 복약" className="course-doses">
-      {stop ? (
-        <p className="course-doses-note course-doses-stop" data-testid="dose-stop">
-          복용을 멈춰 주세요 · 약국이 확인하고 연락드려요
-        </p>
-      ) : (
-        <p className="course-doses-note">
-          {course.timing} · 상담에서 정한 대로
-        </p>
-      )}
+    <section className="course-card course-doses" aria-label="오늘 복약">
+      <div className="course-card-head">
+        <h3>오늘 복약</h3>
+        {stop ? (
+          <span className="course-doses-stop" data-testid="dose-stop">
+            복용을 멈춰 주세요 · 약국이 확인하고 연락드려요
+          </span>
+        ) : (
+          <span>{course.timing} · 조제 기록대로</span>
+        )}
+      </div>
       <ol className="course-dose-list">
-        {course.doses.map((d, i) => (
-          <li key={d.slot} className="course-dose" data-state={i === nextIdx ? "next" : d.time <= nowHHMM ? "past" : undefined}>
-            <span className="course-dose-time">{d.time}</span>
+        {course.doses.map((d) => (
+          <li key={d.slot} className="course-dose">
             <span className="course-dose-what">
-              {d.slot} · {d.what}
+              <b>{d.slot}</b>
+              <small>{d.what}</small>
             </span>
-            <span className="course-dose-state">{i === nextIdx ? "▶ 다음" : d.time <= nowHHMM ? "지난 시간" : ""}</span>
+            <span className="course-dose-time">{d.time}</span>
           </li>
         ))}
       </ol>
-    </Card>
+    </section>
   );
 }
 
-/** 복약이 끝난 뒤 — 오늘 먹을 약이 없다 (원문 homeEnd: 54448-54460) */
+/** 복약이 끝난 뒤 — 오늘 복약 자리에 머리 한 줄 (원문 f3-end '복약이 끝났어요 · 다 드신 지 n일째') */
 function Ended({ afterDays }: { afterDays: number }) {
   return (
-    <Card title="복약이 끝났어요" className="course-ended">
-      <p className="course-ended-days">다 드신 뒤 {afterDays}일</p>
-      <p>오늘 먹을 약은 없어요. 아래에서 컨디션을 남기거나 다음 상담을 예약해 주세요.</p>
-    </Card>
+    <section className="course-card course-ended" aria-label="복약이 끝났어요">
+      <div className="course-card-head">
+        <h3>복약이 끝났어요 · 다 드신 지 {afterDays}일째</h3>
+      </div>
+    </section>
   );
 }
 
+/** 글자 크게 보기 (원문 ap20-sz 한 줄 단추). 켜짐은 aria-pressed로 */
 function TextSizeToggle() {
   const [large, setLarge] = useState(() => getTextSize() === "large");
   return (
-    <Button
-      variant="secondary"
-      block
+    <button
+      type="button"
+      className="course-row"
       aria-pressed={large}
       onClick={() => {
         const next = !large;
@@ -182,22 +192,23 @@ function TextSizeToggle() {
         setLarge(next);
       }}
     >
-      글자 크게 보기 {large ? "끄기" : "켜기"}
-    </Button>
+      <b>글자 크게 보기</b>
+    </button>
   );
 }
 
-/** 오늘의 점검 (점검 날 · 아직 답하지 않았을 때만) — 단계 이름과 함께 */
-function TodayCheck({ check, day }: { check: CourseCheck; day: number }) {
+const ICON = {
+  plus: "M12 5v14M5 12h14",
+  send: "M21 3L10 14M21 3l-7 18-4-7-7-4 18-7z",
+  cal: "M4 6h16v14H4zM4 10h16M8 3v5M16 3v5",
+  next: "M9 6l6 6-6 6",
+};
+
+function Icon({ d, size = 22 }: { d: string; size?: number }) {
   return (
-    <Card title="오늘의 점검" className="course-today-check" data-testid="today-check">
-      <p>
-        {check.day}일째 · {check.stage}.{check.day < day ? " 아직 답하지 않았어요 · 다음 점검 날 전까지 답할 수 있어요." : ""}
-      </p>
-      <Link to="/check-in" className="ui-btn ui-btn--primary ui-btn--block">
-        오늘의 점검 시작
-      </Link>
-    </Card>
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={d} />
+    </svg>
   );
 }
 
@@ -233,29 +244,20 @@ function UpcomingBooking({ booking }: { booking: Booking }) {
   );
 }
 
-/** 다음 상담 카드 (원문 :18755 ap73-next — 홈 맨 아래, 늘 보임): 다음 상담 · 경과 상담 + 안내 + [네이버 예약 열기](원문 kq-big = 꽉 찬 단추) */
-function NextConsult() {
-  return (
-    <Card title="다음 상담" className="course-next-consult" data-testid="next-consult">
-      <p className="course-muted">경과 상담</p>
-      <p>다 드시기 전에 다음 상담을 예약해 주세요. 예약 · 바꾸기 · 취소는 네이버 예약에서 받아요.</p>
-      <NaverLink className="ui-btn ui-btn--primary ui-btn--block">네이버 예약 열기</NaverLink>
-    </Card>
-  );
-}
-
-/** '마지막 기록' 글 — 가장 최근 지금 컨디션 */
-function lastConditionText(records: CheckInRecord[]) {
+/** '마지막 기록' 글 — 가장 최근 지금 컨디션 (원문 '1분 · 마지막 기록 오늘 / n일 전') */
+function lastConditionText(records: CheckInRecord[], today: string) {
   const last = [...records].reverse().find((r) => r.kind === "condition");
-  return last ? `마지막 기록: ${formatDay(kstDate(last.at))} · ${last.day}일째` : "아직 남긴 기록이 없어요";
+  if (!last) return "언제든 · 1분";
+  const ago = Math.round((Date.parse(today) - Date.parse(kstDate(last.at))) / 86400000);
+  return `1분 · 마지막 기록 ${ago <= 0 ? "오늘" : `${ago}일 전`}`;
 }
 
-export function CourseHome({ course, booking, hold, marketing, checkIns, alerts, onChanged }: CourseHomeProps) {
+export function CourseHome({ course, booking, hold, marketing, checkIns, alerts, questions, onChanged }: CourseHomeProps) {
   const now = useNow();
   const today = kstDate(now);
   const day = dayNumber(course.startDate, today);
   const taking = day <= course.days;
-  // 다음 상담: 오늘 이후의 예약이 있으면 띠 · 예약 카드도. 다음 상담 카드(네이버 예약 열기)는 원문처럼 늘
+  // 다음 상담: 오늘 이후의 예약이 있으면 띠 · 예약 카드도. 작은 칸 '다음 상담 · 네이버 예약'은 원문처럼 늘
   const upcoming = booking && booking.date >= today ? booking : null;
   const offer = continueWindow(course.days, day);
   const done = checkIns.filter((r) => r.kind === "check-in").map((r) => r.day);
@@ -263,15 +265,18 @@ export function CourseHome({ course, booking, hold, marketing, checkIns, alerts,
   const contact = openAlerts(alerts).length > 0;
   // 연락 전 경보 가운데 복용을 멈추라고 한 안전 신호 (결과 화면과 같은 안내를 홈에도)
   const stop = stopLevel(openAlerts(alerts));
+  const answered = questions.filter((q) => q.answer);
+  const recent = [...answered].sort((a, b) => (b.answer?.answeredAt ?? "").localeCompare(a.answer?.answeredAt ?? ""))[0];
 
   return (
     <div className="course-home" data-testid="course-home">
-      <Safety />
+      {/* 사용자 결정(2026-12-21): 원문 맨 위 119 띠(.kq119, 원문 :14617)는 뺀다. 119 안내는 점검 안전 신호 · 한약사에게 묻기 화면에 남는다 */}
       {upcoming && <NextBooking booking={upcoming} now={now} />}
       <div className="course-grid">
         <div className="course-col">
           {stop && <SafetySignal level={stop} />}
           {contact && <AlertNotice compact />}
+          {/* 인사 (원문 kq-hi: 명조 제목 위 · 작은 글 아래) */}
           <header className="course-greeting glow-host">
             {course.forChild && (
               <p className="course-kid" role="note">
@@ -279,35 +284,54 @@ export function CourseHome({ course, booking, hold, marketing, checkIns, alerts,
               </p>
             )}
             <h2 className="glow">{course.name} 님, 오늘 몸은 어떠세요?</h2>
-            <p className="course-med">{course.name} 님을 위한 맞춤 한약</p>
-            <p className="course-med-sub">
-              {course.form} · {course.days}일치 {taking ? `중 ${day}일째` : `· 다 드신 뒤 ${day - course.days}일`}
+            <p className="course-med">
+              맞춤 한약 {course.form} · {course.days}일치{taking ? ` 중 ${day}일째` : ""}
             </p>
           </header>
-          <Progress course={course} day={day} done={done} />
-          {check && <TodayCheck check={check} day={day} />}
+          <Progress course={course} day={day} done={done} open={check} />
           {/* #117 자리: 보류 안내(있으면 먼저) → 이어서 받기(기간 안에서만) */}
           {hold && <HoldCard hold={hold} hasBooking={!!upcoming} />}
           {offer && <ContinueCard window={offer} marketing={marketing} hasBooking={!!upcoming} onChanged={onChanged} />}
-          {taking ? <Doses course={course} nowHHMM={kstTime(now)} stop={stop} /> : <Ended afterDays={day - course.days} />}
+          {taking ? <Doses course={course} stop={stop} /> : <Ended afterDays={day - course.days} />}
         </div>
         <div className="course-col">
-          <section className="course-cond" aria-label="지금 컨디션">
-            {/* #114: 지금 컨디션 남기기 — 점검 날에는 점검 단추가 주 단추라 보조 단추로 */}
-            <Link to="/condition" className={`ui-btn ${check ? "ui-btn--secondary" : "ui-btn--primary"} ui-btn--block`}>
-              지금 컨디션 남기기
-            </Link>
-            <p className="course-muted">{lastConditionText(checkIns)}</p>
-          </section>
+          {/* 지금 컨디션 남기기 (원문 g5-main: 둥근 + · 굵은 글 · 작은 글). 복용 중에는 주 단추, 다 드신 뒤는 보조 (원문 B-8 b8cta · b8opt) */}
+          <Link to="/condition" className={`ui-btn ${taking ? "ui-btn--primary" : "ui-btn--secondary"} ui-btn--block course-main`}>
+            <span className="course-main-ic">
+              <Icon d={ICON.plus} size={20} />
+            </span>
+            <span className="course-main-text">
+              <b>지금 컨디션 남기기</b>
+              <small>{lastConditionText(checkIns, today)}</small>
+            </span>
+          </Link>
           <TextSizeToggle />
-          {upcoming && <UpcomingBooking booking={upcoming} />}
-          <div className="course-pair">
-            {/* SLOT #116: 한약사에게 질문 — 질문은 '상담' 탭에 들어간다 */}
-            <Link to="/consult" className="ui-btn ui-btn--secondary ui-btn--block">
-              한약사에게 질문
+          {/* 작은 칸 (원문 g5-t: 건강 앱 연결 · 한약사 질문 · 다음 상담 — 건강 앱은 우리 앱에 없어 둘) */}
+          <div className="course-tiles">
+            <Link to="/consult" className="course-tile">
+              <Icon d={ICON.send} />
+              <span>
+                <b>한약사 질문</b>
+                <small>{answered.length ? `답변 ${answered.length}개` : "2시간 안에"}</small>
+              </span>
             </Link>
+            <NaverLink className="course-tile">
+              <Icon d={ICON.cal} />
+              <span>
+                <b>다음 상담</b>
+                <small>네이버 예약</small>
+              </span>
+            </NaverLink>
           </div>
-          <NextConsult />
+          {/* 최근 답변 한 줄 (원문 g5-ans — 원문은 아래 서랍, 우리는 그 질문 화면으로) */}
+          {recent && (
+            <Link to={`/consult/asked/${recent.id}`} className="course-row course-ans">
+              <b>최근 답변</b>
+              <span>{recent.text}</span>
+              <Icon d={ICON.next} size={18} />
+            </Link>
+          )}
+          {upcoming && <UpcomingBooking booking={upcoming} />}
         </div>
       </div>
     </div>
