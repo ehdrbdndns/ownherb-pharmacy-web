@@ -43,3 +43,39 @@
 .s6-prog-bar i {
   transition: width var(--s6-motion-step);
 }
+
+/* 고른 칸이 .28초에 톡 튄다 (pickPop :977-978) · 네모 칸의 체크가 .32초에 왼쪽부터 드러난다 (ckdraw :897-898).
+   원문을 프레임마다 재 보니 실제로 도는 것은 이 둘뿐이다 — 철회 창 · 서랍 · 알림 · 보낸 뒤의 체크는 원문도 바로 나타난다 */
+@keyframes s6-pick {
+  0% {
+    transform: scale(0.96);
+  }
+
+  60% {
+    transform: scale(1.02);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes s6-check {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
+}
+
+.s6-frame :is(.s6-score, .s6-overall, .s6-yn-btns) button[aria-checked="true"],
+.s6-frame button[aria-pressed="true"] {
+  animation: s6-pick var(--s6-motion-pick);
+}
+
+.s6-ask-photo[aria-pressed="true"] .s6-ask-check svg,
+.s6-consents-row[aria-pressed="true"] .s6-consents-box svg {
+  animation: s6-check var(--s6-motion-check);
+}

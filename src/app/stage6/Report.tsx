@@ -138,8 +138,10 @@ const WRAP_LINE = 24;
 const CAPTION = 28.3;
 
 /**
- * 인형 높이 (원문 fitFig :61587, 70~230): 화면에 남는 높이를 채운다. 화면이 스크롤될 만큼 내용이 길면 70.
- * 내용이 몇 px만 넘치면 원문은 세 번 줄이다 멈춘다 (불편 둘 = 161) — 그 값을 그대로 낸다.
+ * 인형 높이 (원문 fitFig :61587, 70~230): 화면에 남는 높이(spare :61569)만큼 늘이거나 줄이기를 세 번까지.
+ * 원문은 여러 번 다시 돌며 옆 글 칸보다 커졌다가 마지막 세 번에 줄어든다 → 가장 큰 230에서 시작해 세 번이면 같은 값이 된다.
+ * 내용이 몇 px만 넘치면 세 번 줄이다 멈춘다 (불편 둘 = 194 → 169 → 165 → 161). 남는 높이를 원문처럼 반올림한 내용 높이로 재야
+ * 브라우저를 줄여 봐도(67%) 같은 값이 나온다 — 줄인 배율에서는 1px 테두리가 0.75px로 그려져 소수가 생긴다.
  * 틀(S6Frame) 밖에 두면 CSS의 161 그대로
  */
 function useFigureHeight(fixed?: number) {
@@ -151,18 +153,29 @@ function useFigureHeight(fixed?: number) {
     if (!hero || fixed != null || !pad || !body) return;
     const set = (h: number) => hero.style.setProperty("--s6-fig-h", `${h}px`);
     const fit = () => {
-      if (!body.clientHeight || !pad.lastElementChild) return;
-      set(FIG_MIN);
+      const last = pad.lastElementChild;
+      if (!body.clientHeight || !last) return;
       const px = (el: Element, k: "paddingTop" | "paddingBottom") => parseFloat(getComputedStyle(el)[k]) || 0;
-      const top = pad.getBoundingClientRect().top;
       const avail = body.clientHeight - px(body, "paddingBottom") - px(pad, "paddingBottom") - 4;
-      const over = pad.lastElementChild.getBoundingClientRect().bottom - top - avail;
-      const heroH = hero.getBoundingClientRect().height;
-      const room = Math.floor(heroH - over - CAPTION);
-      const slack = Math.ceil(over);
-      // 글자 크게: 답의 한마디가 한 줄 더 감겨 조금 넘칠 뿐이면(decisions 7) 옆 글 칸 높이까지는 채운다 — 종이는 길어지지 않는다
-      if (slack > 0 && slack <= WRAP_LINE && document.documentElement.dataset.textSize === "large") return set(Math.max(FIG_MIN, Math.min(FIG_MAX, Math.floor(heroH - CAPTION))));
-      set(slack <= 0 ? Math.max(FIG_MIN, Math.min(FIG_MAX, room)) : slack <= 4 ? Math.max(FIG_MIN, Math.min(FIG_MAX, Math.round(heroH - CAPTION) - 3 * slack)) : FIG_MIN);
+      const over = () => last.getBoundingClientRect().bottom - pad.getBoundingClientRect().top - avail;
+      const clamp = (h: number) => Math.max(FIG_MIN, Math.min(FIG_MAX, h));
+      if (document.documentElement.dataset.textSize === "large") {
+        // 글자 크게: 답의 한마디가 한 줄 더 감겨 조금 넘칠 뿐이면(decisions 7) 옆 글 칸 높이까지는 채운다 — 종이는 길어지지 않는다
+        set(FIG_MIN);
+        const more = over();
+        const side = Math.floor(hero.getBoundingClientRect().height - CAPTION);
+        return set(more <= 0 ? clamp(Math.floor(side - more)) : Math.ceil(more) <= WRAP_LINE ? clamp(side) : FIG_MIN);
+      }
+      let h = FIG_MAX;
+      set(h);
+      for (let i = 0; i < 3; i++) {
+        const next = clamp(h - Math.round(over()));
+        if (Math.abs(next - h) <= 2) break;
+        h = next;
+        set(h);
+      }
+      // 여유 4px을 넘겨 화면이 스크롤되면 원문은 계속 다시 돌아 끝까지 줄어든다 (상담 전 점수 둘 · 불편 셋 · 넷 = 70)
+      if (Math.round(over()) > 4) set(FIG_MIN);
     };
     fit();
     if (typeof ResizeObserver === "undefined") return;

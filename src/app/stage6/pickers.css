@@ -190,7 +190,12 @@
   justify-content: space-between;
   gap: var(--s6-px-10);
   padding: var(--s6-px-10) 0;
-  border-top: 1px solid var(--s6-line12); /* 원문은 하나 누른 뒤 다시 그리면 줄 사이가 6 벌어진다 — 처음 그린 모습(0)으로 고정 (decisions 1) */
+  border-top: 1px solid var(--s6-line12);
+}
+
+/* 줄 사이 6 (간격 스크립트 :60189). 원문은 맨 처음 그린 순간만 0이고, 하나라도 누르면 어떻게 그려도 6이다 (#144 실측) */
+.s6-yn + .s6-yn {
+  margin-top: var(--s6-px-6);
 }
 
 .s6-yn > span {

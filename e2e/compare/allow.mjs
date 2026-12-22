@@ -1,0 +1,37 @@
+// 원문 견주기(#144)에서 '달라도 되는 것' — 이 표에 없는 차이는 모두 실패다. 통과시키려고 늘리지 않는다.
+// 줄마다: why(설계서 #137 '원문과 다른 곳' 항목 또는 결정 번호) · states(이름) · kind · what · orig · ours(정규식 또는 글자 그대로).
+// 한 번도 안 쓰인 줄은 전체를 돌릴 때 실패로 친다 — 낡은 허락이 남지 않게.
+export const ALLOW = [
+  { why: "결정 8: '글자 크게 보기'도 켜면 켜진 모양", states: /^me-big/, kind: "색", what: /switch 바탕|^i 바탕/, orig: /#2A5651|#A9BDB7/, ours: /#F3EBDA|#0C3A37/ },
+  { why: "결정 9: 첫 불편의 막대도 점수만큼 켠다", states: /^progress/, kind: "색", what: "i 바탕", orig: "#E2DACB", ours: "#F08A4B" },
+  // 결정 5: 원문은 이 손님에게 없는 점검 날(1 · 14일째)까지 물어 6단계, 우리는 서버 일정대로 4단계
+  { why: "결정 5: 없는 점검 날을 묻지 않아 단계 수가 다름", states: /^checkin-(first|after-finish)$/, kind: "문구", what: /^[46]$/ },
+  { why: "결정 5: 단계 수가 다르니 진행 막대 폭도 다름", states: /^checkin-(first|after-finish)$/, kind: "상자", what: "i 자리", orig: /60\.\d×8/, ours: /89\.\d×8/ },
+  // 결정 4: 원문에서는 나오지 않는 임신 질문 한 줄 (원문에 없고 우리에게만 있는 것, 그 줄 자리에서만)
+  { why: "결정 4: 임신 가능성 질문의 글", states: /^checkin-safety-age-39$/, kind: "문구", what: /^(생리예정일이지났거나임신가능성|이생겼나요\?|예이면바로복용을멈추고한약사에|게연락이가요|아니요|예|아니요예)$/, orig: "없음" },
+  { why: "결정 4: 임신 가능성 질문의 [아니요] [예] 단추와 줄 금", states: /^checkin-safety-age-39$/, kind: /^(상자|선)$/, orig: "없음", ours: /^\((16|236\.3|309|316|373),(5[67]\d|59\d|60\d|64\d)/ },
+  // 결정 7: 글자 크게에서 한마디를 '…'로 자르지 않고 줄을 바꾼다 (사용자 확인 대기)
+  { why: "결정 7: 잘리던 한마디 끝 글자가 보임", states: /^progress-big/, kind: "문구", what: "요", orig: "없음" },
+  // 설계서 '원문과 다른 곳' ①: 내 예약의 [상담 전 체크하기]
+  { why: "설계서 ① 상담 전 체크 단추 글", states: /^home-(check-|booking-later)/, kind: "문구", what: /^(상담전체크하기|상담전체크이어서하기|✓상담전체크완료)$/, orig: "없음" },
+  { why: "설계서 ① 상담 전 체크 단추", states: /^home-(check-(open|going|locked)|booking-later)$/, kind: "상자", what: /^바탕,,, #1[5A][45][C5][45][80]$/, orig: "없음", ours: /×36\) button\.s6-sm/ },
+  { why: "설계서 ① 잠긴 까닭 두 줄", states: /^home-check-locked$/, kind: "문구", what: /^(예약확정문자를받은이○○님휴대폰에서앱을연결|하면상담전체크를할수있어요\.)$/, orig: "없음" },
+  { why: "설계서 ① 잠긴 까닭 두 줄(43.2)만큼 아래 칸이 밀림", states: /^home-check-locked$/, kind: "자리", ours: /^0,\+(43\.2|28\.8|14\.4)$/ },
+  { why: "설계서 ① 잠긴 까닭 두 줄만큼 상자가 밀림", states: /^home-check-locked$/, kind: "상자", what: /#134744|#205C4E|^i 자리$/ },
+  // 설계서 '원문과 다른 곳' ②: 오늘이 아닌 예약은 날짜로
+  { why: "설계서 ② '오늘' 대신 날짜", states: /^home-booking-later$/, kind: "문구", what: /^(오늘|5:|\/811:3)$/ },
+  { why: "설계서 ② 날짜 · 시각 글자의 자리", states: /^home-booking-later$/, kind: "자리", what: "'100' 자리" },
+];
+
+/** 원문에 없는 상태 → 가장 가까운 원문 상태와 견주고, 더해진 곳만 ALLOW에 적는다 */
+export const NO_TWIN = {
+  "home-check-open": { base: "home-default" },
+  "home-check-going": { base: "home-default" },
+  "home-check-sent": { base: "home-default" },
+  "home-check-locked": { base: "home-default" },
+  "home-booking-later": { base: "home-default" },
+};
+/** 그림 견주기에서만 남는 자리 — 위 허락에 딸린 것. box: [x0, y0, x1, y1] */
+export const PIXEL = [
+  { why: "설계서 ② 날짜 · 시각 글자 자리", states: /^home-booking-later$/, box: [32, 160, 168, 184], max: 255 },
+];

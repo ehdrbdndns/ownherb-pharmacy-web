@@ -106,9 +106,10 @@
 }
 
 /* 아직 고르지 않았을 때 첫 칸 안의 금빛 번짐 240 (markGlow :58546 · :58216). 고르면 '다음' 단추로 옮겨 간다.
-   원문은 screen이지만 그려진 색은 그냥 얹은 색이다. 숨쉬기는 motion.css */
+   screen은 단추 안에 갇혀(isolation) 바탕에는 그냥 얹히고 그림 · 글만 밝힌다. 숨쉬기는 motion.css */
 .s6-ask-cats:not(:has([aria-pressed="true"])) button:first-child {
   position: relative;
+  isolation: isolate;
   overflow: hidden;
 }
 
@@ -123,6 +124,7 @@
   border-radius: 50%;
   background: var(--s6-glow-button);
   opacity: var(--s6-glow-still);
+  mix-blend-mode: screen;
   pointer-events: none;
 }
 

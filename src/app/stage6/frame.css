@@ -267,7 +267,8 @@
   letter-spacing: 0.18em;
 }
 
-/* 준비된 단추 안 금빛 번짐 (:58216) — 숨쉬기는 motion.css */
+/* 준비된 단추 안 금빛 번짐 (:58216) — 숨쉬기는 motion.css.
+   원문에 screen이라 적혀 있지만 단추 안에 갇혀 그냥 얹은 색으로 그려진다 (#144에서 점으로 확인) */
 .s6-foot-btn[data-ready]::before {
   content: "";
   position: absolute;
@@ -279,7 +280,6 @@
   border-radius: 50%;
   background: var(--s6-glow-button);
   opacity: var(--s6-glow-still);
-  mix-blend-mode: screen;
   pointer-events: none;
 }
 
@@ -394,9 +394,10 @@
   line-height: 1.38;
 }
 
+/* 작은 글은 원문의 또렷한 색 #A9BDB7 — #E6EDEA는 0.45초 뒤 덧칠이 바꾼 색이다 (decisions 1, #144 실측) */
 .s6-q > p {
   margin-top: 8px;
-  color: var(--color-text-body);
+  color: var(--color-text-muted);
   font-size: var(--font-size-x16);
   line-height: 1.5;
 }
