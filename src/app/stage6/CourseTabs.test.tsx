@@ -464,6 +464,14 @@ describe("점검 알림을 끈 손님", () => {
 });
 
 describe("약을 받기 전", () => {
+  it("시연 '처음으로'를 누르면 네 탭이 사라지고 앱 시작으로 돌아온다", async () => {
+    const { user } = renderApp({ mock: received() });
+    await home();
+    await user.click(screen.getByTestId("demo-reset"));
+    expect(await screen.findByTestId("start")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "내 경과" })).not.toBeInTheDocument();
+  });
+
   it.each(["/check-in", "/condition", "/consult/ask", "/consult/asked/q1"])("%s 를 열면 앱 시작으로", async (path) => {
     renderApp({ path, now: NOW });
     expect(await screen.findByTestId("start")).toBeInTheDocument();
