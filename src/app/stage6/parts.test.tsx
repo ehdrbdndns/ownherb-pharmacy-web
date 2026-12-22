@@ -1,4 +1,4 @@
-// 6단계 공용 부품 (티켓 #138) — 손님이 보고 누르는 것만 본다. 크기 · 색은 e2e 견주기(#144)와 stage6-notes/compare-01이 잰다.
+// 6단계 공용 부품 (티켓 #138) — 손님이 보고 누르는 것만 본다. 크기 · 색은 e2e 견주기(#144)가 잰다.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { useState } from "react";
@@ -56,7 +56,7 @@ describe("단추", () => {
     for (const n of ["오늘 상태 답하기", "기록하기", "처음으로"]) await userEvent.click(screen.getByRole("button", { name: n }));
     expect([go.mock.calls.length, rec.mock.calls.length, home.mock.calls.length]).toEqual([1, 0, 1]);
   });
-  it("전화 단추는 전화 링크 (결정 3 — 알림 글 없이 바로)", () => {
+  it("전화 단추는 전화 링크 (알림 글 없이 바로)", () => {
     render(<CallButton href="tel:0317000000" note="10:30~20:00 · 한약사가 받아요">판교점에 전화하기</CallButton>);
     expect(screen.getByRole("link", { name: /판교점에 전화하기/ })).toHaveAttribute("href", "tel:0317000000");
   });

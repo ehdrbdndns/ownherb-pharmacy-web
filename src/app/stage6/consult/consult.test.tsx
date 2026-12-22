@@ -1,4 +1,4 @@
-// 6단계 상담 탭 (티켓 #140) — 손님이 보고 누르는 것. 크기 · 색은 stage6-notes/compare-140이 잰다.
+// 6단계 상담 탭 (티켓 #140) — 손님이 보고 누르는 것. 크기 · 색은 원문 견주기(e2e compare)가 잰다.
 import type { ComponentProps } from "react";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";

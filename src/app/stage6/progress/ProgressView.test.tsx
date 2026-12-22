@@ -1,4 +1,4 @@
-// 6단계 내 경과 화면 (티켓 #141): 손님이 보고 듣고 누르는 것. 문구 · 값은 원문 v13.37R을 띄워 잰 것 (stage6-notes/progress.md)
+// 6단계 내 경과 화면 (티켓 #141): 손님이 보고 듣고 누르는 것. 문구 · 값은 원문 v13.37R을 띄워 잰 것
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";

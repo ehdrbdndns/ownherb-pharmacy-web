@@ -8,7 +8,7 @@
 | 지우는 것 | 뭐였나 | 고객 화면에 영향 |
 |---|---|---|
 | `src/mock/` | 가짜 구현(브라우저 저장소에 저장 · 다른 탭의 `storage` 이벤트 듣기) + 시연 동작 + 가짜 구현 시험 | 없음 (화면은 `useApi()`만 부른다) |
-| `src/demo/` | 시연 페이지 `/demo`(`DemoPage` · `PickupDemo` · 탭 잇기 `sync.ts` · `demo.css`) · 부품 모음 `/parts` · 대표 화면 시안 `/mockups` | 세 경로가 사라진다. 고객 화면 위에는 원래 아무것도 없다 |
+| `src/demo/` | 시연 페이지 `/demo`(`DemoPage` · `PickupDemo` · 탭 잇기 `sync.ts` · `demo.css`) · 부품 모음 `/parts` · 대표 화면 시안 `/mockups` · 6단계 모음 `/stage6` | 네 경로가 사라진다. 고객 화면 위에는 원래 아무것도 없다 |
 | `src/test/` · `*.test.*` | 가짜 구현을 끼워 화면을 그리는 시험 도구와 시험 | 없음 (선택 B 참고) |
 | `e2e/` (선택) | 시연 페이지 단추로 상황을 만드는 브라우저 시험 | 없음 |
 
@@ -103,7 +103,7 @@ find src -name '*.test.ts' -o -name '*.test.tsx' | xargs rm -f
 
 ### 4. (없음) 시연 CSS
 
-시연 CSS는 `src/demo/` 안(`demo.css` · `gallery.css` · `mockups/mockups.css`)에만 있어 3단계에서 함께 지워진다. 화면 CSS(`src/styles` · `src/app`)에는 시연 클래스가 없다(`check:removable`이 확인한다).
+시연 CSS는 `src/demo/` 안(`demo.css` · `gallery.css` · `mockups/mockups.css` · `stage6/stage6.css`)에만 있어 3단계에서 함께 지워진다. 화면 CSS(`src/styles` · `src/app`)에는 시연 클래스가 없다(`check:removable`이 확인한다).
 
 ### 5. 확인
 

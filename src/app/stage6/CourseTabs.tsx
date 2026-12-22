@@ -1,8 +1,7 @@
 // 약을 받은 손님의 화면(네 탭 · 동의 내역 · 점검 · 지금 컨디션 · 질문)에 데이터를 잇는다 (티켓 #145 · #146). 화면(…View)은 값과 동작을 받아 그리기만 하고, 여기서 API 묶음의 값을 넣어 준다.
 // 고르는 곳은 app/Frame.tsx: 복약 문서가 있고 주소가 아래 COURSE_TABS에 있으면 이 화면, 아니면 지금 화면 그대로.
 // 보내고 나면 자료를 다시 불러온 뒤에 결과를 보인다 — 홈 · 내 경과 · 상담으로 가면 이미 새 값이다.
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router";
 import { useApi, useNow } from "../../api/context";
 import { errorMessage } from "../../api/errors";
@@ -23,8 +22,7 @@ import { CheckIn, CheckInAlertsOff } from "./checkin";
 import { Condition } from "./condition";
 import { ConsentsView } from "./consents/ConsentsView";
 import { ConsultView } from "./consult/ConsultView";
-import { S6Shell } from "./Frame";
-import { S6Toast } from "./parts";
+import { S6Shell, S6Toast, TOAST_MS, useInFrame, useToast } from ".";
 import { HomeView } from "./home/HomeView";
 import { MeView } from "./me/MeView";
 import { ProgressView } from "./progress/ProgressView";
@@ -49,17 +47,13 @@ function useCourseValues({ course, answers }: CourseData) {
   return { todayDate, discomforts: course.discomforts, answers, checkDays: course.checks.map((c) => c.day), supplyDays: course.days, today: dayNumber(course.startDate, todayDate) };
 }
 
-/** 잠깐 알림이 떠 있는 동안 — 원문 알림 .toast (동의 내역의 저장 알림과 같다) */
-const TOAST_MS = 2200;
-
 /** 아래 단추 위에 겹치는 알림이라 본문이 아니라 화면 틀에 그린다. 화면(…View) 바로 뒤에 둔다 */
 function FrameToast({ children }: { children: ReactNode }) {
-  const [frame, setFrame] = useState<Element | null>(null);
-  const findFrame = useCallback((el: Element | null) => setFrame(el?.parentElement?.querySelector(".s6-frame") ?? null), []);
+  const { findFrame, inFrame } = useInFrame();
   return (
     <>
       <span ref={findFrame} hidden />
-      {children && frame && createPortal(<S6Toast>{children}</S6Toast>, frame)}
+      {children && inFrame(<S6Toast>{children}</S6Toast>)}
     </>
   );
 }
@@ -217,12 +211,7 @@ function MeTab(p: TabProps) {
   const go = useNavigate();
   const { link } = useApi();
   const { consents, ask, save } = useConsents(p, "switch");
-  const [error, setError] = useState<string | null>(null);
-  useEffect(() => {
-    if (!error) return;
-    const t = setTimeout(() => setError(null), TOAST_MS);
-    return () => clearTimeout(t);
-  }, [error]);
+  const [error, setError] = useToast();
   const flip = (c: ConsentChanges) => void save(c).catch((e) => setError(errorMessage(e)));
   const [size, setSize] = useState(loadTextSize);
   return (

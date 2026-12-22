@@ -1,10 +1,10 @@
 // 6단계 질문 쓰기 두 단계 (티켓 #140) — 원문 v13.37R 바탕 :6410-6417 · 단계 나눔 G-app6 :47380-47800 · 종류 아이콘 · 함께 가는 불편 · 119 문구 :61076-61082. 모양 값은 ask.css.
 // 자료와 동작은 모두 밖에서 받는다 (앱에 잇는 곳은 ../CourseTabs.tsx).
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { errorMessage } from "../../../api/errors";
 import type { QuestionCategory } from "../../../api/types";
 import { ASK_CATEGORIES, ASK_MAX } from "../../../rules/stage6/ask";
-import { NUM, S6Frame, S6Toast, StepFoot, StepProgress, StepQuestion } from "..";
+import { NUM, S6Frame, S6Toast, StepFoot, StepProgress, StepQuestion, useSteps, useToast } from "..";
 import "./ask.tokens.css";
 import "./ask.css";
 
@@ -28,45 +28,18 @@ export interface AskViewProps {
   defaultText?: string;
 }
 
-/** 처음 고르면 저절로 2단계로 가기까지 (누른 뒤 자동으로 다음 칸 — G-app6 끝, 420ms) */
-const AUTO_NEXT_MS = 420;
-/** 알림이 떠 있는 시간 */
-const TOAST_MS = 2200;
-
 export function AskView({ discomforts, hours, onBack, onSend, defaultStep = 1, defaultCategory, defaultText = "" }: AskViewProps) {
-  const [step, setStep] = useState(defaultStep);
+  const { step, go, goSoon, head } = useSteps<HTMLSpanElement>(defaultStep);
   const [cat, setCat] = useState(defaultCategory);
   const [text, setText] = useState(defaultText);
   const [sending, setSending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const heading = useRef<HTMLSpanElement>(null);
+  const [error, setError] = useToast();
   const headingId = useId();
   const textId = useId();
-  useEffect(() => () => clearTimeout(timer.current), []);
-  useEffect(() => {
-    if (!error) return;
-    const t = setTimeout(() => setError(null), TOAST_MS);
-    return () => clearTimeout(t);
-  }, [error]);
 
-  // 누른 단추가 사라지므로 단계가 바뀌면 새 제목으로 초점을 옮긴다 (키보드 · 화면 읽기. 보이는 모양은 그대로)
-  const shown = useRef(step);
-  useEffect(() => {
-    if (shown.current === step) return;
-    shown.current = step;
-    const body = heading.current?.closest(".s6-body");
-    if (body) body.scrollTop = 0;
-    heading.current?.focus({ preventScroll: true });
-  }, [step]);
-
-  const go = (to: 1 | 2) => {
-    clearTimeout(timer.current);
-    setStep(to);
-  };
   const pick = (id: QuestionCategory) => {
-    // 이미 고른 채 바꿀 때는 저절로 넘기지 않는다 (원문 had)
-    if (!cat) timer.current = setTimeout(() => setStep(2), AUTO_NEXT_MS);
+    // 처음 고르면 저절로 2단계로. 이미 고른 채 바꿀 때는 넘기지 않는다 (원문 had)
+    if (!cat) goSoon(2);
     setCat(id);
   };
 
@@ -91,7 +64,7 @@ export function AskView({ discomforts, hours, onBack, onSend, defaultStep = 1, d
       <StepFoot onPrev={() => go(1)} nextLabel="질문 보내기" ready={ready} onNext={send} />
     );
   const headingText = (t: string) => (
-    <span ref={heading} id={headingId} tabIndex={-1} className="s6-ask-heading">
+    <span ref={head} id={headingId} tabIndex={-1} className="s6-ask-heading">
       {t}
     </span>
   );
@@ -130,7 +103,7 @@ export function AskView({ discomforts, hours, onBack, onSend, defaultStep = 1, d
             질문 내용
           </label>
           <textarea id={textId} className="s6-ask-text" maxLength={ASK_MAX} placeholder="예: 저녁 약을 빼먹었어요" value={text} onChange={(e) => setText(e.target.value)} />
-          {/* 사용자 결정(2026-12-22) 결정 14: 원문의 '사진 1장 첨부' 줄은 사진 기능을 만들 때까지 숨긴다 (원문 :6569-6570) */}
+          {/* 사용자 결정(2026-12-22): 원문의 '사진 1장 첨부' 줄은 사진 기능을 만들 때까지 숨긴다 (원문 :6569-6570) */}
           {cat === "side" ? (
             <p className="s6-ask-note" data-side>
               불편·부작용 질문은 30분 안에 한약사가 먼저 확인해요. 질문과 답변은 다음 상담에서 함께 봐요.
@@ -169,7 +142,7 @@ const Icon = ({ children }: { children: ReactNode }) => (
   </svg>
 );
 
-/** 원문 ico()의 path 그대로 (stage6-notes/svg/icon-ask-*) */
+/** 원문 ico()의 path 그대로 */
 const ALERT = <path d="M12 3L2 20h20zM12 10v4M12 17h.01" />;
 const ICONS: Record<QuestionCategory, ReactNode> = {
   how: <path d="M10.5 3.5a5 5 0 0 1 7 7l-7 7a5 5 0 0 1-7-7zM7 10l7 7" />,

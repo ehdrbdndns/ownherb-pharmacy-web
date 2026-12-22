@@ -1,14 +1,14 @@
 // 점검 (티켓 #143): 리포트 불편 0~10 → (놓친 앞 점검도) → 전반 답 → 안전 확인 → 보낸 뒤.
 // 원문 v13.37R: 문항 :60669-60680 · 안전 :60681-60687 · 다 답했나 :60691 · 단계 틀(이전/다음) :47520-47556 · 저절로 넘김 :47676-47692
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { useState, type MouseEvent } from "react";
 import { errorMessage } from "../../../api/errors";
 import type { CheckInStage, Overall, ReportDiscomfort, SafetyKey } from "../../../api/stage6";
 import type { CheckInAnswer, CheckInContext } from "../../../rules/stage6/checkin";
-import { AllNoButton, NUM, OverallPicker, S6Frame, S6Toast, ScorePicker, StepFoot, StepProgress, StepQuestion, YesNoPicker } from "..";
+import { AllNoButton, NUM, OverallPicker, S6Frame, S6Toast, ScorePicker, StepFoot, StepProgress, StepQuestion, useSteps, useToast, YesNoPicker } from "..";
 import { CheckInDone, checkInTitle } from "./CheckInDone";
 import "./checkin.css";
 
-/** 안전 확인 질문 (원문 SAFE :60681). pg는 대상에게만 (결정 4) */
+/** 안전 확인 질문 (원문 SAFE :60681). pg는 대상에게만 (설계서 #137) */
 const SAFETY: [key: SafetyKey, label: string, note?: string][] = [
   ["new", "새로 생긴 이상이 있었나요?", "두근거림 · 발진 · 심한 속 불편 · 어지러움 등"],
   ["dia", "하루 3번 이상 묽은 변을 본 날이 있었나요?"],
@@ -42,46 +42,18 @@ export interface CheckInProps extends CheckInContext {
 const full = (xs: (number | null)[], n: number): xs is number[] => Array.from({ length: n }, (_, i) => xs[i]).every((x) => x != null);
 const put = (xs: (number | null)[], i: number, v: number) => Object.assign([...xs], { [i]: v });
 
-/** 고르고 저절로 넘어가기까지 (:47690) */
-const AUTO_NEXT = 420;
-/** 알림이 떠 있는 시간 */
-const TOAST = 2200;
-
 export function CheckIn({ day, stage, discomforts, last, missed, askPregnancy, onSend, onHome, start }: CheckInProps) {
   const n = discomforts.length;
   const empty = discomforts.map(() => null);
-  const [step, setStep] = useState(start?.step ?? 0);
+  const { step, go, goSoon, head } = useSteps<HTMLDivElement>(start?.step ?? 0);
   const [draft, setDraft] = useState<CheckInDraft>({ scores: empty, missed: empty, overall: null, safety: {}, ...start?.draft });
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState<{ contact: boolean } | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useToast();
 
   const overallAt = missed == null ? n : 2 * n;
   const safetyAt = overallAt + 1;
   const safety = SAFETY.filter(([k]) => k !== "pg" || askPregnancy);
-
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const body = useRef<HTMLDivElement>(null);
-  const go = (to: number) => {
-    clearTimeout(timer.current);
-    if (to < 0) return onHome();
-    setStep(to);
-  };
-  useEffect(() => () => clearTimeout(timer.current), []);
-  // 화면이 바뀌면 맨 위에서 시작하고, 키보드 · 화면 읽기도 새 질문에서 이어진다
-  const shown = useRef(step);
-  useEffect(() => {
-    if (shown.current === step) return;
-    shown.current = step;
-    body.current?.focus({ preventScroll: true });
-    const scroller = body.current?.closest(".s6-body");
-    if (scroller) scroller.scrollTop = 0;
-  }, [step]);
-  useEffect(() => {
-    if (!error) return;
-    const t = setTimeout(() => setError(null), TOAST);
-    return () => clearTimeout(t);
-  }, [error]);
 
   const answered =
     step < n ? draft.scores[step] != null
@@ -92,8 +64,7 @@ export function CheckIn({ day, stage, discomforts, last, missed, askPregnancy, o
   /** 처음 고르면 0.42초 뒤 저절로 다음. 고친 답과 안전 확인은 넘어가지 않는다. 화살표로 고르는 중에는 click이 없어 넘어가지 않는다 */
   const autoNext = (e: MouseEvent) => {
     if (answered || step >= safetyAt || !(e.target as Element).closest('[role="radio"]')) return;
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setStep(step + 1), AUTO_NEXT);
+    goSoon(step + 1);
   };
 
   const send = async () => {
@@ -124,10 +95,10 @@ export function CheckIn({ day, stage, discomforts, last, missed, askPregnancy, o
       pad="step"
       title={checkInTitle(day, stage)}
       onBack={onHome}
-      foot={<StepFoot onPrev={() => go(step - 1)} nextLabel={atSafety ? "보내기" : "다음"} glow={!atSafety} ready={answered && !sending} onNext={atSafety ? send : () => go(step + 1)} />}
+      foot={<StepFoot onPrev={() => (step === 0 ? onHome() : go(step - 1))} nextLabel={atSafety ? "보내기" : "다음"} glow={!atSafety} ready={answered && !sending} onNext={atSafety ? send : () => go(step + 1)} />}
     >
       <StepProgress step={step + 1} total={safetyAt + 1} section={step < overallAt ? "리포트의 불편" : atSafety ? undefined : "전체 느낌"} />
-      <div key={step} ref={body} tabIndex={-1} className="s6-checkin-step" onClick={autoNext}>
+      <div key={step} ref={head} tabIndex={-1} className="s6-checkin-step" onClick={autoNext}>
         {step < n && (
           <>
             <StepQuestion note="상담 때 한약사와 정한 불편이에요 · 오늘 얼마나 불편했는지 0~10으로 눌러 주세요">

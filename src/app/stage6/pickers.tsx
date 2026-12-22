@@ -86,7 +86,7 @@ const YES_NO: Opt<boolean>[] = [
   { value: true, label: "예", tone: "yes" },
 ];
 
-/** 안전 확인 한 줄: 질문 · 설명 · 아니요/예 (원문 .rp29-sr). 임신 가능성 질문도 이 모양 그대로 (decisions 4) */
+/** 안전 확인 한 줄: 질문 · 설명 · 아니요/예 (원문 .rp29-sr). 임신 가능성 질문도 이 모양 그대로 (설계서 #137: 대상에게 묻는다) */
 export const YesNoPicker = ({ label, note, value, onChange }: { label: string; note?: ReactNode; value: boolean | null; onChange: (v: boolean) => void }) => (
   <div className="s6-yn">
     <span>

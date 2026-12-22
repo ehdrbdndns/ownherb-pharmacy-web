@@ -51,7 +51,6 @@ export const CORE: CoreItem[] = [
   },
   { id: "A02", name: "대변 모양", question: "대변 모양은 어땠나요?", symptomId: "4.2.0", sum: false, dirOptions: ["무른 편", "보통", "단단한 편"] },
 ];
-export const CORE_BY_ID = Object.fromEntries(CORE.map((c) => [c.id, c])) as Record<CoreId, CoreItem>;
 
 /** 몸 그림을 끝냈는데 고르지 않은 A01 · A02 값 (비슷 · 보통) */
 export const A01_NONE = 2;

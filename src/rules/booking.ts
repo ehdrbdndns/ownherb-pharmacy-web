@@ -32,8 +32,5 @@ export const daysUntil = (b: Pick<Booking, "date">, now: Date) => daysBetween(ks
 /** 아직 시각이 오지 않은 진행 중 예약, 가까운 것부터 */
 export const nextBookings = (list: Booking[], now: Date) => list.filter((b) => isOpenBooking(b) && !isPastBooking(b, now)).sort((a, b) => slotMs(a) - slotMs(b));
 
-/** 화면에 보이는 대상 이름: 본인 · 김하준 (아이) · 이민수 (다른 분) */
-export const targetLabel = (b: Pick<Booking, "target" | "name">) => (b.target === "본인" ? "본인" : `${b.name} (${b.target})`);
-
 /** 지난 예약: 끝난(취소 · 완료) 예약이거나 예약 시각이 지난 예약 */
 export const isPastBooking = (b: Pick<Booking, "status" | "date" | "time">, now: Date) => !isOpenBooking(b) || minutesLeft(b, now) <= 0;

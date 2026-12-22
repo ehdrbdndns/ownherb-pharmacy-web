@@ -2,6 +2,7 @@
 // 자료와 동작은 모두 밖에서 받는다 (앱에 잇는 곳은 ../CourseTabs.tsx). 처방 이름은 자료에도 화면에도 없다 — 늘 '맞춤 한약'.
 import { useId, useState } from "react";
 import type { CourseStore, Prescription } from "../../../api/stage6";
+import { shortDate } from "../../../rules/stage6/home";
 import { CardLabel, CardNote, CardRow, CardTitle, GoldButton, S6Card, S6Frame, SmallButton, TabHead, TextButton } from "..";
 import "./consult.css";
 
@@ -27,9 +28,6 @@ export interface ConsultViewProps {
   /** 약재를 펼친 채 시작 */
   defaultHerbsOpen?: boolean;
 }
-
-/** '2026-08-27' → '8/27' */
-const md = (date: string) => date.slice(5).split("-").map(Number).join("/");
 
 export function ConsultView({ prescription, supplyDays, dose, pharmacist, question, store, onAsk, defaultHerbsOpen = false }: ConsultViewProps) {
   return (
@@ -60,7 +58,7 @@ function PrescriptionCard({ rx, supplyDays, pharmacist, defaultOpen }: { rx: Pre
       <CardLabel>내 약처방</CardLabel>
       <CardTitle>맞춤 한약 {rx.form}</CardTitle>
       <CardNote>
-        {md(rx.date)} 조제 · {supplyDays}일치 · {pharmacist} 한약사
+        {shortDate(rx.date)} 조제 · {supplyDays}일치 · {pharmacist} 한약사
       </CardNote>
       {open && (
         <ul className="s6-consult-herbs" id={id} aria-label="약재">

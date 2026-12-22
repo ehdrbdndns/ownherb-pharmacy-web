@@ -1,4 +1,4 @@
-// 6단계 모음 — 내 정보 (티켓 #142). 상태 이름 = 원문을 잰 이름(stage6-notes/shots). me-big*은 주소에 ?big=1을 붙여 연다.
+// 6단계 모음 — 내 정보 (티켓 #142). 상태 이름 = 원문을 잰 이름. me-big*은 주소에 ?big=1을 붙여 연다.
 import { useState } from "react";
 import { MeView } from "../../../app/stage6/me/MeView";
 import { setTextSize } from "../../../design/textSize";

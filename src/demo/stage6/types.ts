@@ -2,7 +2,7 @@
 import type { ReactNode } from "react";
 
 export interface GalleryState {
-  /** 주소에 쓰는 이름. 원문을 잰 상태 이름(stage6-notes/shots/<이름>.png)과 같게 — 모양 견주기(#144)가 이 이름으로 짝을 짓는다 */
+  /** 주소에 쓰는 이름. 원문을 잰 상태 이름과 같게 — 모양 견주기(#144)가 이 이름으로 짝을 짓는다 */
   id: string;
   /** 무엇이 보이나 */
   name: string;

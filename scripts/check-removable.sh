@@ -12,7 +12,7 @@ cp -R index.html package.json tsconfig.json vite.config.ts src "$TMP/"
 ln -s "$PWD/node_modules" "$TMP/node_modules"
 rm -rf "$TMP/src/mock" "$TMP/src/demo" "$TMP/src/test"
 find "$TMP/src" -name '*.test.ts' -o -name '*.test.tsx' | xargs rm -f
-# 시연 CSS는 src/demo 안에만 둔다 (demo.css · gallery.css · mockups.css) — 화면 CSS에 남은 시연 클래스가 없어야 한다
+# 시연 CSS는 src/demo 안에만 둔다 (demo.css · gallery.css · mockups/mockups.css · stage6/stage6.css) — 화면 CSS에 남은 시연 클래스가 없어야 한다
 if grep -rlE '\.demo-|data-demo' "$TMP/src" --include='*.css'; then echo "FAIL 화면 CSS에 시연 클래스가 남음 (위 파일)"; exit 1; fi
 cat > "$TMP/src/boot.tsx" <<'EOF'
 import { systemClock, type Clock } from "./api/clock";

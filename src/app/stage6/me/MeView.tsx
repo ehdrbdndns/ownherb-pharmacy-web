@@ -1,6 +1,7 @@
 // 6단계 내 정보 탭 (티켓 #142). 원문 raw/assignment/v3/ownherb-pharmacy-v13.37R.html H37.me :61831-61845
-// 값과 동작은 밖에서 받는다. 켜기 셋은 누르면 바로 바뀐다 (저장 단추 · 확인 창 없음). 전화는 전화 링크로 바로 (결정 3).
+// 값과 동작은 밖에서 받는다. 켜기 셋은 누르면 바로 바뀐다 (저장 단추 · 확인 창 없음). 전화는 전화 링크로 바로 (설계서 #137).
 import type { CourseStore } from "../../../api/stage6";
+import { shortDate } from "../../../rules/stage6/home";
 import { CallButton, CardNote, CardTitle, S6Card, S6Frame, SmallButton, SwitchRow, TabHead, TextButton } from "..";
 import "./me.css";
 
@@ -23,9 +24,6 @@ export interface MeViewProps {
   /** 주면 맨 위에 동의 확인 칸이 뜬다 — 동의 기록이 없고 아직 '확인했어요'를 누르지 않은 손님에게만 준다 */
   onConfirmConsents?: () => void;
 }
-
-/** '2026-08-27' → '8/27' */
-const monthDay = (date: string) => date.split("-").slice(1).map(Number).join("/");
 
 export function MeView({ name, phoneLast4, age, store, pharmacist, firstVisit, alerts, bigText, healthApp, onAlerts, onBigText, onHealthApp, onOpenConsents, onConfirmConsents }: MeViewProps) {
   const tight = !!onConfirmConsents;
@@ -59,7 +57,7 @@ export function MeView({ name, phoneLast4, age, store, pharmacist, firstVisit, a
             <span>{["", phoneLast4, age === null ? null : `${age}세`].filter((x) => x !== null).join(" · ").trim()}</span>
           </p>
           <p className="s6-me-info">
-            <span>{`${store.name} · ${pharmacist} 한약사 · 첫 상담 ${monthDay(firstVisit)}`}</span>
+            <span>{`${store.name} · ${pharmacist} 한약사 · 첫 상담 ${shortDate(firstVisit)}`}</span>
           </p>
         </S6Card>
         <TextButton foot onClick={onOpenConsents}>

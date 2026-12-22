@@ -98,7 +98,7 @@ async function journey(R) {
     await tap("기록하기");
     await h1("기록했어요");
     await see("한약사도 함께 봐요");
-    await gone("내 경과 선 끝에"); // 결정 15
+    await gone("내 경과 선 끝에"); // 사용자 결정(2026-12-22)
     await seen("지금 컨디션 기록 뒤");
     await tap("홈으로");
     await h1("님 · ");
@@ -120,7 +120,7 @@ async function journey(R) {
     await seen("질문 종류");
     await tap("복용 방법");
     await h1("자주 묻는 문장"); // 처음 고르면 저절로 넘어간다
-    await gone("사진"); // 결정 14
+    await gone("사진"); // 사용자 결정(2026-12-22)
     await off("질문 보내기");
     await K.write("질문 내용", "저녁 약을 빼먹었어요. 두 봉 먹어도 되나요?");
     await seen("질문 쓰기");
@@ -146,7 +146,7 @@ async function journey(R) {
     await tab("내 경과");
     await image("7일째 놓침");
     await image("3일째 답함, 편해졌어요");
-    // 지금 컨디션(5 · 2)은 그래프에 그리지 않는다 (결정 9-1)
+    // 지금 컨디션(5 · 2)은 그래프에 그리지 않는다 (사용자 결정(2026-12-22))
     await image(`${D[0]}: 상담 전 9, 상담 날 9, 3일째 6`);
     await seen("내 경과 놓침");
   });

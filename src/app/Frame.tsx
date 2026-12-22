@@ -3,7 +3,7 @@
 // 모든 경로가 이 틀 안에 있다 — 같은 주소(/me · /check …)도 단계에 따라 틀만 바뀐다.
 // 머리 로고 줄: 앱 시작과 2단계 홈은 원문처럼 화면 안 작은 OWNHERB 하나만 두므로 틀 머리를 뺀다 (2026-12-15 사용자).
 // 탭 없는 온보딩 틀: 위에 로고(OWNHERB / PHARMACY) 한 줄만 가운데 — 원문 A 머리. 글자 크게 보기 · 내 정보 링크는 두지 않는다
-//   (글자 크게 보기는 내 정보 · 6단계 홈에서, 내 정보는 연결 · 동의 뒤 탭에서). 뒤로 가기는 화면마다 본문에 있다.
+//   (글자 크게 보기는 내 정보에서, 내 정보는 연결 · 동의 뒤 탭에서). 뒤로 가기는 화면마다 본문에 있다.
 import { useEffect } from "react";
 import { useLocation } from "react-router";
 import { useApiData } from "../api/context";
@@ -40,7 +40,7 @@ export function Frame() {
         <SkeletonScreen label="앱을 여는 중" />
       </main>
     );
-  // 홈(/) · /start는 화면 안에 작은 OWNHERB(로고 링크)가 있다 — 앱 시작 · 2단계 홈. 6단계 복약 중 홈은 머리 로고 그대로.
+  // 홈(/) · /start는 화면 안에 작은 OWNHERB(로고 링크)가 있다 — 앱 시작 · 2단계 홈. 약을 받은 뒤의 홈은 이 틀이 아니라 자기 틀(CourseTabs)로 그린다.
   // 알림톡 링크(/r/예약코드)는 확인한 뒤 홈(/)으로 가므로 그동안도 머리 로고 줄을 두지 않는다 — 앱 시작 화면 위에 로고 줄이 끼었다 빠지지 않게 (#127)
   const ownLogo = pathname === "/start" || pathname.startsWith(LINK_PREFIX) || (pathname === "/" && !data.inCourse);
   // 동의 설정(/start/consent)은 머리 띠 '동의 설정'이 있어 위 로고 줄이 불필요 — 뺀다 (사용자 결정 2026-12-18)

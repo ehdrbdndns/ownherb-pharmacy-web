@@ -19,7 +19,6 @@ export const s6color = {
   tabPill: "#EAF3F5",
   /** 아래에서 올라오는 판 · 창 */
   drawer: "#1E4A47",
-  /** 알림 바탕 .16 */
   /** 판 그림자 .6 */
   shade: "#00000099",
   // 금
@@ -171,9 +170,9 @@ export const s6font = [14, 15, 16, 18, 20, 22, 24, 26, 30] as const;
 export const s6weight = { semi: 600, bold: 700, heavy: 800 } as const;
 
 /** 4의 배수가 아닌 원문 치수 (px). 4의 배수는 CSS에 바로 쓴다 */
-export const s6px = [1, 2, 3, 5, 6, 7, 9, 10, 11, 13, 14, 15, 17, 18, 19, 21, 22, 23, 25, 26, 27, 29, 30, 31, 33, 34, 38, 42, 46, 50, 54, 58, 59, 62, 66, 70, 74, 78, 82, 86, 90, 110] as const;
+export const s6px = [1, 2, 3, 5, 6, 7, 9, 10, 11, 13, 14, 18, 21, 22, 26, 30, 31, 34, 38, 50, 54, 58, 59, 70, 78, 110] as const;
 
-/** 목각인형 색 (원문 :22445 언저리 · 떠 둔 그림 stage6-notes/svg/progress-*-figure-*.svg). SVG에 바로 쓴다. 강도 색은 rules/check/figure heatOf */
+/** 목각인형 색 (원문 :22445 언저리 · 그려진 SVG). SVG에 바로 쓴다. 강도 색은 rules/check/figure heatOf */
 export const s6figure = {
   /** 받침대 옆 · 윗면 · 테두리 · 막대 · 막대 끝 */
   baseSide: "#06192C",

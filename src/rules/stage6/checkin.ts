@@ -13,7 +13,7 @@ export interface CheckInContext {
   missed: number | null;
 }
 
-/** day째 점검을 열 때. checkDays는 서버 일정 그대로 — 원문처럼 없는 점검 날(1일째 · 14일째)을 묻지 않는다 (결정 5) */
+/** day째 점검을 열 때. checkDays는 서버 일정 그대로 — 원문처럼 없는 점검 날(1일째 · 14일째)을 묻지 않는다 (설계서 #137) */
 export function checkInContext(day: number, checkDays: number[], answers: CourseAnswer[]): CheckInContext {
   const before = answeredChecks(answers).filter((c) => c.day < day);
   const last = before.at(-1);

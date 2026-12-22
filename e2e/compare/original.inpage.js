@@ -76,7 +76,7 @@
     "progress-check-today": () => { day(7, CK3()); return tab("rec"); },
     "progress-missed-all": () => { day(29, {}); return tab("rec"); },
     // 7일째 점검에서 놓친 3일째를 함께 채우고 '불편해졌어요'
-    // 우리 쪽 고정 자료에 한마디가 없다(선택 값, 결정 11) → 원문의 시연 한마디도 비운다
+    // 우리 쪽 고정 자료에 한마디가 없다(선택 값) → 원문의 시연 한마디도 비운다
     "progress-filled-worse": () => { day(8, CK37(), { 3: { s: [8, 2], o: null, late: 1, at: 1 }, 7: { s: [9, 4], o: "r", at: 2 } }); const v = visit()[0]; v.follow = v.follow.map((f) => ({ ...f, note: "" })); return tab("rec"); },
     "progress-one": () => { rows(POST1); return tab("rec"); },
     "progress-new-only": () => { day(2, {}); window.RP28rows = () => [{ t: "식후 더부룩", pre: null, now: 3, id: "2.3.0" }]; return tab("rec"); },
@@ -137,7 +137,7 @@
     return S.kq.scr;
   };
   /** 원문의 다른 모습: 색을 입히는 스크립트와 대비를 손보는 스크립트(:60230-60285)가 다른 때에 돌아, 어느 쪽이 먼저냐에 따라 글이 또렷한 제 색으로도 죽은 색으로도 남는다.
-   *  gap(ms) 사이로 두 번 그리면 차례가 달라진다. 우리 화면은 또렷한 쪽을 옮긴 것이다 (결정 1) */
+   *  gap(ms) 사이로 두 번 그리면 차례가 달라진다. 우리 화면은 또렷한 쪽을 옮긴 것이다 */
   window.__redraw = async (gap) => { renderKq(true); await wait(gap); renderKq(true); };
 
   window.__motion = { wait, reset, T };

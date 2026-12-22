@@ -1,4 +1,4 @@
-// 6단계 리포트 부품 (티켓 #138): 목각인형 · 상담 전/상담 후 · 점 그래프. 기대 값은 원문에서 떠 둔 그림(stage6-notes/svg/progress-*.svg)
+// 6단계 리포트 부품 (티켓 #138): 목각인형 · 상담 전/상담 후 · 점 그래프. 기대 값은 원문에서 떠 둔 그림
 import { render, screen, within } from "@testing-library/react";
 import type { ReportDiscomfort } from "../../api/stage6";
 import type { ProgressMapData } from "../../rules/stage6/progress";

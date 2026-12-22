@@ -1,4 +1,4 @@
-// 동의 내역 규칙 (티켓 #142): 저장 전 바꾼 것 세기. 기대 값은 원문을 눌러 본 결과(stage6-notes/me.md '동의 내역 — 규칙')
+// 동의 내역 규칙 (티켓 #142): 저장 전 바꾼 것 세기. 기대 값은 원문을 눌러 본 결과
 import { changeConsent, type Consents } from "./consents";
 
 const saved: Consents = { pi: true, health: true, kakao: false, noti: true, track: false, wear: false, mkt: false, hq: false };

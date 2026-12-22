@@ -131,7 +131,6 @@ export const fontSize = {
   h2: 20,
   h1: 24,
   display: 32,
-  hero: 36,
   numeral: 48,
   /** 2단계 홈 큰 제목 '상담까지 n일' (원문 A N:58077 38px) */
   headline: 38,

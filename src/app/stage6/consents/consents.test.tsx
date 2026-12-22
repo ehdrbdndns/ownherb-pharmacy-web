@@ -1,4 +1,4 @@
-// 6단계 동의 내역 (티켓 #142) — 손님이 보고 누르는 것만 본다. 기대 글은 원문 화면(stage6-notes/shots/consents*.png)
+// 6단계 동의 내역 (티켓 #142) — 손님이 보고 누르는 것만 본다. 기대 글은 원문 화면
 import { useState } from "react";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";

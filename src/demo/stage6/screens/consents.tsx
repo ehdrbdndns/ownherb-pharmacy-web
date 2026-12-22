@@ -1,4 +1,4 @@
-// 6단계 모음 — 동의 내역 (티켓 #142). 상태 이름 = 원문을 잰 이름(stage6-notes/shots). consents-big은 주소에 ?big=1을 붙여 연다.
+// 6단계 모음 — 동의 내역 (티켓 #142). 상태 이름 = 원문을 잰 이름. consents-big은 주소에 ?big=1을 붙여 연다.
 import { useState } from "react";
 import { ConsentsView, type ConsentsViewProps } from "../../../app/stage6/consents/ConsentsView";
 import { CONSENT_ITEMS, type ConsentKey, type Consents } from "../../../rules/stage6/consents";

@@ -1,9 +1,8 @@
 // 6단계 동의 내역 (티켓 #142). 원문 raw/assignment/v3/ownherb-pharmacy-v13.37R.html
 // 목록 :6394-6399 · :6423 · 저장 · 철회 규칙 :6433-6438 · 자세히 / 바뀐 기록 서랍 :48285-48322 · 철회 창 :48325-48334
 // 저장된 동의와 기록은 밖에서 받고, 저장 전 바꾼 것만 화면이 들고 있다. 저장이 끝난 동의 · 기록을 다시 넘겨주는 일은 부르는 쪽 몫.
-import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { createPortal } from "react-dom";
-import { FootButton, S6Frame, S6Toast } from "..";
+import { useState, type ReactNode } from "react";
+import { FootButton, S6Frame, S6Toast, useInFrame, useToast } from "..";
 import { changeConsent, consentItemsFor, CONSENT_ITEMS, type ConsentChanges, type ConsentItem, type ConsentKey, type Consents } from "../../../rules/stage6/consents";
 import { errorMessage } from "../../../api/errors";
 import type { ConsentRecord } from "../../../api/stage6";
@@ -25,34 +24,16 @@ export interface ConsentsViewProps {
   start?: { changes?: ConsentChanges; open?: Open; justSaved?: boolean };
 }
 
-const TOAST_MS = 2200; // 원문 toast :2855
+const SAVED = "저장했어요 · 통계·알림에 바로 반영돼요";
 const itemOf = (key: ConsentKey) => CONSENT_ITEMS.find((x) => x.key === key)!;
 
 export function ConsentsView({ consents, history, onSave, onBack, start }: ConsentsViewProps) {
   const [changes, setChanges] = useState<ConsentChanges>(start?.changes ?? {});
   const [open, setOpen] = useState<Open | null>(start?.open ?? null);
-  const [savedCount, setSavedCount] = useState(start?.justSaved ? 1 : 0);
-  const [toast, setToast] = useState(false);
+  const [saved, setSaved] = useToast(start?.justSaved ? SAVED : null);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  // 창과 알림은 위 줄 · 아래 단추까지 덮으므로 본문이 아니라 틀에 그린다
-  const [frame, setFrame] = useState<Element | null>(null);
-  const findFrame = useCallback((el: Element | null) => {
-    if (el) setFrame(el.closest(".s6-frame"));
-  }, []);
-
-  useEffect(() => {
-    if (!savedCount) return;
-    setToast(true);
-    const t = setTimeout(() => setToast(false), TOAST_MS);
-    return () => clearTimeout(t);
-  }, [savedCount]);
-
-  useEffect(() => {
-    if (!error) return;
-    const t = setTimeout(() => setError(null), TOAST_MS);
-    return () => clearTimeout(t);
-  }, [error]);
+  const [error, setError] = useToast();
+  const { findFrame, inFrame } = useInFrame();
 
   const now = { ...consents, ...changes };
   const count = Object.keys(changes).length;
@@ -67,9 +48,9 @@ export function ConsentsView({ consents, history, onSave, onBack, start }: Conse
       await onSave(changes);
       setChanges({});
       setError(null);
-      setSavedCount((n) => n + 1);
+      setSaved(SAVED);
     } catch (e) {
-      setToast(false);
+      setSaved(null);
       setError(errorMessage(e));
     } finally {
       setSaving(false);
@@ -106,36 +87,34 @@ export function ConsentsView({ consents, history, onSave, onBack, start }: Conse
           바뀐 기록 {records.length}건 보기
         </button>
       </div>
-      {frame &&
-        createPortal(
-          <>
-            {toast && <S6Toast>저장했어요 · 통계·알림에 바로 반영돼요</S6Toast>}
-            {error && <S6Toast>{error}</S6Toast>}
-            {open?.kind === "withdraw" && (
-              <WithdrawSheet
-                item={itemOf(open.key)}
-                onKeep={close}
-                onWithdraw={() => {
-                  setChanges(changeConsent(consents, changes, open.key, false));
-                  close();
-                }}
-              />
-            )}
-            {open?.kind === "detail" && <Detail item={itemOf(open.key)} onClose={close} />}
-            {open?.kind === "history" && (
-              <Drawer title="바뀐 기록" onClose={close}>
-                {records.length === 0 && <p>아직 바뀐 기록이 없어요.</p>}
-                {records.map((r, i) => (
-                  <div key={i} className="s6-consents-record">
-                    {r.at && <b>{r.at}</b>}
-                    <span>{r.text}</span>
-                  </div>
-                ))}
-              </Drawer>
-            )}
-          </>,
-          frame,
-        )}
+      {inFrame(
+        <>
+          {saved && <S6Toast>{saved}</S6Toast>}
+          {error && <S6Toast>{error}</S6Toast>}
+          {open?.kind === "withdraw" && (
+            <WithdrawSheet
+              item={itemOf(open.key)}
+              onKeep={close}
+              onWithdraw={() => {
+                setChanges(changeConsent(consents, changes, open.key, false));
+                close();
+              }}
+            />
+          )}
+          {open?.kind === "detail" && <Detail item={itemOf(open.key)} onClose={close} />}
+          {open?.kind === "history" && (
+            <Drawer title="바뀐 기록" onClose={close}>
+              {records.length === 0 && <p>아직 바뀐 기록이 없어요.</p>}
+              {records.map((r, i) => (
+                <div key={i} className="s6-consents-record">
+                  {r.at && <b>{r.at}</b>}
+                  <span>{r.text}</span>
+                </div>
+              ))}
+            </Drawer>
+          )}
+        </>,
+      )}
     </S6Frame>
   );
 }

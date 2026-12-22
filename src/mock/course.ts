@@ -56,7 +56,7 @@ export interface PickupInput {
   days: number;
   /** 수령일 'YYYY-MM-DD' = 1일째 (오늘 또는 지난 날) */
   receivedOn: string;
-  /** 아이 계정의 약이면 아이 이름 (복약 문서 이름이 되고 홈에 자녀 띠가 뜬다) */
+  /** 아이 계정의 약이면 아이 이름 (복약 문서 이름이 되고 홈 인사에 보인다) */
   forChild?: string;
 }
 

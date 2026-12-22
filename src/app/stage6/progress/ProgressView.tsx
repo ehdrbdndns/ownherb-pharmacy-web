@@ -15,11 +15,11 @@ export interface ProgressViewProps {
   supplyDays: number;
   /** 오늘이 며칠째 */
   today: number;
-  /** 답마다 붙는 한마디 (점검 날 → 글). 없으면 그 글만 빠진다 (결정 11) */
+  /** 답마다 붙는 한마디 (점검 날 → 글). 없으면 그 글만 빠진다 */
   notes?: Record<number, string>;
   /** 위 왼쪽 ‹ (원문 kqGo home) */
   onBack: () => void;
-  /** 상담 전 손님의 [상담 예약하기] (원문 h36Rsv) — 네이버 예약으로 (결정 3) */
+  /** 상담 전 손님의 [상담 예약하기] (원문 h36Rsv) — 네이버 예약으로 (설계서 #137) */
   onReserve?: () => void;
 }
 

@@ -1,4 +1,4 @@
-// 홈 규칙 (티켓 #139) — 기대값은 원문을 잰 상태(stage6-notes/home.md)의 글자 그대로
+// 홈 규칙 (티켓 #139) — 기대값은 원문을 잰 상태의 글자 그대로
 import { demoCustomer, variants } from "../../demo/stage6/fixtures";
 import { answerTarget, homeSummary } from "./home";
 

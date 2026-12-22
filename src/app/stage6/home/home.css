@@ -1,4 +1,4 @@
-/* 6단계 홈 (티켓 #139). 값 = 원문에 그려진 값(stage6-notes/home.md), 줄 번호는 raw/assignment/v3/ownherb-pharmacy-v13.37R.html */
+/* 6단계 홈 (티켓 #139). 값 = 원문에 그려진 값, 줄 번호는 raw/assignment/v3/ownherb-pharmacy-v13.37R.html */
 
 /* 인사 (:61939-61940) */
 .s6-home-hi {
@@ -95,7 +95,7 @@
   white-space: nowrap;
 }
 
-/* 글자 크게 (:61919 · :61922 · :61720): 줄 · 한마디 1.14, 이름은 1.18 더. 원문은 '…'로 잘린다 → 줄을 바꾼다 (decisions 7) */
+/* 글자 크게 (:61919 · :61922 · :61720): 줄 · 한마디 1.14, 이름은 1.18 더. 원문은 '…'로 잘린다 → 줄을 바꾼다: 사용자 결정(2026-12-22) */
 :root[data-text-size="large"] :is(.s6-home-score, .s6-home-quote) {
   zoom: 1.14;
 }

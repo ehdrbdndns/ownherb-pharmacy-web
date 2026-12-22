@@ -160,7 +160,7 @@ function useFigureHeight(fixed?: number) {
       const over = () => last.getBoundingClientRect().bottom - pad.getBoundingClientRect().top - avail;
       const clamp = (h: number) => Math.max(FIG_MIN, Math.min(FIG_MAX, h));
       if (document.documentElement.dataset.textSize === "large") {
-        // 글자 크게: 답의 한마디가 한 줄 더 감겨 조금 넘칠 뿐이면(decisions 7) 옆 글 칸 높이까지는 채운다 — 종이는 길어지지 않는다
+        // 글자 크게: 답의 한마디가 한 줄 더 감겨 조금 넘칠 뿐이면(사용자 결정(2026-12-22): 자르지 않고 줄바꿈) 옆 글 칸 높이까지는 채운다 — 종이는 길어지지 않는다
         set(FIG_MIN);
         const more = over();
         const side = Math.floor(hero.getBoundingClientRect().height - CAPTION);

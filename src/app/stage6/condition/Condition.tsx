@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { errorMessage } from "../../../api/errors";
 import type { ReportDiscomfort } from "../../../api/stage6";
 import type { ConditionAnswer } from "../../../rules/stage6/checkin";
-import { ConditionScore, DoneMark, NUM, PillButton, S6Frame, S6Toast, ScoreBar, TabHead } from "..";
+import { ConditionScore, DoneMark, NUM, PillButton, S6Frame, S6Toast, ScoreBar, TabHead, useToast } from "..";
 import "./condition.css";
 
 export interface ConditionProps {
@@ -17,20 +17,11 @@ export interface ConditionProps {
   start?: (number | null)[];
 }
 
-/** 알림이 떠 있는 시간 */
-const TOAST = 2200;
-
 export function Condition({ discomforts, onSend, onHome, onProgress, start }: ConditionProps) {
   const [scores, setScores] = useState(() => discomforts.map((_, i) => start?.[i] ?? null));
   const [state, setState] = useState<"open" | "sending" | "sent">("open");
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useToast();
   const full = scores.every((v) => v != null);
-
-  useEffect(() => {
-    if (!error) return;
-    const t = setTimeout(() => setError(null), TOAST);
-    return () => clearTimeout(t);
-  }, [error]);
 
   const send = async () => {
     if (!full || state !== "open") return;
@@ -89,7 +80,7 @@ export function ConditionDone({ discomforts, scores, onHome, onProgress, focus }
           </li>
         ))}
       </ul>
-      {/* 사용자 결정(2026-12-22) 결정 15: 원문의 "내 경과 선 끝에 '오늘'로 붙어요 · "는 뺀다 — 실제로는 붙지 않는다 */}
+      {/* 사용자 결정(2026-12-22): 원문의 "내 경과 선 끝에 '오늘'로 붙어요 · "는 뺀다 — 실제로는 붙지 않는다 */}
       <p className="s6-condition-note">한약사도 함께 봐요</p>
       <PillButton onClick={onProgress}>내 경과 보기</PillButton>
       <PillButton quiet onClick={onHome}>

@@ -7,7 +7,7 @@ const answer = (day: number, scores: number[], more: Partial<CheckIn> = {}): Che
 const checkDays = [3, 7, 21];
 
 describe("점검을 열 때 함께 보일 것", () => {
-  it("첫 점검: 지난 답도 놓친 점검도 없다 (원문의 없는 점검 날 1일째는 묻지 않는다 — 결정 5)", () => {
+  it("첫 점검: 지난 답도 놓친 점검도 없다 (원문의 없는 점검 날 1일째는 묻지 않는다)", () => {
     expect(checkInContext(3, checkDays, [])).toEqual({ last: null, missed: null });
   });
   it("앞 점검에 답했으면 그 점수가 지난 답. 지금 컨디션은 지난 답이 아니다", () => {

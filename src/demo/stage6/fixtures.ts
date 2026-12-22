@@ -1,4 +1,4 @@
-// 6단계 고정 자료 (티켓 #138) — 원문 v13.37R 시연 손님과 같은 값 (stage6-notes/fixture.json). 모양은 src/api/stage6.ts(설계서 #137).
+// 6단계 고정 자료 (티켓 #138) — 원문 v13.37R 시연 손님과 같은 값. 모양은 src/api/stage6.ts(설계서 #137).
 // 다섯 화면이 같이 쓴다. 화면 안에서는 가져오지 않고(손님 화면 코드는 src/demo를 못 쓴다) 모음 파일(screens/*.tsx)과 테스트가 넣어 준다.
 // 처방 이름은 원문 시연 자료에 있지만 고객에게 가는 자료에는 담지 않는다 → 여기에도 없다.
 import type { CourseAnswer, Overall, Prescription, ReportDiscomfort, Stage6CourseInfo } from "../../api/stage6";
@@ -82,7 +82,7 @@ export const demoCustomer: Stage6Fixture = {
 const withDiscomforts = (discomforts: ReportDiscomfort[]): Stage6Fixture => ({ ...demoCustomer, discomforts, answers: answersFor(discomforts, ALL) });
 const firstOnly = answersFor([face, belly], ALL.slice(0, 1));
 
-/** 상태만 다른 같은 손님. 열쇠 = 원문을 잰 상태 이름의 뒷부분 (stage6-notes/shots) */
+/** 상태만 다른 같은 손님. 열쇠 = 원문을 잰 상태 이름의 뒷부분 */
 export const variants = {
   /** 불편 하나 9 → 8 */
   one: withDiscomforts([{ ...face, consult: 8 }]),

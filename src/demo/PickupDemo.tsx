@@ -9,7 +9,7 @@ export function PickupDemo({ controls, onResult }: { controls: DemoControls; onR
   const [days, setDays] = useState("14");
   // 비어 있으면 '오늘'(시계가 가리키는 날)을 쓴다
   const [receivedOn, setReceivedOn] = useState("");
-  // 아이 계정의 약이면 아이 이름 (복약 문서가 아이 것이 되고 홈에 자녀 띠가 뜬다)
+  // 아이 계정의 약이면 아이 이름 (복약 문서가 아이 것이 되고 홈 인사에 아이 이름이 보인다)
   const [child, setChild] = useState("");
   const childId = useId();
   const presetId = useId();

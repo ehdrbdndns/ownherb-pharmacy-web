@@ -1,4 +1,4 @@
-/* 6단계 공용 부품 모양 (티켓 #138). 값 = 원문에 그려진 값(stage6-notes/measure), 줄 번호는 raw/assignment/v3/ownherb-pharmacy-v13.37R.html */
+/* 6단계 공용 부품 모양 (티켓 #138). 값 = 원문에 그려진 값, 줄 번호는 raw/assignment/v3/ownherb-pharmacy-v13.37R.html */
 
 /* 둥근 칸 (:61851-61853) */
 .s6-card {
@@ -447,7 +447,7 @@
   zoom: 1.18;
 }
 
-/* 번짐이 화면 폭을 넘지 않게 (원문은 글자 크게에서 가로로 밀렸다 — decisions 7) */
+/* 번짐이 화면 폭을 넘지 않게 (원문은 글자 크게에서 가로로 밀렸다 — 사용자 결정(2026-12-22): 폭 안에서 줄을 바꾼다) */
 :root[data-text-size="large"] .s6-glow::before {
   width: min(var(--s6-glow-size), calc(100% + 24px));
   border-radius: 0;

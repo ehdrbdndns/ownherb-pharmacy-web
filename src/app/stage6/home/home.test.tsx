@@ -1,4 +1,4 @@
-// 6단계 홈 (티켓 #139) — 손님이 읽는 글과 누르는 것. 기대 글은 원문 화면(stage6-notes/home.md) 그대로. 크기 · 색은 견주기(compare-139)가 잰다
+// 6단계 홈 (티켓 #139) — 손님이 읽는 글과 누르는 것. 기대 글은 원문 화면 그대로. 크기 · 색은 원문 견주기(e2e compare)가 잰다
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";

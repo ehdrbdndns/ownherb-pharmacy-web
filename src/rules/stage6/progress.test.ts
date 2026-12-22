@@ -1,4 +1,4 @@
-// 6단계 경과 규칙 (티켓 #138). 기대 값은 원문 화면에서 잰 것(stage6-notes/svg/progress-*-graph-*.svg · progress.md)
+// 6단계 경과 규칙 (티켓 #138). 기대 값은 원문 화면에서 잰 것
 import type { CourseAnswer, ReportDiscomfort } from "../../api/stage6";
 import { answeredChecks, checkDayLabel, currentScores, progressMap } from "./progress";
 

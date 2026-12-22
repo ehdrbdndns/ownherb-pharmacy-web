@@ -101,7 +101,7 @@ async function large(R) {
     await tab("상담");
     await K.demo("demo-answer");
     await see("답변 완료");
-    // 글자 크게에서는 질문도 답도 끝까지 보인다 (결정 7)
+    // 글자 크게에서는 질문도 답도 끝까지 보인다 (사용자 결정(2026-12-22))
     await see(["건너뛰어도 될까요?", "전화로 상태를 여쭤볼게요."]);
     await seen("상담 답변 완료");
   });

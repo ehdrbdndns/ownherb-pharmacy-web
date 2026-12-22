@@ -21,7 +21,7 @@ export interface HomeViewProps extends HomeCourse {
   storeName: string;
   /** 새 예약의 상담 전 체크 (checkSlotState("next", …)) */
   check: CheckSlotState;
-  /** 점검 날 → 답의 한마디. 원문 시연 자료에만 있다 (decisions 11) */
+  /** 점검 날 → 답의 한마디. 원문 시연 자료에만 있고 우리 점검에는 적는 칸이 없다 */
   notes?: Record<number, string>;
   onStartCheck: () => void;
   onAnswer: (target: ReturnType<typeof answerTarget>) => void;

@@ -1,5 +1,5 @@
 // 6단계 모음 — 중간 점검 (티켓 #143). id = 원문을 잰 상태 이름. checkin-big-* 는 ?big=1로 연다.
-// 원문의 checkin-after-finish-3(손님에게 없는 14일째를 묻는 화면)은 옮기지 않는다 (결정 5).
+// 원문의 checkin-after-finish-3(손님에게 없는 14일째를 묻는 화면)은 옮기지 않는다 (설계서 #137: 점검 날은 서버 일정).
 import type { Overall } from "../../../api/stage6";
 import { CheckIn, CheckInAlertsOff, CheckInDone, type CheckInProps } from "../../../app/stage6/checkin";
 import { pregAsk } from "../../../rules/check/goals";
@@ -16,7 +16,7 @@ const finished: Stage6Fixture = { ...seven, answers: [...seven.answers, { kind: 
 const open = (f: Stage6Fixture, start?: CheckInProps["start"], day = 7, stage: CheckInProps["stage"] = "중간 점검") => (
   <CheckIn day={day} stage={stage} discomforts={f.discomforts} {...checkInContext(day, f.checkDays, f.answers)} askPregnancy={pregAsk(f.age, f.sex)} onSend={async (a) => ({ contact: needsContact(a) })} onHome={none} start={start} />
 );
-/** 원문을 잴 때 쓴 시연 손님은 임신 질문이 안 나왔다 → 견주는 상태는 대상이 아닌 나이로 (결정 4) */
+/** 원문을 잴 때 쓴 시연 손님은 임신 질문이 안 나왔다 → 견주는 상태는 대상이 아닌 나이로 */
 const old = { ...seven, age: 56 };
 const scores = [7, 2];
 const NO = { new: false, dia: false, med: false };
@@ -41,7 +41,7 @@ export default {
     { id: "checkin-safety", name: "안전 확인 · 보내기 막힘", element: open(old, { step: 3, draft: { scores, overall: "better" } }) },
     { id: "checkin-safety-all-no", name: "모두 아니요", element: open(old, { step: 3, draft: { scores, overall: "better", safety: NO } }) },
     { id: "checkin-safety-yes", name: "'예' 하나", element: open(old, { step: 3, draft: { scores, overall: "better", safety: { ...NO, new: true } } }) },
-    { id: "checkin-safety-age-39", name: "39세 여성: 임신 질문 있음 (원문은 안 나옴 · 결정 4)", element: open({ ...seven, age: 39 }, { step: 3, draft: { scores, overall: "better" } }) },
+    { id: "checkin-safety-age-39", name: "39세 여성: 임신 질문 있음 (원문은 안 나옴)", element: open({ ...seven, age: 39 }, { step: 3, draft: { scores, overall: "better" } }) },
     { id: "checkin-done", name: "보낸 뒤 · 편해졌어요", element: done("better") },
     { id: "checkin-done-same", name: "보낸 뒤 · 비슷해요", element: done("same") },
     { id: "checkin-done-contact", name: "연락 필요 · 불편해졌어요", element: done("worse", true) },

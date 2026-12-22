@@ -11,7 +11,7 @@ const hex = (c) => (Array.isArray(c) ? c : String(c).split(",").map(Number)).map
 const col = (c) => (c === "url" ? "그라데이션" : c === "" || c == null ? "없음" : "#" + hex(c));
 const colorOff = (a, b) => { if (!a || !b) return (a || "") !== (b || ""); if (a === "url" || b === "url") return a !== b; const p = (c) => (Array.isArray(c) ? c : String(c).split(",").map(Number)); return p(a).some((v, i) => Math.abs(v - p(b)[i]) > TOL.color); };
 
-/** 우리 화면에는 휴대폰 상태 줄(44)이 없다 (결정 10) → 원문을 44 올리고 그 위는 버린다 */
+/** 우리 화면에는 휴대폰 상태 줄(44)이 없다 → 원문을 44 올리고 그 위는 버린다 */
 export function shiftOriginal(cap, dy = 44) {
   const up = (l) => l.map((e) => ({ ...e, y: e.y == null ? null : e.y - dy })).filter((e) => e.y == null || e.y + e.h > 0.5);
   return { ...cap, chars: up(cap.chars).filter((c) => c.y > -1), boxes: up(cap.boxes), shapes: up(cap.shapes), fields: up(cap.fields), taps: up(cap.taps) };
@@ -158,7 +158,7 @@ export function compare(orig, ours, { loose = false } = {}) {
 }
 
 /** 원문을 여러 번 그려 견준 결과에서 늘 다른 것만 남긴다. 우리 것이 원문의 그림 가운데 하나와 같으면 같은 것이다
- *  (원문은 같은 화면도 두 모습으로 그린다 — 결정 1). 기준은 마지막 그림의 목록 */
+ *  (원문은 같은 화면도 두 모습으로 그린다). 기준은 마지막 그림의 목록 */
 export function everyTime(draws) {
   const sets = draws.map((l) => new Set(l.flatMap((d) => d.units.map((u) => u.key))));
   const least = draws.reduce((m, l) => (l.length < m.length ? l : m));
@@ -193,7 +193,7 @@ export function decodePng(buf) {
 }
 const CELL = 8;
 /** 8×8px 칸의 평균 색이 `limit`보다 다른 칸 → Map(칸 번호 → 차이). down: 원문을 그만큼 내려서 견준다 (다시 그린 원문은 위 줄이 2px 높다). 글자 가장자리의 번짐 차이는 평균에서 사라진다.
- *  원문 시연 기기의 둥근 아래 모서리(42, 결정 10)는 뺀다 */
+ *  원문 시연 기기의 둥근 아래 모서리(42)는 뺀다 */
 export function hotCells(A, B, { scale = 2, limit = 6, corner = 42, down = 0 } = {}) {
   const up = down * scale;
   const w = Math.min(A.w, B.w), h = Math.min(A.h, B.h), s = CELL * scale, cols = Math.floor(w / s), rows = Math.floor(h / s), hot = new Map(), W = w / scale, H = h / scale;

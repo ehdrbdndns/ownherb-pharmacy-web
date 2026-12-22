@@ -1,4 +1,4 @@
-/* 6단계 리포트 (티켓 #138). 종이 :61889-61900 · 상담 전/후 fix32 · fix33 :61140-61185 · :61288-61300 · 그래프 :61901-61912. 그려진 값(stage6-notes/measure/progress-*)을 옮겼다 */
+/* 6단계 리포트 (티켓 #138). 종이 :61889-61900 · 상담 전/후 fix32 · fix33 :61140-61185 · :61288-61300 · 그래프 :61901-61912. 그려진 값을 옮겼다 */
 .s6-paper {
   flex: none;
   padding: var(--s6-px-10) 8px;
@@ -346,7 +346,7 @@
   zoom: 1.14;
 }
 
-/* 원문은 '…'로 잘린다 — 글자 크게에서는 줄바꿈 (decisions 7) */
+/* 원문은 '…'로 잘린다 — 글자 크게에서는 줄바꿈: 사용자 결정(2026-12-22) */
 :root[data-text-size="large"] .s6-answer > span:last-child:not(.s6-chip) {
   overflow: visible;
   white-space: normal;
