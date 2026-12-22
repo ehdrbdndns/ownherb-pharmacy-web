@@ -235,6 +235,7 @@ const s6Css = (await Promise.all(s6Files.map((f) => fs.readFile(SRC + "app/stage
 const shared = new Set([...s6Css.matchAll(/var\((--color-[\w-]+)/g)].map((m) => NOW[m[1]]));
 const onlyNow = Object.entries(NOW).filter(([, v]) => !shared.has(v) && !Object.values(S6).includes(v)), onlyS6 = Object.entries(S6).filter(([, v]) => !Object.values(NOW).includes(v));
 // 6단계 스타일의 border-radius가 부르는 값
+if (!onlyNow.length || !onlyS6.length) throw new Error("한쪽에만 있는 색이 없어요 — 토큰 파일을 못 읽음");
 const S6_RADII = new Set([...s6Css.matchAll(/border-radius:\s*var\((--s6-[\w-]+)\)/g)].map((m) => css.s6.match(new RegExp(`${m[1]}:\\s*([^;]+);`))?.[1]));
 const NOW_FONTS = new Set(["Noto Sans KR", "Noto Serif KR"]), S6_FONTS = new Set(["Noto Sans KR S6", "Noto Serif KR S6", "IBM Plex Sans KR"]); // IBM Plex = 내 경과의 종이 (원문)
 const NOW_RADII = new Set(["0px", "16px", "999px", "50%"]); // tokens.css --radius-sm · md · lg = 0, cta 16, 알약 999 + 동그라미
@@ -384,6 +385,7 @@ async function resetAndBook() {
     await waitSel("main");
     lastKey = "";
     R.preLarge = !!R.large;
+    K.equal("브라우저 배율(폭 · 화소 · 확대)", await ev(() => [innerWidth, devicePixelRatio, visualViewport.scale]), [R.w, R.mobile ? 3 : 1, 1]); // 100%가 아니면 잰 값이 틀리다
     await d.click(tid("demo-reset"), { label: "처음으로" });
     await waitSel(tid("start"));
     await seen("앱 시작");
