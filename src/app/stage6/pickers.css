@@ -35,8 +35,7 @@
 }
 
 .s6-score--grid button[aria-checked="true"]::before,
-.s6-yn-btns button[aria-checked="true"]::before,
-.s6-allno[aria-pressed="true"]::before {
+.s6-yn-btns button[aria-checked="true"]::before {
   content: "✓ ";
   font-weight: var(--s6-weight-heavy);
 }
@@ -167,7 +166,7 @@
   background: var(--s6-worse);
 }
 
-/* 안전 확인 */
+/* 안전 확인 — '모두 아니요'는 눌러도 ✓가 없다 (원문 그대로) */
 .s6-allno {
   width: 100%;
   min-height: 52px;

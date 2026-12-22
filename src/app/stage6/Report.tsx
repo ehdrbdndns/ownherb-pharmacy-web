@@ -133,6 +133,7 @@ export function DiscomfortFigure({ discomforts, when }: { discomforts: ReportDis
 
 const FIG_MIN = 70;
 const FIG_MAX = 230;
+const WRAP_LINE = 24;
 /** 그림 아래 '상담 전' 글 자리 (여백 8 + 줄 20.3) */
 const CAPTION = 28.3;
 
@@ -159,6 +160,8 @@ function useFigureHeight(fixed?: number) {
       const heroH = hero.getBoundingClientRect().height;
       const room = Math.floor(heroH - over - CAPTION);
       const slack = Math.ceil(over);
+      // 글자 크게: 답의 한마디가 한 줄 더 감겨 조금 넘칠 뿐이면(decisions 7) 옆 글 칸 높이까지는 채운다 — 종이는 길어지지 않는다
+      if (slack > 0 && slack <= WRAP_LINE && document.documentElement.dataset.textSize === "large") return set(Math.max(FIG_MIN, Math.min(FIG_MAX, Math.floor(heroH - CAPTION))));
       set(slack <= 0 ? Math.max(FIG_MIN, Math.min(FIG_MAX, room)) : slack <= 4 ? Math.max(FIG_MIN, Math.min(FIG_MAX, Math.round(heroH - CAPTION) - 3 * slack)) : FIG_MIN);
     };
     fit();

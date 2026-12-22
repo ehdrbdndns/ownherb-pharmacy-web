@@ -449,7 +449,7 @@
 
 /* 번짐이 화면 폭을 넘지 않게 (원문은 글자 크게에서 가로로 밀렸다 — decisions 7) */
 :root[data-text-size="large"] .s6-glow::before {
-  width: 100%;
+  width: min(var(--s6-glow-size), calc(100% + 24px));
   border-radius: 0;
   background: var(--s6-glow-title) center / var(--s6-glow-size) var(--s6-glow-size) no-repeat;
 }

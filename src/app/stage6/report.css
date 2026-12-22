@@ -344,6 +344,13 @@
   zoom: 1.14;
 }
 
+/* 원문은 '…'로 잘린다 — 글자 크게에서는 줄바꿈 (decisions 7) */
+:root[data-text-size="large"] .s6-answer > span:last-child:not(.s6-chip) {
+  overflow: visible;
+  white-space: normal;
+  word-break: keep-all;
+}
+
 :root[data-text-size="large"] :is(.s6-map-col small, .s6-change) {
   display: none;
 }
