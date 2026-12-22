@@ -47,7 +47,7 @@ export default {
     { id: "checkin-done-contact", name: "연락 필요 · 불편해졌어요", element: done("worse", true) },
     { id: "checkin-done-safety-yes", name: "연락 필요 · 안전 확인 '예'", element: done("better", true) },
     { id: "checkin-done-four", name: "보낸 뒤 · 불편 넷 (스크롤)", element: done("better", false, variants.four, [7, 2, 7, 4]) },
-    { id: "checkin-alerts-off", name: "점검 알림 끔", element: <CheckInAlertsOff day={7} stage="중간 점검" onHome={none} /> },
+    { id: "checkin-alerts-off", name: "점검 알림 끔", element: <CheckInAlertsOff day={7} stage="중간 점검" onHome={none} onCondition={none} /> },
     { id: "checkin-big-score", name: "글자 크게 · 0~10 (?big=1로)", element: open(seven) },
     { id: "checkin-big-safety", name: "글자 크게 · 안전 확인 (?big=1로)", element: open(old, { step: 3, draft: { scores, overall: "better" } }) },
     { id: "checkin-big-done", name: "글자 크게 · 보낸 뒤 (?big=1로)", element: done("better") },

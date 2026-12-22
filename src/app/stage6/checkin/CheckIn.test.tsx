@@ -184,14 +184,19 @@ it("보낸 뒤 초점이 결과로 옮겨 간다", async () => {
   expect(document.activeElement).toHaveTextContent("답변 고마워요");
 });
 
-it("점검 알림을 끈 손님: 점검 대신 안내, 이전 · ‹ 는 홈으로, 다음은 막힘", async () => {
+it("점검 알림을 끈 손님: 점검 대신 안내, 이전 · ‹ 는 홈으로, 다음은 막힌 모양 그대로 지금 컨디션으로", async () => {
   const onHome = vi.fn();
-  render(<MemoryRouter><CheckInAlertsOff day={7} stage="중간 점검" onHome={onHome} /></MemoryRouter>);
+  const onCondition = vi.fn();
+  render(<MemoryRouter><CheckInAlertsOff day={7} stage="중간 점검" onHome={onHome} onCondition={onCondition} /></MemoryRouter>);
   expect(title()).toBe("점검 알림을 받지 않기로 하셨어요");
   expect(screen.getByText("그래서 복용 중 점검과 경과 리포트는 보내지 않아요. 정보 동의 관리에서 '알림 · 카카오 점검 받기'를 켜면 다음 점검부터 함께 볼 수 있어요.")).toBeInTheDocument();
   expect(screen.queryByRole("radio")).not.toBeInTheDocument();
-  expect(button("다음")).toBeDisabled();
+  expect(button("다음")).not.toHaveAttribute("data-ready"); // 켜진 모양이 아니다
   await press("이전");
   await press("뒤로");
+  expect(onHome).toHaveBeenCalledTimes(2);
+  expect(onCondition).not.toHaveBeenCalled();
+  await press("다음");
+  expect(onCondition).toHaveBeenCalledTimes(1);
   expect(onHome).toHaveBeenCalledTimes(2);
 });

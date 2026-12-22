@@ -33,6 +33,8 @@ export function createCourseConsent(store: KeyStore, now: () => Date) {
         },
         history: [...history, ...(c ? [{ text: "동의 (필수 2) · 오너브 앱" }] : [])],
         ask: !c && !seen && !history.length,
+        // 원문 consentOff(:60664) = 기록이 있고 그 값이 꺼짐일 때만
+        alertsOff: (c?.opt.noti ?? opt?.noti) === false,
       };
     },
     save(changes: ConsentChanges, from: "list" | "switch") {

@@ -144,7 +144,7 @@ function CheckInScreen({ data, reload }: TabProps) {
   });
   const home = () => void go("/");
   if (!open) return <Navigate to="/" replace />;
-  if (!consents.consents.noti) return <CheckInAlertsOff day={open.day} stage={open.stage} onHome={home} />;
+  if (consents.alertsOff) return <CheckInAlertsOff day={open.day} stage={open.stage} onHome={home} onCondition={() => go("/condition")} />;
   return <CheckIn {...open} discomforts={course.discomforts} askPregnancy={pregAsk(course.age, course.sex)} onSend={send} onHome={home} />;
 }
 

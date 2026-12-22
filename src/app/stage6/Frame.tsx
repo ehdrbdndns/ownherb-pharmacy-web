@@ -102,21 +102,22 @@ export const TabHead = ({ title, side, size }: { title: string; side?: string; s
 
 type FootBtn = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "type" | "disabled">;
 
-/** 아래 줄에 하나만 있는 단추 ('처음으로' · '변경 1개 저장'). ready = 금 테두리로 켜짐, 아니면 막힘 */
-export const FootButton = ({ ready, children, ...p }: FootBtn & { ready: boolean }) => (
-  <button type="button" className="s6-foot-btn" data-ready={ready || undefined} disabled={!ready} {...p}>
+/** 아래 줄에 하나만 있는 단추 ('처음으로' · '변경 1개 저장'). ready = 금 테두리로 켜짐, 아니면 막힘. pressable = 막힌 모양 그대로 눌린다 */
+export const FootButton = ({ ready, pressable, children, ...p }: FootBtn & { ready: boolean; pressable?: boolean }) => (
+  <button type="button" className="s6-foot-btn" data-ready={ready || undefined} disabled={!ready && !pressable} {...p}>
     <span>{children}</span>
   </button>
 );
 
 /** 단계 화면 아래 줄: 이전 + 다음(보내기). ready가 아니면 다음이 막힌다.
+ * pressable = 막힌 모양 그대로 눌린다 (점검 알림을 끈 안내의 다음).
  * glow = 막힌 동안 줄 뒤에 큰 금빛 번짐 — 원문은 점검의 '다음'에만 있고 질문 · 점검의 '보내기'에는 없다 */
-export const StepFoot = ({ onPrev, prevLabel = "이전", nextLabel, ready, glow, onNext }: { onPrev: () => void; prevLabel?: string; nextLabel: string; ready: boolean; glow?: boolean; onNext: () => void }) => (
+export const StepFoot = ({ onPrev, prevLabel = "이전", nextLabel, ready, pressable, glow, onNext }: { onPrev: () => void; prevLabel?: string; nextLabel: string; ready: boolean; pressable?: boolean; glow?: boolean; onNext: () => void }) => (
   <div className="s6-foot-row" data-glow={(glow && !ready) || undefined}>
     <button type="button" className="s6-foot-prev" onClick={onPrev}>
       {prevLabel}
     </button>
-    <FootButton ready={ready} onClick={onNext}>
+    <FootButton ready={ready} pressable={pressable} onClick={onNext}>
       {nextLabel}
     </FootButton>
   </div>

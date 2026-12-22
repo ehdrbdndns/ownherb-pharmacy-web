@@ -610,3 +610,4 @@ type ConsentChanges = Partial<Consents>;
 | `consents` | `Consents` | 예 | — |
 | `history` | `ConsentRecord[]` | 예 | 바뀐 기록, 새것부터 |
 | `ask` | `boolean` | 예 | 동의 기록이 없고 아직 '확인했어요'도 누르지 않았나 — 내 정보 맨 위 동의 확인 칸 |
+| `alertsOff` | `boolean` | 예 | 점검 알림을 끄기로 고른 기록이 있나 — 고른 적이 없으면 false다 (consents.noti는 그때도 false라 구별하지 못한다). 앱 동의에서 고르지 않고 저장한 것도 끈 것이다 |

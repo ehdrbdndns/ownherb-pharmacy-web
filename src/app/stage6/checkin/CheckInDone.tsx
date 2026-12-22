@@ -58,9 +58,13 @@ export function CheckInDone({ day, stage, discomforts, scores, overall, contact,
   );
 }
 
-/** 점검 알림을 받지 않는 손님: 점검 대신 안내. 원문처럼 아래에 이전 · 다음(막힘) 줄이 남는다 */
-export const CheckInAlertsOff = ({ day, stage, onHome }: { day: number; stage: CheckInStage; onHome: () => void }) => (
-  <S6Frame pad="done" title={checkInTitle(day, stage)} onBack={onHome} foot={<StepFoot onPrev={onHome} nextLabel="다음" glow ready={false} onNext={onHome} />}>
+/**
+ * 점검 알림을 끈 손님: 점검 대신 안내 (원문 :60737). 아래에 이전 · 다음(막힌 모양) 줄이 남는다.
+ * 원문의 [다음]은 여기서 아무 일도 하지 않는다. 우리는 모양은 그대로 두고 지금 컨디션으로 보낸다 —
+ * 안 답한 점검이 남아 있는 동안 홈 단추는 늘 이 안내를 열어서, 알림을 끈 손님이 지금 컨디션을 남길 길이 없기 때문이다 (#146).
+ */
+export const CheckInAlertsOff = ({ day, stage, onHome, onCondition }: { day: number; stage: CheckInStage; onHome: () => void; onCondition: () => void }) => (
+  <S6Frame pad="done" title={checkInTitle(day, stage)} onBack={onHome} foot={<StepFoot onPrev={onHome} nextLabel="다음" glow ready={false} pressable onNext={onCondition} />}>
     <div className="s6-checkin-off">
       <h1 className="s6-glow">점검 알림을 받지 않기로 하셨어요</h1>
       <p>그래서 복용 중 점검과 경과 리포트는 보내지 않아요. 정보 동의 관리에서 '알림 · 카카오 점검 받기'를 켜면 다음 점검부터 함께 볼 수 있어요.</p>

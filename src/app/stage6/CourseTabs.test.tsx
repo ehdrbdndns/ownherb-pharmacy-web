@@ -2,7 +2,7 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import type { CourseAnswer } from "../../api/types";
 import { createMemoryMock, type Mock, type PickupInput } from "../../mock";
-import { linkedMock } from "../../test/onboard";
+import { fromLink, linkedMock, onboard } from "../../test/onboard";
 import { renderApp } from "../../test/renderApp";
 
 // 2026-12-14 (월) 14:00 KST
@@ -438,6 +438,53 @@ describe("점검 알림을 끈 손님", () => {
     first.unmount();
     renderApp({ mock, path: "/condition" });
     await h1("지금 얼마나 불편하세요?");
+  });
+
+  it("놓친 점검이 있어도 안내의 [다음]으로 지금 컨디션을 남기고, 점수가 홈에 보인다", async () => {
+    const mock = received();
+    mock.demo.advanceDays(4); // 5일째 — 3일째 점검을 놓침
+    const { user } = renderApp({ mock });
+    await openAnswer(user);
+    await h1("점검 알림을 받지 않기로 하셨어요");
+    await user.click(button("다음"));
+    await h1("지금 얼마나 불편하세요?");
+    for (const [name, v] of [["① 아침 얼굴 붓기", 4], ["② 식후 더부룩", 1]] as const) await user.click(within(screen.getByRole("radiogroup", { name })).getByRole("radio", { name: String(v) }));
+    await user.click(button("기록하기"));
+    await h1("기록했어요");
+    await user.click(button("홈으로"));
+    await home();
+    expect(nowRows()).toEqual(["①아침 얼굴 붓기4/10", "②식후 더부룩1/10"]);
+  });
+
+  it("알림을 고른 기록이 없으면 끈 것이 아니다 — 점검이 열린다. 내 정보의 켜기는 꺼짐으로 보인다", async () => {
+    const mock = createMemoryMock({ now: NOW });
+    mock.demo.completePickup({ preset: "tang-2", days: 14, receivedOn: "2026-12-12" });
+    const { user } = renderApp({ mock });
+    await openAnswer(user);
+    expect(await screen.findByRole("radiogroup", { name: "① 아침 얼굴 붓기" })).toBeInTheDocument();
+    await user.click(button("뒤로"));
+    await home();
+    await user.click(tab("내 정보"));
+    await h1("내 정보");
+    expect(screen.getByRole("switch", { name: "점검 알림 받기" })).not.toBeChecked();
+    // 켰다 끄면 끈 것이다
+    await user.click(screen.getByRole("switch", { name: "점검 알림 받기" }));
+    await waitFor(() => expect(mock.store.get("course.alertsOn")).toBe(true));
+    await user.click(screen.getByRole("switch", { name: "점검 알림 받기" }));
+    await waitFor(() => expect(mock.store.get("course.alertsOn")).toBe(false));
+    await user.click(tab("홈"));
+    await openAnswer(user);
+    await h1("점검 알림을 받지 않기로 하셨어요");
+  });
+
+  it("앱을 시작할 때 알림을 고르지 않고 동의했으면 끈 것이다 — 점검 대신 안내", async () => {
+    const { user, demo } = fromLink({ now: NOW });
+    await onboard(user, { consent: "required" });
+    await act(async () => {
+      demo.completePickup({ preset: "tang-2", days: 14, receivedOn: "2026-12-12" });
+    });
+    await openAnswer(user);
+    await h1("점검 알림을 받지 않기로 하셨어요");
   });
 
   it("서버에 알리지 못하면 켜기가 되돌아가고 까닭이 뜬다 — 휴대폰에만 켜진 채 남지 않는다", async () => {
