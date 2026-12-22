@@ -1,0 +1,51 @@
+// 6단계 질문 접수 (티켓 #140) — 원문 v13.37R polishAsked :47623-47633. 모양 값은 ask.css.
+import type { QuestionCategory } from "../../../api/types";
+import { askReceipt } from "../../../rules/stage6/ask";
+import { DoneMark, FootButton, S6Frame } from "..";
+import "./ask.tokens.css";
+import "./ask.css";
+
+export interface AskedViewProps {
+  /** 보낸 때 ISO 문자열 */
+  askedAt: string;
+  cat: QuestionCategory;
+  onHome: () => void;
+}
+
+export function AskedView({ askedAt, cat, onHome }: AskedViewProps) {
+  const { asked, answerBy, within } = askReceipt(askedAt, cat);
+  return (
+    <S6Frame
+      pad="sent"
+      title="질문 접수"
+      foot={
+        <FootButton ready onClick={onHome}>
+          처음으로
+        </FootButton>
+      }
+    >
+      <DoneMark kind="ask" />
+      <h1 className="s6-ask-done s6-glow">질문을 받았어요</h1>
+      <div className="s6-ask-eta">
+        <small>답변 시각</small>
+        {/* 원문은 큰 글에서만 앞의 0을 뺀다 */}
+        <b>{answerBy.replace(/^0/, "")}</b>
+        <p>{answerBy}까지 답변이 알림톡으로 와요.</p>
+      </div>
+      <ol className="s6-ask-flow" aria-label="답변 순서">
+        <li data-at="done">
+          <i />
+          질문 접수<em>{asked}</em>
+        </li>
+        <li data-at="next">
+          <i />
+          한약사 확인<em>{within}</em>
+        </li>
+        <li>
+          <i />
+          알림톡 답변<em>{answerBy}</em>
+        </li>
+      </ol>
+    </S6Frame>
+  );
+}

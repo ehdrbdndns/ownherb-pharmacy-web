@@ -1,0 +1,366 @@
+/* 6단계 질문 쓰기 · 접수 (티켓 #140). 값 = 원문에 그려진 값(stage6-notes/consult.md), 줄 번호는 v13.37R.
+   글자 크게는 본문이 통째로 1.2배 (frame.css) */
+
+/* 119 안내 (:6573 · B-8 색) — 진행 막대 아래 14 (공용 막대 아래는 20) */
+.s6-ask-warn {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s6-px-10);
+  padding: var(--s6-px-10) 12px;
+  box-shadow: inset 0 0 0 1px var(--s6-alert-line);
+  color: var(--color-text-body);
+  font-size: var(--font-size-x16);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.45;
+}
+
+.s6-prog + .s6-ask-warn {
+  margin-top: calc(-1 * var(--s6-px-6));
+}
+
+.s6-ask-warn svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: var(--s6-px-3);
+  color: var(--color-accent);
+}
+
+/* 질문과 함께 가요 (:61266-61270) */
+.s6-ask-carried {
+  margin: var(--s6-px-10) 0 4px;
+  font-size: var(--font-size-x14);
+}
+
+.s6-ask-carried > p {
+  color: var(--color-text-muted);
+}
+
+.s6-ask-carried ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s6-px-6);
+  margin-top: var(--s6-px-6);
+}
+
+.s6-ask-carried li {
+  padding: 4px var(--s6-px-10);
+  border: 1px solid var(--s6-line20);
+  border-radius: var(--s6-radius-choice);
+}
+
+.s6-ask-carried em {
+  margin-right: var(--s6-px-3);
+  color: var(--s6-gold);
+}
+
+.s6-ask-carried b {
+  margin-left: var(--s6-px-2);
+  color: var(--s6-score-chip);
+  font-weight: var(--s6-weight-heavy);
+}
+
+/* 아래 여백 12(틀)는 없는 셈 친다 — 원문은 2단계가 보통 크기에서 스크롤 없이 꼭 맞는다 (662) */
+.s6-ask-part {
+  margin: 16px 0 -12px;
+}
+
+/* 단계가 바뀔 때 초점만 받는 제목 — 누르는 것이 아니라 테두리를 그리지 않는다 */
+.s6-ask-heading:focus-visible {
+  outline: none;
+}
+
+/* 종류 여섯 (:61271 · B-8) */
+.s6-ask-part > .s6-q {
+  margin-bottom: 12px;
+}
+
+.s6-ask-cats,
+.s6-ask-examples {
+  display: grid;
+  gap: 8px;
+}
+
+.s6-ask-cats {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.s6-ask-cats button,
+.s6-ask-examples button {
+  border: 1px solid transparent;
+  box-shadow: inset 0 -1px 0 var(--color-line);
+  color: var(--color-text-control);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.3;
+}
+
+.s6-ask-cats button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s6-px-6);
+  min-height: 84px;
+  padding: 8px var(--s6-px-10);
+  font-size: var(--font-size-x18);
+}
+
+/* 아직 고르지 않았을 때 첫 칸 안의 금빛 번짐 240 (markGlow :58546 · :58216). 고르면 '다음' 단추로 옮겨 간다.
+   원문은 screen이지만 그려진 색은 그냥 얹은 색이다. 숨쉬기는 motion.css */
+.s6-ask-cats:not(:has([aria-pressed="true"])) button:first-child {
+  position: relative;
+  overflow: hidden;
+}
+
+.s6-ask-cats:not(:has([aria-pressed="true"])) button:first-child::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 240px;
+  height: 240px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--s6-glow-button);
+  opacity: var(--s6-glow-still);
+  pointer-events: none;
+}
+
+.s6-ask-cats svg {
+  width: var(--s6-px-22);
+  height: var(--s6-px-22);
+  color: var(--s6-icon-gold);
+}
+
+.s6-ask-cats button[aria-pressed="true"],
+.s6-ask-examples button[aria-pressed="true"] {
+  box-shadow: inset 0 -1px 0 var(--color-accent);
+  color: var(--color-accent-hover);
+}
+
+.s6-ask-cats button[aria-pressed="true"]::before,
+.s6-ask-examples button[aria-pressed="true"]::before {
+  content: "✓ ";
+  color: var(--color-accent);
+  font-weight: var(--s6-weight-heavy);
+}
+
+/* 2단계 제목 · 자주 묻는 문장 */
+.s6-ask-sub {
+  margin-bottom: 8px;
+  color: var(--color-text-body);
+  font-size: var(--font-size-x18);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: -0.015em;
+  line-height: 1.38;
+}
+
+.s6-ask-examples button {
+  min-height: 48px;
+  padding: 8px 12px;
+  font-size: var(--font-size-x16);
+  text-align: left;
+}
+
+/* 질문 내용 */
+.s6-ask-label {
+  display: block;
+  margin: var(--s6-px-14) 0 8px;
+  color: var(--color-text-body);
+  font-size: var(--font-size-x18);
+  font-weight: var(--font-weight-medium);
+}
+
+.s6-ask-text {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 92px;
+  padding: 12px var(--s6-px-14);
+  border: 1px solid transparent;
+  border-bottom-color: var(--s6-bar-line);
+  border-radius: 0;
+  background: none;
+  color: var(--color-text-body);
+  font-size: var(--font-size-x18);
+  line-height: 1.5;
+  resize: none;
+}
+
+.s6-ask-text:placeholder-shown {
+  font-size: var(--font-size-x17);
+}
+
+.s6-ask-text::placeholder {
+  color: var(--s6-ask-placeholder);
+  opacity: 1;
+}
+
+/* 사진 1장 첨부 (:6569-6570 · :47302 · B-8) — 끈 칸은 위아래 선만 옅게 */
+.s6-ask-photo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  margin-top: var(--s6-px-10);
+  padding: var(--s6-px-6) 4px;
+  box-shadow: inset 0 -1px 0 var(--color-line);
+  color: var(--color-text);
+  font-size: var(--font-size-x16);
+  font-weight: var(--font-weight-medium);
+  text-align: left;
+}
+
+.s6-ask-check {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--s6-px-22);
+  height: var(--s6-px-22);
+  border: 2px solid transparent;
+  border-block-color: var(--s6-bar-line);
+  color: transparent;
+}
+
+.s6-ask-check svg {
+  width: var(--s6-px-13);
+  height: var(--s6-px-13);
+}
+
+.s6-ask-photo[aria-pressed="true"] {
+  box-shadow: inset 0 -1px 0 var(--color-accent);
+}
+
+.s6-ask-photo[aria-pressed="true"] .s6-ask-check {
+  border-color: var(--s6-gold85);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.s6-ask-note {
+  margin-top: 8px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-x14);
+  line-height: 1.45;
+}
+
+.s6-ask-note[data-side] {
+  font-size: var(--font-size-x16);
+}
+
+/* 접수 (:47623-47633) */
+.s6-ask-done {
+  margin-top: var(--s6-px-14);
+  font-family: var(--s6-font-serif);
+  font-size: var(--font-size-x26);
+  font-weight: var(--font-weight-light);
+  letter-spacing: -0.01em;
+  text-align: center;
+}
+
+.s6-ask-eta {
+  margin-top: 20px;
+  padding: 16px 16px var(--s6-px-18);
+  border: 1px solid transparent;
+  border-block-color: var(--s6-bar-line);
+  box-shadow:
+    0 1px 2px var(--s6-ask-shade),
+    0 2px 8px var(--s6-ask-shade);
+}
+
+.s6-ask-eta small {
+  display: block;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-x14);
+  font-weight: var(--font-weight-medium);
+}
+
+.s6-ask-eta b {
+  display: block;
+  margin-top: 4px;
+  color: var(--color-accent);
+  font-family: var(--s6-font-serif);
+  font-size: var(--font-size-x44);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--font-weight-light);
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+
+.s6-ask-eta p {
+  margin-top: var(--s6-px-6);
+  color: var(--color-text-body);
+  font-size: var(--font-size-x16);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.5;
+}
+
+.s6-ask-flow {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: var(--s6-px-18);
+  text-align: center;
+}
+
+/* 동그라미 셋을 잇는 줄 */
+.s6-ask-flow::before {
+  content: "";
+  position: absolute;
+  top: var(--s6-px-13);
+  right: 16.6%;
+  left: 16.6%;
+  height: var(--s6-px-3);
+  background: var(--s6-drawer);
+}
+
+.s6-ask-flow li {
+  padding: 0 var(--s6-px-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-x14);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.35;
+}
+
+.s6-ask-flow li[data-at="done"] {
+  color: var(--color-text);
+}
+
+.s6-ask-flow i {
+  position: relative;
+  display: block;
+  width: 28px;
+  height: 28px;
+  margin: 0 auto var(--s6-px-6);
+  border: 2px solid var(--s6-box-line);
+  border-radius: 50%;
+  background: var(--color-bg);
+}
+
+.s6-ask-flow li[data-at="next"] i {
+  border-color: var(--s6-bar-line);
+}
+
+.s6-ask-flow li[data-at="done"] i {
+  border-color: var(--s6-gold85);
+  background: var(--color-accent);
+}
+
+.s6-ask-flow li[data-at="done"] i::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 8px;
+  width: var(--s6-px-6);
+  height: var(--s6-px-11);
+  transform: rotate(45deg);
+  border: solid var(--color-on-accent);
+  border-width: 0 2px 2px 0;
+}
+
+.s6-ask-flow em {
+  display: block;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
