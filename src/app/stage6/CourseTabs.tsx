@@ -11,6 +11,7 @@ import { pregAsk } from "../../rules/check/goals";
 import { dayNumber } from "../../rules/course/schedule";
 import { kstDate, kstTime } from "../../rules/date";
 import { checkInContext } from "../../rules/stage6/checkin";
+import { askReceipt } from "../../rules/stage6/ask";
 import { tangDose } from "../../rules/stage6/consult";
 import { answerTarget, shortDate } from "../../rules/stage6/home";
 import { currentScores } from "../../rules/stage6/progress";
@@ -104,7 +105,11 @@ const shortTime = (iso: string) => `${shortDate(kstDate(iso))} ${kstTime(iso)}`;
 
 function ConsultTab({ data: { course, questions } }: TabProps) {
   const go = useNavigate();
+  const now = useNow();
   const [q] = questions;
+  const { hours } = course.store;
+  const due = q && askReceipt(q.askedAt, q.cat, hours);
+  const dueAt = due?.late ? `${shortDate(due.nextDay ?? kstDate(q.askedAt))} ${due.answerBy}` : undefined;
   return (
     <ConsultView
       prescription={course.prescription}
@@ -112,7 +117,8 @@ function ConsultTab({ data: { course, questions } }: TabProps) {
       dose={tangDose(course)}
       pharmacist={course.pharmacist}
       store={course.store}
-      question={q ? { text: q.text, answer: q.answer && { by: q.answer.by, text: q.answer.text, at: shortTime(q.answer.answeredAt) } } : null}
+      question={q ? { text: q.text, dueAt, answer: q.answer && { by: q.answer.by, text: q.answer.text, at: shortTime(q.answer.answeredAt) } } : null}
+      askLate={askReceipt(now.toISOString(), "how", hours).late}
       onAsk={() => go("/consult/ask")}
     />
   );
@@ -167,6 +173,8 @@ interface AskedState {
 function AskScreen({ data: { course, answers }, reload }: TabProps) {
   const go = useNavigate();
   const api = useApi();
+  const now = useNow();
+  const { hours } = course.store;
   const scores = currentScores(course.discomforts, answers);
   const send = async (draft: AskDraft) => {
     const q = await api.course.ask(draft);
@@ -174,7 +182,7 @@ function AskScreen({ data: { course, answers }, reload }: TabProps) {
     // 뒤로 가기로 보낸 글이 남은 화면에 돌아오지 않게 바꿔 넣는다. 다시 불러오지 못했어도 접수 화면이 뜨게 보낸 질문을 함께 넘긴다
     void go(ASKED + q.id, { replace: true, state: { asked: q } satisfies AskedState });
   };
-  return <AskView discomforts={course.discomforts.map((d, i) => ({ name: d.name, score: scores[i] }))} hours={course.store.hours} onBack={() => go("/consult")} onSend={send} />;
+  return <AskView discomforts={course.discomforts.map((d, i) => ({ name: d.name, score: scores[i] }))} hours={hours} sideLate={askReceipt(now.toISOString(), "side", hours).late} onBack={() => go("/consult")} onSend={send} />;
 }
 
 function AskedScreen({ data }: TabProps) {
@@ -182,7 +190,7 @@ function AskedScreen({ data }: TabProps) {
   const { pathname, state } = useLocation();
   const id = pathname.replace(/\/+$/, "").slice(ASKED.length);
   const q = data.questions.find((x) => x.id === id) ?? (state as AskedState | null)?.asked;
-  return q ? <AskedView askedAt={q.askedAt} cat={q.cat} onHome={() => go("/")} /> : <Navigate to="/consult" replace />;
+  return q ? <AskedView askedAt={q.askedAt} cat={q.cat} hours={data.course.store.hours} onHome={() => go("/")} /> : <Navigate to="/consult" replace />;
 }
 
 /** 동의 저장. 누르는 즉시 바뀌어 보이고(서버에서 다시 불러오는 동안 기다리지 않는다), 불러온 뒤에는 저장된 값을 쓴다 */

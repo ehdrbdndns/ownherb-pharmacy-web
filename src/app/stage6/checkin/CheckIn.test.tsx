@@ -189,7 +189,7 @@ it("점검 알림을 끈 손님: 점검 대신 안내, 이전 · ‹ 는 홈으�
   const onCondition = vi.fn();
   render(<MemoryRouter><CheckInAlertsOff day={7} stage="중간 점검" onHome={onHome} onCondition={onCondition} /></MemoryRouter>);
   expect(title()).toBe("점검 알림을 받지 않기로 하셨어요");
-  expect(screen.getByText("그래서 복용 중 점검과 경과 리포트는 보내지 않아요. 정보 동의 관리에서 '알림 · 카카오 점검 받기'를 켜면 다음 점검부터 함께 볼 수 있어요.")).toBeInTheDocument();
+  expect(screen.getByText("그래서 복용 중 점검과 경과 리포트는 보내지 않아요. 정보 동의 관리에서 '복약 점검 알림톡 받기'를 켜면 다음 점검부터 함께 볼 수 있어요.")).toBeInTheDocument();
   expect(screen.queryByRole("radio")).not.toBeInTheDocument();
   expect(button("다음")).not.toHaveAttribute("data-ready"); // 켜진 모양이 아니다
   await press("이전");

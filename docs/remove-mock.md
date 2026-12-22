@@ -29,7 +29,7 @@ npm test && npm run typecheck && npm run build && npm run check:removable
 
 ### 1. 실제 구현 만들기
 
-**서버에 묻는 것(`Server`, `src/api/server.ts`)만 만든다** — 2단계까지 `server` 3개(`connect` · `submitCheck` · `changeTarget`) + 6단계 `course` 4개(`info` · `answer` · `ask` · `setAlerts`). 화면이 부르는 나머지(이어서 하기 · 앱 동의 · 보호자 동의 · 상태 읽기)는 휴대폰 안 층 `createClient`(`src/client`)가 맡으니 그대로 둔다 (사용자 결정 2026-12-21). 파일 이름 · 위치는 자유다(예: `src/api/http.ts`). 모양:
+**서버에 묻는 것(`Server`, `src/api/server.ts`)만 만든다** — 2단계까지 `server` 3개(`connect` · `submitCheck` · `changeTarget`) + 6단계 `course` 4개(`info` · `answer` · `ask` · `setConsents`). 화면이 부르는 나머지(이어서 하기 · 앱 동의 · 보호자 동의 · 상태 읽기)는 휴대폰 안 층 `createClient`(`src/client`)가 맡으니 그대로 둔다 (사용자 결정 2026-12-21). 파일 이름 · 위치는 자유다(예: `src/api/http.ts`). 모양:
 
 ```ts
 // src/api/http.ts — 예시. 주소 · 인증 방식 · 오류 모양은 회사 API에 맞게

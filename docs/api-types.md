@@ -143,7 +143,7 @@ type LinkStatus = { linked: false } | { linked: true; name: string; phone: strin
 | `connect` | `input: ConnectInput` | `LinkStatus` | 연결하기 — 링크의 예약과 이름 · 번호가 맞으면 연결. 링크 없이(linkCode null) · 링크의 예약이 그새 취소 · 지났으면 전에 연결한 이름 · 번호이거나 열 수 있는 네이버 예약(확정 · 날짜가 지나지 않음)의 예약자와 같은 이름 · 번호 (사용자 결정 2026-12-18). 맞지 않으면 ApiError("no-match"), 이름 · 번호 모양이 틀리면 ApiError("invalid-input") |
 | `consent` | 없음 | `AppConsent \| null` | 앱 동의 기록 (아직 안 했으면 null). 처음 한 번만 받는다 (#109) |
 | `saveConsent` | `input: AppConsentInput` | `AppConsent` | 앱 동의 저장 (처음). 필수 셋이 다 아니면 ApiError("invalid-input"), 연결 전이면 ApiError("not-linked") |
-| `updateOptional` | `opt: Partial<Record<AppOptKey, boolean>>` | `AppConsent` | 선택 동의 바꾸기 ('내 정보'). 동의 기록이 없으면 ApiError("not-found") |
+| `updateOptional` | `opt: Partial<Record<AppOptKey, boolean>>` | `AppConsent` | 선택 동의 바꾸기 ('내 정보'). 이미 체크를 보냈으면 서버에도 알린다. 동의 기록이 없으면 ApiError("not-found") |
 | `courseConsents` | `course: Pick<CourseDocument, "name" \| "forChild" \| "age">` | `CourseConsents` | 동의 내역 — 앱 동의 기록과 같은 항목은 그 값. course = 지금 복약 문서 (아이 약이면 보호자 줄을 넣는다) |
 | `saveCourseConsents` | `changes: ConsentChanges, from: "list" \| "switch"` | `void` | 선택 동의 바꾸기. from = 바꾼 곳: list = 동의 내역의 저장 · switch = 내 정보의 켜기 |
 | `confirmConsents` | 없음 | `void` | 동의 확인 칸의 '확인했어요' |
@@ -220,13 +220,13 @@ type QuestionCategory = "how" | "side" | "drug" | "life" | "order" | "etc";
 
 ### `CourseApi`
 
-6단계 복약 중 — 서버 함수 넷 (#137): 복약 정보 받기 · 답 보내기 · 질문 보내기 · 점검 알림 켜고 끄기
+6단계 복약 중 — 서버 함수 넷 (#137): 복약 정보 받기 · 답 보내기 · 질문 보내기 · 선택 동의 바꾸기
 
 | 함수 | 입력 | 출력 | 설명 |
 |---|---|---|---|
 | `info` | 없음 | `CourseInfo \| null` | 복약 정보 받기 (#145): 복약 문서 · 점검과 지금 컨디션 기록 · 질문과 답을 한 번에. 수령 완료 전이면 null. 처방 이름은 담지 않는다 |
 | `answer` | `answer: CourseAnswer` | `{ contact: boolean }` | 답 보내기 (#146): 점검 또는 지금 컨디션. contact = 연락 필요(안전 확인에 '예'가 있거나 전반 답이 '불편해졌어요') — 서버가 정한다. 지금 컨디션은 늘 false. 덜 답했거나 점수가 0~10을 벗어나거나 없는 점검 날이면 ApiError("invalid-input"), 이미 답했거나 아직 오지 않은 점검 · 수령 완료 전이면 ApiError("conflict"). 단, 이미 받은 것과 똑같은 점검 답을 다시 보내면(저장됐는데 응답을 못 받음) 오류 대신 처음과 같은 결과를 주고, 또 남기지 않는다 |
-| `setAlerts` | `on: boolean` | `void` | 점검 알림 켜고 끄기 (#146) — 점검 날 알림톡을 서버가 보내므로 알린다. 수령 완료 전이면 ApiError("conflict"). 화면은 link.saveCourseConsents를 부르고, 휴대폰 안 층이 이 함수를 부른다 |
+| `setConsents` | `changes: OptionalConsents` | `void` | 선택 동의 바꾸기 (#146 · 사용자 결정(2026-12-23)) — 바꾼 항목만 온다: 점검 알림톡 · 점검 기록 저장 · 본사 제공 · 광고 · 건강 앱 · 카카오. 앞서 받은 값(체크와 함께 온 앱 동의)을 바꾼다. 수령 완료 전에도 받는다. 연결 전이면 ApiError("not-linked"). 화면은 link.updateOptional · link.saveCourseConsents를 부르고, 휴대폰 안 층이 이 함수를 부른다 |
 | `ask` | `input: { cat: QuestionCategory; text: string }` | `Question` | 한약사에게 질문 보내기. 분야를 안 골랐거나 내용이 비었거나 500자가 넘으면 ApiError("invalid-input"), 복약 중이 아니면 ApiError("conflict") |
 
 ### `PharmacyApi`
@@ -590,6 +590,14 @@ type Consents = Record<Exclude<ConsentKey, "guard">, boolean> & { guard?: boolea
 
 ```ts
 type ConsentChanges = Partial<Consents>;
+```
+
+### `OptionalConsents`
+
+서버에 알리는 선택 동의 — 바꾼 것만. 필수(pi · health · guard)는 바꿀 수 없어 없다
+
+```ts
+type OptionalConsents = Partial<Record<Exclude<ConsentKey, "pi" | "health" | "guard">, boolean>>;
 ```
 
 ### `ConsentRecord`

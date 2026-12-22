@@ -14,7 +14,7 @@ import { extraList, goalChk, pregEff } from "../rules/check/goals";
 import { GUARDIAN_AGE, needsGuardian } from "../rules/check/guardian";
 import { submitError, syncPri } from "../rules/check/order";
 import { kstDate } from "../rules/date";
-import { createCourseConsent } from "./courseConsent";
+import { createCourseConsent, optionalOf } from "./courseConsent";
 import type { KeyStore } from "./store";
 
 export { browserStore, memoryStore, type KeyStore } from "./store";
@@ -182,6 +182,8 @@ export function createClient({ server, course }: Server, store: KeyStore, now: (
       updateOptional: async (opt) => {
         const old = consentOf();
         if (!old) throw new ApiError("not-found", "아직 앱 동의를 하지 않았어요");
+        // 사용자 결정(2026-12-23): 이미 체크를 보냈으면 그때 함께 간 동의가 낡으므로 서버에 먼저 알린다. 아직이면 체크와 함께 간다
+        if ((await sync()).checks.length) await course.setConsents(opt);
         const c: AppConsent = { ...old, opt: { ...old.opt, ...opt }, updatedAt: now().toISOString() };
         store.set("link.consent", c);
         return c;
@@ -194,8 +196,10 @@ export function createClient({ server, course }: Server, store: KeyStore, now: (
         return courseConsent.read(mine.some((b) => guardianOf(b.id).state === "agreed" || checks.some((c) => c.bookingId === b.id && c.guardian?.state === "agreed")));
       },
       saveCourseConsents: async (changes, from) => {
-        // 점검 알림은 서버가 보내므로 서버에 먼저 알린다. 실패하면 휴대폰에도 남기지 않는다 — 켜기와 실제 알림이 어긋나지 않게 (#146)
-        if (changes.noti !== undefined) await course.setAlerts(changes.noti);
+        // 서버에 먼저 알린다. 실패하면 휴대폰에도 남기지 않는다 — 화면과 실제(알림톡 · 본사 제공 · 광고)가 어긋나지 않게 (#146)
+        // 사용자 결정(2026-12-23): 점검 알림만이 아니라 선택 동의를 모두 알린다
+        const optional = optionalOf(changes);
+        if (Object.keys(optional).length) await course.setConsents(optional);
         courseConsent.save(changes, from);
       },
       confirmConsents: async () => courseConsent.confirm(),

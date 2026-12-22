@@ -7,7 +7,7 @@
 //   화면마다: 가로 넘침 · 잘린 글자 · 오류는 실패, 작은 글자 · 누르는 곳 · 대비는 보고만 (course/kit.mjs). 특별한 손님 · 글자 크게의 모든 화면 · 보내기 실패는 course-cases.
 // 실행: APP=http://127.0.0.1:5210 e2e/run-e2e.sh course      일부만: COURSE_RUNS=mobile,pc,keyboard
 const CFG = globalThis.E2E || {};
-const { makeKit } = await import(`${CFG.dir}/course/kit.mjs?t=${Date.now()}`);
+const { makeKit, answersInTime } = await import(`${CFG.dir}/course/kit.mjs?t=${Date.now()}`);
 const task = await taskSpace(`pharmacy-web e2e course ${Date.now()}`);
 
 const RUNS = [
@@ -108,7 +108,7 @@ async function journey(R) {
   });
   await phase("질문 보내기 → 접수 → 답변 대기 → 답이 오면 새로 고침 없이 답변 완료", async () => {
     await tab("상담");
-    await see(["맞춤 한약 탕", `${K.dateOf(1)} 조제 · 14일치`, "하루 2번", "아침 · 저녁 식후 30분", "아직 문의가 없어요 · 2시간 안에 답해 드려요"]);
+    await see(["맞춤 한약 탕", `${K.dateOf(1)} 조제 · 14일치`, "하루 2번", "아침 · 저녁 식후 30분", `아직 문의가 없어요 · ${answersInTime(120) ? "2시간 안에" : "10:30~20:00에"} 답해 드려요`]);
     await tap("약재 6가지 보기 ›");
     await see("당귀 ↑");
     await seen("상담 약재 펼침");

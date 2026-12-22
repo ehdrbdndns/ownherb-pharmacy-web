@@ -6,7 +6,7 @@
 //   화면마다 재는 것은 course와 같다 (course/kit.mjs)
 // 실행: APP=http://127.0.0.1:5210 e2e/run-e2e.sh course-cases      일부만: COURSE_RUNS=large-mobile,child
 const CFG = globalThis.E2E || {};
-const { makeKit } = await import(`${CFG.dir}/course/kit.mjs?t=${Date.now()}`);
+const { makeKit, answersInTime } = await import(`${CFG.dir}/course/kit.mjs?t=${Date.now()}`);
 const task = await taskSpace(`pharmacy-web e2e course-cases ${Date.now()}`);
 
 const PHONE = { w: 390, h: 844, mobile: true }, PC = { w: 1440, h: 900, whole: true };
@@ -95,7 +95,7 @@ async function large(R) {
     await seen("질문 쓰기");
     await tap("질문 보내기");
     await h1("질문을 받았어요");
-    await see(["30분 안", "질문 접수"]);
+    await see([answersInTime(30) ? "30분 안" : "10:30부터", "질문 접수"]);
     await seen("질문 접수");
     await tap("처음으로");
     await tab("상담");
@@ -200,14 +200,14 @@ async function failure() {
     await h1("질문을 받았어요");
     await tap("처음으로");
     await tab("내 정보");
-    await failNext("course.alertsOn");
+    await failNext("course.consents");
     await tap("점검 알림 받기", { role: "switch" });
     await failed("점검 알림 끄기 실패");
     equal("되돌아간 점검 알림", await K.isOn("점검 알림 받기"), true);
     await survives();
     equal("새로 고친 뒤 점검 알림", await K.isOn("점검 알림 받기"), true);
   });
-  await phase("긴 답변: 상담 탭에서 어떻게 보이는지 남긴다 (원문 모양 — 두 줄 뒤 '…')", async () => {
+  await phase("긴 답변: 상담 탭에서 보통 글자로도 끝까지 보인다 (사용자 결정(2026-12-23))", async () => {
     const [q] = await K.stored("course.questions");
     const long = "커피는 하루 한 잔까지 괜찮아요. 다만 한약을 드시기 앞뒤 1시간은 피해 주세요. 속이 쓰리거나 잠이 잘 안 오면 며칠 쉬어 보시고, 그래도 그대로면 약 드시는 때를 바꿔 볼게요. 두근거림이 있으면 바로 멈추고 매장으로 전화 주세요.";
     await K.seed({ "course.questions": [{ ...q, answer: { text: long, by: "박 한약사", answeredAt: now() } }] });

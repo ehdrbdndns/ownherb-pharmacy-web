@@ -112,13 +112,18 @@ describe("2단계 질문 쓰기", () => {
     show({ defaultCategory: "side", defaultStep: 2 });
     expect(screen.getByText("불편·부작용 질문은 30분 안에 한약사가 먼저 확인해요. 질문과 답변은 다음 상담에서 함께 봐요.")).toBeInTheDocument();
   });
+
+  it("문 닫은 때 불편·부작용은 30분이라고 하지 않는다", () => {
+    show({ defaultCategory: "side", defaultStep: 2, sideLate: true });
+    expect(screen.getByText("불편·부작용 질문은 영업시간(10:30~20:00)에 한약사가 먼저 확인해요. 질문과 답변은 다음 상담에서 함께 봐요.")).toBeInTheDocument();
+  });
 });
 
 describe("접수 화면", () => {
-  const asked = (cat: "how" | "side", onHome = () => {}, askedAt = "2026-09-24T14:32:00+09:00") =>
+  const asked = (cat: "how" | "side", onHome = () => {}, askedAt = "2026-09-24T14:32:00+09:00", hours = "10:30~20:00") =>
     render(
       <MemoryRouter>
-        <AskedView askedAt={askedAt} cat={cat} onHome={onHome} />
+        <AskedView askedAt={askedAt} cat={cat} hours={hours} onHome={onHome} />
       </MemoryRouter>,
     );
 
@@ -139,8 +144,14 @@ describe("접수 화면", () => {
   });
 
   it("큰 시각은 원문처럼 앞의 0을 뺀다", () => {
-    asked("how", undefined, "2026-09-24T07:05:00+09:00");
+    asked("how", undefined, "2026-09-24T07:05:00+09:00", "06:00~20:00");
     expect(screen.getByText("9:05")).toBeInTheDocument();
     expect(screen.getByText("09:05까지 답변이 알림톡으로 와요.")).toBeInTheDocument();
+  });
+
+  it("문 닫은 뒤 보내면 내일 몇 시까지인지 알린다", () => {
+    asked("how", undefined, "2026-09-24T23:00:00+09:00");
+    expect(screen.getByText("내일(9/25) 12:30까지 답변이 알림톡으로 와요.")).toBeInTheDocument();
+    expect(within(screen.getByRole("list", { name: "답변 순서" })).getAllByRole("listitem").map((x) => x.textContent)).toEqual(["질문 접수23:00", "한약사 확인내일 10:30부터", "알림톡 답변내일 12:30"]);
   });
 });

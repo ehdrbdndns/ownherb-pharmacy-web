@@ -19,6 +19,8 @@ export interface AskViewProps {
   discomforts: { name: string; score: number | null }[];
   /** 지점 영업시간 '10:30~20:00' */
   hours: string;
+  /** 지금 보내면 영업시간 때문에 30분 안에 확인하지 못하나 (askReceipt late) */
+  sideLate?: boolean;
   /** 들어온 탭으로: ‹ 와 1단계의 [이전] */
   onBack: () => void;
   /** 질문 보내기. 실패하면 던진다 — 쓴 글은 그대로 남고 까닭이 뜬다 */
@@ -28,7 +30,7 @@ export interface AskViewProps {
   defaultText?: string;
 }
 
-export function AskView({ discomforts, hours, onBack, onSend, defaultStep = 1, defaultCategory, defaultText = "" }: AskViewProps) {
+export function AskView({ discomforts, hours, sideLate = false, onBack, onSend, defaultStep = 1, defaultCategory, defaultText = "" }: AskViewProps) {
   const { step, go, goSoon, head } = useSteps<HTMLSpanElement>(defaultStep);
   const [cat, setCat] = useState(defaultCategory);
   const [text, setText] = useState(defaultText);
@@ -106,7 +108,8 @@ export function AskView({ discomforts, hours, onBack, onSend, defaultStep = 1, d
           {/* 사용자 결정(2026-12-22): 원문의 '사진 1장 첨부' 줄은 사진 기능을 만들 때까지 숨긴다 (원문 :6569-6570) */}
           {cat === "side" ? (
             <p className="s6-ask-note" data-side>
-              불편·부작용 질문은 30분 안에 한약사가 먼저 확인해요. 질문과 답변은 다음 상담에서 함께 봐요.
+              {/* 사용자 결정(2026-12-23): 문 닫은 때에는 30분 안이라고 하지 않는다 */}
+              불편·부작용 질문은 {sideLate ? `영업시간(${hours})에` : "30분 안에"} 한약사가 먼저 확인해요. 질문과 답변은 다음 상담에서 함께 봐요.
             </p>
           ) : (
             <p className="s6-ask-note">{hours} · 2시간 안에 답해요</p>

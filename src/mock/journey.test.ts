@@ -49,9 +49,9 @@ it("네이버 예약 → 링크 → 연결 → 동의 → 체크 → 보내기 �
 
   // 점검 알림을 끄고 켜면 서버도 안다 (알림톡은 서버가 보낸다)
   await api.link.saveCourseConsents({ noti: false }, "switch");
-  expect(store.get("course.alertsOn")).toBe(false);
+  expect(store.get("course.consents")).toEqual({ noti: false });
   await api.link.saveCourseConsents({ noti: true }, "switch");
-  expect(store.get("course.alertsOn")).toBe(true);
+  expect(store.get("course.consents")).toEqual({ noti: true });
 
   // 다음 점검 날(9일째)로 → 다 드신 뒤 점검, 묽은 변 '예' → 연락 필요
   expect(demo.toNextCheckIn()).toBe("점검 날(9일째 · 다 드신 뒤)로 넘겼어요");

@@ -27,11 +27,12 @@ const INPAGE = `(() => {
  */
 const KNOWN_CLIPS = [
   { sel: ".s6-consult-q", why: "상담 탭의 내 질문은 한 줄 뒤 '…' (원문 v13.37R .h37-qa)" },
-  { sel: ".s6-consult-answer", why: "상담 탭의 한약사 답변은 두 줄 뒤 '…' (원문 v13.37R :61886 · :61959)" },
 ];
 
 /** 서울 날짜 'YYYY-MM-DD' */
 const kst = (ms) => new Date(ms + 9 * 3600e3).toISOString().slice(0, 10);
+/** 지금 물으면 영업시간(10:30~20:00) 안에 need분을 다 채워 답할 수 있나 — 실제 시계로 돌므로 때에 따라 화면 글이 다르다 (사용자 결정(2026-12-23)) */
+export const answersInTime = (need) => { const t = new Date(Date.now() + 9 * 3600e3), m = t.getUTCHours() * 60 + t.getUTCMinutes(); return m >= 630 && m + need <= 1200; };
 
 export async function makeKit({ task, CFG, prefix }) {
   const APP = CFG.app || "http://127.0.0.1:5211", SHOTS = CFG.shots || "/tmp";

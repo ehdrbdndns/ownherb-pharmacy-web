@@ -1,7 +1,7 @@
-// 가짜 구현 — 6단계 '답 보내기'(점검 · 지금 컨디션) · '점검 알림 켜고 끄기' (티켓 #146). 전달 때 src/mock과 함께 지운다.
-// 저장 키: course.answers (보낸 순서) · course.alertsOn (알림톡을 보낼지)
+// 가짜 구현 — 6단계 '답 보내기'(점검 · 지금 컨디션) · '선택 동의 바꾸기' (티켓 #146). 전달 때 src/mock과 함께 지운다.
+// 저장 키: course.answers (보낸 순서) · course.consents (체크를 보낸 뒤 바뀐 선택 동의 — 항목마다 마지막 값)
 import { ApiError } from "../api/errors";
-import type { CourseAnswer, CourseApi, CourseDocument, SafetyKey } from "../api/types";
+import type { CourseAnswer, CourseApi, CourseDocument, LinkStatus, OptionalConsents, SafetyKey } from "../api/types";
 import { pregAsk } from "../rules/check/goals";
 import { dayNumber } from "../rules/course/schedule";
 import { kstDate } from "../rules/date";
@@ -13,7 +13,7 @@ import type { MockContext } from "./context";
 const contentOf = ({ day, scores, overall, safety, missed }: CheckInAnswer) => JSON.stringify([day, scores, overall, Object.entries(safety ?? {}).sort(), missed && [missed.day, missed.scores]]);
 
 /** document = 지금 복약 문서 (수령 완료 전이면 null) */
-export function createAnswerMock(ctx: MockContext, document: () => CourseDocument | null): Pick<CourseApi, "answer" | "setAlerts"> {
+export function createAnswerMock(ctx: MockContext, document: () => CourseDocument | null): Pick<CourseApi, "answer" | "setConsents"> {
   const { store } = ctx;
   const list = () => store.get<CourseAnswer[]>("course.answers") ?? [];
   const mustCourse = () => {
@@ -47,9 +47,10 @@ export function createAnswerMock(ctx: MockContext, document: () => CourseDocumen
       store.set("course.answers", [...list(), a]);
       return { contact: a.kind === "check-in" && needsContact(a) };
     },
-    setAlerts: async (on) => {
-      mustCourse();
-      store.set("course.alertsOn", on);
+    setConsents: async (changes) => {
+      // 시연에서는 연결하지 않고도 [수령 완료]를 누를 수 있다
+      if (!store.get<LinkStatus>("link.status")?.linked && !document()) throw new ApiError("not-linked", "먼저 앱을 연결해 주세요");
+      store.set("course.consents", { ...store.get<OptionalConsents>("course.consents"), ...changes });
     },
   };
 }

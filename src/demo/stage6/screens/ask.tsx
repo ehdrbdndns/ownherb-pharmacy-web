@@ -19,7 +19,7 @@ export default {
     { id: "ask-2", name: "2단계 · 빈칸", element: ask({ defaultStep: 2, defaultCategory: "how" }) },
     { id: "ask-2-filled", name: "2단계 · 예문 고름", element: ask({ defaultStep: 2, defaultCategory: "how", defaultText: EXAMPLE }) },
     { id: "ask-2-side", name: "2단계 · 불편·부작용", element: ask({ defaultStep: 2, defaultCategory: "side" }) },
-    { id: "ask-sent", name: "접수", element: <AskedView askedAt={d.now} cat="how" onHome={() => {}} /> },
-    { id: "ask-sent-side", name: "접수 · 불편·부작용", element: <AskedView askedAt={d.now} cat="side" onHome={() => {}} /> },
+    { id: "ask-sent", name: "접수", element: <AskedView askedAt={d.now} cat="how" hours={d.store.hours} onHome={() => {}} /> },
+    { id: "ask-sent-side", name: "접수 · 불편·부작용", element: <AskedView askedAt={d.now} cat="side" hours={d.store.hours} onHome={() => {}} /> },
   ],
 } satisfies GalleryScreen;

@@ -64,6 +64,14 @@ it("문의 없음", () => {
   expect(screen.queryByText("답변 대기")).not.toBeInTheDocument();
 });
 
+it("영업시간 때문에 2시간 안에 못 답하면 답할 때를 알린다", () => {
+  const { unmount } = show({ question: { text: "데워서 먹어야 하나요?", dueAt: "9/25 12:30" } });
+  expect(screen.getByText("9/25 12:30까지 답해 드려요")).toBeInTheDocument();
+  unmount();
+  show({ question: null, askLate: true });
+  expect(screen.getByText("아직 문의가 없어요 · 10:30~20:00에 답해 드려요")).toBeInTheDocument();
+});
+
 it("받은 처방이 없으면 약재 · 복용법 칸이 없다", () => {
   show({ prescription: null, question: null });
   expect(screen.getByText("아직 받은 처방이 없어요")).toBeInTheDocument();

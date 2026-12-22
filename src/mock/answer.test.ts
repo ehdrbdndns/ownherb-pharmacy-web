@@ -1,6 +1,7 @@
 // 6단계 '답 보내기' 서버 규칙 (티켓 #146) — 무엇을 받고 무엇을 막나 · 연락 필요 판정.
 import type { CourseAnswer, Overall, SafetyKey } from "../api/types";
 import { createMemoryMock } from ".";
+import { newAnswers } from "../rules/check/order";
 import { bookedMock } from "../test/onboard";
 
 // 2026-12-14 (월) 14:00 KST
@@ -94,8 +95,49 @@ it("지금 컨디션은 언제든 여러 번. 점수가 모자라면 invalid-inp
   expect((await answers()).map((a) => a.scores)).toEqual([[4, 1], [0, 10]]);
 });
 
-it("약을 받기 전에는 답도 점검 알림도 conflict", async () => {
+it("약을 받기 전에는 답을 받지 않는다", async () => {
   const { api } = createMemoryMock({ now: NOW });
   await expect(api.course.answer({ kind: "condition", scores: [4, 1] })).rejects.toMatchObject({ code: "conflict" });
-  await expect(api.course.setAlerts(true)).rejects.toMatchObject({ code: "conflict" });
+});
+
+// 사용자 결정(2026-12-23): 점검 알림만이 아니라 선택 동의를 모두 서버에 알린다. 약을 받기 전에 바꾼 것도 알린다
+describe("선택 동의 바꾸기", () => {
+  const server = (mock: ReturnType<typeof createMemoryMock>) => mock.store.get("course.consents");
+  const part = { ...newAnswers(), at: "basic" };
+
+  it("체크를 보내기 전에는 휴대폰에만 둔다 — 체크와 함께 간다", async () => {
+    const mock = bookedMock({ now: NOW });
+    expect((await mock.api.link.updateOptional({ noti: true })).opt.noti).toBe(true);
+    expect(server(mock) ?? null).toBeNull();
+  });
+
+  it("체크를 보낸 뒤 · 약을 받기 전에 바꾸면 서버도 안다", async () => {
+    const mock = bookedMock({ now: NOW });
+    await mock.api.check.sendPartial(part);
+    await mock.api.link.updateOptional({ noti: true });
+    await mock.api.link.updateOptional({ hq: true });
+    expect(server(mock)).toEqual({ noti: true, hq: true });
+  });
+
+  it("서버가 받지 못하면 휴대폰에도 바꾸지 않는다", async () => {
+    const mock = bookedMock({ now: NOW });
+    await mock.api.check.sendPartial(part);
+    vi.spyOn(mock.api.course, "setConsents").mockRejectedValueOnce(new Error("끊김"));
+    await expect(mock.api.link.updateOptional({ noti: true })).rejects.toThrow("끊김");
+    expect((await mock.api.link.consent())?.opt.noti).toBe(false);
+  });
+
+  it("약을 받은 뒤에는 본사 제공 · 광고 · 카카오도 한 번에 간다. 필수는 보내지 않는다", async () => {
+    const mock = onDay(1, bookedMock({ now: NOW }));
+    const send = vi.spyOn(mock.api.course, "setConsents");
+    await mock.api.link.saveCourseConsents({ hq: false, mkt: true, kakao: true, pi: false }, "list");
+    expect(send.mock.calls).toEqual([[{ hq: false, mkt: true, kakao: true }]]);
+    expect(server(mock)).toEqual({ hq: false, mkt: true, kakao: true });
+    await mock.api.link.saveCourseConsents({ pi: false }, "list");
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("연결 전이면 not-linked", async () => {
+    await expect(createMemoryMock({ now: NOW }).api.course.setConsents({ noti: true })).rejects.toMatchObject({ code: "not-linked" });
+  });
 });

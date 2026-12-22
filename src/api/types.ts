@@ -7,7 +7,7 @@
 // 날짜는 한국 날짜 'YYYY-MM-DD', 시간은 'HH:MM' 글자로 주고받는다 (시간대 혼동을 막으려고 Date를 넘기지 않는다).
 import type { AppConsent, AppConsentInput, AppOptKey, CheckAnswers, CheckStatus } from "./check";
 import type { GuardianConsent } from "./guardian";
-import type { ConsentChanges, CheckInStage, CourseAnswer, CourseConsents, CourseDocument, CourseInfo } from "./stage6";
+import type { ConsentChanges, CheckInStage, CourseAnswer, CourseConsents, CourseDocument, CourseInfo, OptionalConsents } from "./stage6";
 
 export type * from "./check";
 export type * from "./guardian";
@@ -81,7 +81,7 @@ export interface LinkApi {
   consent(): Promise<AppConsent | null>;
   /** 앱 동의 저장 (처음). 필수 셋이 다 아니면 ApiError("invalid-input"), 연결 전이면 ApiError("not-linked") */
   saveConsent(input: AppConsentInput): Promise<AppConsent>;
-  /** 선택 동의 바꾸기 ('내 정보'). 동의 기록이 없으면 ApiError("not-found") */
+  /** 선택 동의 바꾸기 ('내 정보'). 이미 체크를 보냈으면 서버에도 알린다. 동의 기록이 없으면 ApiError("not-found") */
   updateOptional(opt: Partial<Record<AppOptKey, boolean>>): Promise<AppConsent>;
   // ── 약을 받은 뒤 '내 정보' · '동의 내역' (#145). 이 휴대폰 안에만 둔다 ──
   /** 동의 내역 — 앱 동의 기록과 같은 항목은 그 값. course = 지금 복약 문서 (아이 약이면 보호자 줄을 넣는다) */
@@ -169,7 +169,7 @@ export interface Question {
   answer?: { text: string; by: string; answeredAt: string };
 }
 
-/** 6단계 복약 중 — 서버 함수 넷 (#137): 복약 정보 받기 · 답 보내기 · 질문 보내기 · 점검 알림 켜고 끄기 */
+/** 6단계 복약 중 — 서버 함수 넷 (#137): 복약 정보 받기 · 답 보내기 · 질문 보내기 · 선택 동의 바꾸기 */
 export interface CourseApi {
   /** 복약 정보 받기 (#145): 복약 문서 · 점검과 지금 컨디션 기록 · 질문과 답을 한 번에. 수령 완료 전이면 null. 처방 이름은 담지 않는다 */
   info(): Promise<CourseInfo | null>;
@@ -179,8 +179,11 @@ export interface CourseApi {
    * 단, 이미 받은 것과 똑같은 점검 답을 다시 보내면(저장됐는데 응답을 못 받음) 오류 대신 처음과 같은 결과를 주고, 또 남기지 않는다
    */
   answer(answer: CourseAnswer): Promise<{ contact: boolean }>;
-  /** 점검 알림 켜고 끄기 (#146) — 점검 날 알림톡을 서버가 보내므로 알린다. 수령 완료 전이면 ApiError("conflict"). 화면은 link.saveCourseConsents를 부르고, 휴대폰 안 층이 이 함수를 부른다 */
-  setAlerts(on: boolean): Promise<void>;
+  /**
+   * 선택 동의 바꾸기 (#146 · 사용자 결정(2026-12-23)) — 바꾼 항목만 온다: 점검 알림톡 · 점검 기록 저장 · 본사 제공 · 광고 · 건강 앱 · 카카오. 앞서 받은 값(체크와 함께 온 앱 동의)을 바꾼다.
+   * 수령 완료 전에도 받는다. 연결 전이면 ApiError("not-linked"). 화면은 link.updateOptional · link.saveCourseConsents를 부르고, 휴대폰 안 층이 이 함수를 부른다
+   */
+  setConsents(changes: OptionalConsents): Promise<void>;
   /** 한약사에게 질문 보내기. 분야를 안 골랐거나 내용이 비었거나 500자가 넘으면 ApiError("invalid-input"), 복약 중이 아니면 ApiError("conflict") */
   ask(input: { cat: QuestionCategory; text: string }): Promise<Question>;
 }

@@ -8,6 +8,8 @@ import "./consult.css";
 
 export interface ConsultQuestion {
   text: string;
+  /** 답변 대기인데 영업시간 때문에 2시간 안에 답하지 못할 때: 언제까지 '9/25 12:30' */
+  dueAt?: string;
   /** 없으면 답변 대기. at = 화면에 쓰는 글 '9/20 16:12' */
   answer?: { by: string; at: string; text: string };
 }
@@ -23,13 +25,15 @@ export interface ConsultViewProps {
   /** 가장 최근 문의 하나 */
   question: ConsultQuestion | null;
   /** 약을 받은 지점 */
-  store: Pick<CourseStore, "branch" | "tel">;
+  store: Pick<CourseStore, "branch" | "tel" | "hours">;
+  /** 지금 물으면 영업시간 때문에 2시간 안에 답하지 못하나 (askReceipt late) */
+  askLate?: boolean;
   onAsk: () => void;
   /** 약재를 펼친 채 시작 */
   defaultHerbsOpen?: boolean;
 }
 
-export function ConsultView({ prescription, supplyDays, dose, pharmacist, question, store, onAsk, defaultHerbsOpen = false }: ConsultViewProps) {
+export function ConsultView({ prescription, supplyDays, dose, pharmacist, question, store, askLate = false, onAsk, defaultHerbsOpen = false }: ConsultViewProps) {
   return (
     <S6Frame pad="tab" tab="/consult">
       <TabHead title="상담" side={prescription ? `${pharmacist} 한약사` : undefined} />
@@ -42,7 +46,7 @@ export function ConsultView({ prescription, supplyDays, dose, pharmacist, questi
       {prescription && <DoseCard tang={prescription.form === "탕"} dose={dose} {...store} />}
       <S6Card grow>
         <CardLabel>나의 문의 · 한약사 답변</CardLabel>
-        {question ? <LatestQuestion q={question} /> : <CardNote>아직 문의가 없어요 · 2시간 안에 답해 드려요</CardNote>}
+        {question ? <LatestQuestion q={question} /> : <CardNote>아직 문의가 없어요 · {askLate ? `${store.hours}에` : "2시간 안에"} 답해 드려요</CardNote>}
       </S6Card>
       <GoldButton onClick={onAsk}>질문 쓰기</GoldButton>
     </S6Frame>
@@ -117,7 +121,7 @@ function DoseCard({ tang, dose, branch, tel }: { tang: boolean } & Pick<ConsultV
   );
 }
 
-/** 가장 최근 문의 하나 (:61799) */
+/** 가장 최근 문의 하나 (:61799). 답할 때는 영업시간을 따른다 — 사용자 결정(2026-12-23) */
 const LatestQuestion = ({ q }: { q: ConsultQuestion }) => (
   <div className="s6-consult-qa">
     <CardRow>
@@ -127,6 +131,6 @@ const LatestQuestion = ({ q }: { q: ConsultQuestion }) => (
       </span>
     </CardRow>
     {q.answer && <p className="s6-consult-answer">{q.answer.text}</p>}
-    <p className="s6-consult-by">{q.answer ? `${q.answer.by} · ${q.answer.at}` : "2시간 안에 답해 드려요"}</p>
+    <p className="s6-consult-by">{q.answer ? `${q.answer.by} · ${q.answer.at}` : `${q.dueAt ? `${q.dueAt}까지` : "2시간 안에"} 답해 드려요`}</p>
   </div>
 );

@@ -91,6 +91,9 @@ export type Consents = Record<Exclude<ConsentKey, "guard">, boolean> & { guard?:
 /** 저장하기 전에 바꾼 것만 */
 export type ConsentChanges = Partial<Consents>;
 
+/** 서버에 알리는 선택 동의 — 바꾼 것만. 필수(pi · health · guard)는 바꿀 수 없어 없다 */
+export type OptionalConsents = Partial<Record<Exclude<ConsentKey, "pi" | "health" | "guard">, boolean>>;
+
 /** 바뀐 기록 하나. at = 바꾼 때('14:32'). 때가 없는 기록은 원문처럼 글이 왼쪽 좁은 칸(64px)에 접힌다 */
 export interface ConsentRecord {
   at?: string;

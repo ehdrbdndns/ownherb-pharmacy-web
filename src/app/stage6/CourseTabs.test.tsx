@@ -9,8 +9,8 @@ import { renderApp } from "../../test/renderApp";
 const NOW = new Date("2026-12-14T05:00:00Z");
 
 /** 연결한 손님(김지수)이 오늘 14일치를 받았다 → 점검 날 3 · 7 · 21일째 */
-function received(p: Partial<PickupInput> = {}) {
-  const mock = linkedMock({ now: NOW });
+function received(p: Partial<PickupInput> = {}, now = NOW) {
+  const mock = linkedMock({ now });
   mock.demo.completePickup({ preset: "tang-2", days: 14, receivedOn: "2026-12-14", ...p });
   return mock;
 }
@@ -266,7 +266,7 @@ const openAnswer = async (user: User) => {
   await user.click(button("오늘 상태 답하기"));
 };
 /** 보내는 함수가 한 번 실패한다 */
-const failOnce = (mock: Mock, fn: "answer" | "ask" | "setAlerts") => vi.spyOn(mock.api.course, fn).mockRejectedValueOnce(new Error("끊김"));
+const failOnce = (mock: Mock, fn: "answer" | "ask" | "setConsents") => vi.spyOn(mock.api.course, fn).mockRejectedValueOnce(new Error("끊김"));
 const FAILED = "잠시 문제가 생겼어요. 다시 눌러 주세요";
 
 describe("점검 보내기", () => {
@@ -510,6 +510,21 @@ describe("한약사에게 묻기", () => {
     expect(screen.queryByText("커피 마셔도 되나요?")).toBeNull();
   });
 
+  it("문 닫은 밤에는 상담 · 질문 쓰기 · 접수 · 답변 대기가 모두 영업시간에 맞춰 말한다", async () => {
+    const { user } = renderApp({ mock: received({}, new Date("2026-12-14T14:00:00Z")), path: "/consult" }); // 23:00 KST
+    expect(await screen.findByText("아직 문의가 없어요 · 10:30~20:00에 답해 드려요")).toBeInTheDocument();
+    await user.click(button("질문 쓰기"));
+    await user.click(await screen.findByRole("button", { name: "불편·부작용" }));
+    await user.click(await screen.findByRole("button", { name: "두드러기가 났어요" }));
+    expect(screen.getByText(/^불편·부작용 질문은 영업시간\(10:30~20:00\)에/)).toBeInTheDocument();
+    await user.click(button("질문 보내기"));
+    expect(await screen.findByText("내일(12/15) 11:00까지 답변이 알림톡으로 와요.")).toBeInTheDocument();
+    await user.click(button("처음으로"));
+    await home();
+    await user.click(tab("상담"));
+    expect(await screen.findByText("12/15 11:00까지 답해 드려요")).toBeInTheDocument();
+  });
+
   it("없는 질문의 접수 화면은 상담 탭으로", async () => {
     renderApp({ mock: received(), path: "/consult/asked/none" });
     await h1("상담");
@@ -539,7 +554,7 @@ describe("점검 알림을 끈 손님", () => {
     await user.click(tab("홈"));
     await openAnswer(user);
     expect(await screen.findByRole("radiogroup", { name: "① 아침 얼굴 붓기" })).toBeInTheDocument();
-    expect(mock.store.get("course.alertsOn")).toBe(true);
+    expect(mock.store.get("course.consents")).toEqual({ noti: true });
     await user.click(button("뒤로"));
     await home();
     await user.click(tab("내 정보"));
@@ -548,7 +563,7 @@ describe("점검 알림을 끈 손님", () => {
     await user.click(tab("홈"));
     await openAnswer(user);
     await h1("점검 알림을 받지 않기로 하셨어요");
-    expect(mock.store.get("course.alertsOn")).toBe(false);
+    expect(mock.store.get("course.consents")).toMatchObject({ noti: false });
     first.unmount();
     renderApp({ mock, path: "/condition" });
     await h1("지금 얼마나 불편하세요?");
@@ -583,9 +598,9 @@ describe("점검 알림을 끈 손님", () => {
     expect(screen.getByRole("switch", { name: "점검 알림 받기" })).not.toBeChecked();
     // 켰다 끄면 끈 것이다
     await user.click(screen.getByRole("switch", { name: "점검 알림 받기" }));
-    await waitFor(() => expect(mock.store.get("course.alertsOn")).toBe(true));
+    await waitFor(() => expect(mock.store.get("course.consents")).toEqual({ noti: true }));
     await user.click(screen.getByRole("switch", { name: "점검 알림 받기" }));
-    await waitFor(() => expect(mock.store.get("course.alertsOn")).toBe(false));
+    await waitFor(() => expect(mock.store.get("course.consents")).toMatchObject({ noti: false }));
     await user.click(tab("홈"));
     await openAnswer(user);
     await h1("점검 알림을 받지 않기로 하셨어요");
@@ -603,7 +618,7 @@ describe("점검 알림을 끈 손님", () => {
 
   it("서버에 알리지 못하면 켜기가 되돌아가고 까닭이 뜬다 — 휴대폰에만 켜진 채 남지 않는다", async () => {
     const mock = received();
-    failOnce(mock, "setAlerts");
+    failOnce(mock, "setConsents");
     const { user } = renderApp({ mock, path: "/me" });
     await h1("내 정보");
     await user.click(screen.getByRole("switch", { name: "점검 알림 받기" }));
@@ -611,7 +626,7 @@ describe("점검 알림을 끈 손님", () => {
     expect(screen.getByRole("switch", { name: "점검 알림 받기" })).not.toBeChecked();
     expect((await mock.api.link.consent())?.opt.noti).toBe(false);
     await user.click(screen.getByRole("switch", { name: "점검 알림 받기" }));
-    await waitFor(() => expect(mock.store.get("course.alertsOn")).toBe(true));
+    await waitFor(() => expect(mock.store.get("course.consents")).toEqual({ noti: true }));
   });
 
   it("동의 내역에서 바꿔도 서버가 안다", async () => {
@@ -620,7 +635,7 @@ describe("점검 알림을 끈 손님", () => {
     await user.click(await screen.findByRole("button", { name: /선택 · 복약 점검 알림톡/ }));
     await user.click(button("변경 1개 저장"));
     expect(await screen.findByText(/저장했어요/)).toBeInTheDocument();
-    expect(mock.store.get("course.alertsOn")).toBe(true);
+    expect(mock.store.get("course.consents")).toEqual({ noti: true });
   });
 });
 

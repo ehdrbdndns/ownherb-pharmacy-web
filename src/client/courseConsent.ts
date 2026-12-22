@@ -1,11 +1,15 @@
-// 약을 받은 뒤 '내 정보'의 켜기 · '동의 내역' (#145) — 이 휴대폰 안에만 둔다. 점검 알림을 서버에도 알리는 일은 #146.
+// 약을 받은 뒤 '내 정보'의 켜기 · '동의 내역' (#145) — 이 휴대폰 안에 둔다. 서버에도 알리는 일은 index.ts가 한다 (#146).
 // 앱 동의(link.consent)에 같은 항목이 있으면 그 기록이 기준이고, 없는 항목(카카오 계정) · 바뀐 기록 · '확인했어요'만 link.course에 둔다.
 // 앱 동의 기록이 아예 없으면 고른 것을 모두 link.course에 둔다 — 받지 않은 필수 동의를 만들어 내지 않는다.
-import type { AppConsent, AppOptKey, ConsentChanges, ConsentKey, ConsentRecord, CourseConsents } from "../api/types";
+import type { AppConsent, AppOptKey, ConsentChanges, ConsentKey, ConsentRecord, CourseConsents, OptionalConsents } from "../api/types";
 import { APP_OPT } from "../rules/check/consent";
 import { kstTime } from "../rules/date";
 import { CONSENT_ITEMS } from "../rules/stage6/consents";
 import type { KeyStore } from "./store";
+
+/** 바꾼 것 가운데 선택 동의만 — 필수는 바뀌지 않는다 */
+export const optionalOf = (changes: ConsentChanges) =>
+  Object.fromEntries(CONSENT_ITEMS.filter((x) => !x.required && changes[x.key] !== undefined).map((x) => [x.key, changes[x.key]])) as OptionalConsents;
 
 interface Saved {
   opt?: ConsentChanges;
@@ -40,8 +44,8 @@ export function createCourseConsent(store: KeyStore, now: () => Date) {
     save(changes: ConsentChanges, from: "list" | "switch") {
       const c = app();
       const old = saved();
-      const optional = CONSENT_ITEMS.filter((x) => !x.required && changes[x.key] !== undefined);
-      const picked = Object.fromEntries(optional.map((x) => [x.key, changes[x.key]])) as ConsentChanges;
+      const picked = optionalOf(changes);
+      const optional = CONSENT_ITEMS.filter((x) => x.key in picked);
       // 글과 '때'는 원문 그대로: 동의 내역에서 저장하면 때가 있고(:6330), 내 정보의 켜기는 때가 없다(:61538)
       const records = optional.map((x): ConsentRecord => {
         const word = changes[x.key] ? "동의" : "철회";
