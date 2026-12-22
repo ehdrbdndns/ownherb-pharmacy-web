@@ -258,6 +258,7 @@ const styleOf = (scope) => ev((scope) => {
     if (!(e instanceof SVGElement) && (rgba(s.backgroundColor) || line.length === 4) && r.width >= 24 && r.height >= 24 && !e.matches("main, .shell, .s6-frame, .s6-body, .s6-top, .s6-tabs")) {
       const c = s.borderTopLeftRadius;
       note(radii, c, e);
+      if (e.matches(".s6-card") && c === "0px") square++, at.push("칸 " + e.textContent.trim().slice(0, 12)); // 6단계의 칸은 늘 둥글다 (20px)
       if (e.matches("button, a")) c !== "0px" ? round++ : line.length === 4 && (square++, at.push(e.textContent.trim().slice(0, 16)));
     }
   }
@@ -269,7 +270,7 @@ const mixed = (label, side, st) => {
   for (const [c, at] of Object.entries(st.radii)) if (!(side === "now" ? NOW_RADII.has(c) : S6_RADII.has(c) || c === "50%" || c === "999px" || c === "0px")) bad.push(`모서리 ${c} '${at}'`);
   for (const [f, at] of Object.entries(st.fonts)) if (!(side === "now" ? NOW_FONTS : S6_FONTS).has(f)) bad.push(`글꼴 ${f} '${at}'`);
   if (side === "now" && st.s6) bad.push(`6단계 틀(.s6) ${st.s6}개`);
-  if (side === "s6" && st.square) bad.push(`네모 테두리 단추 ${st.at.join(", ")}`);
+  if (side === "s6" && st.square) bad.push(`각진 네모 ${st.at.join(", ")}`);
   if (bad.length) R.mixed.push(`${label}: ${[...new Set(bad)].slice(0, 6).join(" · ")}`);
 };
 /** 지금 디자인 화면인가. 같은 제목의 화면을 6단계에서 다시 열면 첫 방문 때와 모서리 · 글꼴이 같고 새 색이 없어야 한다 */
@@ -284,7 +285,7 @@ async function nowDesign(label) {
   const extra = ["colors", "radii", "fonts"].flatMap((k) => Object.keys(st[k]).filter((v) => !(v in R.first[k])).map((v) => `${v} '${st[k][v]}'`));
   if (extra.length) R.mixed.push(`두 번째 · ${t}: 처음 방문 때 없던 것 ${extra.slice(0, 4).join(" · ")}`);
 }
-/** 6단계 화면인가 (kit의 잣대로 재고 찍은 뒤). 지금 디자인의 표인 각진 네모 테두리 단추가 없어야 한다. PC 왼쪽 메뉴는 지금 디자인 */
+/** 6단계 화면인가 (kit의 잣대로 재고 찍은 뒤). 지금 디자인의 표인 각진 네모(테두리 단추 · 칸)가 없어야 한다. (점검 아래의 [보내기] · [처음으로]는 원문도 각진 단추다 — 테두리가 아니라 안쪽 그림자라 여기 세지 않는다. compare가 원문과 견준다) PC 왼쪽 메뉴는 지금 디자인 */
 async function s6Design(name) {
   await K.seen(name);
   const st = await styleOf(".s6-frame");
@@ -326,7 +327,7 @@ const screenKey = () => ev(() => [
   location.pathname,
   document.querySelector("main h1")?.textContent || "",
   ...[...document.querySelectorAll("main legend")].map((l) => l.textContent),
-  document.querySelector('[data-testid="checkin-count"]')?.textContent || "",
+  document.querySelector("main .check-eyebrow")?.textContent || "",
 ].join("|"));
 /** 화면이 바뀌었으면 잰다 */
 async function seen(label) {
@@ -345,7 +346,7 @@ async function next() {
   const before = await screenKey();
   await tapSel(".check-foot .ui-btn--primary", 0, b.text);
   if (b.text === "다음" || b.text === "보호자 동의 완료" || /고름 · 증상 고르기$|^더 없어요 · 다음$|^증상 없음$|^이 부위 끝 · 다음$|^다음 · /.test(b.text)) await waitFn((k) => {
-    const now = [location.pathname, document.querySelector("main h1")?.textContent || "", ...[...document.querySelectorAll("main legend")].map((l) => l.textContent), document.querySelector('[data-testid="checkin-count"]')?.textContent || ""].join("|");
+    const now = [location.pathname, document.querySelector("main h1")?.textContent || "", ...[...document.querySelectorAll("main legend")].map((l) => l.textContent), document.querySelector("main .check-eyebrow")?.textContent || ""].join("|");
     return now !== k;
   }, before, 10000);
 }
@@ -514,7 +515,14 @@ async function runCheck({ again = false } = {}) {
       await seen("체크 · 기본정보 넣음");
       await next();
     }
-    else if (t === "무엇부터 이야기할까요?" && (await ev(() => !!document.querySelector("main .check-goal-grid")))) { await tapSel("main .check-goal-grid .check-choice", 0, "첫 분야"); await next(); } // 분야 카드 — 문 화면과 같은 제목 (원문 ik-goal)
+    else if (t === "무엇부터 이야기할까요?" && (await ev(() => !!document.querySelector("main .check-goal-grid")))) {
+      // 아이는 '아이 성장'이 미리 골라져 있다 — 그대로 간다. 골라진 것이 없으면 첫 분야
+      const on = await ev(() => document.querySelector('main .check-goal-grid .check-choice[aria-pressed="true"]')?.textContent || "");
+      if (R.who === "kid" && !on.includes("아이 성장")) throw new Error(`아이인데 '아이 성장'이 골라져 있지 않아요: '${on}'`);
+      if (!on) await tapSel("main .check-goal-grid .check-choice", 0, "첫 분야");
+      await seen("체크 · 분야 고름");
+      await next();
+    } // 분야 카드 — 문 화면과 같은 제목 (원문 ik-goal)
     else if (t === "무엇부터 이야기할까요?") { // 분야 탭을 누르면 [다음] 없이 바로 분야 카드 (사용자 결정 2026-12-18)
       if (R.start === "goal") { await tapText("상담하고 싶은 분야는?", { exact: false }); await waitSel("main .check-goal-grid"); }
       else { await tapText("어디가 아프신가요?", { exact: false }); await next(); } } // 원문 문 두 개 (#135)
