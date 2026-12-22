@@ -1,0 +1,120 @@
+/* 6단계 홈 (티켓 #139). 값 = 원문에 그려진 값(stage6-notes/home.md), 줄 번호는 raw/assignment/v3/ownherb-pharmacy-v13.37R.html */
+
+/* 인사 (:61939-61940) */
+.s6-home-hi {
+  margin: 0 var(--s6-px-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-x14);
+}
+
+.s6-home-hi b {
+  color: var(--s6-dim);
+  font-weight: var(--s6-weight-semi);
+}
+
+/* 이름표 + 큰 글 묶음 (:61774) */
+.s6-home-visit {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* 내 예약: 글 자리는 원문 그대로, 오른쪽 빈자리에 체크 단추. 번짐은 원문처럼 시각 줄(31) 가운데에서 퍼진다 */
+.s6-home-booked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+}
+
+.s6-home-booked::before {
+  top: calc(100% - var(--s6-px-31) / 2);
+}
+
+/* 막힌 모양 = 원문 알약 단추의 막힘(.35) */
+.s6-home-locked:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* 두 칸 줄: 긴 '10/8 · 다 드신 뒤 7일'은 원문처럼 그 칸이 조금 넓어진다 — 공용(minmax 0)이면 '…'로 잘린다 (:61928) */
+.s6-body[data-pad="home"] .s6-strip {
+  grid-template-columns: 1fr 1fr;
+}
+
+/* 불편 줄 (:61856 · :61866-61872 · :61942-61945) */
+.s6-home-rows {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 8px;
+  margin: var(--s6-px-6) 0;
+}
+
+.s6-home-score {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto 96px;
+  align-items: center;
+  gap: var(--s6-px-6);
+}
+
+.s6-home-name {
+  overflow: hidden;
+  font-size: var(--font-size-x16);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.s6-home-name em {
+  margin-right: var(--s6-px-3);
+  color: var(--color-text-muted);
+}
+
+.s6-home-score b {
+  color: var(--s6-score-ink);
+  font-size: var(--font-size-x30);
+  font-weight: var(--s6-weight-heavy);
+  line-height: 1;
+}
+
+.s6-home-score small {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-x14);
+}
+
+/* 답의 한마디 (:61946) */
+.s6-home-quote {
+  overflow: hidden;
+  margin-top: 4px;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-x14);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 글자 크게 (:61919 · :61922 · :61720): 줄 · 한마디 1.14, 이름은 1.18 더. 원문은 '…'로 잘린다 → 줄을 바꾼다 (decisions 7) */
+:root[data-text-size="large"] :is(.s6-home-score, .s6-home-quote) {
+  zoom: 1.14;
+}
+
+:root[data-text-size="large"] .s6-home-score {
+  grid-template-columns: minmax(0, 1fr) auto auto var(--s6-px-70);
+}
+
+:root[data-text-size="large"] .s6-home-score .s6-bar {
+  width: var(--s6-px-70);
+}
+
+:root[data-text-size="large"] .s6-home-name {
+  zoom: 1.18;
+}
+
+:root[data-text-size="large"] :is(.s6-home-name, .s6-home-quote) {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+}
