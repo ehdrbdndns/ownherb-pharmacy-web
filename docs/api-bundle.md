@@ -1,6 +1,6 @@
 # 서버 API — 함수 · 입력 · 출력 · 오류 · 서버가 할 일
 
-> 읽는 사람: 실제 API를 만들 회사 개발자. **서버에 묻는 것은 2단계(알림톡 링크 · 본인 인증 · 사전 문진)까지 3개, 6단계(복약 중) 12개다** (사용자 결정 2026-12-21).
+> 읽는 사람: 실제 API를 만들 회사 개발자. **서버에 묻는 것은 2단계(알림톡 링크 · 본인 인증 · 사전 문진)까지 3개, 6단계(복약 중) 13개다** (사용자 결정 2026-12-21).
 > 화면은 API 묶음(`PharmacyApi`, `src/api/types.ts`)만 부른다. 그 가운데 예약 · 앱 연결 · 상담 전 체크는 **휴대폰 안 층(`src/client`)이 맡고**, 이 층이 아래 서버 API를 부른다. 이어서 하기 답 · 앱 동의 · 보호자 동의는 휴대폰 저장소에 두고, 체크를 보낼 때 함께 보낸다.
 > 지금은 브라우저 저장소에 저장하는 가짜 서버(`src/mock`)가 이 자리를 채운다. **그 자리에 실제 구현을 끼우면 된다** — 끼우는 순서는 [remove-mock.md](remove-mock.md).
 > 이 문서의 함수 표는 `src/api/server.ts` · `src/api/types.ts`와 같은지 시험이 확인한다(`npm test`의 `src/apiDocs.test.ts`). 주고받는 데이터의 모든 필드는 [api-types.md](api-types.md)(타입에서 자동 생성).
@@ -15,13 +15,14 @@ createClient(Server, 휴대폰 저장소, 시계) → PharmacyApi   // src/clien
 | 영역 | 맡은 일 | 타입 | 함수 |
 |---|---|---|---|
 | `server` | 2단계까지 — 본인 인증(알림톡 링크 · 이름 · 번호, 인증번호 없음) · 사전 문진 보내기 · 상담 받을 사람 바꾸기('다른 분이 방문') | `ServerApi` | 3개 |
-| `course` | 6단계 복약 중 — 복약 문서 · 한약사에게 묻기 · 이어서 받기 · 보류 · 점검 · 지금 컨디션 · 경보 · 경과 리포트 (아직 손보는 중이라 줄이지 않았다) | `CourseApi` | 12개 |
+| `course` | 6단계 복약 중 — 복약 정보 받기 · 복약 문서 · 한약사에게 묻기 · 이어서 받기 · 보류 · 점검 · 지금 컨디션 · 경보 · 경과 리포트 (아직 손보는 중이라 줄이지 않았다) | `CourseApi` | 13개 |
 
 휴대폰 안에서 하는 것 (서버에 묻지 않는다, `src/client/index.ts`)
 
 | 화면이 부르는 것 | 휴대폰 안에서 하는 일 |
 |---|---|
 | 연결 상태 `link.status` | 연결한 이름 · 번호를 휴대폰 저장소에서 읽는다 |
+| `link.courseConsents` · `saveCourseConsents` · `confirmConsents` | 약을 받은 뒤 내 정보의 켜기 · 동의 내역(#145). 앱 동의와 같은 항목은 그 기록을 읽고 바꾸며, 카카오 계정 · 바뀐 기록 · 확인했어요는 휴대폰 저장소 `link.course`에 둔다. 서버로는 아직 가지 않는다 |
 | `link.consent` · `saveConsent` · `updateOptional` | 앱 동의(필수 3 · 선택 5)를 휴대폰 저장소에 둔다 → 체크를 보낼 때 `server.submitCheck`의 `consent`로 간다 |
 | `booking.mine` · `check.status` | 연결한 이름 · 번호로 `server.connect`를 다시 불러 최신 예약 · 보낸 체크를 받는다 |
 | `check.draft` · `saveDraft` | 이어서 하기 답을 휴대폰 저장소에 둔다 (다른 기기에서는 처음부터) |
@@ -69,6 +70,7 @@ createClient(Server, 휴대폰 저장소, 시계) → PharmacyApi   // src/clien
 
 | 함수 | 입력 | 출력 | 오류 | 서버가 하는 일 |
 |---|---|---|---|---|
+| `course.info` | 없음 | `CourseInfo \| null` | — | **복약 정보 받기 (#145).** 새 네 탭(홈 · 상담 · 내 경과 · 내 정보)이 쓰는 것을 한 번에: `course`(복약 문서 + 상담 리포트의 불편 `discomforts` · 처방 `prescription` · 담당 한약사 · 첫 상담 날 · 나이 · 지점 `store`) · `answers`(점검과 지금 컨디션 기록, 보낸 순서) · `questions`(질문과 답, 새것부터). 수령 완료 전이면 `null`. **처방 이름은 담지 않는다** — 화면은 늘 '맞춤 한약'이고, 처방 칸에는 제형 · 조제한 날 · 약재만 있다 |
 | `course.current` | 없음 | `Course \| null` | — | 복약 문서. 수령 완료 전이면 `null`. 서버가 수령 완료 때 만든다: `doses`(때 · 시각 · 무엇), `checks`(점검 일정), `baseline`(복용 전 기준 = 가장 최근에 받은 체크에서) |
 | `course.ask` | `input: { cat: QuestionCategory; text: string }` | `Question` | `conflict` `invalid-input` | 복약 중이 아니면 `conflict`. 분야를 안 골랐거나 내용이 비면(500자까지만 받음) `invalid-input`. **`answerBy`(이때까지 답을 드려요)를 서버가 계산**: 영업시간 10:30~20:00 기준, `side`(불편 · 부작용) 30분 · 나머지 2시간 |
 | `course.questions` | 없음 | `Question[]` | — | 보낸 질문과 한약사 답, 새것부터 |

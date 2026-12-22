@@ -4,7 +4,7 @@ import type { CheckAnswers, CheckInAnswers } from "../../api/types";
 import { createMemoryMock, type Mock } from "../../mock";
 import { setAllNo, setDx } from "../../rules/check/life";
 import { newAnswers } from "../../rules/check/order";
-import { renderApp } from "../../test/renderApp";
+import { renderOldCourse as renderApp } from "../../test/oldCourse";
 
 // 2026-12-14 (월) 14:00 KST
 const NOW = new Date("2026-12-14T05:00:00Z");

@@ -3,7 +3,7 @@ import { act, fireEvent, screen, within } from "@testing-library/react";
 import { setTextSize } from "../../design/textSize";
 import { NAVER_BOOKING_URL } from "../../config";
 import { linkedMock } from "../../test/onboard";
-import { renderApp } from "../../test/renderApp";
+import { renderOldCourse as renderApp } from "../../test/oldCourse";
 
 // 2026-12-14 (월) 14:00 KST
 const MON_1400_KST = new Date("2026-12-14T05:00:00Z");

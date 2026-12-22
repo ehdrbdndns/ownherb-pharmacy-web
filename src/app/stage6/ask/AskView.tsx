@@ -1,5 +1,5 @@
 // 6단계 질문 쓰기 두 단계 (티켓 #140) — 원문 v13.37R 바탕 :6410-6417 · 단계 나눔 G-app6 :47380-47800 · 종류 아이콘 · 함께 가는 불편 · 119 문구 :61076-61082. 모양 값은 ask.css.
-// 자료와 동작은 모두 밖에서 받는다 (보내기 · 화면 이동은 #145).
+// 자료와 동작은 모두 밖에서 받는다 (보내기 · 화면 이동은 #146).
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import type { QuestionCategory } from "../../../api/types";
 import { ASK_CATEGORIES } from "../../../rules/stage6/ask";
@@ -11,30 +11,28 @@ export interface AskDraft {
   cat: QuestionCategory;
   /** 앞뒤 빈칸을 뺀 글 */
   text: string;
-  /** '사진 1장 첨부'를 켰나 — 원문도 켬 · 끔뿐이고 사진을 고르는 화면은 없다 */
-  photo: boolean;
 }
 
 export interface AskViewProps {
   /** 질문과 함께 가는 리포트 불편과 가장 최근 점수 (없으면 null → '—') */
   discomforts: { name: string; score: number | null }[];
+  /** 지점 영업시간 '10:30~20:00' */
+  hours: string;
   /** 들어온 탭으로: ‹ 와 1단계의 [이전] */
   onBack: () => void;
   onSend: (draft: AskDraft) => void;
   defaultStep?: 1 | 2;
   defaultCategory?: QuestionCategory;
   defaultText?: string;
-  defaultPhoto?: boolean;
 }
 
 /** 처음 고르면 저절로 2단계로 가기까지 (누른 뒤 자동으로 다음 칸 — G-app6 끝, 420ms) */
 const AUTO_NEXT_MS = 420;
 
-export function AskView({ discomforts, onBack, onSend, defaultStep = 1, defaultCategory, defaultText = "", defaultPhoto = false }: AskViewProps) {
+export function AskView({ discomforts, hours, onBack, onSend, defaultStep = 1, defaultCategory, defaultText = "" }: AskViewProps) {
   const [step, setStep] = useState(defaultStep);
   const [cat, setCat] = useState(defaultCategory);
   const [text, setText] = useState(defaultText);
-  const [photo, setPhoto] = useState(defaultPhoto);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const heading = useRef<HTMLSpanElement>(null);
   const headingId = useId();
@@ -67,7 +65,7 @@ export function AskView({ discomforts, onBack, onSend, defaultStep = 1, defaultC
     step === 1 ? (
       <StepFoot onPrev={onBack} nextLabel="다음" ready={!!cat} onNext={() => go(2)} />
     ) : (
-      <StepFoot onPrev={() => go(1)} nextLabel="질문 보내기" ready={ready} onNext={() => cat && onSend({ cat, text: text.trim(), photo })} />
+      <StepFoot onPrev={() => go(1)} nextLabel="질문 보내기" ready={ready} onNext={() => cat && onSend({ cat, text: text.trim() })} />
     );
   const headingText = (t: string) => (
     <span ref={heading} id={headingId} tabIndex={-1} className="s6-ask-heading">
@@ -109,20 +107,13 @@ export function AskView({ discomforts, onBack, onSend, defaultStep = 1, defaultC
             질문 내용
           </label>
           <textarea id={textId} className="s6-ask-text" placeholder="예: 저녁 약을 빼먹었어요" value={text} onChange={(e) => setText(e.target.value)} />
-          <button type="button" className="s6-ask-photo" aria-pressed={photo} onClick={() => setPhoto(!photo)}>
-            <span className="s6-ask-check">
-              <Icon>
-                <path d="M5 12l5 5 9-10" />
-              </Icon>
-            </span>
-            사진 1장 첨부 (증상·약 포장 등)
-          </button>
+          {/* 사용자 결정(2026-12-22) 결정 14: 원문의 '사진 1장 첨부' 줄은 사진 기능을 만들 때까지 숨긴다 (원문 :6569-6570) */}
           {cat === "side" ? (
             <p className="s6-ask-note" data-side>
               불편·부작용 질문은 30분 안에 한약사가 먼저 확인해요. 질문과 답변은 다음 상담에서 함께 봐요.
             </p>
           ) : (
-            <p className="s6-ask-note">10:30~20:00 · 2시간 안에 답해요</p>
+            <p className="s6-ask-note">{hours} · 2시간 안에 답해요</p>
           )}
         </div>
       )}

@@ -20,10 +20,9 @@ describe("고객 웹 뼈대", () => {
     expect(screen.queryByRole("navigation", { name: "주 메뉴" })).not.toBeInTheDocument();
   });
 
-  it("수령 완료 뒤에는 홈이 뜨고 시계의 오늘 날짜를 보여 준다", async () => {
+  it("수령 완료 뒤에는 홈이 뜨고 시계의 오늘이 며칠째인지 보여 준다", async () => {
     renderApp({ now: MON_0900_KST, mock: inCourse() });
-    expect(await screen.findByRole("heading", { level: 1, name: "홈" })).toBeInTheDocument();
-    expect(screen.getByTestId("today")).toHaveTextContent("12월 14일");
+    expect(await screen.findByRole("heading", { level: 1, name: /님 · 오늘 1일째$/ })).toBeInTheDocument();
   });
 
   it("수령 완료 뒤 주 메뉴 탭 네 개(홈 · 상담 · 내 경과 · 내 정보)로 화면을 옮긴다", async () => {
@@ -42,7 +41,7 @@ describe("고객 웹 뼈대", () => {
 describe("없는 주소", () => {
   it("없는 주소(/nope)는 빈 화면 대신 홈으로 간다", async () => {
     renderApp({ now: MON_0900_KST, mock: inCourse(), path: "/nope" });
-    expect(await screen.findByRole("heading", { level: 1, name: "홈" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: /님 · 오늘 1일째$/ })).toBeInTheDocument();
   });
 
   it("연결 전이면 없는 주소도 앱 시작 화면으로", async () => {

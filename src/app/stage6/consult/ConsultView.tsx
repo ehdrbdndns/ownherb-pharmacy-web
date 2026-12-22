@@ -1,7 +1,7 @@
 // 6단계 상담 탭 (티켓 #140) — 원문 v13.37R H37.cs :61781-61804 · CSS :61853-61889 · :61951-61958. 모양 값은 consult.css.
-// 자료와 동작은 모두 밖에서 받는다 (앱에 잇는 일은 #145). 처방 이름은 자료에도 화면에도 없다 — 늘 '맞춤 한약'.
+// 자료와 동작은 모두 밖에서 받는다 (앱에 잇는 곳은 ../CourseTabs.tsx). 처방 이름은 자료에도 화면에도 없다 — 늘 '맞춤 한약'.
 import { useId, useState } from "react";
-import type { Prescription } from "../../../api/stage6";
+import type { CourseStore, Prescription } from "../../../api/stage6";
 import { CardLabel, CardNote, CardRow, CardTitle, GoldButton, S6Card, S6Frame, SmallButton, TabHead, TextButton } from "..";
 import "./consult.css";
 
@@ -19,8 +19,8 @@ export interface ConsultViewProps {
   pharmacist: string;
   /** 가장 최근 문의 하나 */
   question: ConsultQuestion | null;
-  /** 판교점 전화번호 */
-  tel: string;
+  /** 약을 받은 지점 */
+  store: Pick<CourseStore, "branch" | "tel">;
   onAsk: () => void;
   /** 약재를 펼친 채 시작 */
   defaultHerbsOpen?: boolean;
@@ -29,7 +29,7 @@ export interface ConsultViewProps {
 /** '2026-08-27' → '8/27' */
 const md = (date: string) => date.slice(5).split("-").map(Number).join("/");
 
-export function ConsultView({ prescription, supplyDays, pharmacist, question, tel, onAsk, defaultHerbsOpen = false }: ConsultViewProps) {
+export function ConsultView({ prescription, supplyDays, pharmacist, question, store, onAsk, defaultHerbsOpen = false }: ConsultViewProps) {
   return (
     <S6Frame pad="tab" tab="/consult">
       <TabHead title="상담" side={prescription ? `${pharmacist} 한약사` : undefined} />
@@ -39,7 +39,7 @@ export function ConsultView({ prescription, supplyDays, pharmacist, question, te
           <CardTitle size="dim">아직 받은 처방이 없어요</CardTitle>
         </S6Card>
       )}
-      {prescription && <DoseCard tang={prescription.form === "탕"} tel={tel} />}
+      {prescription && <DoseCard tang={prescription.form === "탕"} {...store} />}
       <S6Card grow>
         <CardLabel>나의 문의 · 한약사 답변</CardLabel>
         {question ? <LatestQuestion q={question} /> : <CardNote>아직 문의가 없어요 · 2시간 안에 답해 드려요</CardNote>}
@@ -78,14 +78,14 @@ function PrescriptionCard({ rx, supplyDays, pharmacist, defaultOpen }: { rx: Pre
 }
 
 /** 복용법 · 주의사항 (:61794-61796) — 탕이 아니면 복약 안내서 안내와 전화만 */
-function DoseCard({ tang, tel }: { tang: boolean; tel: string }) {
+function DoseCard({ tang, branch, tel }: { tang: boolean } & ConsultViewProps["store"]) {
   if (!tang)
     return (
       <S6Card>
         <CardLabel>복용법 · 주의사항</CardLabel>
         <CardNote>받으실 때 드린 복약 안내서를 확인해 주세요</CardNote>
         <SmallButton height={30} href={`tel:${tel}`}>
-          판교점에 전화하기
+          {branch}에 전화하기
         </SmallButton>
       </S6Card>
     );

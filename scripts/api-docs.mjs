@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const API_DIR = join(ROOT, "src/api");
-const TYPE_FILES = ["server.ts", "types.ts", "check.ts", "checkin.ts", "guardian.ts", "report.ts"];
+const TYPE_FILES = ["server.ts", "types.ts", "check.ts", "checkin.ts", "guardian.ts", "report.ts", "stage6.ts"];
 const TYPES_DOC = join(ROOT, "docs/api-types.md");
 const BUNDLE_DOC = join(ROOT, "docs/api-bundle.md");
 

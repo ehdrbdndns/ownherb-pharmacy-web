@@ -75,7 +75,6 @@
   animation: s6-pick var(--s6-motion-pick);
 }
 
-.s6-ask-photo[aria-pressed="true"] .s6-ask-check svg,
 .s6-consents-row[aria-pressed="true"] .s6-consents-box svg {
   animation: s6-check var(--s6-motion-check);
 }

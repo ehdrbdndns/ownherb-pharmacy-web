@@ -167,6 +167,10 @@ const advance = async (n) => {
   if (before === null) await p.waitForTimeout(400);
   else await p.waitForFunction((b) => document.querySelector('[data-testid="today"]')?.textContent !== b, before, { timeout: 10000 });
 };
+/** 6단계 홈의 '내 예약' 칸 · 탭 이름 (휴대폰은 화면 틀 안의 아래 탭, PC는 왼쪽 메뉴) */
+const MY_BOOKING = 'main section[aria-label="내 예약"]';
+const courseTabs = (S) => ev((sel) => [...document.querySelectorAll(sel + " a")].filter((a) => a.getClientRects().length).map((a) => a.textContent.trim()).join(","), S.mobile ? 'nav[aria-label="아래 메뉴"]' : '[data-testid="main-nav"]');
+
 async function journey(S) {
   const shot = (n, full = true) => p.screenshot({ path: `${SHOTS}/onboarding-${S.key}-${n}.png`, fullPage: full });
   await device(S.w, S.h, S.mobile);
@@ -247,20 +251,19 @@ async function journey(S) {
     await shot("06-today", false);
     return await checkDesign("상담 날");
   });
-  await step(`${S.name}: 상담 날 시연 페이지 '수령 완료' → 6단계 탭 넷 · 작은 칸 [다음 상담 · 네이버 예약] = 네이버 예약`, async () => {
+  await step(`${S.name}: 상담 날 시연 페이지 '수령 완료' → 6단계 탭 넷 · '내 예약'에 잡힌 예약 없음`, async () => {
     // 상담 다음 날까지 받지 않으면 진행 중인 예약이 없어 홈이 예약 없는 홈이 된다 (#124) — 상담 날 받는다
     await demo("demo-pickup-done");
-    await waitSel("course-home");
-    await p.waitForFunction(() => document.querySelectorAll('[data-testid="main-nav"] li').length === 4, null, { timeout: 15000 });
-    const tabs = await tabState();
-    if (tabs.names.join(",") !== FOUR) throw new Error("수령 뒤 탭 " + tabs.names.join(","));
+    await p.waitForFunction(() => /님 · 오늘 1일째$/.test(document.querySelector("main h1")?.textContent || ""), null, { timeout: 15000 });
+    const tabs = await courseTabs(S);
+    if (tabs !== FOUR) throw new Error("수령 뒤 탭 " + tabs);
     if (await has(tid("onboarding-frame"))) throw new Error("온보딩 틀이 남음");
-    const next = await ev(() => { const a = [...document.querySelectorAll("main a.course-tile")].find((e) => /다음 상담\s*네이버 예약/.test(e.textContent.trim())); if (a) a.setAttribute("data-e2e", "next-book"); return !!a; });
-    if (!next || !(await naverLink('[data-e2e="next-book"]'))) throw new Error("작은 칸 [다음 상담]이 네이버 예약 링크가 아님");
+    if (!/잡힌 예약이 없어요/.test(await textOf(MY_BOOKING))) throw new Error(await textOf(MY_BOOKING));
     await shot("07-course");
-    return await checkDesign("복약 중 홈");
+    // 6단계 화면의 크기 · 간격은 원문 그대로라 여기 잣대로 재지 않는다 — 원문 견주기(compare)가 본다
+    return tabs;
   });
-  await step(`${S.name}: 시연 페이지 '네이버 예약 들어옴'(3일 뒤) → '다음 상담까지 3일' + 카드 안 '상담 전 체크하기' 칸 · 예약 카드는 읽기만`, async () => {
+  await step(`${S.name}: 시연 페이지 '네이버 예약 들어옴'(3일 뒤) → '내 예약'에 날짜 + [상담 전 체크하기] · 바꾸는 단추 없음`, async () => {
     // 시연 날짜 칸의 기본값은 내일 — 이틀 더 뒤로
     const date = await d.evaluate(() => { const v = document.querySelector('[data-testid="demo-naver-date"]').value; return new Date(Date.parse(v + "T00:00:00Z") + 2 * 86400e3).toISOString().slice(0, 10); });
     // 날짜 칸(type=date)은 글자 입력이 브라우저마다 달라 값을 넣고 input 이벤트를 보낸다 (React가 듣는 길)
@@ -271,15 +274,13 @@ async function journey(S) {
     }, date);
     const r = await demo("demo-naver-booking");
     if (!/확정/.test(r)) throw new Error(r);
-    await p.waitForFunction(() => document.querySelector('[data-testid="next-booking"] h2')?.textContent === "다음 상담까지 3일", null, { timeout: 15000 }).catch(async (e) => {
-      throw new Error(`${r} · 날짜 ${date} · ${await textOf(tid("next-booking"))} · ${e.message}`);
-    });
-    await p.waitForSelector(`${tid("next-booking")} a[href="/check"]${tid("check-card")}`, { state: "visible", timeout: 15000 });
-    if ((await tabState()).names.join(",") !== FOUR) throw new Error("탭 넷이 아님");
-    const card = await ev(() => { const c = document.querySelector('[data-testid="booking-card"]'); return c && { buttons: c.querySelectorAll("button").length, link: c.querySelector("a")?.textContent.trim() }; });
-    if (!card || card.buttons || card.link !== "네이버 예약에서 바꾸기 · 취소" || !(await naverLink(`${tid("booking-card")} a`))) throw new Error("예약 카드 " + JSON.stringify(card));
+    const md = date.split("-").slice(1).map(Number).join("/");
+    await p.waitForFunction(([sel, md]) => document.querySelector(sel)?.textContent.includes(md), [MY_BOOKING, md], { timeout: 15000 });
+    if ((await courseTabs(S)) !== FOUR) throw new Error("탭 넷이 아님");
+    const buttons = await ev((sel) => [...document.querySelectorAll(sel + " button")].map((b) => b.textContent.trim()).join(","), MY_BOOKING);
+    if (buttons !== "상담 전 체크하기") throw new Error("단추 " + buttons);
     await shot("08-next-confirmed");
-    return `${await textOf(tid("next-booking") + " h2")} · 칸 ${await slotState()} · ${await checkDesign("다음 상담 확정")}`;
+    return await textOf(MY_BOOKING);
   });
 }
 

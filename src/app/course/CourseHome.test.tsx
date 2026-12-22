@@ -1,7 +1,7 @@
 // 복약 중 홈 여정 (티켓 #113) — 시연 페이지 '수령 완료' → 홈이 복약 중으로 바뀐다 → 날짜를 넘기면 n일째 · 다음 점검이 바뀐다.
 import { act, fireEvent, screen, within } from "@testing-library/react";
 import { NAVER_BOOKING_URL } from "../../config";
-import { renderApp } from "../../test/renderApp";
+import { renderOldCourse as renderApp } from "../../test/oldCourse";
 
 // 2026-12-14 (월) 14:00 KST
 const MON_1400_KST = new Date("2026-12-14T05:00:00Z");

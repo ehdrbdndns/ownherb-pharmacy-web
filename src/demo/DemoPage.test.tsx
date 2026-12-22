@@ -5,7 +5,7 @@ import { announceReset, followDemoReset } from "./sync";
 
 const MON_0900_KST = new Date("2026-12-14T00:00:00Z");
 
-/** 홈에 오늘 날짜가 보이는 단계(수령 완료 뒤 복약 중 홈)에서 시작 */
+/** 홈에 오늘이 며칠째인지 보이는 단계(수령 완료 뒤 복약 중 홈)에서 시작 */
 function inCourse() {
   const mock = createMemoryMock({ now: MON_0900_KST });
   mock.demo.completePickup({ preset: "tang-2", days: 14, receivedOn: "2026-12-14" });
@@ -83,24 +83,24 @@ describe("시연 조정 페이지 /demo", () => {
     expect(await screen.findByText(/6단계 복약 중 · 2일째/)).toBeInTheDocument();
   });
 
-  it("'날짜 넘기기'는 시계를 고른 날수만큼 옮겨 고객 홈 날짜가 바뀐다", async () => {
+  it("'날짜 넘기기'는 시계를 고른 날수만큼 옮겨 고객 홈의 며칠째가 바뀐다", async () => {
     const { user } = renderApp({ mock: inCourse() });
-    await screen.findByTestId("today");
+    await screen.findByRole("heading", { level: 1, name: /오늘 1일째$/ });
     await user.click(screen.getByRole("button", { name: "날짜 넘기기" }));
-    expect(screen.getByTestId("today")).toHaveTextContent("12월 15일");
+    expect(await screen.findByRole("heading", { level: 1, name: /오늘 2일째$/ })).toBeInTheDocument();
 
     const days = screen.getByRole("spinbutton", { name: "넘길 날수" });
     await user.clear(days);
     await user.type(days, "7");
     await user.click(screen.getByRole("button", { name: "날짜 넘기기" }));
-    expect(screen.getByTestId("today")).toHaveTextContent("12월 22일");
+    expect(await screen.findByRole("heading", { level: 1, name: /오늘 9일째$/ })).toBeInTheDocument();
   });
 
   it("'처음으로'는 저장된 데이터를 지우고 시계도 처음으로 돌린다", async () => {
     const { user, api, clock } = renderApp({ mock: inCourse() });
-    await screen.findByTestId("today");
+    await screen.findByRole("heading", { level: 1, name: /오늘 1일째$/ });
     await user.click(screen.getByRole("button", { name: "날짜 넘기기" }));
-    expect(screen.getByTestId("today")).toHaveTextContent("12월 15일");
+    expect(await screen.findByRole("heading", { level: 1, name: /오늘 2일째$/ })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "처음으로" }));
     // 복약 문서도 지워져 앱 시작(탭 없음)으로 돌아가고, 시계는 처음 날

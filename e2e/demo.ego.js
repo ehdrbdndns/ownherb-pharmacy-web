@@ -93,24 +93,23 @@ try {
     await step(`${S.name}: 탭 잇기 — 시연 페이지 '수령 완료' → 고객 탭이 새로 고침 없이 6단계 홈`, async () => {
       await mark("pickup");
       await d.click(tid("demo-pickup-done"), { label: "수령 완료" });
-      await p.waitForSelector(tid("course-home"), { state: "visible", timeout: 10000 });
+      await waitText(p, "main h1", "오늘 1일째");
       if (!(await marked("pickup"))) throw new Error("고객 탭이 새로 고침됐어요");
       await waitText(d, tid("demo-state-stage"), "6단계 복약 중 · 1일째");
-      return `${await text(p, tid("today"))} · 시연 페이지: ${await text(d, tid("demo-state-stage"))}`;
+      return `${await text(p, "main h1")} · 시연 페이지: ${await text(d, tid("demo-state-stage"))}`;
     });
-    await step(`${S.name}: 탭 잇기 — '날짜 넘기기' 2일 → 고객 홈 날짜 · 시연 페이지 상태가 함께 바뀐다`, async () => {
-      const before = await text(p, tid("today"));
+    await step(`${S.name}: 탭 잇기 — '날짜 넘기기' 2일 → 고객 홈의 며칠째 · 시연 페이지 상태가 함께 바뀐다`, async () => {
+      const before = await text(p, "main h1");
       await d.fill(tid("demo-days"), "2");
       await d.click(tid("demo-advance"), { label: "날짜 넘기기" });
-      await p.waitForFunction((b) => document.querySelector('[data-testid="today"]')?.textContent !== b, before, { timeout: 10000 });
+      await waitText(p, "main h1", "오늘 3일째");
       await waitText(d, tid("demo-state-stage"), "3일째");
       if (!(await marked("pickup"))) throw new Error("고객 탭이 새로 고침됐어요");
-      const after = await text(p, tid("today"));
-      if (after !== (await text(d, tid("demo-state-today")))) throw new Error(`${after} ≠ 시연 페이지 ${await text(d, tid("demo-state-today"))}`);
+      const after = await text(p, "main h1");
       return `${before} → ${after}`;
     });
     await step(`${S.name}: 탭 잇기 — 고객 탭 '내 경과'에서 시연 페이지 '처음으로' → 새로 고침 없이 앱 시작(/)`, async () => {
-      await p.click(`${tid("main-nav")} a[href="/progress"]`, { label: "내 경과 탭" });
+      await p.click(`${S.mobile ? 'nav[aria-label="아래 메뉴"]' : tid("main-nav")} a[href="/progress"]`, { label: "내 경과 탭" });
       await p.waitForFunction(() => document.querySelector("main h1")?.textContent === "내 경과", undefined, { timeout: 10000 });
       await mark("reset");
       await d.click(tid("demo-reset"), { label: "처음으로" });

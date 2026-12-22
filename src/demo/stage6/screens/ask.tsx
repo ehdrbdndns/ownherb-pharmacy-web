@@ -7,7 +7,7 @@ import type { GalleryScreen } from "../types";
 
 const scores = currentScores(d.discomforts, d.answers);
 const discomforts = d.discomforts.map(({ name }, i) => ({ name, score: scores[i] }));
-const ask = (p: Partial<AskViewProps> = {}) => <AskView discomforts={discomforts} onBack={() => {}} onSend={() => {}} {...p} />;
+const ask = (p: Partial<AskViewProps> = {}) => <AskView discomforts={discomforts} hours={d.store.hours} onBack={() => {}} onSend={() => {}} {...p} />;
 const EXAMPLE = "식전·식후 언제 먹나요?";
 
 export default {
@@ -19,7 +19,6 @@ export default {
     { id: "ask-2", name: "2단계 · 빈칸", element: ask({ defaultStep: 2, defaultCategory: "how" }) },
     { id: "ask-2-filled", name: "2단계 · 예문 고름", element: ask({ defaultStep: 2, defaultCategory: "how", defaultText: EXAMPLE }) },
     { id: "ask-2-side", name: "2단계 · 불편·부작용", element: ask({ defaultStep: 2, defaultCategory: "side" }) },
-    { id: "ask-2-photo", name: "2단계 · 사진 켬", element: ask({ defaultStep: 2, defaultCategory: "how", defaultPhoto: true }) },
     { id: "ask-sent", name: "접수", element: <AskedView askedAt={d.now} cat="how" onHome={() => {}} /> },
     { id: "ask-sent-side", name: "접수 · 불편·부작용", element: <AskedView askedAt={d.now} cat="side" onHome={() => {}} /> },
   ],

@@ -11,6 +11,7 @@ import { reqDone } from "../rules/check/consent";
 import { LINK_PREFIX } from "../rules/link";
 import { SkeletonScreen } from "../ui";
 import { AppShell } from "./AppShell";
+import { CourseTabs, isCourseTab, loadCourseTabs } from "./stage6/CourseTabs";
 import { frameKind } from "./tabs";
 import "./onboarding/onboarding.css";
 
@@ -34,8 +35,8 @@ export function Frame() {
   const { pathname } = useLocation();
   // 주소가 바뀔 때마다 다시 본다 (동의 · 수령 완료 뒤 틀이 바로 바뀌게). 시계 · 시연 동작 뒤에도 다시 본다(useApiData). 불러오는 동안은 앞 틀을 그대로 둔다
   const { data, reload } = useApiData(async (api) => {
-    const [course, link, consent] = await Promise.all([api.course.current(), api.link.status(), api.link.consent()]);
-    return { inCourse: !!course, ...frameKind({ inCourse: !!course, joined: link.linked && reqDone(consent) }) };
+    const [course, link, consent] = await Promise.all([loadCourseTabs(api), api.link.status(), api.link.consent()]);
+    return { course, inCourse: !!course, ...frameKind({ inCourse: !!course, joined: link.linked && reqDone(consent) }) };
   }, [pathname]);
   if (!data)
     return (
@@ -54,7 +55,8 @@ export function Frame() {
       <ScrollToTop />
       {/* 탭 틀 · 온보딩 틀을 같은 부품으로 — 틀이 바뀌어도 본문을 다시 그리지 않는다 (AppShell) */}
       {/* 상담 전 체크는 원문 휴대폰 체크처럼 탭 없이 로고 + 아래 '이전 / 다음' 띠만 (#135 사용자 결정) — 주소로 바로 정해 탭이 깜빡이지 않게 */}
-      <AppShell tabs={data.shell === "tabs" && pathname !== "/check"} logo={!noLogo} />
+      {/* 약을 받은 뒤의 네 탭은 자기 틀로 그린다 (#145). 그 밖의 주소와 약을 받기 전은 지금 틀 그대로 */}
+      {data.course && isCourseTab(pathname) ? <CourseTabs data={data.course} reload={reload} pathname={pathname} /> : <AppShell tabs={data.shell === "tabs" && pathname !== "/check"} logo={!noLogo} />}
     </FrameRefresh.Provider>
   );
 }

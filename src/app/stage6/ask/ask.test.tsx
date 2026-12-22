@@ -14,7 +14,7 @@ const DISCOMFORTS = [
 const show = (p: Partial<Props> = {}) =>
   render(
     <MemoryRouter>
-      <AskView discomforts={DISCOMFORTS} onBack={() => {}} onSend={() => {}} {...p} />
+      <AskView discomforts={DISCOMFORTS} hours="10:30~20:00" onBack={() => {}} onSend={() => {}} {...p} />
     </MemoryRouter>,
   );
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
@@ -71,7 +71,7 @@ describe("1단계 종류 고르기", () => {
 });
 
 describe("2단계 질문 쓰기", () => {
-  it("예문을 누르면 글 칸이 그 글로 바뀌고, 보내면 종류 · 글 · 사진이 나간다", async () => {
+  it("예문을 누르면 글 칸이 그 글로 바뀌고, 보내면 종류 · 글이 나간다. 사진 줄은 없다 (사용자 결정 2026-12-22)", async () => {
     const onSend = vi.fn();
     show({ defaultCategory: "how", defaultStep: 2, onSend });
     expect(button("질문 보내기")).toBeDisabled();
@@ -79,9 +79,9 @@ describe("2단계 질문 쓰기", () => {
     await userEvent.click(button("데워서 먹어야 하나요?"));
     expect(box()).toHaveValue("데워서 먹어야 하나요?");
     expect(button("데워서 먹어야 하나요?")).toHaveAttribute("aria-pressed", "true");
-    await userEvent.click(button("사진 1장 첨부 (증상·약 포장 등)"));
+    expect(screen.queryByText(/사진/)).toBeNull();
     await userEvent.click(button("질문 보내기"));
-    expect(onSend).toHaveBeenCalledExactlyOnceWith({ cat: "how", text: "데워서 먹어야 하나요?", photo: true });
+    expect(onSend).toHaveBeenCalledExactlyOnceWith({ cat: "how", text: "데워서 먹어야 하나요?" });
   });
 
   it("빈칸만 쓰면 보낼 수 없고, 앞뒤 빈칸은 빼고 보낸다", async () => {
@@ -91,7 +91,7 @@ describe("2단계 질문 쓰기", () => {
     expect(button("질문 보내기")).toBeDisabled();
     await userEvent.type(box(), "영수증 주세요 ");
     await userEvent.click(button("질문 보내기"));
-    expect(onSend).toHaveBeenCalledWith({ cat: "etc", text: "영수증 주세요", photo: false });
+    expect(onSend).toHaveBeenCalledWith({ cat: "etc", text: "영수증 주세요" });
   });
 
   it("[이전]은 1단계로 — 고른 종류와 글이 남는다", async () => {

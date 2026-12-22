@@ -25,7 +25,11 @@ const step = async (name, fn) => {
 const ev = (fn, a = null) => p.evaluate(fn, a);
 const tid = (id) => `[data-testid="${id}"]`;
 const h1 = () => ev(() => document.querySelector("main h1")?.textContent || "");
-const today = () => ev(() => document.querySelector('[data-testid="today"]')?.textContent || "");
+/** 6단계 홈 인사 '김지수님 · 오늘 n일째' (#145부터 날짜 대신 며칠째) */
+const today = h1;
+const waitHome = () => p.waitForFunction(() => /님 · /.test(document.querySelector("main h1")?.textContent || ""), null, { timeout: 15000 });
+/** 6단계 주 메뉴: 휴대폰은 화면 틀 안의 아래 탭, PC는 왼쪽 메뉴 */
+const NAV = { mobile: 'nav[aria-label="아래 메뉴"]', pc: '[data-testid="main-nav"]' };
 const waitH1 = (t) => p.waitForFunction((t) => document.querySelector("main h1")?.textContent === t, t, { timeout: 15000 });
 const device = async (w, h, mobile) => {
   await p.cdp("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: mobile ? 3 : 1, mobile });
@@ -45,9 +49,9 @@ const measure = () => ev(() => {
 /** 시연 페이지 '수령 완료'(오늘 받음) → 고객 탭이 탭 있는 6단계 홈으로 */
 const pickup = async () => {
   await d.click(tid("demo-pickup-done"), { label: "수령 완료" });
-  await waitH1("홈");
+  await waitHome();
 };
-const navBox = () => ev(() => { const r = document.querySelector('[data-testid="main-nav"]').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, vw: innerWidth, vh: innerHeight }; });
+const navBox = (sel) => ev((sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, vw: innerWidth, vh: innerHeight }; }, sel);
 
 const SIZES = [
   { name: "휴대폰", w: 390, h: 844, mobile: true },
@@ -75,22 +79,24 @@ try {
       return await today();
     });
     await step(`${S.name}: 주 메뉴가 ${S.mobile ? "아래 탭" : "왼쪽 메뉴"}`, async () => {
-      const b = await navBox();
+      const b = await navBox(S.mobile ? NAV.mobile : NAV.pc);
       const ok = S.mobile
         ? Math.abs(b.y + b.h - b.vh) <= 1 && b.w >= b.vw - 1 && b.h < 120
         : b.x === 0 && b.h >= b.vh - 1 && b.w < 400;
       if (!ok) throw new Error(JSON.stringify(b));
       return `${Math.round(b.w)}×${Math.round(b.h)} @ ${Math.round(b.x)},${Math.round(b.y)}`;
     });
-    await step(`${S.name}: 가로 넘침 없음 · 가장 작은 글자 ≥ 14px · 누르는 곳 ≥ 44px`, async () => {
+    // 6단계 화면은 원문 v13.37R 모양 그대로(사용자 결정): 원문의 작은 단추 높이가 34px이라 44px 잣대를 지킬 수 없다 → 원문 값 밑으로만 내려가지 않게 본다
+    await step(`${S.name}: 6단계 홈 — 가로 넘침 없음 · 가장 작은 글자 ≥ 14px · 누르는 곳 ≥ 34px(원문)`, async () => {
       const m = await measure();
-      if (m.overflowX || m.minFont < 14 || m.minTap < 44) throw new Error(JSON.stringify(m));
+      if (m.overflowX || m.minFont < 14 || m.minTap < 34) throw new Error(JSON.stringify(m));
       return `글자 ${m.minFont}px · 누르는 곳 ${Math.round(m.minTap)}px`;
     });
-    if (S.mobile) await step(`${S.name}: 아래 탭 사이 8px (booking에서 옮김 — 탭은 6단계부터, #120)`, async () => {
-      const gaps = await ev(() => { const r = [...document.querySelectorAll('[data-testid="main-nav"] a')].map((a) => a.getBoundingClientRect()); return r.slice(1).map((b, i) => Math.round(b.left - r[i].right)); });
-      if (gaps.some((g) => g < 8)) throw new Error(gaps.join(","));
-      return gaps.join(", ");
+    // 원문 아래 탭은 사이 없이 맞닿은 같은 너비 넷 (전에는 사이 8px을 봤다)
+    if (S.mobile) await step(`${S.name}: 아래 탭 넷이 겹치지 않고 같은 너비 · 높이 44px 이상`, async () => {
+      const r = await ev(() => [...document.querySelectorAll('nav[aria-label="아래 메뉴"] a')].map((a) => { const b = a.getBoundingClientRect(); return { l: b.left, r: b.right, w: b.width, h: b.height }; }));
+      if (r.length !== 4 || r.some((b, i) => b.h < 44 || Math.abs(b.w - r[0].w) > 1 || (i && b.l < r[i - 1].r - 0.5))) throw new Error(JSON.stringify(r));
+      return `${Math.round(r[0].w)}×${Math.round(r[0].h)}`;
     });
     await p.screenshot({ path: `${SHOTS}/skeleton-${S.mobile ? "mobile" : "pc"}-home.png` });
 
@@ -99,10 +105,10 @@ try {
       before = await today();
       await d.fill(tid("demo-days"), "3");
       await d.click(tid("demo-advance"), { label: "날짜 넘기기" });
-      await p.waitForFunction((b) => document.querySelector('[data-testid="today"]')?.textContent !== b, before, { timeout: 5000 });
+      await p.waitForFunction((b) => document.querySelector("main h1")?.textContent !== b, before, { timeout: 5000 });
       const after = await today();
       await p.reload({ timeout: 30000 });
-      await waitH1("홈");
+      await waitHome();
       if ((await today()) !== after) throw new Error(`새로 고침 뒤 ${await today()} ≠ ${after}`);
       return `${before} → ${after}`;
     });
@@ -114,7 +120,7 @@ try {
       return await today();
     });
     await step(`${S.name}: 탭 '내 경과' → 화면이 바뀐다`, async () => {
-      await p.click(`${tid("main-nav")} a[href="/progress"]`, { label: "내 경과 탭" });
+      await p.click(`${S.mobile ? NAV.mobile : NAV.pc} a[href="/progress"]`, { label: "내 경과 탭" });
       await waitH1("내 경과");
       await p.screenshot({ path: `${SHOTS}/skeleton-${S.mobile ? "mobile" : "pc"}-progress.png` });
       return await h1();

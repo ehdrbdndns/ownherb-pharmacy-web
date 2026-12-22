@@ -144,6 +144,9 @@ type LinkStatus = { linked: false } | { linked: true; name: string; phone: strin
 | `consent` | 없음 | `AppConsent \| null` | 앱 동의 기록 (아직 안 했으면 null). 처음 한 번만 받는다 (#109) |
 | `saveConsent` | `input: AppConsentInput` | `AppConsent` | 앱 동의 저장 (처음). 필수 셋이 다 아니면 ApiError("invalid-input"), 연결 전이면 ApiError("not-linked") |
 | `updateOptional` | `opt: Partial<Record<AppOptKey, boolean>>` | `AppConsent` | 선택 동의 바꾸기 ('내 정보'). 동의 기록이 없으면 ApiError("not-found") |
+| `courseConsents` | `course: Pick<CourseDocument, "name" \| "forChild" \| "age">` | `CourseConsents` | 동의 내역 — 앱 동의 기록과 같은 항목은 그 값. course = 지금 복약 문서 (아이 약이면 보호자 줄을 넣는다) |
+| `saveCourseConsents` | `changes: ConsentChanges, from: "list" \| "switch"` | `void` | 선택 동의 바꾸기. from = 바꾼 곳: list = 동의 내역의 저장 · switch = 내 정보의 켜기 |
+| `confirmConsents` | 없음 | `void` | 동의 확인 칸의 '확인했어요' |
 
 ### `CheckApi`
 
@@ -251,6 +254,7 @@ type CourseHold = { kind: "hold"; checkCount: number } | { kind: "defer" };
 
 | 함수 | 입력 | 출력 | 설명 |
 |---|---|---|---|
+| `info` | 없음 | `CourseInfo \| null` | 복약 정보 받기 (#145): 복약 문서 · 점검과 지금 컨디션 기록 · 질문과 답을 한 번에. 수령 완료 전이면 null. 처방 이름은 담지 않는다 |
 | `current` | 없음 | `Course \| null` | 지금 복약 중인 문서. 수령 완료 전이면 null |
 | `ask` | `input: { cat: QuestionCategory; text: string }` | `Question` | 한약사에게 질문 보내기. 분야를 안 골랐거나 내용이 비면 ApiError("invalid-input"), 복약 중이 아니면 ApiError("conflict") |
 | `questions` | 없음 | `Question[]` | 보낸 질문과 답, 새것부터 |
@@ -646,3 +650,135 @@ type GuardianHow = "here";
 | `sum` | `{ from: number \| null; to: number \| null }` | 예 | 불편 합계 K01~K15 (0~60) |
 | `changed` | `ReportItem[]` | 예 | 바뀐 문항 — 불편해진 것(많이 늘어난 것부터) 먼저, 그다음 줄어든 것(많이 줄어든 것부터) |
 | `sameCount` | `number` | 예 | 비교한 문항 가운데 같은 것 수 |
+
+## src/api/stage6.ts
+
+### `Overall`
+
+전반 답: 편해졌어요 · 비슷해요 · 불편해졌어요
+
+```ts
+type Overall = "better" | "same" | "worse";
+```
+
+### `SafetyKey`
+
+안전 확인: 새로 생긴 이상 · 묽은 변 · 새 약 · 임신 가능성(대상만)
+
+```ts
+type SafetyKey = "new" | "dia" | "med" | "pg";
+```
+
+### `CourseAnswer`
+
+답 하나 (점검 또는 지금 컨디션). scores는 리포트 불편 순서대로 0~10
+
+```ts
+type CourseAnswer = | { kind: "check-in"; day: number; scores: number[]; overall: Overall; /** 물은 것은 모두 있어야 한다 */ safety: Partial<Record<SafetyKey, boolean>>; /** 바로 앞 점검을 놓쳤을 때만 — 점수만 있고 전반 답은 없다 */ missed?: { day: number; scores: number[] }; } | { kind: "condition"; scores: number[] };
+```
+
+### `ReportDiscomfort`
+
+리포트 불편 하나. 한약사가 정하고 고객 웹은 읽기만 한다
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `name` | `string` | 예 | — |
+| `pre` | `number \| null` | 예 | 상담 전 점수. 상담에서 새로 정했으면 null |
+| `consult` | `number` | 예 | 상담 날 점수 |
+| `bodyId` | `string \| null` | 예 | 몸 그림 자리 = 증상 번호('0.7.0'). 그림에 자리가 없으면 null (몸 전체를 옅게 칠한다) |
+
+### `Prescription`
+
+처방 — 이름은 없다
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `form` | `"탕" \| "정" \| "환" \| "가루"` | 예 | — |
+| `date` | `string` | 예 | 조제일 'YYYY-MM-DD' |
+| `herbs` | `{ name: string; raised?: boolean }[]` | 예 | raised = 늘린 약재 |
+
+### `CourseStore`
+
+약을 받은 지점
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `name` | `string` | 예 | 찾아오는 곳 ('현대백화점 판교점 지하 1층') |
+| `branch` | `string` | 예 | 짧은 이름 ('판교점') — 전화 단추에 쓴다 |
+| `hours` | `string` | 예 | 영업시간 '10:30~20:00' |
+| `tel` | `string` | 예 | 전화번호, 숫자만 |
+
+### `Stage6CourseInfo`
+
+복약 문서에 더하는 것
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `discomforts` | `ReportDiscomfort[]` | 예 | 1~4개, 순서 있음 |
+| `prescription` | `Prescription` | 예 | — |
+| `pharmacist` | `string` | 예 | 담당 한약사 이름 |
+| `firstVisit` | `string` | 예 | 첫 상담 날 'YYYY-MM-DD' |
+| `age` | `number \| null` | 예 | — |
+| `store` | `CourseStore` | 예 | — |
+
+### `CourseDocument`
+
+새 네 탭이 쓰는 복약 문서
+
+```ts
+type CourseDocument = Course & Stage6CourseInfo;
+```
+
+### `CourseInfo`
+
+'복약 정보 받기'가 한 번에 주는 것
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `course` | `CourseDocument` | 예 | — |
+| `answers` | `CourseAnswer[]` | 예 | 점검 · 지금 컨디션 기록, 보낸 순서 |
+| `questions` | `Question[]` | 예 | 한약사에게 한 질문과 답, 새것부터 |
+
+### `ConsentKey`
+
+동의 내역의 항목. guard = 보호자(법정대리인) 동의
+
+```ts
+type ConsentKey = "pi" | "health" | "guard" | "kakao" | "noti" | "track" | "wear" | "mkt" | "hq";
+```
+
+### `Consents`
+
+항목마다 동의했나. guard는 만 14세 미만 아이의 약일 때만 있다
+
+```ts
+type Consents = Record<Exclude<ConsentKey, "guard">, boolean> & { guard?: boolean };
+```
+
+### `ConsentChanges`
+
+저장하기 전에 바꾼 것만
+
+```ts
+type ConsentChanges = Partial<Consents>;
+```
+
+### `ConsentRecord`
+
+바뀐 기록 하나. at = 바꾼 때('14:32'). 때가 없는 기록은 원문처럼 글이 왼쪽 좁은 칸(64px)에 접힌다
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `at` | `string` | 아니오 | — |
+| `text` | `string` | 예 | — |
+
+### `CourseConsents`
+
+이 휴대폰에 둔 동의 내역 (서버에 묻지 않는다)
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `consents` | `Consents` | 예 | — |
+| `history` | `ConsentRecord[]` | 예 | 바뀐 기록, 새것부터 |
+| `ask` | `boolean` | 예 | 동의 기록이 없고 아직 '확인했어요'도 누르지 않았나 — 내 정보 맨 위 동의 확인 칸 |

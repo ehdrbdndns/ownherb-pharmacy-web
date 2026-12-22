@@ -1,7 +1,7 @@
 // 한약사에게 묻기 여정 (티켓 #116) — 질문 보내기 → 보냄 화면 → 시연 페이지 답 → 상담 목록 '새 답' → 답 읽음, 목록이 남는다.
 import { NAVER_BOOKING_URL } from "../../config";
 import { fireEvent, screen, within } from "@testing-library/react";
-import { renderApp } from "../../test/renderApp";
+import { renderOldCourse as renderApp } from "../../test/oldCourse";
 
 // 2026-12-14 (월) 14:00 KST
 const MON_1400_KST = new Date("2026-12-14T05:00:00Z");

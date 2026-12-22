@@ -1,5 +1,6 @@
 // 6단계 내 정보 탭 (티켓 #142). 원문 raw/assignment/v3/ownherb-pharmacy-v13.37R.html H37.me :61831-61845
 // 값과 동작은 밖에서 받는다. 켜기 셋은 누르면 바로 바뀐다 (저장 단추 · 확인 창 없음). 전화는 전화 링크로 바로 (결정 3).
+import type { CourseStore } from "../../../api/stage6";
 import { CallButton, CardNote, CardTitle, S6Card, S6Frame, SmallButton, SwitchRow, TabHead, TextButton } from "..";
 import "./me.css";
 
@@ -7,7 +8,7 @@ export interface MeViewProps {
   name: string;
   phoneLast4: string;
   age: number | null;
-  store: { name: string; tel: string };
+  store: CourseStore;
   /** 담당 한약사 이름 */
   pharmacist: string;
   /** 첫 상담 날 'YYYY-MM-DD' */
@@ -49,8 +50,8 @@ export function MeView({ name, phoneLast4, age, store, pharmacist, firstVisit, a
           <SwitchRow compact={tight} label="글자 크게 보기" checked={bigText} onChange={onBigText} />
           <SwitchRow compact={tight} label="건강 앱 연결" note={healthApp ? "걸음 · 수면 기록 가져오기" : "연결 안 함"} checked={healthApp} onChange={onHealthApp} />
         </S6Card>
-        <CallButton href={`tel:${store.tel}`} note="10:30~20:00 · 한약사가 받아요">
-          판교점에 전화하기
+        <CallButton href={`tel:${store.tel}`} note={`${store.hours} · 한약사가 받아요`}>
+          {store.branch}에 전화하기
         </CallButton>
         <S6Card>
           <p className="s6-me-info">

@@ -5,7 +5,7 @@ import { MemoryRouter, useLocation, useNavigate, type InitialEntry } from "react
 import { App } from "../App";
 import { AppProviders } from "../AppProviders";
 import { createMemoryMock } from "../../mock";
-import { renderApp } from "../../test/renderApp";
+import { renderOldCourse as renderApp } from "../../test/oldCourse";
 
 // 2026-12-14 (월) 14:00 KST
 const NOW = new Date("2026-12-14T05:00:00Z");
@@ -320,6 +320,6 @@ describe("진행 남기기 — 브라우저 뒤로 · 새로 고침", () => {
     }
     expect(await screen.findByRole("heading", { level: 1, name: "컨디션을 기록했어요" })).toBeInTheDocument();
     await back();
-    expect(await screen.findByTestId("course-home")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: /님 · 오늘 \d+일째$/ })).toBeInTheDocument();
   });
 });

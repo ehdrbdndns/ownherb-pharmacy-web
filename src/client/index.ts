@@ -3,7 +3,7 @@
 //   이어서 하기 답 · 앱 동의 · 보호자 동의 · 연결 상태는 이 휴대폰 저장소에 두고, 체크를 보낼 때 함께 보낸다.
 //   예약 · 보낸 체크는 서버 것을 쓴다: 연결한 이름 · 번호로 connect를 다시 불러 최신을 받는다.
 // 6단계(복약 중) course는 서버 CourseApi를 그대로 넘긴다.
-// 저장 키: link.status(연결한 이름 · 번호) · link.consent(앱 동의) · check.drafts(예약 id → 이어서 하기 답) · check.guardian(예약 id → 보호자 동의)
+// 저장 키: link.status(연결한 이름 · 번호) · link.consent(앱 동의) · check.drafts(예약 id → 이어서 하기 답) · check.guardian(예약 id → 보호자 동의) · link.course(동의 내역 — courseConsent.ts)
 import { ApiError } from "../api/errors";
 import type { Server, ServerCheck } from "../api/server";
 import type { AppConsent, Booking, CheckAnswers, CheckApi, CheckStatus, CheckTarget, ExtraId, GuardianConsent, LinkStatus, PharmacyApi } from "../api/types";
@@ -11,9 +11,10 @@ import { nextBookings } from "../rules/booking";
 import { birthState } from "../rules/check/basic";
 import { APP_CONS_VERSION, APP_OPT, APP_REQ, reqDone, reqMissText } from "../rules/check/consent";
 import { extraList, goalChk, pregEff } from "../rules/check/goals";
-import { needsGuardian } from "../rules/check/guardian";
+import { GUARDIAN_AGE, needsGuardian } from "../rules/check/guardian";
 import { submitError, syncPri } from "../rules/check/order";
 import { kstDate } from "../rules/date";
+import { createCourseConsent } from "./courseConsent";
 import type { KeyStore } from "./store";
 
 export { browserStore, memoryStore, type KeyStore } from "./store";
@@ -135,6 +136,8 @@ export function createClient({ server, course }: Server, store: KeyStore, now: (
     },
   };
 
+  const courseConsent = createCourseConsent(store, now);
+
   return {
     booking: {
       mine: async () => (await sync()).bookings,
@@ -183,6 +186,15 @@ export function createClient({ server, course }: Server, store: KeyStore, now: (
         store.set("link.consent", c);
         return c;
       },
+      courseConsents: async ({ name, forChild, age }) => {
+        if (!forChild || age === null || age >= GUARDIAN_AGE) return courseConsent.read(undefined);
+        // 그 아이의 예약에 받아 둔 보호자 동의 — 이 휴대폰의 것, 또는 다른 기기에서 체크와 함께 보낸 것
+        const { bookings, checks } = await sync();
+        const mine = bookings.filter((b) => b.target === "아이" && b.name === name);
+        return courseConsent.read(mine.some((b) => guardianOf(b.id).state === "agreed" || checks.some((c) => c.bookingId === b.id && c.guardian?.state === "agreed")));
+      },
+      saveCourseConsents: async (changes, from) => courseConsent.save(changes, from),
+      confirmConsents: async () => courseConsent.confirm(),
     },
     check,
     course,

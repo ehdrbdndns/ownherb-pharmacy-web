@@ -22,7 +22,7 @@ API는 지금 가짜(브라우저 저장소)로 들어 있고, 실제 API로 바
 | 알림톡 링크 · 본인 인증 | `server.connect` | 링크의 예약코드 · 이름 · 번호로 본인 인증 → 내 예약 · 보낸 문진을 돌려줌 |
 | 사전 문진 | `server.submitCheck` | 문진 답 · 앱 동의 · 보호자 동의 보내기 (여기까지 보내기 포함) |
 | 사전 문진 | `server.changeTarget` | 상담 받을 사람 바꾸기 (본인 · 아이 · 다른 분이 방문) |
-| 경과 보고 (6단계) | `course` 12개 | `current` 복약 문서 · `checkIns` / `submitCheckIn` 점검 · `submitCondition` 지금 컨디션 · `ask` / `questions` / `markAnswerRead` 한약사에게 묻기 · `alerts` 경보 · `report` 경과 리포트 · `hold` 조제 보류 · `continueMarketing` / `setContinueMarketing` |
+| 경과 보고 (6단계) | `course` 13개 | `info` 복약 정보 받기(새 네 탭) · `current` 복약 문서 · `checkIns` / `submitCheckIn` 점검 · `submitCondition` 지금 컨디션 · `ask` / `questions` / `markAnswerRead` 한약사에게 묻기 · `alerts` 경보 · `report` 경과 리포트 · `hold` 조제 보류 · `continueMarketing` / `setContinueMarketing` |
 
 자세한 내용:
 - [docs/api-bundle.md](docs/api-bundle.md) — 함수마다 입력 · 출력 · 오류 코드 · 서버가 맡을 일 · 아직 정하지 않은 것

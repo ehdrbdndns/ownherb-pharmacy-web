@@ -7,7 +7,7 @@ import { MeView, type MeViewProps } from "./MeView";
 
 const noop = () => {};
 const base: MeViewProps = {
-  name: "최○○", phoneLast4: "3333", age: 52, store: { name: "현대백화점 판교점 지하 1층", tel: "0317000000" }, pharmacist: "박○○", firstVisit: "2026-08-27",
+  name: "최○○", phoneLast4: "3333", age: 52, store: { name: "현대백화점 판교점 지하 1층", branch: "판교점", hours: "10:30~20:00", tel: "0317000000" }, pharmacist: "박○○", firstVisit: "2026-08-27",
   alerts: true, bigText: false, healthApp: false, onAlerts: noop, onBigText: noop, onHealthApp: noop, onOpenConsents: noop,
 };
 const show = (p: Partial<MeViewProps> = {}) => render(<MemoryRouter><MeView {...base} {...p} /></MemoryRouter>);

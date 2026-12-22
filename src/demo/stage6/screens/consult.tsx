@@ -4,7 +4,7 @@ import { demoCustomer as d } from "../fixtures";
 import type { GalleryScreen } from "../types";
 
 const view = (p: Partial<ConsultViewProps> = {}) => (
-  <ConsultView prescription={d.prescription} supplyDays={d.supplyDays} pharmacist={d.pharmacist} question={d.questions.at(-1) ?? null} tel={d.store.tel} onAsk={() => {}} {...p} />
+  <ConsultView prescription={d.prescription} supplyDays={d.supplyDays} pharmacist={d.pharmacist} question={d.questions.at(-1) ?? null} store={d.store} onAsk={() => {}} {...p} />
 );
 
 export default {

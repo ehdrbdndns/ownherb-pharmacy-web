@@ -10,7 +10,7 @@ type Props = ComponentProps<typeof ConsultView>;
 const show = (p: Partial<Props> = {}) =>
   render(
     <MemoryRouter>
-      <ConsultView prescription={d.prescription} supplyDays={d.supplyDays} pharmacist={d.pharmacist} question={d.questions[0]} tel={d.store.tel} onAsk={() => {}} {...p} />
+      <ConsultView prescription={d.prescription} supplyDays={d.supplyDays} pharmacist={d.pharmacist} question={d.questions[0]} store={d.store} onAsk={() => {}} {...p} />
     </MemoryRouter>,
   );
 

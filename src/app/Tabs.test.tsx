@@ -87,7 +87,7 @@ describe("확정된 네이버 예약 — 칸이 열린다", () => {
 });
 
 describe("수령 뒤 — 탭 넷 그대로 · 다음 상담 확정 때 카드 안의 체크 칸", () => {
-  it("수령 완료 → 복약 중 홈 탭 넷. 다음 네이버 예약이 들어오면 '다음 상담' 카드 안에 '상담 전 체크하기' 칸", async () => {
+  it("수령 완료 → 복약 중 홈 탭 넷. 다음 네이버 예약이 들어오면 '내 예약' 칸 안에 [상담 전 체크하기]", async () => {
     const mock = bookedMock({ now: NOW });
     const { user } = renderApp({ mock });
     await screen.findByTestId("stage-confirmed");
@@ -95,18 +95,17 @@ describe("수령 뒤 — 탭 넷 그대로 · 다음 상담 확정 때 카드 �
     await screen.findByRole("heading", { level: 1, name: "오늘 상담이 있어요" });
 
     await demo(user, "수령 완료", "수령 완료");
-    expect(await screen.findByTestId("course-home")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: /님 · 오늘 1일째$/ })).toBeInTheDocument();
     await within(nav()).findByRole("link", { name: "내 정보" });
     expect(tabNames()).toEqual(["홈", "상담", "내 경과", "내 정보"]);
-    expect(screen.queryByTestId("next-booking")).toBeNull();
+    const card = screen.getByRole("region", { name: "내 예약" });
+    expect(card).toHaveTextContent("잡힌 예약이 없어요");
 
     await act(async () => {
       mock.demo.naverBooking({ date: "2026-12-18", time: "15:00" });
     });
-    const card = await screen.findByTestId("next-booking");
-    expect(await within(card).findByRole("heading", { name: "다음 상담까지 3일" })).toBeInTheDocument();
-    const slot = await within(card).findByRole("link", { name: "상담 전 체크하기" });
-    expect(slot).toHaveAttribute("href", "/check");
+    expect(await within(card).findByRole("button", { name: "상담 전 체크하기" })).toBeEnabled();
+    expect(card).toHaveTextContent("12/18 15:00");
     expect(tabNames()).toEqual(["홈", "상담", "내 경과", "내 정보"]);
   });
 });

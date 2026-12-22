@@ -1,5 +1,6 @@
-// 6단계 자료 모양 (설계서 #137 '데이터'). 화면 · 공용 부품 · 고정 자료가 같이 쓴다. 서버 묶음(CourseApi)에 잇는 일은 뒤 티켓이 한다.
+// 6단계 자료 모양 (설계서 #137 '데이터'). 화면 · 공용 부품 · 고정 자료 · 서버의 '복약 정보 받기'(CourseApi.info)가 같이 쓴다.
 // 처방 이름은 고객에게 가는 자료에 담지 않는다 — 화면은 늘 '맞춤 한약'.
+import type { Course, Question } from "./types";
 
 /** 전반 답: 편해졌어요 · 비슷해요 · 불편해졌어요 */
 export type Overall = "better" | "same" | "worse";
@@ -40,6 +41,18 @@ export interface Prescription {
   herbs: { name: string; raised?: boolean }[];
 }
 
+/** 약을 받은 지점 */
+export interface CourseStore {
+  /** 찾아오는 곳 ('현대백화점 판교점 지하 1층') */
+  name: string;
+  /** 짧은 이름 ('판교점') — 전화 단추에 쓴다 */
+  branch: string;
+  /** 영업시간 '10:30~20:00' */
+  hours: string;
+  /** 전화번호, 숫자만 */
+  tel: string;
+}
+
 /** 복약 문서에 더하는 것 */
 export interface Stage6CourseInfo {
   /** 1~4개, 순서 있음 */
@@ -50,4 +63,39 @@ export interface Stage6CourseInfo {
   /** 첫 상담 날 'YYYY-MM-DD' */
   firstVisit: string;
   age: number | null;
+  store: CourseStore;
+}
+
+/** 새 네 탭이 쓰는 복약 문서 */
+export type CourseDocument = Course & Stage6CourseInfo;
+
+/** '복약 정보 받기'가 한 번에 주는 것 */
+export interface CourseInfo {
+  course: CourseDocument;
+  /** 점검 · 지금 컨디션 기록, 보낸 순서 */
+  answers: CourseAnswer[];
+  /** 한약사에게 한 질문과 답, 새것부터 */
+  questions: Question[];
+}
+
+/** 동의 내역의 항목. guard = 보호자(법정대리인) 동의 */
+export type ConsentKey = "pi" | "health" | "guard" | "kakao" | "noti" | "track" | "wear" | "mkt" | "hq";
+/** 항목마다 동의했나. guard는 만 14세 미만 아이의 약일 때만 있다 */
+export type Consents = Record<Exclude<ConsentKey, "guard">, boolean> & { guard?: boolean };
+/** 저장하기 전에 바꾼 것만 */
+export type ConsentChanges = Partial<Consents>;
+
+/** 바뀐 기록 하나. at = 바꾼 때('14:32'). 때가 없는 기록은 원문처럼 글이 왼쪽 좁은 칸(64px)에 접힌다 */
+export interface ConsentRecord {
+  at?: string;
+  text: string;
+}
+
+/** 이 휴대폰에 둔 동의 내역 (서버에 묻지 않는다) */
+export interface CourseConsents {
+  consents: Consents;
+  /** 바뀐 기록, 새것부터 */
+  history: ConsentRecord[];
+  /** 동의 기록이 없고 아직 '확인했어요'도 누르지 않았나 — 내 정보 맨 위 동의 확인 칸 */
+  ask: boolean;
 }

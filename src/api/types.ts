@@ -9,11 +9,13 @@ import type { AppConsent, AppConsentInput, AppOptKey, CheckAnswers, CheckSex, Ch
 import type { CheckInAnswers, CheckInRecord, CheckInStage, CheckInResult, CourseAlert } from "./checkin";
 import type { GuardianConsent } from "./guardian";
 import type { CourseReport } from "./report";
+import type { ConsentChanges, CourseConsents, CourseDocument, CourseInfo } from "./stage6";
 
 export type * from "./check";
 export type * from "./checkin";
 export type * from "./guardian";
 export type * from "./report";
+export type * from "./stage6";
 
 /**
  * 예약 상태 — 네이버 예약을 읽은 결과 (ADR 0003). 고객 웹 안에서는 예약하지 않는다: 신청 · 바꾸기 · 취소는 모두 네이버 예약에서 한다.
@@ -85,6 +87,13 @@ export interface LinkApi {
   saveConsent(input: AppConsentInput): Promise<AppConsent>;
   /** 선택 동의 바꾸기 ('내 정보'). 동의 기록이 없으면 ApiError("not-found") */
   updateOptional(opt: Partial<Record<AppOptKey, boolean>>): Promise<AppConsent>;
+  // ── 약을 받은 뒤 '내 정보' · '동의 내역' (#145). 이 휴대폰 안에만 둔다 ──
+  /** 동의 내역 — 앱 동의 기록과 같은 항목은 그 값. course = 지금 복약 문서 (아이 약이면 보호자 줄을 넣는다) */
+  courseConsents(course: Pick<CourseDocument, "name" | "forChild" | "age">): Promise<CourseConsents>;
+  /** 선택 동의 바꾸기. from = 바꾼 곳: list = 동의 내역의 저장 · switch = 내 정보의 켜기 */
+  saveCourseConsents(changes: ConsentChanges, from: "list" | "switch"): Promise<void>;
+  /** 동의 확인 칸의 '확인했어요' */
+  confirmConsents(): Promise<void>;
 }
 
 /** 2단계 상담 전 체크: 이어서 하기 저장 · 보내기 · 상태 (#109). 보호자 동의 요청은 #112. 답 모양은 api/check.ts */
@@ -190,6 +199,8 @@ export type CourseHold = { kind: "hold"; checkCount: number } | { kind: "defer" 
 
 /** 6단계 복약 중: 복약 문서 조회 · 한약사에게 묻기 · 이어서 받기 광고 수신 · 보류 안내 · 점검 · 지금 컨디션 · 경보 */
 export interface CourseApi {
+  /** 복약 정보 받기 (#145): 복약 문서 · 점검과 지금 컨디션 기록 · 질문과 답을 한 번에. 수령 완료 전이면 null. 처방 이름은 담지 않는다 */
+  info(): Promise<CourseInfo | null>;
   /** 지금 복약 중인 문서. 수령 완료 전이면 null */
   current(): Promise<Course | null>;
   /** 한약사에게 질문 보내기. 분야를 안 골랐거나 내용이 비면 ApiError("invalid-input"), 복약 중이 아니면 ApiError("conflict") */

@@ -4,16 +4,12 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { FootButton, S6Frame, S6Toast } from "..";
-import { changeConsent, CONSENT_ITEMS, type ConsentChanges, type ConsentItem, type ConsentKey, type Consents } from "../../../rules/stage6/consents";
+import { changeConsent, consentItemsFor, CONSENT_ITEMS, type ConsentChanges, type ConsentItem, type ConsentKey, type Consents } from "../../../rules/stage6/consents";
+import type { ConsentRecord } from "../../../api/stage6";
 import { Panel } from "./Panel";
 import "./consents.css";
 import "./consents.tokens.css";
 
-/** 바뀐 기록 하나. at = 바꾼 때('14:32'). 때가 없는 기록은 원문처럼 글이 왼쪽 좁은 칸(64px)에 접힌다 */
-export interface ConsentRecord {
-  at?: string;
-  text: string;
-}
 type Open = { kind: "withdraw" | "detail"; key: ConsentKey } | { kind: "history" };
 
 export interface ConsentsViewProps {
@@ -82,8 +78,8 @@ export function ConsentsView({ consents, history, onSave, onBack, start }: Conse
           </>
         )}
         <ul>
-          {CONSENT_ITEMS.map((item) => (
-            <Row key={item.key} item={item} on={now[item.key]} onFlip={() => flip(item.key)} onMore={() => setOpen({ kind: "detail", key: item.key })} />
+          {consentItemsFor(consents).map((item) => (
+            <Row key={item.key} item={item} on={!!now[item.key]} onFlip={() => flip(item.key)} onMore={() => setOpen({ kind: "detail", key: item.key })} />
           ))}
         </ul>
         <button type="button" className="s6-consents-history" aria-haspopup="dialog" onClick={() => setOpen({ kind: "history" })}>

@@ -1,6 +1,6 @@
 // 6단계 틀 (티켓 #138): 위 줄(로고 · ‹ · 제목) + 스크롤하는 본문 + 아래(탭 넷 또는 단추 줄). 모양 값은 frame.css.
 // 휴대폰 상태 줄(14:32 · 신호)과 기기 테두리는 시연용 그림이라 없다 (decisions 10) → 우리 y = 원문 y − 44.
-// 지금 앱의 틀(Frame.tsx · AppShell)에 끼우는 일은 #145. 여기서는 부모 높이를 채우기만 한다.
+// 앱에 끼우는 곳은 app/Frame.tsx → CourseTabs.tsx. 여기서는 부모 높이를 채우기만 한다.
 import type { ButtonHTMLAttributes, PointerEvent, ReactNode } from "react";
 import { Link } from "react-router";
 import { MainNav, TAB_ICONS } from "../AppShell";

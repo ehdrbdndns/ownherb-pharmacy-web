@@ -66,7 +66,6 @@
     "ask-2-filled": async () => { await ask("how"); click('[data-act="kqEx"]'); await wait(300); },
     "ask-2-empty-question-kept": async () => { await T["ask-2-filled"](); await wait(500); await back(); },
     "ask-2-side": () => ask("side"),
-    "ask-2-photo": async () => { await ask("how"); click('[data-act="kqPhoto"]'); },
     "ask-sent": async () => { await T["ask-2-filled"](); await next(); },
     "ask-sent-side": async () => { await ask("side"); click('[data-act="kqEx"]'); await wait(300); await next(); },
 

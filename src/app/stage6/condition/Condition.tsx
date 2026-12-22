@@ -89,7 +89,8 @@ export function ConditionDone({ discomforts, scores, onHome, onProgress, focus }
           </li>
         ))}
       </ul>
-      <p className="s6-condition-note">내 경과 선 끝에 '오늘'로 붙어요 · 한약사도 함께 봐요</p>
+      {/* 사용자 결정(2026-12-22) 결정 15: 원문의 "내 경과 선 끝에 '오늘'로 붙어요 · "는 뺀다 — 실제로는 붙지 않는다 */}
+      <p className="s6-condition-note">한약사도 함께 봐요</p>
       <PillButton onClick={onProgress}>내 경과 보기</PillButton>
       <PillButton quiet onClick={onHome}>
         홈으로

@@ -1,7 +1,7 @@
 // 단계별 온보딩 흐름 (이슈 #120 → #123 → #124 → #126 → #127) — 네이버 예약이 들어옴(시연 [네이버 예약 들어옴]) → 예약 확정 알림톡 링크(/r/예약코드)
 // → 앱 시작(두 단추) → 이름 · 번호(인증번호 없음) → 동의 → 상담까지 n일 + 체크 칸 → 수령(탭). 앱 안 예약은 없다 (ADR 0003).
 // API 묶음(메모리 가짜 구현) 위에서 화면을 눌러 확인한다.
-import { act, screen, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { NAVER_BOOKING_URL } from "../../config";
 import { createMemoryMock } from "../../mock";
@@ -443,7 +443,7 @@ describe("4 · 네이버 예약이 들어오면 → 'OOO 님 · 상담까지 n�
 });
 
 describe("5 · 수령 완료 뒤 → 6단계, 탭 넷", () => {
-  it("수령 완료 → 탭 넷 · 복약 중 홈. 작은 칸 [다음 상담 · 네이버 예약]은 네이버로, 다음 네이버 예약이 들어오면 탭은 그대로 홈 위에 '다음 상담까지 n일'", async () => {
+  it("수령 완료 → 탭 넷 · 복약 중 홈. 다음 네이버 예약이 들어오면 탭은 그대로 '내 예약'에 날짜", async () => {
     const { user, demo } = fromLink({ now: NOW });
     await onboard(user);
     await screen.findByTestId("stage-confirmed");
@@ -453,27 +453,18 @@ describe("5 · 수령 완료 뒤 → 6단계, 탭 넷", () => {
 
     const pickup = screen.getByRole("group", { name: "수령 완료" });
     await user.click(within(pickup).getByRole("button", { name: "수령 완료" }));
-    expect(await screen.findByTestId("course-home")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: /님 · 오늘 1일째$/ })).toBeInTheDocument();
     expect(await screen.findByRole("navigation", { name: "주 메뉴" })).toBeInTheDocument();
-    expect(screen.queryByTestId("next-booking")).toBeNull();
-    // 원문 최종 홈(G-app5 g5-t)의 작은 칸 '다음 상담 · 네이버 예약' (큰 다음 상담 카드는 없다)
-    expect(screen.queryByTestId("next-consult")).toBeNull();
-    expectNaver(screen.getByRole("link", { name: /^다음 상담\s*네이버 예약$/ }));
+    const card = screen.getByRole("region", { name: "내 예약" });
+    expect(card).toHaveTextContent("잡힌 예약이 없어요");
 
     // 고객이 네이버로 다음 상담을 예약 → 약국이 확인 (12월 18일 15:00)
     await act(async () => {
       demo.naverBooking({ date: "2026-12-18", time: "15:00" });
     });
-    const banner = await screen.findByTestId("next-booking");
-    expect(within(banner).getByRole("heading", { name: "다음 상담까지 3일" })).toBeInTheDocument();
-    expect(banner).toHaveTextContent("12월 18일 (금) 15:00");
+    await waitFor(() => expect(card).toHaveTextContent("12/18 15:00"));
     expect(screen.getByRole("navigation", { name: "주 메뉴" })).toBeInTheDocument();
-    // 다음 상담 카드는 읽기만 — 바꾸기 · 취소는 네이버 예약에서
-    const card = screen.getByTestId("booking-card");
-    expect(card).toHaveTextContent("12월 18일 (금) 15:00");
-    expectNaver(within(card).getByRole("link", { name: "네이버 예약에서 바꾸기 · 취소" }));
-    expect(within(card).queryByRole("button")).toBeNull();
-    // 작은 칸 '다음 상담 · 네이버 예약'은 예약이 있어도 늘 있다 (원문 g5-t)
-    expectNaver(screen.getByRole("link", { name: /^다음 상담\s*네이버 예약$/ }));
+    // 예약을 바꾸는 단추는 없다 — 바꾸기 · 취소는 네이버 예약에서 (ADR 0003)
+    expect(within(card).getAllByRole("button").map((b) => b.textContent)).toEqual(["상담 전 체크하기"]);
   });
 });

@@ -1,5 +1,6 @@
 // 복약 중 API 이음매 (티켓 #113) — 시연 페이지 '수령 완료'가 복약 문서를 만들고, API가 그것을 돌려준다.
 import { createMemoryMock } from ".";
+import { newAnswers } from "../rules/check/order";
 import { linked, NOW } from "./testKit";
 
 // 2026-12-14 (월) 14:00 KST
@@ -40,6 +41,53 @@ describe("복약 문서 (course.current)", () => {
     const keys = Object.keys((await api.course.current()) ?? {});
     expect(keys).not.toContain("prescription");
     expect(keys).not.toContain("prescriptionName");
+  });
+
+  it("복약 정보 받기(course.info): 수령 완료 전에는 없고, 뒤에는 불편 · 처방 · 한약사 · 지점까지 한 번에", async () => {
+    const { api, demo } = createMemoryMock({ now: MON });
+    expect(await api.course.info()).toBeNull();
+    demo.completePickup({ preset: "jung-2", days: 14, receivedOn: "2026-12-13" });
+    await api.course.ask({ cat: "how", text: "먼저" });
+    await api.course.ask({ cat: "how", text: "나중" });
+    const info = await api.course.info();
+    expect(info?.course).toMatchObject({
+      startDate: "2026-12-13", days: 14, pharmacist: "박○○", firstVisit: "2026-12-13", age: 52,
+      discomforts: [{ name: "아침 얼굴 붓기", pre: 9, consult: 9 }, { name: "식후 더부룩", pre: null, consult: 3 }],
+      prescription: { form: "정", date: "2026-12-13" },
+      store: { branch: "판교점", hours: "10:30~20:00" },
+    });
+    expect(info?.answers).toEqual([]);
+    expect(info?.questions.map((q) => q.text)).toEqual(["나중", "먼저"]);
+  });
+
+  it("복약 정보 어디에도 처방 이름이 없다 — 처방 칸은 제형 · 조제한 날 · 약재뿐", async () => {
+    const { api, demo } = createMemoryMock({ now: MON });
+    demo.completePickup({ preset: "tang-2", days: 14, receivedOn: "2026-12-14" });
+    const info = await api.course.info();
+    expect(Object.keys(info!.course.prescription).sort()).toEqual(["date", "form", "herbs"]);
+    for (const h of info!.course.prescription.herbs) expect(Object.keys(h).every((k) => k === "name" || k === "raised")).toBe(true);
+    expect(Object.keys(info!.course).sort()).toEqual(
+      ["age", "baseline", "checks", "days", "discomforts", "doses", "firstVisit", "form", "id", "name", "pharmacist", "prescription", "startDate", "store", "timing"],
+    );
+    // '…산 · …탕 · …환' 꼴의 처방 이름 (제형 '탕' 한 글자 · '탕약'은 아니다)
+    expect(JSON.stringify(info)).not.toMatch(/[가-힣]{2,}(산|탕|환|음)"/);
+  });
+
+  it("나이는 보낸 체크의 생년월일로, 새로 받으면 앞 복약의 답은 넘기지 않는다", async () => {
+    const mock = createMemoryMock({ now: MON });
+    mock.store.set("check.sent", { b1: { bookingId: "b1", kind: "sent", sentAt: MON.toISOString(), answers: { ...newAnswers(), target: "self", birth: "19901215" } } });
+    mock.store.set("course.answers", [{ kind: "condition", scores: [1, 2] }]);
+    mock.demo.completePickup({ preset: "tang-2", days: 14, receivedOn: "2026-12-14" });
+    const info = await mock.api.course.info();
+    expect(info?.course.age).toBe(35);
+    expect(info?.answers).toEqual([]);
+  });
+
+  it("전에 저장해 둔 시연 자료(새 칸이 없는 복약 문서)도 빈칸 없이 준다", async () => {
+    const mock = createMemoryMock({ now: MON });
+    mock.demo.completePickup({ preset: "tang-2", days: 14, receivedOn: "2026-12-10" });
+    mock.store.set("course.info", null);
+    expect((await mock.api.course.info())?.course).toMatchObject({ firstVisit: "2026-12-10", prescription: { form: "탕", date: "2026-12-10" }, store: { branch: "판교점" } });
   });
 
   it("수령일이 오늘보다 뒤이거나 일수가 1 미만이면 만들지 않고 이유를 글로 돌려준다", async () => {

@@ -1,6 +1,8 @@
 // 원문 견주기(#144)에서 '달라도 되는 것' — 이 표에 없는 차이는 모두 실패다. 통과시키려고 늘리지 않는다.
 // 줄마다: why(설계서 #137 '원문과 다른 곳' 항목 또는 결정 번호) · states(이름) · kind · what · orig · ours(정규식 또는 글자 그대로).
 // 한 번도 안 쓰인 줄은 전체를 돌릴 때 실패로 친다 — 낡은 허락이 남지 않게.
+/** 질문 쓰기 2단계 (결정 14) — 1단계인 ask-2-empty-question-kept는 아니다 */
+const ASK2 = /^ask-(big-2|2(-filled|-side)?)$/;
 export const ALLOW = [
   { why: "결정 8: '글자 크게 보기'도 켜면 켜진 모양", states: /^me-big/, kind: "색", what: /switch 바탕|^i 바탕/, orig: /#2A5651|#A9BDB7/, ours: /#F3EBDA|#0C3A37/ },
   { why: "결정 9: 첫 불편의 막대도 점수만큼 켠다", states: /^progress/, kind: "색", what: "i 바탕", orig: "#E2DACB", ours: "#F08A4B" },
@@ -10,8 +12,18 @@ export const ALLOW = [
   // 결정 4: 원문에서는 나오지 않는 임신 질문 한 줄 (원문에 없고 우리에게만 있는 것, 그 줄 자리에서만)
   { why: "결정 4: 임신 가능성 질문의 글", states: /^checkin-safety-age-39$/, kind: "문구", what: /^(생리예정일이지났거나임신가능성|이생겼나요\?|예이면바로복용을멈추고한약사에|게연락이가요|아니요|예|아니요예)$/, orig: "없음" },
   { why: "결정 4: 임신 가능성 질문의 [아니요] [예] 단추와 줄 금", states: /^checkin-safety-age-39$/, kind: /^(상자|선)$/, orig: "없음", ours: /^\((16|236\.3|309|316|373),(5[67]\d|59\d|60\d|64\d)/ },
-  // 결정 7: 글자 크게에서 한마디를 '…'로 자르지 않고 줄을 바꾼다 (사용자 확인 대기)
-  { why: "결정 7: 잘리던 한마디 끝 글자가 보임", states: /^progress-big/, kind: "문구", what: "요", orig: "없음" },
+  // 결정 7: 글자 크게에서 한마디를 '…'로 자르지 않고 줄을 바꾼다 (결정 13: 사용자 확정 2026-12-22)
+  { why: "결정 13(7): 잘리던 한마디 끝 글자가 보임", states: /^progress-big/, kind: "문구", what: "요", orig: "없음" },
+  // 결정 14: 질문 쓰기의 '사진 1장 첨부' 줄(높이 62)을 사진 기능을 만들 때까지 숨긴다 (사용자 결정 2026-12-22). 숫자 '1'은 그 줄의 '1'과 아래 안내 글의 '1'이 짝지어져 나온다
+  { why: "결정 14: 숨긴 사진 줄의 글", states: ASK2, kind: "문구", what: /^(사진1?장첨부\(증상·약포장등\)|사진|장첨부\(증상·약포장등\)|1)$/, ours: "없음" },
+  { why: "결정 14: 숨긴 사진 줄의 체크 칸 · 줄 금", states: ASK2, kind: "선", what: /^#(274E49|224B46)$/, orig: /button\.kq-tg\.b8opt|span\.cb/, ours: "없음" },
+  { why: "결정 14: 사진 줄의 '1'이 안내 글의 '1'과 짝지어짐", states: /^ask-(big-2|2(-filled)?)$/, kind: /^(글자|색)$/, what: /^'1' (크기|굵기|글자색)$/ },
+  { why: "결정 14: 사진 줄의 '1'이 안내 글의 '1'과 짝지어짐", states: /^ask-2(-filled)?$/, kind: "자리", what: "'1' 자리", ours: "-71.9,-17.6" },
+  { why: "결정 14: 숨긴 줄만큼 안내 글이 올라옴", states: /^ask-2(-filled|-side)?$/, kind: "자리", ours: "0,-62" },
+  { why: "결정 14: 숨긴 줄만큼 짧아져 넘치지 않음", states: /^ask-2-side$/, kind: "스크롤", what: "본문 넘침", ours: "0" },
+  // 결정 15: 지금 컨디션 기록 뒤 "한약사도 함께 봐요"만 남긴다 (사용자 결정 2026-12-22)
+  { why: "결정 15: 뺀 앞 문장", states: /^condition-done$/, kind: "문구", what: "내경과선끝에'오늘'로붙어요·", ours: "없음" },
+  { why: "결정 15: 남은 글이 가운데로", states: /^condition-done$/, kind: "자리", what: "'한약사도함께봐요' 자리", ours: "-98.4,0" },
   // 설계서 '원문과 다른 곳' ①: 내 예약의 [상담 전 체크하기]
   { why: "설계서 ① 상담 전 체크 단추 글", states: /^home-(check-|booking-later)/, kind: "문구", what: /^(상담전체크하기|상담전체크이어서하기|✓상담전체크완료)$/, orig: "없음" },
   { why: "설계서 ① 상담 전 체크 단추", states: /^home-(check-(open|going|locked)|booking-later)$/, kind: "상자", what: /^바탕,,, #1[5A][45][C5][45][80]$/, orig: "없음", ours: /×36\) button\.s6-sm/ },
@@ -34,4 +46,6 @@ export const NO_TWIN = {
 /** 그림 견주기에서만 남는 자리 — 위 허락에 딸린 것. box: [x0, y0, x1, y1] */
 export const PIXEL = [
   { why: "설계서 ② 날짜 · 시각 글자 자리", states: /^home-booking-later$/, box: [32, 160, 168, 184], max: 255 },
+  { why: "결정 14: 숨긴 사진 줄과 그만큼 올라온 안내 글", states: /^ask-2(-filled|-side)?$/, box: [16, 656, 374, 768], max: 255 },
+  { why: "결정 15: 뺀 앞 문장의 줄", states: /^condition-done$/, box: [40, 344, 352, 360], max: 255 },
 ];

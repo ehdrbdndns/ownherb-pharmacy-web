@@ -13,7 +13,7 @@ import { mockupRoutes } from "../demo/mockups";
 import { createMemoryMock, type Mock } from "../mock";
 
 /** mock을 넘기면 그 가짜 구현(저장된 데이터 그대로)으로 다시 그린다 — 새로 고침 흉내. path가 /demo(시연 페이지 자체)면 옆 조작 묶음은 그리지 않는다 */
-export function renderApp({ path = "/", now = new Date("2026-12-14T00:00:00Z"), mock = createMemoryMock({ now }) }: { path?: string; now?: Date; mock?: Mock } = {}) {
+export function renderApp({ path = "/", now = new Date("2026-12-14T00:00:00Z"), mock = createMemoryMock({ now }) }: { path?: string | { pathname: string; state?: unknown }; now?: Date; mock?: Mock } = {}) {
   const user = userEvent.setup();
   const utils = render(
     <MemoryRouter initialEntries={[path]}>
