@@ -110,7 +110,7 @@ export const StepFoot = ({ onPrev, prevLabel = "이전", nextLabel, ready, glow,
   </div>
 );
 
-/** 진행 줄: '1 / 4' · 구간 이름 · 막대 (원문 .g6-top). 안전 확인 단계는 원문에 구간 이름이 없다 */
+/** 진행 줄: '1 / 4' · 구간 이름 · 막대 (원문 .g6-top, 막대 폭은 정수 % :47510). 안전 확인 단계는 원문에 구간 이름이 없다 */
 export const StepProgress = ({ step, total, section }: { step: number; total: number; section?: string }) => (
   <div className="s6-prog">
     <div className="s6-prog-row" aria-hidden="true">
@@ -120,7 +120,7 @@ export const StepProgress = ({ step, total, section }: { step: number; total: nu
       {section && <span>{section}</span>}
     </div>
     <div className="s6-prog-bar" role="progressbar" aria-label={section ?? "진행"} aria-valuemin={0} aria-valuemax={total} aria-valuenow={step} aria-valuetext={`${total} 가운데 ${step}`}>
-      <i style={{ width: `${(step / total) * 100}%` }} />
+      <i style={{ width: `${Math.round((step / total) * 100)}%` }} />
     </div>
   </div>
 );

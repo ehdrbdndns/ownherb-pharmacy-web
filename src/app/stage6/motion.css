@@ -33,3 +33,8 @@
     s6-bloom var(--s6-motion-bloom),
     s6-breath var(--s6-motion-breath) var(--s6-motion-bloom-time) infinite;
 }
+
+/* 다음 · 이전으로 넘길 때 진행 막대가 .25초에 자란다 (:47138). 화면 자체는 바로 바뀐다 */
+.s6-prog-bar i {
+  transition: width var(--s6-motion-step);
+}
