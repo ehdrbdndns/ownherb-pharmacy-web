@@ -1,0 +1,7 @@
+/* 6단계 내 경과 (티켓 #141). 나머지 모양은 모두 공용 부품 — 여기에는 상담 전 손님의 빈 칸만 (:61888 .h37-empty) */
+.s6-progress-empty {
+  justify-content: center;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 24px;
+}

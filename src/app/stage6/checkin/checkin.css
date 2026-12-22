@@ -1,0 +1,123 @@
+/* 점검 화면 (티켓 #143). 원문 fix29 :60755-60763 — 그려진 값(stage6-notes/checkin.md)을 옮겼다 */
+.s6-checkin-step {
+  display: flex;
+  flex-direction: column;
+  outline: none; /* 화면이 바뀔 때 새 질문으로 옮긴 초점 — 누르는 곳이 아니라 테두리를 그리지 않는다 */
+}
+
+/* 보낸 뒤 (.rp29-dn :60755) */
+.s6-checkin-done {
+  outline: none;
+  text-align: center;
+}
+
+.s6-checkin-done > h1 {
+  margin-top: 12px;
+  font-family: var(--s6-font-serif);
+  font-size: var(--font-size-x22);
+  letter-spacing: -0.01em;
+}
+
+.s6-checkin-done > p {
+  margin: 8px 0 16px;
+  font-size: var(--font-size-x16);
+  opacity: 0.9;
+}
+
+/* 불편 한 줄 (.rp29-dr :60756-60757) */
+.s6-checkin-result {
+  padding: 12px var(--s6-px-2);
+  border-top: 1px solid var(--s6-line12);
+}
+
+.s6-checkin-result + .s6-checkin-result {
+  margin-top: 4px;
+}
+
+.s6-checkin-result > b {
+  font-size: var(--font-size-x16);
+  font-weight: var(--s6-weight-bold);
+}
+
+.s6-checkin-result > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0;
+}
+
+.s6-checkin-result > div > span:first-child {
+  min-width: 56px;
+  color: var(--s6-score-done);
+  font-size: var(--font-size-x30);
+  font-weight: var(--s6-weight-bold);
+}
+
+.s6-checkin-result small {
+  color: var(--s6-note);
+  font-size: var(--font-size-x14);
+}
+
+.s6-checkin-result span > small {
+  margin-left: var(--s6-px-2);
+}
+
+/* 고르신 답 (.rp29-da :60759-60760) */
+.s6-checkin-overall {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: var(--s6-px-10);
+  border: 2px solid;
+  border-radius: var(--s6-radius-chip);
+  font-size: var(--font-size-x16);
+  font-weight: var(--s6-weight-bold);
+}
+
+.s6-checkin-overall > i {
+  flex: none;
+  width: var(--s6-px-10);
+  height: var(--s6-px-10);
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.s6-checkin-overall[data-overall="better"] {
+  color: var(--s6-better-line);
+}
+
+.s6-checkin-overall[data-overall="same"] {
+  color: var(--s6-same-line);
+}
+
+.s6-checkin-overall[data-overall="worse"] {
+  color: var(--s6-worse-line);
+}
+
+/* 점검 알림을 끈 손님 안내 (.rp29-off :60763) — 원문 안쪽 여백 40/20 = 틀의 끝 화면 여백 22/18 + 18/2 */
+.s6-checkin-off {
+  padding: var(--s6-px-18) var(--s6-px-2);
+  text-align: center;
+}
+
+.s6-checkin-off > h1 {
+  margin-bottom: var(--s6-px-10);
+  font-family: var(--s6-font-serif);
+  font-size: var(--font-size-x20);
+  font-weight: var(--font-weight-light);
+  letter-spacing: -0.01em;
+}
+
+.s6-checkin-off > p {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-x16);
+  line-height: 1.6;
+  opacity: 0.85;
+}
+
+/* 글자 크게: 원문은 이때 불편 사이 4가 없다 (그려진 값) */
+:root[data-text-size="large"] .s6-checkin-result + .s6-checkin-result {
+  margin-top: 0;
+}

@@ -1,0 +1,130 @@
+// 6단계 상담 탭 (티켓 #140) — 원문 v13.37R H37.cs :61781-61804 · CSS :61853-61889 · :61951-61958. 모양 값은 consult.css.
+// 자료와 동작은 모두 밖에서 받는다 (앱에 잇는 일은 #145). 처방 이름은 자료에도 화면에도 없다 — 늘 '맞춤 한약'.
+import { useId, useState } from "react";
+import type { Prescription } from "../../../api/stage6";
+import { CardLabel, CardNote, CardRow, CardTitle, GoldButton, S6Card, S6Frame, SmallButton, TabHead, TextButton } from "..";
+import "./consult.css";
+
+export interface ConsultQuestion {
+  text: string;
+  /** 없으면 답변 대기. at = 화면에 쓰는 글 '9/20 16:12' */
+  answer?: { by: string; at: string; text: string };
+}
+
+export interface ConsultViewProps {
+  /** 아직 받은 처방이 없으면 null */
+  prescription: Prescription | null;
+  supplyDays: number;
+  /** 담당 한약사 이름 ('박○○') */
+  pharmacist: string;
+  /** 가장 최근 문의 하나 */
+  question: ConsultQuestion | null;
+  /** 판교점 전화번호 */
+  tel: string;
+  onAsk: () => void;
+  /** 약재를 펼친 채 시작 */
+  defaultHerbsOpen?: boolean;
+}
+
+/** '2026-08-27' → '8/27' */
+const md = (date: string) => date.slice(5).split("-").map(Number).join("/");
+
+export function ConsultView({ prescription, supplyDays, pharmacist, question, tel, onAsk, defaultHerbsOpen = false }: ConsultViewProps) {
+  return (
+    <S6Frame pad="tab" tab="/consult">
+      <TabHead title="상담" side={prescription ? `${pharmacist} 한약사` : undefined} />
+      {prescription ? <PrescriptionCard rx={prescription} supplyDays={supplyDays} pharmacist={pharmacist} defaultOpen={defaultHerbsOpen} /> : (
+        <S6Card>
+          <CardLabel>내 약처방</CardLabel>
+          <CardTitle size="dim">아직 받은 처방이 없어요</CardTitle>
+        </S6Card>
+      )}
+      {prescription && <DoseCard tang={prescription.form === "탕"} tel={tel} />}
+      <S6Card grow>
+        <CardLabel>나의 문의 · 한약사 답변</CardLabel>
+        {question ? <LatestQuestion q={question} /> : <CardNote>아직 문의가 없어요 · 2시간 안에 답해 드려요</CardNote>}
+      </S6Card>
+      <GoldButton onClick={onAsk}>질문 쓰기</GoldButton>
+    </S6Frame>
+  );
+}
+
+/** 내 약처방 (:61788-61792) */
+function PrescriptionCard({ rx, supplyDays, pharmacist, defaultOpen }: { rx: Prescription; supplyDays: number; pharmacist: string; defaultOpen: boolean }) {
+  const [open, setOpen] = useState(defaultOpen);
+  const id = useId();
+  return (
+    <S6Card>
+      <CardLabel>내 약처방</CardLabel>
+      <CardTitle>맞춤 한약 {rx.form}</CardTitle>
+      <CardNote>
+        {md(rx.date)} 조제 · {supplyDays}일치 · {pharmacist} 한약사
+      </CardNote>
+      {open && (
+        <ul className="s6-consult-herbs" id={id} aria-label="약재">
+          {rx.herbs.map((h) => (
+            <li key={h.name} data-raised={h.raised || undefined}>
+              {h.name}
+              {h.raised && " ↑"}
+            </li>
+          ))}
+        </ul>
+      )}
+      <TextButton aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(!open)}>
+        약재 {rx.herbs.length}가지 {open ? "접기" : "보기"} <span aria-hidden="true">{open ? "‹" : "›"}</span>
+      </TextButton>
+    </S6Card>
+  );
+}
+
+/** 복용법 · 주의사항 (:61794-61796) — 탕이 아니면 복약 안내서 안내와 전화만 */
+function DoseCard({ tang, tel }: { tang: boolean; tel: string }) {
+  if (!tang)
+    return (
+      <S6Card>
+        <CardLabel>복용법 · 주의사항</CardLabel>
+        <CardNote>받으실 때 드린 복약 안내서를 확인해 주세요</CardNote>
+        <SmallButton height={30} href={`tel:${tel}`}>
+          판교점에 전화하기
+        </SmallButton>
+      </S6Card>
+    );
+  return (
+    <S6Card>
+      <CardRow>
+        <CardLabel>복용법 · 주의사항</CardLabel>
+        <SmallButton height={30} href={`tel:${tel}`}>
+          전화하기
+        </SmallButton>
+      </CardRow>
+      <div className="s6-consult-dose">
+        <div>
+          <b>하루 2번</b>
+          <span>아침 · 저녁 식후 30분</span>
+        </div>
+        <div>
+          <b>1팩 100ml</b>
+          <span>냉장 보관 · 데워 드세요</span>
+        </div>
+      </div>
+      <ul className="s6-consult-warn">
+        <li>설사 · 발진 · 속쓰림이 생기면 멈추고 연락 주세요</li>
+        <li>다른 약과는 1~2시간 띄워 드세요</li>
+      </ul>
+    </S6Card>
+  );
+}
+
+/** 가장 최근 문의 하나 (:61799) */
+const LatestQuestion = ({ q }: { q: ConsultQuestion }) => (
+  <div className="s6-consult-qa">
+    <CardRow>
+      <p className="s6-consult-q">{q.text}</p>
+      <span className="s6-consult-status" data-answered={!!q.answer || undefined}>
+        {q.answer ? "답변 완료" : "답변 대기"}
+      </span>
+    </CardRow>
+    {q.answer && <p className="s6-consult-answer">{q.answer.text}</p>}
+    <p className="s6-consult-by">{q.answer ? `${q.answer.by} · ${q.answer.at}` : "2시간 안에 답해 드려요"}</p>
+  </div>
+);

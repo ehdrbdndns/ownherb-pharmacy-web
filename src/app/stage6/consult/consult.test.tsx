@@ -1,0 +1,79 @@
+// 6단계 상담 탭 (티켓 #140) — 손님이 보고 누르는 것. 크기 · 색은 stage6-notes/compare-140이 잰다.
+import type { ComponentProps } from "react";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
+import { demoCustomer as d } from "../../../demo/stage6/fixtures";
+import { ConsultView } from "./ConsultView";
+
+type Props = ComponentProps<typeof ConsultView>;
+const show = (p: Partial<Props> = {}) =>
+  render(
+    <MemoryRouter>
+      <ConsultView prescription={d.prescription} supplyDays={d.supplyDays} pharmacist={d.pharmacist} question={d.questions[0]} tel={d.store.tel} onAsk={() => {}} {...p} />
+    </MemoryRouter>,
+  );
+
+it("내 약처방: 처방 이름 대신 '맞춤 한약' · 제형 · 조제일 · 일수 · 한약사", () => {
+  show();
+  expect(screen.getByRole("heading", { level: 1, name: "상담" })).toBeInTheDocument();
+  expect(screen.getByText("맞춤 한약 탕")).toBeInTheDocument();
+  expect(screen.getByText("8/27 조제 · 14일치 · 박○○ 한약사")).toBeInTheDocument();
+});
+
+it("약재를 펼치면 늘린 약재에 ↑, 다시 누르면 접힌다", async () => {
+  show();
+  expect(screen.queryByText("천궁")).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "약재 6가지 보기", expanded: false }));
+  expect(screen.getAllByRole("listitem").slice(0, 6).map((x) => x.textContent)).toEqual(["당귀 ↑", "천궁", "백작약", "복령", "백출", "택사"]);
+  await userEvent.click(screen.getByRole("button", { name: "약재 6가지 접기", expanded: true }));
+  expect(screen.queryByText("천궁")).not.toBeInTheDocument();
+});
+
+it("탕: 복용법 · 주의사항과 전화 링크", () => {
+  show();
+  for (const t of ["하루 2번", "아침 · 저녁 식후 30분", "1팩 100ml", "냉장 보관 · 데워 드세요", "설사 · 발진 · 속쓰림이 생기면 멈추고 연락 주세요", "다른 약과는 1~2시간 띄워 드세요"]) expect(screen.getByText(t)).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "전화하기" })).toHaveAttribute("href", "tel:0317000000");
+});
+
+it("탕이 아니면 복약 안내서 안내와 판교점 전화만", () => {
+  show({ prescription: { ...d.prescription, form: "환" } });
+  expect(screen.getByText("맞춤 한약 환")).toBeInTheDocument();
+  expect(screen.getByText("받으실 때 드린 복약 안내서를 확인해 주세요")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "판교점에 전화하기" })).toHaveAttribute("href", "tel:0317000000");
+  expect(screen.queryByText("하루 2번")).not.toBeInTheDocument();
+});
+
+it("답변 완료: 질문 · 답 · 누가 언제", () => {
+  show();
+  expect(screen.getByText("커피 마셔도 되나요?")).toBeInTheDocument();
+  expect(screen.getByText("답변 완료")).toBeInTheDocument();
+  expect(screen.getByText(/오후 2시 전까지를 권해요/)).toBeInTheDocument();
+  expect(screen.getByText("박○○ 한약사 · 9/20 16:12")).toBeInTheDocument();
+});
+
+it("답변 대기: 2시간 안에 답한다고 알린다", () => {
+  show({ question: { text: "데워서 먹어야 하나요?" } });
+  expect(screen.getByText("답변 대기")).toBeInTheDocument();
+  expect(screen.getByText("2시간 안에 답해 드려요")).toBeInTheDocument();
+});
+
+it("문의 없음", () => {
+  show({ question: null });
+  expect(screen.getByText("아직 문의가 없어요 · 2시간 안에 답해 드려요")).toBeInTheDocument();
+  expect(screen.queryByText("답변 대기")).not.toBeInTheDocument();
+});
+
+it("받은 처방이 없으면 약재 · 복용법 칸이 없다", () => {
+  show({ prescription: null, question: null });
+  expect(screen.getByText("아직 받은 처방이 없어요")).toBeInTheDocument();
+  expect(screen.queryByText("복용법 · 주의사항")).not.toBeInTheDocument();
+  expect(screen.queryByText("박○○ 한약사")).not.toBeInTheDocument();
+});
+
+it("금색 [질문 쓰기]", async () => {
+  const onAsk = vi.fn();
+  show({ onAsk });
+  await userEvent.click(screen.getByRole("button", { name: "질문 쓰기" }));
+  expect(onAsk).toHaveBeenCalledTimes(1);
+});
