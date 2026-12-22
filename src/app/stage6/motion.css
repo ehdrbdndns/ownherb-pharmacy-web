@@ -24,6 +24,11 @@
   }
 }
 
+/* 질문 1단계: 고르기 전 첫 칸 안의 번짐 (ask.css) */
+.s6-ask-cats:not(:has([aria-pressed="true"])) button:first-child::before {
+  animation: s6-breath var(--s6-motion-breath) infinite;
+}
+
 .s6-foot-row[data-glow]::before {
   animation: s6-breath var(--s6-motion-breath) infinite;
 }
