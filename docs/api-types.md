@@ -51,7 +51,7 @@
 
 ### `Server`
 
-서버에 묻는 것 전부: 2단계까지 ServerApi 셋 + 6단계 CourseApi
+서버에 묻는 것 전부: 2단계까지 ServerApi 셋 + 6단계 CourseApi 넷
 
 | 필드 | 타입 | 필수 | 설명 |
 |---|---|---|---|
@@ -182,17 +182,6 @@ type LinkStatus = { linked: false } | { linked: true; name: string; phone: strin
 | `date` | `string` | 예 | 그 날짜 'YYYY-MM-DD' = 수령일 + (N − 1)일 |
 | `stage` | `CheckInStage` | 예 | — |
 
-### `CourseBaseline`
-
-복용 전 기준 — 상담 전 체크의 핵심 18문항 · 1순위 고민. 체크 답이 이어지면 채운다 (복약 중 점검 티켓 #114)
-
-| 필드 | 타입 | 필수 | 설명 |
-|---|---|---|---|
-| `core` | `Record<string, number>` | 예 | 핵심 18문항 점수 (문항 id → 점수) |
-| `priority` | `{ label: string; value: number } \| null` | 예 | 1순위 고민과 그 1~10 값 |
-| `sex` | `CheckSex \| null` | 예 | 체크에서 답한 성별 (생리통 · 임신 질문을 물을지) |
-| `birth` | `string` | 예 | 체크에서 답한 생년월일 YYYYMMDD ("" = 모름) |
-
 ### `Course`
 
 복약 문서 — 수령 완료 때 한 상담에 하나 생긴다. 고객 화면에는 처방 이름이 없다('맞춤 한약'). n일째 · 다음 점검은 저장하지 않고 화면이 시계로 센다 (src/rules/course/schedule.ts).
@@ -208,11 +197,10 @@ type LinkStatus = { linked: false } | { linked: true; name: string; phone: strin
 | `timing` | `string` | 예 | '식후 30분' |
 | `doses` | `CourseDose[]` | 예 | — |
 | `checks` | `CourseCheck[]` | 예 | — |
-| `baseline` | `CourseBaseline \| null` | 예 | 복용 전 기준. 아직 없으면 null |
 
 ### `QuestionCategory`
 
-질문 분야 (한약사에게 묻기). 이름 · 자주 묻는 문장은 src/rules/course/ask.ts
+질문 분야 (한약사에게 묻기). 이름 · 자주 묻는 문장은 src/rules/stage6/ask.ts
 
 ```ts
 type QuestionCategory = "how" | "side" | "drug" | "life" | "order" | "etc";
@@ -228,45 +216,18 @@ type QuestionCategory = "how" | "side" | "drug" | "life" | "order" | "etc";
 | `cat` | `QuestionCategory` | 예 | — |
 | `text` | `string` | 예 | — |
 | `askedAt` | `string` | 예 | 보낸 때 ISO 문자열 |
-| `answerBy` | `BookingSlotInput` | 예 | 이때까지 답을 드려요 (영업시간 10:30~20:00 기준, 불편 · 부작용 30분 · 그 밖 2시간) |
 | `answer` | `{ text: string; by: string; answeredAt: string }` | 아니오 | 한약사의 답 (아직 없으면 undefined) |
-| `readAt` | `string` | 아니오 | 고객이 답을 읽음으로 표시한 때 ISO 문자열 (답이 있고 아직 안 읽었으면 undefined) |
-
-### `ContinueMarketing`
-
-이어서 받기 카드의 광고 수신(선택) 고름. unset = 아직 안 고름 (카드가 묻는다)
-
-```ts
-type ContinueMarketing = "unset" | "agree" | "decline";
-```
-
-### `CourseHold`
-
-홈에 뜨는 보류 안내: 조제 보류(확인할 답 N건) · 진료 뒤 재방문
-
-```ts
-type CourseHold = { kind: "hold"; checkCount: number } | { kind: "defer" };
-```
 
 ### `CourseApi`
 
-6단계 복약 중: 복약 문서 조회 · 한약사에게 묻기 · 이어서 받기 광고 수신 · 보류 안내 · 점검 · 지금 컨디션 · 경보
+6단계 복약 중 — 서버 함수 넷 (#137): 복약 정보 받기 · 답 보내기 · 질문 보내기 · 점검 알림 켜고 끄기
 
 | 함수 | 입력 | 출력 | 설명 |
 |---|---|---|---|
 | `info` | 없음 | `CourseInfo \| null` | 복약 정보 받기 (#145): 복약 문서 · 점검과 지금 컨디션 기록 · 질문과 답을 한 번에. 수령 완료 전이면 null. 처방 이름은 담지 않는다 |
-| `current` | 없음 | `Course \| null` | 지금 복약 중인 문서. 수령 완료 전이면 null |
+| `answer` | `answer: CourseAnswer` | `{ contact: boolean }` | 답 보내기 (#146): 점검 또는 지금 컨디션. contact = 연락 필요(안전 확인에 '예'가 있거나 전반 답이 '불편해졌어요') — 서버가 정한다. 지금 컨디션은 늘 false. 덜 답했거나 점수가 0~10을 벗어나거나 없는 점검 날이면 ApiError("invalid-input"), 이미 답했거나 아직 오지 않은 점검 · 수령 완료 전이면 ApiError("conflict") |
+| `setAlerts` | `on: boolean` | `void` | 점검 알림 켜고 끄기 (#146) — 점검 날 알림톡을 서버가 보내므로 알린다. 수령 완료 전이면 ApiError("conflict"). 화면은 link.saveCourseConsents를 부르고, 휴대폰 안 층이 이 함수를 부른다 |
 | `ask` | `input: { cat: QuestionCategory; text: string }` | `Question` | 한약사에게 질문 보내기. 분야를 안 골랐거나 내용이 비면 ApiError("invalid-input"), 복약 중이 아니면 ApiError("conflict") |
-| `questions` | 없음 | `Question[]` | 보낸 질문과 답, 새것부터 |
-| `markAnswerRead` | `id: string` | `void` | 한약사의 답을 읽음으로 표시한다. 답이 없는 질문이면 ApiError("not-found") |
-| `continueMarketing` | 없음 | `ContinueMarketing` | 이어서 받기 카드의 광고 수신(선택). 앱 동의 기록(link.consent)의 '광고성 정보 받기'와 같은 값 — 그 기록에서 받겠다고 했으면 'agree' |
-| `setContinueMarketing` | `agree: boolean` | `void` | 받을게요(true) · 괜찮아요(false). 앱 동의 기록이 있으면 그 선택 항목에도 함께 저장하고 고른 때를 남긴다 |
-| `hold` | 없음 | `CourseHold \| null` | 조제 보류 · 진료 뒤 재방문이면 그 안내, 아니면(풀렸으면) null |
-| `checkIns` | 없음 | `CheckInRecord[]` | 점검 · 지금 컨디션 기록, 보낸 순서 (#114). 열린 점검은 src/rules/course/checkin.ts openCheckIn으로 센다 |
-| `submitCheckIn` | `day: number, answers: CheckInAnswers` | `CheckInResult` | 점검 보내기 (#114). 오늘이 그 점검 날이 아니거나 이미 답했으면 ApiError("conflict"), 덜 답했으면 ApiError("invalid-input"). 안전 신호 · 경보를 판정해 기록하고, 경보가 생기면 '연락 필요' 경보를 하나 남긴다 (규칙 src/rules/course/safety.ts) |
-| `submitCondition` | `answers: CheckInAnswers` | `CheckInResult` | 지금 컨디션 남기기 (#114). 점검 날이 아니어도 된다. 덜 답했으면 ApiError("invalid-input") |
-| `alerts` | 없음 | `CourseAlert[]` | 경보 목록, 생긴 순서 (#114). 연락 완료는 #115가 더한다 — 연락 필요 경보가 있으면 경과 리포트는 보류 (src/rules/course/checkin.ts reportGate) |
-| `report` | 없음 | `CourseReport \| null` | 경과 리포트 (#115). 다 드신 뒤 점검에 답했고 연락 필요 경보가 하나도 없을 때만, 아니면 null (보류 규칙 src/rules/course/checkin.ts reportGate) |
 
 ### `PharmacyApi`
 
@@ -489,120 +450,6 @@ type AppOptKey = "noti" | "track" | "hq" | "mkt" | "wear";
 | `opt` | `Record<AppOptKey, boolean>` | 예 | — |
 | `ageByGuardian` | `boolean` | 아니오 | 본인 대상이 만 14세 미만: '만 14세 이상입니다'(req.age) 대신 체크에서 받은 보호자 동의를 근거로 한다. 지금 체크(확정 예약)의 보호자 동의가 끝나 있어야 한다 — 아니면 ApiError("invalid-input") |
 
-## src/api/checkin.ts
-
-### `CheckInStage`
-
-```ts
-type CheckInStage = (typeof CHECK_IN_STAGES)[number];
-```
-
-### `CheckInKind`
-
-기록 종류 — 점검(정해진 날) · 지금 컨디션(언제든)
-
-```ts
-type CheckInKind = "check-in" | "condition";
-```
-
-### `SafetyLevel`
-
-안전 신호 3단계 (GLOSSARY): 119 · 오늘 연락 · 알려 주세요
-
-```ts
-type SafetyLevel = "119" | "today" | "tell";
-```
-
-### `CoreAnswer`
-
-핵심 문항 하나의 답. K01~K15 · W01 = 며칠(0 없었어요 ~ 4 매일) + 얼마나(1~10, 며칠이 0이면 없음) / A01 · A02 = 어느 쪽(dir)
-
-| 필드 | 타입 | 필수 | 설명 |
-|---|---|---|---|
-| `days` | `number` | 아니오 | — |
-| `intensity` | `number` | 아니오 | — |
-| `direction` | `number` | 아니오 | — |
-
-### `CheckInAnswers`
-
-점검 · 지금 컨디션 답 (화면이 모으는 그대로). 묻지 않은 칸은 비어 있다
-
-| 필드 | 타입 | 필수 | 설명 |
-|---|---|---|---|
-| `take` | `number` | 아니오 | 얼마나 챙겨 드셨나요? 0 거의 안 빠뜨림 · 1 2~3번 빠뜨림 · 2 절반쯤 · 3 거의 못 먹음 (다 드신 뒤에는 묻지 않음) |
-| `sideAny` | `boolean` | 아니오 | 복용 후 새로 생긴 증상이 있나요? |
-| `side` | `string[]` | 예 | 고른 새 증상 (안전 3단계 목록의 글 그대로) |
-| `core` | `Record<string, CoreAnswer>` | 예 | 핵심 문항 id → 답 |
-| `priority` | `number` | 아니오 | 1순위 고민 0~10 (0 없었어요 · 1 가벼움 ~ 10 견디기 힘듦) |
-| `overall` | `number` | 아니오 | 복용 전과 비교한 전반 변화 0 많이 좋아짐 · 1 조금 좋아짐 · 2 비슷함 · 3 조금 나빠짐 · 4 많이 나빠짐 |
-| `star` | `number` | 아니오 | 만족 별 1~5 (다 드실 즈음만) |
-| `loose` | `boolean` | 아니오 | 하루 3번 이상 묽은 변을 본 날이 있었나요? |
-| `newMed` | `boolean` | 아니오 | 새로 시작한 약 · 건강기능식품 · 치료 · 시술 |
-| `pregnant` | `boolean` | 아니오 | 생리 예정일이 지났거나 임신 가능성 (여성 15~55세만) |
-| `surgery` | `boolean` | 아니오 | 수술 · 치과 발치 예정 |
-| `taste` | `number` | 아니오 | (지금 컨디션) 약 맛 0 아주 써요 ~ 4 맛있어요 |
-| `ease` | `number` | 아니오 | (지금 컨디션) 복용 편의 0 매우 불편 ~ 4 매우 편함 |
-
-### `AlertReason`
-
-경보 까닭 하나 (약국이 연락해야 하는 이유). kind는 원문 경보 조건 이름
-
-| 필드 | 타입 | 필수 | 설명 |
-|---|---|---|---|
-| `kind` | `"side" \| "worse" \| "severe" \| "overall" \| "star" \| "loose" \| "pregnancy"` | 예 | — |
-| `text` | `string` | 예 | 화면 · 약국 알림에 보일 글 ('2단계 이상 악화: 잠들기 1 → 3') |
-
-### `CheckInRecord`
-
-점검 · 지금 컨디션 기록 하나 (보낸 뒤 바뀌지 않는다)
-
-| 필드 | 타입 | 필수 | 설명 |
-|---|---|---|---|
-| `id` | `string` | 예 | — |
-| `kind` | `CheckInKind` | 예 | — |
-| `day` | `number` | 예 | N일째 (수령일 = 1일째). 점검이면 그 점검 날 |
-| `stage` | `CheckInStage` | 아니오 | 점검 단계 (점검만) |
-| `at` | `string` | 예 | 보낸 때 ISO |
-| `answers` | `CheckInAnswers` | 예 | — |
-| `core` | `Record<string, number>` | 예 | 핵심 문항 점수 0~4 (A01 · A02는 어느 쪽 값) — 답에서 계산 |
-| `sum` | `number \| null` | 예 | 불편 합계 K01~K15 (값이 없으면 null) |
-| `safety` | `SafetyLevel \| null` | 예 | 안전 신호 (없으면 null) |
-| `reasons` | `AlertReason[]` | 예 | 경보 까닭 (없으면 빈 목록) |
-
-### `CourseAlert`
-
-경보 하나 — 약국이 고객에게 연락해야 하는 상태. 연락 완료는 #115가 바꾼다
-
-| 필드 | 타입 | 필수 | 설명 |
-|---|---|---|---|
-| `id` | `string` | 예 | — |
-| `recordId` | `string` | 예 | 경보를 만든 기록 |
-| `kind` | `CheckInRecord["kind"]` | 예 | — |
-| `day` | `number` | 예 | — |
-| `stage` | `CheckInRecord["stage"]` | 아니오 | — |
-| `safety` | `SafetyLevel \| null` | 예 | — |
-| `reasons` | `AlertReason[]` | 예 | — |
-| `at` | `string` | 예 | 만든 때 ISO |
-| `status` | `"연락 필요" \| "연락 완료"` | 예 | — |
-| `contactedAt` | `string` | 아니오 | 연락 완료한 때 ISO (#115) |
-
-### `ReportGate`
-
-경과 리포트 발송 상태 — 다 드신 뒤 점검 전 · 보류(연락 완료 전 경보가 있음) · 보낼 수 있음 (#115가 리포트를 만든다)
-
-```ts
-type ReportGate = { state: "not-yet" } | { state: "hold"; alertIds: string[] } | { state: "ready" };
-```
-
-### `CheckInResult`
-
-점검 · 지금 컨디션을 보낸 결과
-
-| 필드 | 타입 | 필수 | 설명 |
-|---|---|---|---|
-| `record` | `CheckInRecord` | 예 | — |
-| `alert` | `CourseAlert \| null` | 예 | 이 답으로 생긴 경보 (없으면 null) |
-
 ## src/api/guardian.ts
 
 ### `GuardianHow`
@@ -623,35 +470,15 @@ type GuardianHow = "here";
 | `how` | `GuardianHow` | 아니오 | — |
 | `agreedAt` | `string` | 아니오 | 동의한 때 (ISO) |
 
-## src/api/report.ts
-
-### `ReportItem`
-
-핵심 문항 하나의 바뀐 값 (점수 0~4)
-
-| 필드 | 타입 | 필수 | 설명 |
-|---|---|---|---|
-| `id` | `string` | 예 | — |
-| `name` | `string` | 예 | 짧은 이름 ('잠들기') |
-| `from` | `number` | 예 | — |
-| `to` | `number` | 예 | — |
-
-### `CourseReport`
-
-경과 리포트 — 다 드신 뒤 점검에 답하면 받는 복용 전후 비교 한 장 (GLOSSARY). 판정 문구(좋아짐 · 나빠짐 · 효과 …)는 담지 않는다. 답하신 값과 그 차이만.
-
-| 필드 | 타입 | 필수 | 설명 |
-|---|---|---|---|
-| `day` | `number` | 예 | 다 드신 뒤 점검 날 (N일째) |
-| `sentAt` | `string` | 예 | 보낸 때 ISO (경보가 있었으면 연락 완료 때) |
-| `from` | `{ label: "복용 전" } \| null` | 예 | 비교 기준. 복용 전 기준(상담 전 체크)이 없으면 null — 다 드신 뒤 값만 보인다 |
-| `to` | `{ label: string }` | 예 | — |
-| `priority` | `{ label: string; from: number \| null; to: number \| null }` | 예 | 가장 불편했던 것 (1순위 고민) 0~10. 이름을 모르면 '가장 불편한 것' |
-| `sum` | `{ from: number \| null; to: number \| null }` | 예 | 불편 합계 K01~K15 (0~60) |
-| `changed` | `ReportItem[]` | 예 | 바뀐 문항 — 불편해진 것(많이 늘어난 것부터) 먼저, 그다음 줄어든 것(많이 줄어든 것부터) |
-| `sameCount` | `number` | 예 | 비교한 문항 가운데 같은 것 수 |
-
 ## src/api/stage6.ts
+
+### `CheckInStage`
+
+점검 단계 이름 — 복약 문서의 점검 일정이 담아 준다
+
+```ts
+type CheckInStage = "첫 반응" | "중간 점검" | "다 드실 즈음" | "다 드신 뒤";
+```
 
 ### `Overall`
 
@@ -720,6 +547,7 @@ type CourseAnswer = | { kind: "check-in"; day: number; scores: number[]; overall
 | `pharmacist` | `string` | 예 | 담당 한약사 이름 |
 | `firstVisit` | `string` | 예 | 첫 상담 날 'YYYY-MM-DD' |
 | `age` | `number \| null` | 예 | — |
+| `sex` | `CheckSex \| null` | 예 | 성별. 모르면 null — 나이와 함께 임신 가능성을 물을지 정한다 (여성 만 15~55세) |
 | `store` | `CourseStore` | 예 | — |
 
 ### `CourseDocument`

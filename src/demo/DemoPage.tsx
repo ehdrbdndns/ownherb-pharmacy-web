@@ -6,7 +6,6 @@ import { useId, useState } from "react";
 import { formatKstDate, formatSlot } from "../api/clock";
 import { useApiData, useNow } from "../api/context";
 import type { ExtraRoute } from "../app/App";
-import { openAlerts } from "../rules/course/checkin";
 import { dayNumber } from "../rules/course/schedule";
 import { kstDate } from "../rules/date";
 import { Button } from "../ui";
@@ -22,20 +21,6 @@ const SECTIONS: { title: string; testid: string; actions: { label: string; testi
     title: "질문 답",
     testid: "demo-ask",
     actions: [{ label: "답 넣기", testid: "demo-answer", run: (c) => c.answerQuestion() }],
-  },
-  {
-    title: "경보 연락",
-    testid: "demo-alert",
-    actions: [{ label: "연락 완료", testid: "demo-contact", run: (c) => c.contactAlerts() }],
-  },
-  {
-    title: "조제 보류 · 진료 뒤 재방문",
-    testid: "demo-hold",
-    actions: [
-      { label: "조제 보류", testid: "demo-hold-on", run: (c) => c.setHold("hold", 3) },
-      { label: "진료 뒤 재방문", testid: "demo-hold-defer", run: (c) => c.setHold("defer") },
-      { label: "보류 풀기", testid: "demo-hold-clear", run: (c) => c.clearHold() },
-    ],
   },
 ];
 
@@ -117,14 +102,13 @@ function DemoState({ controls }: { controls: DemoControls }) {
   const now = useNow();
   const { data } = useApiData(async (api) => {
     // 예약은 연결 전에도 보이게 약국에 들어온 것 전부 (api.booking.mine은 연결한 사람 것만)
-    const [link, bookings, course, check, alerts] = await Promise.all([
+    const [link, bookings, info, check] = await Promise.all([
       api.link.status(),
       controls.allBookings(),
-      api.course.current(),
+      api.course.info(),
       api.check.status(),
-      api.course.alerts(),
     ]);
-    return { link, bookings, course, check, alerts };
+    return { link, bookings, course: info?.course, check };
   });
   const today = kstDate(now);
   const stage = !data
@@ -136,7 +120,6 @@ function DemoState({ controls }: { controls: DemoControls }) {
         : "앱 연결 전";
   const recent = data ? [...data.bookings].sort((a, b) => b.requestedAt.localeCompare(a.requestedAt)).slice(0, 3) : [];
   const checkLabel = !data ? "" : { "no-booking": "확정 예약 없음", elsewhere: "다른 분 휴대폰에서", ready: "시작 전", "in-progress": "하는 중", sent: "보냄" }[data.check.state];
-  const waiting = data ? openAlerts(data.alerts).length : 0;
 
   return (
     <section className="demo-state" aria-label="지금 상태" data-testid="demo-state">
@@ -165,12 +148,6 @@ function DemoState({ controls }: { controls: DemoControls }) {
           <dt>상담 전 체크</dt>
           <dd data-testid="demo-state-check">{checkLabel}</dd>
         </div>
-        {data?.course && (
-          <div>
-            <dt>경보</dt>
-            <dd data-testid="demo-state-alerts">{waiting ? `연락 필요 ${waiting}건` : "없음"}</dd>
-          </div>
-        )}
       </dl>
     </section>
   );

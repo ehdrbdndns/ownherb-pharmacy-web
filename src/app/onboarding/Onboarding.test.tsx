@@ -430,16 +430,6 @@ describe("4 · 네이버 예약이 들어오면 → 'OOO 님 · 상담까지 n�
     expectNaver(within(hero).getByRole("link", { name: "네이버 예약에서 바꾸기 · 취소" }));
   });
 
-  it("조제 보류여도 2단계 홈은 그대로 — 보류 카드는 6단계 홈에만 있다", async () => {
-    const mock = linkedMock({ now: NOW });
-    mock.store.set("booking.list", [{ id: "b1", code: "1234", date: "2026-12-15", time: "11:00", status: "확정", target: "본인", name: "김지수", phone: "010-1234-5678", requestedAt: NOW.toISOString() }]);
-    const { user } = renderApp({ mock });
-    await screen.findByTestId("stage-confirmed");
-    await user.click(within(screen.getByRole("group", { name: "조제 보류 · 진료 뒤 재방문" })).getByRole("button", { name: "조제 보류" }));
-    await act(async () => {});
-    expect(screen.queryByTestId("hold-card")).not.toBeInTheDocument();
-    expect(screen.getByTestId("stage-confirmed")).toBeInTheDocument();
-  });
 });
 
 describe("5 · 수령 완료 뒤 → 6단계, 탭 넷", () => {

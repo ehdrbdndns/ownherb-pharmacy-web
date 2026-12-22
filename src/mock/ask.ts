@@ -3,8 +3,7 @@
 // 시연 답 문장 원천: 새 기준 raw/assignment/v3/ownherb-pharmacy-v13.15R.html:6168 (QANS) — 질문과 상관없이 맞는 일반 문장으로 줄임
 import { ApiError } from "../api/errors";
 import type { Course, CourseApi, Question, QuestionCategory } from "../api/types";
-import { answerBy, answerMinutes, categoryLabel, QUESTION_CATEGORIES } from "../rules/course/ask";
-import { kstDate, kstTime } from "../rules/date";
+import { ASK_CATEGORIES } from "../rules/stage6/ask";
 import { type MockContext } from "./context";
 
 /**
@@ -35,30 +34,20 @@ export function createAskMock(ctx: MockContext) {
   const { store } = ctx;
   const list = () => store.get<Question[]>("course.questions") ?? [];
 
-  const api: Pick<CourseApi, "ask" | "questions" | "markAnswerRead"> = {
+  const api: Pick<CourseApi, "ask"> = {
     ask: async ({ cat, text }) => {
       if (!store.get<Course>("course.current")) throw new ApiError("conflict", "복약 중에 질문할 수 있어요");
-      if (!QUESTION_CATEGORIES.some((c) => c.id === cat)) throw new ApiError("invalid-input", "무엇이 궁금한지 골라 주세요");
+      if (!ASK_CATEGORIES.some((c) => c.id === cat)) throw new ApiError("invalid-input", "무엇이 궁금한지 골라 주세요");
       const body = (text ?? "").trim().slice(0, 500);
       if (!body) throw new ApiError("invalid-input", "질문 내용을 적어 주세요");
-      const now = ctx.now();
-      const [h, m] = kstTime(now).split(":").map(Number);
       const q: Question = {
         id: ctx.newId("q"),
         cat,
         text: body,
-        askedAt: now.toISOString(),
-        answerBy: answerBy(kstDate(now), h * 60 + m, answerMinutes(cat)),
+        askedAt: ctx.now().toISOString(),
       };
       store.set("course.questions", [...list(), q]);
       return q;
-    },
-    questions: async () => list().slice().reverse(),
-    markAnswerRead: async (id) => {
-      const q = list().find((x) => x.id === id);
-      if (!q?.answer) throw new ApiError("not-found", "읽을 답이 없어요");
-      if (q.readAt) return;
-      store.set("course.questions", list().map((x) => (x.id === id ? { ...x, readAt: ctx.now().toISOString() } : x)));
     },
   };
 
@@ -70,7 +59,7 @@ export function createAskMock(ctx: MockContext) {
       const text = demoAnswer(target.cat, unitOf(store.get<Course>("course.current")));
       store.set("course.questions", list().map((q) => (q.id === target.id ? { ...q, answer: { text, by: "박 한약사", answeredAt: ctx.now().toISOString() } } : q)));
       ctx.notify();
-      return `“${target.text}” (${categoryLabel(target.cat)}) 에 답했어요`;
+      return `“${target.text}” (${ASK_CATEGORIES.find((c) => c.id === target.cat)?.label}) 에 답했어요`;
     },
   };
 

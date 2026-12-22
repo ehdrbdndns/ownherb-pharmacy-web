@@ -1,13 +1,10 @@
-// 핵심 18문항 · 불편 합계 · 복용 전 기준 (티켓 #114) · 증상 답에서 저절로 채움 coreOf (티켓 #110). consult-app/src/domain/checkCore.ts를 새 기준으로 복사 — 원본은 고치지 않는다.
+// 핵심 18문항 · 불편 합계 (티켓 #114) · 증상 답에서 저절로 채움 coreOf (티켓 #110). consult-app/src/domain/checkCore.ts를 새 기준으로 복사 — 원본은 고치지 않는다.
 // 근거: raw/assignment/v3/ownherb-pharmacy-v13.15R.html
 //   문항 KQ :5844-5862 (질문 글 · A01은 점검에서 뺌) · 점수 식 :15352-15367 (며칠 0이면 0 · 아니면 (며칠 + 강도 4단계) ÷ 2 반올림)
 //   몸 그림 → 18문항 :22154-22158 (고르지 않은 K = 0 · A01 비슷 2 · A02 보통 1 · W01 여성만)
 // 새 체크 답의 며칠(days 1~4 = 1~2 · 3~4 · 5~6일 · 매일)은 원문 KF 칸 번호(0 없었어요 · 1~4)와 같다.
-import type { CheckAnswers, CheckBody, CheckSex } from "../../api/check";
-import type { CourseBaseline } from "../../api/types";
-import { ageOf } from "./basic";
-import { pickedIds } from "./order";
-import { BOWEL, COLD_HOT, SYM_BY_ID } from "./symptoms";
+import type { CheckBody, CheckSex } from "../../api/check";
+import { BOWEL, COLD_HOT } from "./symptoms";
 
 export type CoreId = "K01" | "K02" | "K03" | "K04" | "K05" | "K06" | "K07" | "K08" | "K09" | "K10" | "K11" | "K12" | "K13" | "K14" | "K15" | "W01" | "A01" | "A02";
 
@@ -130,14 +127,4 @@ export function coreOf(input: CoreInput, opts: { done?: boolean } = {}): CoreRes
     if (inRange(a02.shape, 0, 2)) scores.A02 = a02.shape;
   } else if (done) scores.A02 = A02_NONE;
   return { scores, sum: coreSum(scores as Record<string, number>) };
-}
-
-/**
- * 보낸 상담 전 체크 답 → 복용 전 기준 (핵심 18문항 · 1순위 고민 · 성별 · 생년월일).
- * 점수는 체크 쪽 계산 coreOf 하나로 낸다 — 체크를 보낼 때 서버(가짜 구현)가 담는 값과 같다. today = 체크를 보낸 한국 날짜(나이 계산)
- */
-export function baselineOf(a: CheckAnswers, today: string): CourseBaseline {
-  const core = coreOf({ body: a.body, sex: a.sex, age: ageOf(a.birth, today) }).scores as Record<string, number>;
-  const priority = a.priority && pickedIds(a).includes(a.priority.id) ? { label: SYM_BY_ID[a.priority.id].t, value: a.priority.value } : null;
-  return { core, priority, sex: a.sex as CheckSex | null, birth: a.birth };
 }

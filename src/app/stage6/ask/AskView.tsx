@@ -1,9 +1,10 @@
 // 6단계 질문 쓰기 두 단계 (티켓 #140) — 원문 v13.37R 바탕 :6410-6417 · 단계 나눔 G-app6 :47380-47800 · 종류 아이콘 · 함께 가는 불편 · 119 문구 :61076-61082. 모양 값은 ask.css.
-// 자료와 동작은 모두 밖에서 받는다 (보내기 · 화면 이동은 #146).
+// 자료와 동작은 모두 밖에서 받는다 (앱에 잇는 곳은 ../CourseTabs.tsx).
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { errorMessage } from "../../../api/errors";
 import type { QuestionCategory } from "../../../api/types";
 import { ASK_CATEGORIES } from "../../../rules/stage6/ask";
-import { NUM, S6Frame, StepFoot, StepProgress, StepQuestion } from "..";
+import { NUM, S6Frame, S6Toast, StepFoot, StepProgress, StepQuestion } from "..";
 import "./ask.tokens.css";
 import "./ask.css";
 
@@ -20,7 +21,8 @@ export interface AskViewProps {
   hours: string;
   /** 들어온 탭으로: ‹ 와 1단계의 [이전] */
   onBack: () => void;
-  onSend: (draft: AskDraft) => void;
+  /** 질문 보내기. 실패하면 던진다 — 쓴 글은 그대로 남고 까닭이 뜬다 */
+  onSend: (draft: AskDraft) => Promise<void>;
   defaultStep?: 1 | 2;
   defaultCategory?: QuestionCategory;
   defaultText?: string;
@@ -28,16 +30,25 @@ export interface AskViewProps {
 
 /** 처음 고르면 저절로 2단계로 가기까지 (누른 뒤 자동으로 다음 칸 — G-app6 끝, 420ms) */
 const AUTO_NEXT_MS = 420;
+/** 알림이 떠 있는 시간 */
+const TOAST_MS = 2200;
 
 export function AskView({ discomforts, hours, onBack, onSend, defaultStep = 1, defaultCategory, defaultText = "" }: AskViewProps) {
   const [step, setStep] = useState(defaultStep);
   const [cat, setCat] = useState(defaultCategory);
   const [text, setText] = useState(defaultText);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const heading = useRef<HTMLSpanElement>(null);
   const headingId = useId();
   const textId = useId();
   useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => {
+    if (!error) return;
+    const t = setTimeout(() => setError(null), TOAST_MS);
+    return () => clearTimeout(t);
+  }, [error]);
 
   // 누른 단추가 사라지므로 단계가 바뀌면 새 제목으로 초점을 옮긴다 (키보드 · 화면 읽기. 보이는 모양은 그대로)
   const shown = useRef(step);
@@ -59,13 +70,25 @@ export function AskView({ discomforts, hours, onBack, onSend, defaultStep = 1, d
     setCat(id);
   };
 
+  const send = async () => {
+    if (!cat || sending) return;
+    setSending(true);
+    try {
+      await onSend({ cat, text: text.trim() });
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setSending(false);
+    }
+  };
+
   const category = ASK_CATEGORIES.find((c) => c.id === cat);
-  const ready = !!cat && !!text.trim();
+  const ready = !!cat && !!text.trim() && !sending;
   const foot =
     step === 1 ? (
       <StepFoot onPrev={onBack} nextLabel="다음" ready={!!cat} onNext={() => go(2)} />
     ) : (
-      <StepFoot onPrev={() => go(1)} nextLabel="질문 보내기" ready={ready} onNext={() => cat && onSend({ cat, text: text.trim() })} />
+      <StepFoot onPrev={() => go(1)} nextLabel="질문 보내기" ready={ready} onNext={send} />
     );
   const headingText = (t: string) => (
     <span ref={heading} id={headingId} tabIndex={-1} className="s6-ask-heading">
@@ -117,6 +140,7 @@ export function AskView({ discomforts, hours, onBack, onSend, defaultStep = 1, d
           )}
         </div>
       )}
+      {error && <S6Toast>{error}</S6Toast>}
     </S6Frame>
   );
 }

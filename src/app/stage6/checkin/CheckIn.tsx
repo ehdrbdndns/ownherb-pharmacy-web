@@ -1,9 +1,8 @@
 // 점검 (티켓 #143): 리포트 불편 0~10 → (놓친 앞 점검도) → 전반 답 → 안전 확인 → 보낸 뒤.
 // 원문 v13.37R: 문항 :60669-60680 · 안전 :60681-60687 · 다 답했나 :60691 · 단계 틀(이전/다음) :47520-47556 · 저절로 넘김 :47676-47692
 import { useEffect, useRef, useState, type MouseEvent } from "react";
-import type { CheckInStage } from "../../../api/checkin";
 import { errorMessage } from "../../../api/errors";
-import type { Overall, ReportDiscomfort, SafetyKey } from "../../../api/stage6";
+import type { CheckInStage, Overall, ReportDiscomfort, SafetyKey } from "../../../api/stage6";
 import type { CheckInAnswer, CheckInContext } from "../../../rules/stage6/checkin";
 import { AllNoButton, NUM, OverallPicker, S6Frame, S6Toast, ScorePicker, StepFoot, StepProgress, StepQuestion, YesNoPicker } from "..";
 import { CheckInDone, checkInTitle } from "./CheckInDone";

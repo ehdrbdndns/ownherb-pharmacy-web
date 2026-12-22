@@ -1,7 +1,6 @@
 // 점검을 보낸 뒤 · 점검 알림을 끈 손님의 안내 (티켓 #143). 원문 v13.37R: 보낸 뒤 fuDone :60719-60730 · 안내 .rp29-off :60736, 모양 :60755-60763
 import { useEffect, useRef } from "react";
-import type { CheckInStage } from "../../../api/checkin";
-import type { Overall, ReportDiscomfort } from "../../../api/stage6";
+import type { CheckInStage, Overall, ReportDiscomfort } from "../../../api/stage6";
 import { DoneMark, FootButton, NUM, OVERALL_LABEL, S6Frame, ScoreBar, StepFoot } from "..";
 import "./checkin.css";
 

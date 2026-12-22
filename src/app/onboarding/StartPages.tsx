@@ -40,7 +40,7 @@ export const START_NOTE = "진단이 아닌 상담 참고용이에요. 불편하
 export function StartPage() {
   // 연결했어도 앱 동의를 저장하기 전이면 앱 시작을 그대로 보인다 — 연결 · 로그인의 뒤로가 동의 설정으로 되돌아가지 않게 (사용자 결정 2026-12-18)
   const { data } = useApiData(async (api) => {
-    const [link, consent, course] = await Promise.all([api.link.status(), api.link.consent(), api.course.current()]);
+    const [link, consent, course] = await Promise.all([api.link.status(), api.link.consent(), api.course.info()]);
     return (link.linked && reqDone(consent)) || !!course;
   });
   if (data === undefined) return <SkeletonScreen label="앱을 여는 중" />;
@@ -94,7 +94,7 @@ function OnbBar({ title, back }: { title: string; back: string }) {
  */
 export function StartLinkPage() {
   const { data } = useApiData(async (a) => {
-    const [link, consent, course] = await Promise.all([a.link.status(), a.link.consent(), a.course.current()]);
+    const [link, consent, course] = await Promise.all([a.link.status(), a.link.consent(), a.course.info()]);
     return { linked: link.linked, done: reqDone(consent) || !!course };
   });
   if (data === undefined) return <SkeletonScreen label="앱을 여는 중" />;

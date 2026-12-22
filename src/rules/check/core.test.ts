@@ -1,9 +1,8 @@
-// 핵심 18문항 점수 · 불편 합계 · 복용 전 기준 (티켓 #114). 기대값은 원문 식을 손으로 푼 값이다.
+// 핵심 18문항 점수 · 불편 합계 (티켓 #114). 기대값은 원문 식을 손으로 푼 값이다.
 // 원문: 항목 점수 = 며칠 0이면 0 · 아니면 (며칠 0~4 + 강도 4단계) ÷ 2 반올림, 강도 4단계 1~2 → 1 · 3~5 → 2 · 6~7 → 3 · 8~10 → 4
 //       raw/assignment/v3/ownherb-pharmacy-v13.15R.html:15352-15367 · 몸 그림 → 18문항 :22154-22158
-import type { CheckAnswers, CheckBody } from "../../api/check";
-import { baselineOf, coreOf, coreSum, foldScore } from "./core";
-import { newAnswers } from "./order";
+import type { CheckBody } from "../../api/check";
+import { coreOf, coreSum, foldScore } from "./core";
 
 describe("핵심 문항 점수 (며칠 + 얼마나 → 0~4)", () => {
   it("며칠이 0(없었어요)이면 0", () => {
@@ -39,52 +38,34 @@ describe("불편 합계", () => {
   });
 });
 
-const TODAY = "2026-12-14";
-const sent = (over: Partial<CheckAnswers>): CheckAnswers => ({ ...newAnswers(), birth: "19900501", sex: "여", start: "body", ...over });
-
-describe("복용 전 기준 (상담 전 체크 답에서)", () => {
+describe("보낸 상담 전 체크 답에서", () => {
   it("고른 증상은 며칠 · 강도로, 고르지 않은 K는 0, 추위 · 더위는 비슷(2), 대변 모양은 보통(1)", () => {
-    const b = baselineOf(
-      sent({
-        body: { none: false, regions: [6], picks: { "6.1.0": { since: 2, days: 4, intensity: 9 }, "6.2.0": { since: 1, days: 2, intensity: 4, direction: 0 } } },
-        priority: { id: "6.1.0", value: 9 },
-      }),
-      TODAY,
-    );
-    expect(b.core.K05).toBe(4); // 잠들기 · 매일 · 강도 9
-    expect(b.core.K01).toBe(0);
-    expect(b.core.W01).toBe(0); // 여성
-    expect(b.core.A01).toBe(0); // 추위를 많이 탐
-    expect(b.core.A02).toBe(1);
-    expect(b.priority).toEqual({ label: "잠들기 어려움", value: 9 });
-    expect(b.sex).toBe("여");
-    expect(b.birth).toBe("19900501");
+    const { scores } = coreOf({ body: { none: false, regions: [6], picks: { "6.1.0": { since: 2, days: 4, intensity: 9 }, "6.2.0": { since: 1, days: 2, intensity: 4, direction: 0 } } }, sex: "여", age: 36 });
+    expect(scores.K05).toBe(4); // 잠들기 · 매일 · 강도 9
+    expect(scores.K01).toBe(0);
+    expect(scores.W01).toBe(0); // 여성
+    expect(scores.A01).toBe(0); // 추위를 많이 탐
+    expect(scores.A02).toBe(1);
   });
 
-  it("'불편한 곳 없어요'면 K는 모두 0 · 1순위 고민 없음", () => {
-    const b = baselineOf(sent({ sex: "남", body: { none: true, regions: [], picks: {} } }), TODAY);
-    expect(Object.values(b.core).filter((v) => v !== 0)).toEqual([2, 1]); // A01 비슷 2 · A02 보통 1
-    expect(b.core.W01).toBeUndefined(); // 남성은 생리통 없음
-    expect(b.priority).toBeNull();
+  it("'불편한 곳 없어요'면 K는 모두 0", () => {
+    const { scores } = coreOf({ body: { none: true, regions: [], picks: {} }, sex: "남", age: 36 });
+    expect(Object.values(scores).filter((v) => v !== 0)).toEqual([2, 1]); // A01 비슷 2 · A02 보통 1
+    expect(scores.W01).toBeUndefined(); // 남성은 생리통 없음
   });
 
-  it("고민 분야로 시작해 분야 체크로 고른 증상(fromGoalCheck)도 기준에 들어간다 ('불편한 곳 없어요'여도)", () => {
-    const b = baselineOf(sent({ start: "goal", body: { none: true, regions: [], picks: { "2.3.0": { fromGoalCheck: true, since: 1, days: 4, intensity: 8 } } }, priority: { id: "2.3.0", value: 8 } }), TODAY);
-    expect(b.core.K02).toBe(4);
-    expect(b.priority).toEqual({ label: "식후 더부룩", value: 8 });
+  it("분야 체크로 고른 증상(fromGoalCheck)도 들어간다 ('불편한 곳 없어요'여도)", () => {
+    expect(coreOf({ body: { none: true, regions: [], picks: { "2.3.0": { fromGoalCheck: true, since: 1, days: 4, intensity: 8 } } }, sex: "여", age: 36 }).scores.K02).toBe(4);
   });
 
-  it("체크 쪽 계산(coreOf)과 같은 값 — 만 11세 여성은 생리통 기준이 없다", () => {
-    const a = sent({ birth: "20150601", body: { none: false, regions: [6], picks: { "6.1.0": { since: 2, days: 4, intensity: 9 } } } });
-    const b = baselineOf(a, TODAY);
-    expect(b.core).toEqual(coreOf({ body: a.body, sex: a.sex, age: 11 }).scores);
-    expect(b.core).not.toHaveProperty("W01");
+  it("만 11세 여성은 생리통 점수가 없다", () => {
+    expect(coreOf({ body: { none: false, regions: [6], picks: { "6.1.0": { since: 2, days: 4, intensity: 9 } } }, sex: "여", age: 11 }).scores).not.toHaveProperty("W01");
   });
 
   it("대변 불편을 고르면 대변 모양은 고른 값", () => {
-    const b = baselineOf(sent({ body: { none: false, regions: [4], picks: { "4.2.0": { since: 0, days: 1, intensity: 3, shape: 2 } } } }), TODAY);
-    expect(b.core.K15).toBe(2);
-    expect(b.core.A02).toBe(2);
+    const { scores } = coreOf({ body: { none: false, regions: [4], picks: { "4.2.0": { since: 0, days: 1, intensity: 3, shape: 2 } } }, sex: "여", age: 36 });
+    expect(scores.K15).toBe(2);
+    expect(scores.A02).toBe(2);
   });
 });
 

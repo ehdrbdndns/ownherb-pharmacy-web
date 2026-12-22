@@ -15,6 +15,8 @@ export interface ConsultViewProps {
   /** 아직 받은 처방이 없으면 null */
   prescription: Prescription | null;
   supplyDays: number;
+  /** 탕약 복용법 (rules/stage6/consult.ts tangDose) */
+  dose: { times: string; when: string };
   /** 담당 한약사 이름 ('박○○') */
   pharmacist: string;
   /** 가장 최근 문의 하나 */
@@ -29,7 +31,7 @@ export interface ConsultViewProps {
 /** '2026-08-27' → '8/27' */
 const md = (date: string) => date.slice(5).split("-").map(Number).join("/");
 
-export function ConsultView({ prescription, supplyDays, pharmacist, question, store, onAsk, defaultHerbsOpen = false }: ConsultViewProps) {
+export function ConsultView({ prescription, supplyDays, dose, pharmacist, question, store, onAsk, defaultHerbsOpen = false }: ConsultViewProps) {
   return (
     <S6Frame pad="tab" tab="/consult">
       <TabHead title="상담" side={prescription ? `${pharmacist} 한약사` : undefined} />
@@ -39,7 +41,7 @@ export function ConsultView({ prescription, supplyDays, pharmacist, question, st
           <CardTitle size="dim">아직 받은 처방이 없어요</CardTitle>
         </S6Card>
       )}
-      {prescription && <DoseCard tang={prescription.form === "탕"} {...store} />}
+      {prescription && <DoseCard tang={prescription.form === "탕"} dose={dose} {...store} />}
       <S6Card grow>
         <CardLabel>나의 문의 · 한약사 답변</CardLabel>
         {question ? <LatestQuestion q={question} /> : <CardNote>아직 문의가 없어요 · 2시간 안에 답해 드려요</CardNote>}
@@ -78,7 +80,7 @@ function PrescriptionCard({ rx, supplyDays, pharmacist, defaultOpen }: { rx: Pre
 }
 
 /** 복용법 · 주의사항 (:61794-61796) — 탕이 아니면 복약 안내서 안내와 전화만 */
-function DoseCard({ tang, branch, tel }: { tang: boolean } & ConsultViewProps["store"]) {
+function DoseCard({ tang, dose, branch, tel }: { tang: boolean } & Pick<ConsultViewProps, "dose"> & ConsultViewProps["store"]) {
   if (!tang)
     return (
       <S6Card>
@@ -99,8 +101,8 @@ function DoseCard({ tang, branch, tel }: { tang: boolean } & ConsultViewProps["s
       </CardRow>
       <div className="s6-consult-dose">
         <div>
-          <b>하루 2번</b>
-          <span>아침 · 저녁 식후 30분</span>
+          <b>{dose.times}</b>
+          <span>{dose.when}</span>
         </div>
         <div>
           <b>1팩 100ml</b>

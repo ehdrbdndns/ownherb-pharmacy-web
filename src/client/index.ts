@@ -193,7 +193,11 @@ export function createClient({ server, course }: Server, store: KeyStore, now: (
         const mine = bookings.filter((b) => b.target === "아이" && b.name === name);
         return courseConsent.read(mine.some((b) => guardianOf(b.id).state === "agreed" || checks.some((c) => c.bookingId === b.id && c.guardian?.state === "agreed")));
       },
-      saveCourseConsents: async (changes, from) => courseConsent.save(changes, from),
+      saveCourseConsents: async (changes, from) => {
+        // 점검 알림은 서버가 보내므로 서버에 먼저 알린다. 실패하면 휴대폰에도 남기지 않는다 — 켜기와 실제 알림이 어긋나지 않게 (#146)
+        if (changes.noti !== undefined) await course.setAlerts(changes.noti);
+        courseConsent.save(changes, from);
+      },
       confirmConsents: async () => courseConsent.confirm(),
     },
     check,

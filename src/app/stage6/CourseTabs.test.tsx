@@ -30,7 +30,7 @@ describe("홈", () => {
   });
 });
 
-/** 손님이 남긴 답 — 보내는 함수는 #146이라 저장된 기록을 바로 넣는다 */
+/** 손님이 전에 남긴 답 — 화면으로 답하지 않고 저장된 기록을 바로 넣는다 */
 const answer = (mock: Mock, ...answers: CourseAnswer[]) => mock.store.set("course.answers", answers);
 const checkIn = (day: number, scores: number[], overall: "better" | "same" | "worse" = "better"): CourseAnswer => ({ kind: "check-in", day, scores, overall, safety: { new: false, dia: false, med: false } });
 const tab = (name: string) => within(screen.getByRole("navigation", { name: "아래 메뉴" })).getByRole("link", { name });
@@ -193,24 +193,280 @@ describe("여기까지 보내기로 돌아온 홈", () => {
   });
 });
 
-describe("쓰는 화면으로 가는 단추 (보내기는 #146)", () => {
-  it("[오늘 상태 답하기]는 지금 컨디션 · 점검, [질문 쓰기]는 한약사에게 묻기를 연다", async () => {
-    const mock = received();
-    const first = renderApp({ mock });
-    await home();
-    await first.user.click(screen.getByRole("button", { name: "오늘 상태 답하기" }));
-    await waitFor(() => expect(screen.queryByRole("button", { name: "오늘 상태 답하기" })).toBeNull());
-    expect(await screen.findByTestId("checkin-count")).toHaveTextContent("지금 컨디션");
-    first.unmount();
+/** 점검 알림을 켠 손님 — 연결할 때는 꺼져 있다 (test/onboard.ts) */
+function alertsOn(mock: Mock, on = true) {
+  const c = mock.store.get<{ opt: object }>("link.consent")!;
+  mock.store.set("link.consent", { ...c, opt: { ...c.opt, noti: on } });
+  return mock;
+}
+/** 고객 화면의 단추 (옆에 그린 시연 조작에도 '처음으로'가 있다) */
+const button = (name: string | RegExp) => within(document.querySelector<HTMLElement>("#main")!).getByRole("button", { name });
+type User = ReturnType<typeof renderApp>["user"];
+/** 점수 하나 고르고 다음 문항으로 */
+const score = async (user: User, group: string, v: number) => {
+  await user.click(within(await screen.findByRole("radiogroup", { name: group })).getByRole("radio", { name: String(v) }));
+  await user.click(button("다음"));
+};
+
+/** 첫 화면(점수)부터 보내기까지. '예'를 고를 안전 확인 질문은 yes에 */
+async function sendCheckIn(user: User, scores: number[], overall: string, yes: RegExp[] = []) {
+  await score(user, "① 아침 얼굴 붓기", scores[0]);
+  await score(user, "② 식후 더부룩", scores[1]);
+  await user.click(await screen.findByRole("radio", { name: overall }));
+  await user.click(button("다음"));
+  await user.click(await screen.findByRole("button", { name: "모두 아니요" }));
+  for (const q of yes) await user.click(within(screen.getByRole("radiogroup", { name: q })).getByRole("radio", { name: "예" }));
+  await user.click(button("보내기"));
+}
+const nowRows = () => within(part("내 현재 상태")).getAllByRole("listitem").map((x) => x.textContent);
+const openAnswer = async (user: User) => {
+  await home();
+  await user.click(button("오늘 상태 답하기"));
+};
+/** 보내는 함수가 한 번 실패한다 */
+const failOnce = (mock: Mock, fn: "answer" | "ask" | "setAlerts") => vi.spyOn(mock.api.course, fn).mockRejectedValueOnce(new Error("끊김"));
+const FAILED = "잠시 문제가 생겼어요. 다시 눌러 주세요";
+
+describe("점검 보내기", () => {
+  it("오늘 점검: 홈 단추 → 답하기 → 보내기 → 홈의 현재 상태와 내 경과 그래프에 바로 보이고 새로 고쳐도 남는다", async () => {
+    const mock = alertsOn(received());
     mock.demo.advanceDays(2);
-    const second = renderApp({ mock });
+    const first = renderApp({ mock });
+    const { user } = first;
+    await openAnswer(user);
+    expect(await screen.findByText("3일째 · 첫 반응 · 안전")).toBeInTheDocument();
+    await sendCheckIn(user, [6, 2], "편해졌어요");
+    await h1("답변 고마워요");
+    // 보낸 뒤 자료를 다시 불러와도 방금 답한 점검의 결과가 그대로다
+    expect(screen.getByText("3일째 · 첫 반응 · 안전")).toBeInTheDocument();
+    expect(screen.getByText("한약사가 확인하고 경과 리포트에 담아 드려요.")).toBeInTheDocument();
+    await user.click(button("처음으로"));
     await home();
-    await second.user.click(screen.getByRole("button", { name: "오늘 상태 답하기" }));
-    expect(await screen.findByTestId("checkin-count")).toHaveTextContent("3일째 · 첫 반응");
-    second.unmount();
-    const third = renderApp({ mock, path: "/consult" });
-    await third.user.click(await screen.findByRole("button", { name: "질문 쓰기" }));
+    const shown = () => {
+      expect(part("내 현재 상태")).toHaveTextContent("3일째 점검 답편해졌어요");
+      expect(nowRows()).toEqual(["①아침 얼굴 붓기6/10", "②식후 더부룩2/10"]);
+    };
+    shown();
+    await user.click(tab("내 경과"));
+    await h1("내 경과");
+    expect(screen.getByRole("img", { name: "3일째 답함, 편해졌어요" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "① 아침 얼굴 붓기: 상담 전 9, 상담 날 9, 3일째 6" })).toBeInTheDocument();
+    first.unmount();
+    renderApp({ mock });
+    await home();
+    shown();
+  });
+
+  it("놓친 점검부터 연다: 3일째를 채우면 그 날 점수가 그래프에 들어가고, 다음에 누르면 오늘(7일째) 점검이 열린다", async () => {
+    const mock = alertsOn(received());
+    mock.demo.advanceDays(6);
+    const { user } = renderApp({ mock });
+    await openAnswer(user);
+    expect(await screen.findByText("3일째 · 첫 반응 · 안전")).toBeInTheDocument();
+    await sendCheckIn(user, [8, 3], "비슷해요");
+    await h1("답변 고마워요");
+    await user.click(button("처음으로"));
+    await home();
+    await user.click(tab("내 경과"));
+    await h1("내 경과");
+    expect(screen.getByRole("img", { name: "3일째 답함, 비슷해요" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "① 아침 얼굴 붓기: 상담 전 9, 상담 날 9, 3일째 8" })).toBeInTheDocument();
+    await user.click(tab("홈"));
+    await openAnswer(user);
+    expect(await screen.findByText("7일째 · 중간 점검")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("지난 3일째 8 / 10");
+  });
+
+  it("안전 확인에 '예'가 있으면 한약사가 직접 연락한다고 알린다", async () => {
+    const mock = alertsOn(received());
+    mock.demo.advanceDays(2);
+    const { user } = renderApp({ mock });
+    await openAnswer(user);
+    await sendCheckIn(user, [9, 3], "비슷해요", [/묽은 변/]);
+    await h1("답변 고마워요");
+    expect(screen.getByText("한약사가 오늘 안에 직접 연락드릴게요.")).toBeInTheDocument();
+  });
+
+  it("임신 가능성은 체크에서 답한 나이 · 성별이 대상일 때만 묻고, 보내진다", async () => {
+    const mock = alertsOn(linkedMock({ now: NOW }));
+    mock.store.set("check.sent", { b1: { bookingId: "b1", kind: "sent", sentAt: NOW.toISOString(), answers: { target: "self", birth: "19900501", sex: "여" } } });
+    mock.demo.completePickup({ preset: "tang-2", days: 14, receivedOn: "2026-12-12" });
+    const { user } = renderApp({ mock });
+    await openAnswer(user);
+    await sendCheckIn(user, [9, 3], "비슷해요", [/임신 가능성/]);
+    await h1("답변 고마워요");
+    expect(screen.getByText("한약사가 오늘 안에 직접 연락드릴게요.")).toBeInTheDocument();
+  });
+
+  it("보내지 못하면 까닭이 뜨고 답이 남아 다시 보낼 수 있다", async () => {
+    const mock = alertsOn(received());
+    mock.demo.advanceDays(2);
+    failOnce(mock, "answer");
+    const { user } = renderApp({ mock });
+    await openAnswer(user);
+    await sendCheckIn(user, [6, 2], "편해졌어요");
+    expect(await screen.findByText(FAILED)).toBeInTheDocument();
+    await user.click(button("보내기"));
+    await h1("답변 고마워요");
+  });
+
+  it("답할 점검이 없는데 주소로 열면 홈으로 간다", async () => {
+    renderApp({ mock: alertsOn(received()), path: "/check-in" });
+    await home();
+  });
+});
+
+describe("지금 컨디션", () => {
+  it("답할 점검이 없으면 홈 단추가 지금 컨디션을 열고, 남긴 점수가 홈의 현재 점수에 보인다. 그래프에는 그리지 않는다 (결정 9-1)", async () => {
+    const mock = alertsOn(received());
+    const first = renderApp({ mock });
+    const { user } = first;
+    await openAnswer(user);
+    await h1("지금 얼마나 불편하세요?");
+    for (const [name, v] of [["① 아침 얼굴 붓기", 4], ["② 식후 더부룩", 1]] as const) await user.click(within(screen.getByRole("radiogroup", { name })).getByRole("radio", { name: String(v) }));
+    failOnce(mock, "answer");
+    await user.click(button("기록하기"));
+    expect(await screen.findByText(FAILED)).toBeInTheDocument();
+    await user.click(button("기록하기"));
+    await h1("기록했어요");
+    await user.click(button("내 경과 보기"));
+    await h1("내 경과");
+    expect(screen.getByRole("img", { name: "① 아침 얼굴 붓기: 상담 전 9, 상담 날 9" })).toBeInTheDocument();
+    await user.click(tab("홈"));
+    await home();
+    expect(nowRows()).toEqual(["①아침 얼굴 붓기4/10", "②식후 더부룩1/10"]);
+    first.unmount();
+    renderApp({ mock });
+    await home();
+    expect(nowRows()).toEqual(["①아침 얼굴 붓기4/10", "②식후 더부룩1/10"]);
+  });
+});
+
+describe("한약사에게 묻기", () => {
+  it("보내면 접수 화면 → 상담 탭에 답변 대기 → 시연 페이지에서 답하면 답변 완료. 새로 고쳐도 남는다", async () => {
+    const mock = received();
+    const first = renderApp({ mock, path: "/consult" });
+    const { user } = first;
+    await user.click(await screen.findByRole("button", { name: "질문 쓰기" }));
     expect(await screen.findByText("무엇이 궁금하세요?")).toBeInTheDocument();
+    expect(within(screen.getByRole("list", { name: "질문과 함께 가요" })).getAllByRole("listitem").map((x) => x.textContent)).toEqual(["①아침 얼굴 붓기 9", "②식후 더부룩 3"]);
+    await user.click(button("복용 방법"));
+    await user.click(button("다음"));
+    await user.type(await screen.findByRole("textbox", { name: "질문 내용" }), "두 봉 먹었어요");
+    failOnce(mock, "ask");
+    await user.click(button("질문 보내기"));
+    expect(await screen.findByText(FAILED)).toBeInTheDocument();
+    expect(screen.getByRole("textbox", { name: "질문 내용" })).toHaveValue("두 봉 먹었어요");
+    await user.click(button("질문 보내기"));
+    await h1("질문을 받았어요");
+    expect(screen.getByText("16:00까지 답변이 알림톡으로 와요.")).toBeInTheDocument();
+    await user.click(button("처음으로"));
+    await home();
+    await user.click(tab("상담"));
+    await h1("상담");
+    expect(screen.getByText("두 봉 먹었어요")).toBeInTheDocument();
+    expect(screen.getByText("답변 대기")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "답 넣기" }));
+    expect(await screen.findByText("답변 완료")).toBeInTheDocument();
+    first.unmount();
+    renderApp({ mock, path: "/consult" });
+    expect(await screen.findByText("답변 완료")).toBeInTheDocument();
+    expect(screen.getByText("두 봉 먹었어요")).toBeInTheDocument();
+  });
+
+  it("보내는 동안 다시 눌러도 한 번만 간다. 접수 화면은 새로 고쳐도 그대로다", async () => {
+    const mock = received();
+    const { ask } = mock.api.course;
+    let go = () => {};
+    const wait = new Promise<void>((r) => (go = r));
+    const spy = vi.spyOn(mock.api.course, "ask").mockImplementation(async (x) => (await wait, ask(x)));
+    const first = renderApp({ mock, path: "/consult/ask" });
+    await first.user.click(await screen.findByRole("button", { name: "불편·부작용" }));
+    await first.user.click(button("다음"));
+    await first.user.click(await screen.findByRole("button", { name: "두드러기가 났어요" }));
+    await first.user.click(button("질문 보내기"));
+    expect(button("질문 보내기")).toBeDisabled();
+    await first.user.click(button("질문 보내기"));
+    await act(async () => go());
+    await h1("질문을 받았어요");
+    expect(spy).toHaveBeenCalledTimes(1);
+    const [q] = (await mock.api.course.info())!.questions;
+    first.unmount();
+    renderApp({ mock, path: `/consult/asked/${q.id}` });
+    expect(await screen.findByText("14:30까지 답변이 알림톡으로 와요.")).toBeInTheDocument();
+  });
+
+  it("없는 질문의 접수 화면은 상담 탭으로", async () => {
+    renderApp({ mock: received(), path: "/consult/asked/none" });
+    await h1("상담");
+  });
+});
+
+describe("복용법 (결정 16)", () => {
+  it.each([
+    ["tang-2", "하루 2번", "아침 · 저녁 식후 30분"],
+    ["tang-3", "하루 3번", "아침 · 점심 · 저녁 식후 30분"],
+    ["tang-jung", "하루 2번", "아침 · 저녁 식후 30분"],
+  ])("%s: 복약 문서의 시간표대로 '%s · %s'", async (preset, times, when) => {
+    renderApp({ mock: received({ preset }), path: "/consult" });
+    expect(await screen.findByText(times)).toBeInTheDocument();
+    expect(screen.getByText(when)).toBeInTheDocument();
+  });
+});
+
+describe("점검 알림을 끈 손님", () => {
+  it("켜면 점검이 열리고, 끄면 점검 대신 안내가 나온다. 지금 컨디션은 남길 수 있다", async () => {
+    const mock = received();
+    mock.demo.advanceDays(2);
+    const first = renderApp({ mock, path: "/me" });
+    const { user } = first;
+    await h1("내 정보");
+    await user.click(screen.getByRole("switch", { name: "점검 알림 받기" }));
+    await user.click(tab("홈"));
+    await openAnswer(user);
+    expect(await screen.findByRole("radiogroup", { name: "① 아침 얼굴 붓기" })).toBeInTheDocument();
+    expect(mock.store.get("course.alertsOn")).toBe(true);
+    await user.click(button("뒤로"));
+    await home();
+    await user.click(tab("내 정보"));
+    await h1("내 정보");
+    await user.click(screen.getByRole("switch", { name: "점검 알림 받기" }));
+    await user.click(tab("홈"));
+    await openAnswer(user);
+    await h1("점검 알림을 받지 않기로 하셨어요");
+    expect(mock.store.get("course.alertsOn")).toBe(false);
+    first.unmount();
+    renderApp({ mock, path: "/condition" });
+    await h1("지금 얼마나 불편하세요?");
+  });
+
+  it("서버에 알리지 못하면 켜기가 되돌아가고 까닭이 뜬다 — 휴대폰에만 켜진 채 남지 않는다", async () => {
+    const mock = received();
+    failOnce(mock, "setAlerts");
+    const { user } = renderApp({ mock, path: "/me" });
+    await h1("내 정보");
+    await user.click(screen.getByRole("switch", { name: "점검 알림 받기" }));
+    expect(await screen.findByText(FAILED)).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: "점검 알림 받기" })).not.toBeChecked();
+    expect((await mock.api.link.consent())?.opt.noti).toBe(false);
+    await user.click(screen.getByRole("switch", { name: "점검 알림 받기" }));
+    await waitFor(() => expect(mock.store.get("course.alertsOn")).toBe(true));
+  });
+
+  it("동의 내역에서 바꿔도 서버가 안다", async () => {
+    const mock = received();
+    const { user } = renderApp({ mock, path: "/me/consent" });
+    await user.click(await screen.findByRole("button", { name: /선택 · 복약 점검 알림톡/ }));
+    await user.click(button("변경 1개 저장"));
+    expect(await screen.findByText(/저장했어요/)).toBeInTheDocument();
+    expect(mock.store.get("course.alertsOn")).toBe(true);
+  });
+});
+
+describe("약을 받기 전", () => {
+  it.each(["/check-in", "/condition", "/consult/ask", "/consult/asked/q1"])("%s 를 열면 앱 시작으로", async (path) => {
+    renderApp({ path, now: NOW });
+    expect(await screen.findByTestId("start")).toBeInTheDocument();
   });
 });
 

@@ -1,0 +1,90 @@
+// 6단계 '답 보내기' 서버 규칙 (티켓 #146) — 무엇을 받고 무엇을 막나 · 연락 필요 판정.
+import type { CourseAnswer, Overall, SafetyKey } from "../api/types";
+import { createMemoryMock } from ".";
+import { bookedMock } from "../test/onboard";
+
+// 2026-12-14 (월) 14:00 KST
+const NOW = new Date("2026-12-14T05:00:00Z");
+type CheckIn = Extract<CourseAnswer, { kind: "check-in" }>;
+const checkIn = (day: number, p: Partial<CheckIn> = {}): CheckIn => ({ kind: "check-in", day, scores: [6, 2], overall: "same", safety: { new: false, dia: false, med: false }, ...p });
+
+/** 14일치 → 점검 3 · 7 · 21일째. today = 오늘이 며칠째 */
+function onDay(today: number, mock = createMemoryMock({ now: NOW })) {
+  mock.demo.completePickup({ preset: "tang-2", days: 14, receivedOn: "2026-12-14" });
+  mock.demo.advanceDays(today - 1);
+  return { ...mock, answers: async () => (await mock.api.course.info())!.answers };
+}
+
+describe("점검", () => {
+  it("오늘 점검과 지난 점검을 받고, 보낸 순서대로 남는다", async () => {
+    const { api, answers } = onDay(8);
+    await api.course.answer(checkIn(7));
+    await api.course.answer(checkIn(3));
+    expect((await answers()).map((a) => a.kind === "check-in" && a.day)).toEqual([7, 3]);
+  });
+
+  it("이미 답한 점검 · 아직 오지 않은 점검은 conflict, 일정에 없는 날은 invalid-input — 아무것도 남지 않는다", async () => {
+    const { api, answers } = onDay(6);
+    await expect(api.course.answer(checkIn(7))).rejects.toMatchObject({ code: "conflict" });
+    await expect(api.course.answer(checkIn(4))).rejects.toMatchObject({ code: "invalid-input" });
+    expect(await answers()).toEqual([]);
+    await api.course.answer(checkIn(3));
+    await expect(api.course.answer(checkIn(3))).rejects.toMatchObject({ code: "conflict" });
+    expect(await answers()).toHaveLength(1);
+  });
+
+  it("바로 앞에 놓친 점검을 함께 채우면 그 점검도 답한 것이 된다. 놓치지 않은 날은 채울 수 없다", async () => {
+    const { api } = onDay(7);
+    await expect(api.course.answer(checkIn(7, { missed: { day: 21, scores: [5, 5] } }))).rejects.toMatchObject({ code: "conflict" });
+    await expect(api.course.answer(checkIn(7, { missed: { day: 3, scores: [5] } }))).rejects.toMatchObject({ code: "invalid-input" });
+    await api.course.answer(checkIn(7, { missed: { day: 3, scores: [5, 5] } }));
+    await expect(api.course.answer(checkIn(3))).rejects.toMatchObject({ code: "conflict" });
+  });
+
+  it.each([
+    ["점수가 모자람", { scores: [6] }],
+    ["점수가 많음", { scores: [6, 2, 1] }],
+    ["11점", { scores: [11, 2] }],
+    ["소수", { scores: [6.5, 2] }],
+    ["전반 답 없음", { overall: undefined as never }],
+    ["안전 확인 하나 빠짐", { safety: { new: false, dia: false } }],
+  ] as [string, Partial<CheckIn>][])("덜 답했거나 범위 밖이면 invalid-input: %s", async (_, p) => {
+    const { api, answers } = onDay(3);
+    await expect(api.course.answer(checkIn(3, p))).rejects.toMatchObject({ code: "invalid-input" });
+    expect(await answers()).toEqual([]);
+  });
+
+  it.each<[Overall, SafetyKey | null, boolean]>([
+    ["better", null, false],
+    ["same", null, false],
+    ["worse", null, true],
+    ["better", "new", true],
+    ["better", "dia", true],
+    ["better", "med", true],
+  ])("연락 필요: 전반 답 %s · 안전 '예' %s → %s", async (overall, yes, contact) => {
+    const { api } = onDay(3);
+    expect(await api.course.answer(checkIn(3, { overall, safety: { new: false, dia: false, med: false, ...(yes && { [yes]: true }) } }))).toEqual({ contact });
+  });
+
+  it("임신 가능성을 물어야 하는 손님이면 그 답도 있어야 한다", async () => {
+    const mock = bookedMock({ now: NOW });
+    mock.store.set("check.sent", { b: { bookingId: "b", kind: "sent", sentAt: NOW.toISOString(), answers: { target: "self", birth: "19900501", sex: "여" } } });
+    const { api } = onDay(3, mock);
+    await expect(api.course.answer(checkIn(3))).rejects.toMatchObject({ code: "invalid-input" });
+    expect(await api.course.answer(checkIn(3, { safety: { new: false, dia: false, med: false, pg: true } }))).toEqual({ contact: true });
+  });
+});
+
+it("지금 컨디션은 언제든 여러 번. 점수가 모자라면 invalid-input", async () => {
+  const { api, answers } = onDay(1);
+  await api.course.answer({ kind: "condition", scores: [4, 1] });
+  await api.course.answer({ kind: "condition", scores: [0, 10] });
+  await expect(api.course.answer({ kind: "condition", scores: [4] })).rejects.toMatchObject({ code: "invalid-input" });
+  expect((await answers()).map((a) => a.scores)).toEqual([[4, 1], [0, 10]]);
+});
+
+it("약을 받기 전에는 답도 점검 알림도 conflict", async () => {
+  const { api } = createMemoryMock({ now: NOW });
+  await expect(api.course.answer({ kind: "condition", scores: [4, 1] })).rejects.toMatchObject({ code: "conflict" });
+  await expect(api.course.setAlerts(true)).rejects.toMatchObject({ code: "conflict" });
+});

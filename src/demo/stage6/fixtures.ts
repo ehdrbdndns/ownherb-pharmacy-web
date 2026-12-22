@@ -7,7 +7,7 @@ import type { QuestionCategory } from "../../api/types";
 export interface Stage6Fixture extends Stage6CourseInfo {
   /** 지금 = 한국 시각 2026-09-24 14:32 */
   now: string;
-  customer: { name: string; sex: "여" | "남"; phoneLast4: string };
+  customer: { name: string; phoneLast4: string };
   /** 수령일 = 1일째 */
   startDate: string;
   supplyDays: number;
@@ -53,8 +53,9 @@ const ALL: [number, Overall][] = [
 /** 원문 첫 모습: 14일치를 다 드시고 15일 지남 · 점검 셋 답함 · 불편 둘 · 오늘 15:00 재방문 */
 export const demoCustomer: Stage6Fixture = {
   now: "2026-09-24T14:32:00+09:00",
-  customer: { name: "최○○", sex: "여", phoneLast4: "3333" },
+  customer: { name: "최○○", phoneLast4: "3333" },
   age: 52,
+  sex: "여",
   store: { name: "현대백화점 판교점 지하 1층", branch: "판교점", hours: "10:30~20:00", tel: "0317000000" },
   pharmacist: "박○○",
   firstVisit: "2026-08-27",

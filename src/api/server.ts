@@ -1,7 +1,7 @@
 // 서버 API — 2단계(알림톡 링크 · 본인 인증 · 사전 문진)까지 서버에 묻는 것은 이 셋뿐이다 (사용자 결정 2026-12-21).
 //   connect = 본인 인증 · submitCheck = 사전 문진 보내기 · changeTarget = 상담 받을 사람 바꾸기('다른 분이 방문').
 // 나머지(이어서 하기 답 · 앱 동의 · 보호자 동의 · 연결 상태)는 휴대폰 안(src/client)에 두고, 체크를 보낼 때 함께 보낸다.
-// 6단계(복약 중)는 CourseApi(types.ts) 그대로 — 아직 손보는 중이라 줄이지 않았다.
+// 6단계(복약 중)는 CourseApi(types.ts) 넷 — 모두 일곱 (#137).
 // 실제 서버를 끼울 때는 이 ServerApi와 CourseApi를 구현한 객체를 src/boot.tsx에서 createClient에 넘긴다.
 import type { AppConsent, CheckAnswers } from "./check";
 import type { GuardianConsent } from "./guardian";
@@ -54,7 +54,7 @@ export interface ServerApi {
   changeTarget(bookingId: string, target: BookingTarget): Promise<Booking>;
 }
 
-/** 서버에 묻는 것 전부: 2단계까지 ServerApi 셋 + 6단계 CourseApi */
+/** 서버에 묻는 것 전부: 2단계까지 ServerApi 셋 + 6단계 CourseApi 넷 */
 export interface Server {
   server: ServerApi;
   course: CourseApi;

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { FootButton, S6Frame, S6Toast } from "..";
 import { changeConsent, consentItemsFor, CONSENT_ITEMS, type ConsentChanges, type ConsentItem, type ConsentKey, type Consents } from "../../../rules/stage6/consents";
+import { errorMessage } from "../../../api/errors";
 import type { ConsentRecord } from "../../../api/stage6";
 import { Panel } from "./Panel";
 import "./consents.css";
@@ -16,7 +17,8 @@ export interface ConsentsViewProps {
   consents: Consents;
   /** 새것부터. 여섯까지만 보인다 */
   history: ConsentRecord[];
-  onSave: (changes: ConsentChanges) => void;
+  /** 실패하면 던진다 — 바꾼 것은 그대로 남고 까닭이 뜬다 */
+  onSave: (changes: ConsentChanges) => void | Promise<void>;
   /** 들어온 탭(내 정보)으로 */
   onBack: () => void;
   /** 처음부터 이 모습으로 그린다 — 모음에서 상태를 하나씩 볼 때만 */
@@ -31,6 +33,8 @@ export function ConsentsView({ consents, history, onSave, onBack, start }: Conse
   const [open, setOpen] = useState<Open | null>(start?.open ?? null);
   const [savedCount, setSavedCount] = useState(start?.justSaved ? 1 : 0);
   const [toast, setToast] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   // 창과 알림은 위 줄 · 아래 단추까지 덮으므로 본문이 아니라 틀에 그린다
   const [frame, setFrame] = useState<Element | null>(null);
   const findFrame = useCallback((el: Element | null) => {
@@ -44,16 +48,32 @@ export function ConsentsView({ consents, history, onSave, onBack, start }: Conse
     return () => clearTimeout(t);
   }, [savedCount]);
 
+  useEffect(() => {
+    if (!error) return;
+    const t = setTimeout(() => setError(null), TOAST_MS);
+    return () => clearTimeout(t);
+  }, [error]);
+
   const now = { ...consents, ...changes };
   const count = Object.keys(changes).length;
   const records = history.slice(0, 6);
   const withdrawing = open?.kind === "withdraw";
   const close = () => setOpen(null);
-  const flip = (key: ConsentKey) => (now[key] ? setOpen({ kind: "withdraw", key }) : setChanges(changeConsent(consents, changes, key, true)));
-  const save = () => {
-    onSave(changes);
-    setChanges({});
-    setSavedCount((n) => n + 1);
+  const flip = (key: ConsentKey) => !saving && (now[key] ? setOpen({ kind: "withdraw", key }) : setChanges(changeConsent(consents, changes, key, true)));
+  const save = async () => {
+    if (saving) return;
+    setSaving(true);
+    try {
+      await onSave(changes);
+      setChanges({});
+      setError(null);
+      setSavedCount((n) => n + 1);
+    } catch (e) {
+      setToast(false);
+      setError(errorMessage(e));
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -62,7 +82,7 @@ export function ConsentsView({ consents, history, onSave, onBack, start }: Conse
       title="정보 동의 관리"
       onBack={onBack}
       foot={
-        <FootButton ready={count > 0} onClick={save}>
+        <FootButton ready={count > 0 && !saving} onClick={save}>
           변경 {count}개 저장
         </FootButton>
       }
@@ -90,6 +110,7 @@ export function ConsentsView({ consents, history, onSave, onBack, start }: Conse
         createPortal(
           <>
             {toast && <S6Toast>저장했어요 · 통계·알림에 바로 반영돼요</S6Toast>}
+            {error && <S6Toast>{error}</S6Toast>}
             {open?.kind === "withdraw" && (
               <WithdrawSheet
                 item={itemOf(open.key)}

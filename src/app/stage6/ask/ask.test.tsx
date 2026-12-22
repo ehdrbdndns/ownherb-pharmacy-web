@@ -14,7 +14,7 @@ const DISCOMFORTS = [
 const show = (p: Partial<Props> = {}) =>
   render(
     <MemoryRouter>
-      <AskView discomforts={DISCOMFORTS} hours="10:30~20:00" onBack={() => {}} onSend={() => {}} {...p} />
+      <AskView discomforts={DISCOMFORTS} hours="10:30~20:00" onBack={() => {}} onSend={async () => {}} {...p} />
     </MemoryRouter>,
   );
 const button = (name: string | RegExp) => screen.getByRole("button", { name });

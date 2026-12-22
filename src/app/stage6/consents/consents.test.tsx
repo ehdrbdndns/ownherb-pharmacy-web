@@ -62,12 +62,24 @@ it("켜기는 바로, 저장을 눌러야 반영된다 → 알림 글 · 기록 
     expect(screen.getByRole("button", { name: "변경 0개 저장" })).toBeDisabled();
     expect(row(HQ)).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "바뀐 기록 2건 보기" })).toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent("저장했어요 · 통계·알림에 바로 반영돼요");
+    expect(await screen.findByRole("status")).toHaveTextContent("저장했어요 · 통계·알림에 바로 반영돼요");
     act(() => vi.advanceTimersByTime(2300));
     expect(screen.queryByText(/저장했어요/)).not.toBeInTheDocument();
   } finally {
     vi.useRealTimers();
   }
+});
+
+it("저장에 실패하면 '저장했어요' 대신 까닭을 알리고, 바꾼 것이 남아 다시 저장할 수 있다", async () => {
+  const onSave = vi.fn<() => Promise<void>>().mockRejectedValueOnce(new Error("x")).mockResolvedValue();
+  render(<MemoryRouter><ConsentsView consents={saved} history={[first]} onSave={onSave} onBack={() => {}} /></MemoryRouter>);
+  await userEvent.click(row(HQ));
+  await userEvent.click(screen.getByRole("button", { name: "변경 1개 저장" }));
+  expect(await screen.findByRole("status")).toHaveTextContent("잠시 문제가 생겼어요. 다시 눌러 주세요");
+  expect(row(HQ)).toHaveAttribute("aria-pressed", "true");
+  await userEvent.click(screen.getByRole("button", { name: "변경 1개 저장" }));
+  expect(await screen.findByText(/저장했어요/)).toBeInTheDocument();
+  expect(onSave).toHaveBeenCalledTimes(2);
 });
 
 it("켜진 것을 끄려면 철회 창: 유지할게요는 그대로, 철회하기는 저장 전 변경 1개, 다시 켜면 0개", async () => {

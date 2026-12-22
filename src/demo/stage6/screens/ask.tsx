@@ -7,7 +7,7 @@ import type { GalleryScreen } from "../types";
 
 const scores = currentScores(d.discomforts, d.answers);
 const discomforts = d.discomforts.map(({ name }, i) => ({ name, score: scores[i] }));
-const ask = (p: Partial<AskViewProps> = {}) => <AskView discomforts={discomforts} hours={d.store.hours} onBack={() => {}} onSend={() => {}} {...p} />;
+const ask = (p: Partial<AskViewProps> = {}) => <AskView discomforts={discomforts} hours={d.store.hours} onBack={() => {}} onSend={async () => {}} {...p} />;
 const EXAMPLE = "식전·식후 언제 먹나요?";
 
 export default {

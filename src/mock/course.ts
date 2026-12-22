@@ -1,12 +1,11 @@
 // 가짜 구현 — 복약 중 영역 + 시연 페이지의 '수령 완료'. 전달 때 src/mock과 함께 지운다.
 // 규칙 원천: consult-app/src/domain/course.ts (newCourse · courseRows · SLOT_W)를 새 기준으로 고침. 점검 일정은 src/rules/course/schedule.ts.
 // 저장 키: course.current (복약 문서 하나) · booking.list (수령 때 그때까지의 진행 중 예약을 모두 '완료'로).
-//   course.info (복약 문서에 더하는 것 — 불편 · 처방 · 한약사 · 지점 …) · course.answers (새 점검 · 지금 컨디션 기록. 넣는 함수는 #146)
-// 새로 수령하면 앞 복약의 점검 기록 · 경보 · 리포트 발송 · 보류(course.checkIns · course.alerts · course.reportSentAt · course.hold)를 비운다 — 기록은 복약 문서마다 새로 시작한다. 복용 전 기준은 보낸 상담 전 체크(check.sent, #109) 가운데 가장 최근 것에서 (#114)
-import type { Booking, CheckAnswers, Course, CourseAnswer, CourseApi, CourseBaseline, CourseDose, Prescription, Question, Stage6CourseInfo } from "../api/types";
+//   course.info (복약 문서에 더하는 것 — 불편 · 처방 · 한약사 · 지점 …) · course.answers (점검 · 지금 컨디션 기록. 넣는 곳은 answer.ts)
+// 새로 수령하면 앞 복약의 답(course.answers)을 비운다 — 기록은 복약 문서마다 새로 시작한다
+import type { Booking, CheckAnswers, Course, CourseAnswer, CourseApi, CourseDocument, CourseDose, Prescription, Question, Stage6CourseInfo } from "../api/types";
 import { isOpenBooking } from "../rules/booking";
 import { ageOf } from "../rules/check/basic";
-import { baselineOf } from "../rules/check/core";
 import { checkDate, checkSchedule } from "../rules/course/schedule";
 import { kstDate } from "../rules/date";
 import { ownedBy } from "./booking";
@@ -72,13 +71,7 @@ export function createCourseMock(ctx: MockContext) {
   const { store } = ctx;
 
   const sentChecks = () => Object.values(store.get<Record<string, { answers: CheckAnswers; sentAt: string }>>("check.sent") ?? {}).sort((a, b) => a.sentAt.localeCompare(b.sentAt));
-  /** 가장 최근에 보낸 상담 전 체크 답 → 복용 전 기준 (없으면 null) */
-  const latestBaseline = (): CourseBaseline | null => {
-    const last = sentChecks().pop();
-    return last ? baselineOf(last.answers, kstDate(last.sentAt)) : null;
-  };
-
-  /** 상담에서 정한 것을 흉내 낸다: 불편 · 처방 · 한약사 · 첫 상담 날 · 나이 · 지점 */
+  /** 상담에서 정한 것을 흉내 낸다: 불편 · 처방 · 한약사 · 첫 상담 날 · 나이 · 성별 · 지점 */
   const infoFor = (doc: Course, visits: string[]): Stage6CourseInfo => {
     const check = sentChecks().findLast((c) => (c.answers.target === "kid") === !!doc.forChild);
     return {
@@ -87,18 +80,22 @@ export function createCourseMock(ctx: MockContext) {
       // 상담은 약을 받은 날보다 늦을 수 없다 (시연에서는 예약 날 전에도 수령을 누를 수 있다)
       firstVisit: [...visits, doc.startDate].sort()[0],
       age: (check && ageOf(check.answers.birth, doc.startDate)) ?? (doc.forChild ? DEMO_AGE.child : DEMO_AGE.adult),
+      sex: check?.answers.sex ?? null,
     };
   };
 
-  // 이어서 받기 광고 수신 · 보류 안내는 src/mock/continue.ts (index.ts가 합친다)
-  const course: Pick<CourseApi, "current" | "info"> = {
-    current: async () => store.get<Course>("course.current") ?? null,
+  /** 지금 복약 문서. course.info가 없는 것 = #145 전에 저장해 둔 시연 자료 → 그 자리에서 채운다 */
+  const document = (): CourseDocument | null => {
+    const doc = store.get<Course>("course.current");
+    return doc ? { ...doc, ...infoFor(doc, []), ...store.get<Stage6CourseInfo>("course.info") } : null;
+  };
+
+  const course: Pick<CourseApi, "info"> = {
     info: async () => {
-      const doc = store.get<Course>("course.current");
-      if (!doc) return null;
+      const course = document();
+      if (!course) return null;
       return {
-        // course.info가 없는 것 = #145 전에 저장해 둔 시연 자료 → 그 자리에서 채운다
-        course: { ...doc, ...(store.get<Stage6CourseInfo>("course.info") ?? infoFor(doc, [])) },
+        course,
         answers: store.get<CourseAnswer[]>("course.answers") ?? [],
         questions: (store.get<Question[]>("course.questions") ?? []).slice().reverse(),
       };
@@ -125,11 +122,10 @@ export function createCourseMock(ctx: MockContext) {
         timing: "식후 30분",
         doses: p.doses.map((d) => ({ slot: d.slot, time: SLOT_TIME[d.slot], what: d.what })),
         checks: checkSchedule(days).map((c) => ({ ...c, date: checkDate(receivedOn, c.day) })),
-        baseline: latestBaseline(),
       };
       store.set("course.current", doc);
-      // 앞 복약의 점검 · 경보 · 리포트 · 보류는 새 복약으로 넘기지 않는다 (새 복약의 1일째에 앞 점검이 '답함'으로 보이지 않게)
-      for (const key of ["course.checkIns", "course.alerts", "course.reportSentAt", "course.hold", "course.answers"]) store.set(key, null);
+      // 앞 복약의 답은 새 복약으로 넘기지 않는다 (새 복약의 1일째에 앞 점검이 '답함'으로 보이지 않게)
+      store.set("course.answers", null);
       // 약을 받았으면 그 상담은 끝났다 — 수령 때 있던 진행 중 예약을 모두 '완료'로 (예약 날짜가 수령일 뒤여도 이 수령으로 이어진 상담이다).
       // 수령 뒤에 들어온 네이버 예약만 진짜 다음 상담으로 남는다
       // 약국에 들어온 예약 중 연결한 사람의 것만 (가짜 서버는 여러 사람의 예약을 한 목록에 둔다 — booking.ts ownedBy)
@@ -143,5 +139,5 @@ export function createCourseMock(ctx: MockContext) {
     },
   };
 
-  return { api: { course }, demo };
+  return { api: { course }, document, demo };
 }

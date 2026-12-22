@@ -22,8 +22,10 @@ describe("시연 조정 페이지 /demo", () => {
     const open = screen.getByRole("link", { name: "고객 화면 새 탭으로 열기" });
     expect(open).toHaveAttribute("href", "/");
     expect(open).toHaveAttribute("target", "_blank");
-    for (const name of ["네이버 예약 들어옴", "답 넣기", "연락 완료", "조제 보류", "수령 완료", "날짜 넘기기", "다음 점검 날로", "처음으로"])
+    for (const name of ["네이버 예약 들어옴", "답 넣기", "수령 완료", "날짜 넘기기", "다음 점검 날로", "처음으로"])
       expect(screen.getByRole("button", { name }), name).toBeInTheDocument();
+    // 옛 6단계(경보 · 보류)와 함께 없앤 단추 (#146)
+    for (const name of ["연락 완료", "조제 보류", "진료 뒤 재방문", "보류 풀기"]) expect(screen.queryByRole("button", { name }), name).toBeNull();
     // 방문 전 확인 카드가 이제 어디에도 없어 '방문 3시간 전으로'는 뺐다 (2026-12-16 사용자)
     expect(screen.queryByRole("button", { name: "방문 3시간 전으로" })).toBeNull();
     // 예약은 네이버로만 받아 승인 · 시간 제안 · 거절은 우리 일이 아니다 (ADR 0003)
@@ -106,7 +108,7 @@ describe("시연 조정 페이지 /demo", () => {
     // 복약 문서도 지워져 앱 시작(탭 없음)으로 돌아가고, 시계는 처음 날
     expect(await screen.findByTestId("start")).toBeInTheDocument();
     expect(clock.now().toISOString()).toBe(MON_0900_KST.toISOString());
-    expect(await api.course.current()).toBeNull();
+    expect(await api.course.info()).toBeNull();
   });
 
   it("다른 탭의 '처음으로'를 들으면 고객 탭이 처음 화면(/)으로 옮긴다 — 새로 고침 없이, 시연 페이지 탭은 그대로", () => {

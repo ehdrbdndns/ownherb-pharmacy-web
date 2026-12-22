@@ -1,17 +1,26 @@
-// 약을 받은 손님의 네 탭에 데이터를 잇는다 (티켓 #145). 화면(…View)은 값과 동작을 받아 그리기만 하고, 여기서 API 묶음의 값을 넣어 준다.
+// 약을 받은 손님의 화면(네 탭 · 동의 내역 · 점검 · 지금 컨디션 · 질문)에 데이터를 잇는다 (티켓 #145 · #146). 화면(…View)은 값과 동작을 받아 그리기만 하고, 여기서 API 묶음의 값을 넣어 준다.
 // 고르는 곳은 app/Frame.tsx: 복약 문서가 있고 주소가 아래 COURSE_TABS에 있으면 이 화면, 아니면 지금 화면 그대로.
-// 점검 · 지금 컨디션 · 질문 쓰기(/check-in · /condition · /consult/ask)는 아직 지금 화면으로 간다 — 새 화면과 보내기는 #146.
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+// 보내고 나면 자료를 다시 불러온 뒤에 결과를 보인다 — 홈 · 내 경과 · 상담으로 가면 이미 새 값이다.
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { useLocation, useNavigate } from "react-router";
+import { Navigate, useLocation, useNavigate } from "react-router";
 import { useApi, useNow } from "../../api/context";
-import type { ConsentChanges, PharmacyApi } from "../../api/types";
+import { errorMessage } from "../../api/errors";
+import type { ConsentChanges, CourseAnswer, PharmacyApi } from "../../api/types";
 import { nextBookings } from "../../rules/booking";
+import { pregAsk } from "../../rules/check/goals";
 import { dayNumber } from "../../rules/course/schedule";
 import { kstDate, kstTime } from "../../rules/date";
-import { shortDate } from "../../rules/stage6/home";
+import { checkInContext } from "../../rules/stage6/checkin";
+import { tangDose } from "../../rules/stage6/consult";
+import { answerTarget, shortDate } from "../../rules/stage6/home";
+import { currentScores } from "../../rules/stage6/progress";
 import { CHECK_PATH, checkSlotState, type CheckFlashState } from "../check/CheckSlot";
 import { loadTextSize, saveTextSize } from "../me/textSizePref";
+import { AskedView } from "./ask/AskedView";
+import { AskView, type AskDraft } from "./ask/AskView";
+import { CheckIn, CheckInAlertsOff } from "./checkin";
+import { Condition } from "./condition";
 import { ConsentsView } from "./consents/ConsentsView";
 import { ConsultView } from "./consult/ConsultView";
 import { S6Shell } from "./Frame";
@@ -43,6 +52,18 @@ function useCourseValues({ course, answers }: CourseData) {
 /** 잠깐 알림이 떠 있는 동안 — 원문 알림 .toast (동의 내역의 저장 알림과 같다) */
 const TOAST_MS = 2200;
 
+/** 아래 단추 위에 겹치는 알림이라 본문이 아니라 화면 틀에 그린다. 화면(…View) 바로 뒤에 둔다 */
+function FrameToast({ children }: { children: ReactNode }) {
+  const [frame, setFrame] = useState<Element | null>(null);
+  const findFrame = useCallback((el: Element | null) => setFrame(el?.parentElement?.querySelector(".s6-frame") ?? null), []);
+  return (
+    <>
+      <span ref={findFrame} hidden />
+      {children && frame && createPortal(<S6Toast>{children}</S6Toast>, frame)}
+    </>
+  );
+}
+
 /** 체크의 '여기까지 보내기'로 돌아왔을 때의 잠깐 알림 (원문 saveNow :25581). 새로 고쳐도 다시 뜨지 않게 지운다 */
 function CheckToast() {
   const go = useNavigate();
@@ -52,15 +73,7 @@ function CheckToast() {
     const t = setTimeout(() => void go("/", { replace: true, state: null }), TOAST_MS);
     return () => clearTimeout(t);
   }, [text, go]);
-  // 알림은 아래 단추 위에 겹치므로 본문이 아니라 화면 틀에 그린다 (동의 내역의 알림과 같다)
-  const [frame, setFrame] = useState<Element | null>(null);
-  const findFrame = useCallback((el: Element | null) => setFrame(el?.parentElement?.querySelector(".s6-frame") ?? null), []);
-  return (
-    <>
-      <span ref={findFrame} hidden />
-      {text && frame && createPortal(<S6Toast>{text}</S6Toast>, frame)}
-    </>
-  );
+  return <FrameToast>{text}</FrameToast>;
 }
 
 function HomeTab({ data }: TabProps) {
@@ -93,6 +106,7 @@ function ConsultTab({ data: { course, questions } }: TabProps) {
     <ConsultView
       prescription={course.prescription}
       supplyDays={course.days}
+      dose={tangDose(course)}
       pharmacist={course.pharmacist}
       store={course.store}
       question={q ? { text: q.text, answer: q.answer && { by: q.answer.by, text: q.answer.text, at: shortTime(q.answer.answeredAt) } } : null}
@@ -106,17 +120,81 @@ function ProgressTab({ data }: TabProps) {
   return <ProgressView {...useCourseValues(data)} onBack={() => go("/")} />;
 }
 
+/** 답 보내기. 보낸 뒤 다시 불러오기가 실패해도 보낸 것은 보낸 것이다 — 실패로 알리면 손님이 또 보낸다 */
+function useSendAnswer(reload: TabProps["reload"]) {
+  const { course } = useApi();
+  return async (answer: CourseAnswer) => {
+    const result = await course.answer(answer);
+    await reload().catch(() => {});
+    return result;
+  };
+}
+
+/** 점검 — 가장 이른 놓친 점검 또는 오늘 점검. 답할 점검이 없으면 홈으로 */
+function CheckInScreen({ data, reload }: TabProps) {
+  const go = useNavigate();
+  const send = useSendAnswer(reload);
+  const { course, consents } = data;
+  const values = useCourseValues(data);
+  // 열 때의 점검으로 고정 — 보낸 뒤 자료를 다시 불러와도 결과 화면이 다음 점검으로 바뀌지 않는다
+  const [open] = useState(() => {
+    const target = answerTarget(values);
+    const check = target.kind === "check-in" && course.checks.find((c) => c.day === target.day);
+    return check ? { day: check.day, stage: check.stage, ...checkInContext(check.day, values.checkDays, values.answers) } : null;
+  });
+  const home = () => void go("/");
+  if (!open) return <Navigate to="/" replace />;
+  if (!consents.consents.noti) return <CheckInAlertsOff day={open.day} stage={open.stage} onHome={home} />;
+  return <CheckIn {...open} discomforts={course.discomforts} askPregnancy={pregAsk(course.age, course.sex)} onSend={send} onHome={home} />;
+}
+
+function ConditionScreen({ data, reload }: TabProps) {
+  const go = useNavigate();
+  const send = useSendAnswer(reload);
+  return <Condition discomforts={data.course.discomforts} onSend={async (a) => void (await send(a))} onHome={() => go("/")} onProgress={() => go("/progress")} />;
+}
+
+const ASKED = "/consult/asked/";
+
+function AskScreen({ data: { course, answers }, reload }: TabProps) {
+  const go = useNavigate();
+  const api = useApi();
+  const scores = currentScores(course.discomforts, answers);
+  const send = async (draft: AskDraft) => {
+    const q = await api.course.ask(draft);
+    await reload().catch(() => {});
+    // 뒤로 가기로 보낸 글이 남은 화면에 돌아오지 않게 바꿔 넣는다
+    void go(ASKED + q.id, { replace: true });
+  };
+  return <AskView discomforts={course.discomforts.map((d, i) => ({ name: d.name, score: scores[i] }))} hours={course.store.hours} onBack={() => go("/consult")} onSend={send} />;
+}
+
+function AskedScreen({ data }: TabProps) {
+  const go = useNavigate();
+  const id = useLocation().pathname.replace(/\/+$/, "").slice(ASKED.length);
+  const q = data.questions.find((x) => x.id === id);
+  return q ? <AskedView askedAt={q.askedAt} cat={q.cat} onHome={() => go("/")} /> : <Navigate to="/consult" replace />;
+}
+
 /** 동의 저장. 누르는 즉시 바뀌어 보이고(서버에서 다시 불러오는 동안 기다리지 않는다), 불러온 뒤에는 저장된 값을 쓴다 */
 function useConsents({ data, reload }: TabProps, from: "list" | "switch") {
   const { link } = useApi();
   const [changes, setChanges] = useState<ConsentChanges>({});
-  const save = async (c: ConsentChanges) => {
-    setChanges(c);
-    await link.saveCourseConsents(c, from);
-    await reload();
-    setChanges({});
+  // 잇달아 누르면 누른 순서대로 하나씩 저장한다 — 마지막에 고른 값이 남는다
+  const last = useRef<Promise<unknown>>(Promise.resolve());
+  const save = (c: ConsentChanges): Promise<void> => {
+    setChanges((old) => ({ ...old, ...c }));
+    const run = last.current
+      .then(async () => {
+        await link.saveCourseConsents(c, from);
+        await reload().catch(() => {});
+      })
+      // 저장됐으면 저장된 값이, 실패했으면 앞의 값이 보인다. 그새 다시 누른 것은 남긴다
+      .finally(() => setChanges((old) => Object.fromEntries(Object.entries(old).filter(([k, v]) => c[k as keyof ConsentChanges] !== v))));
+    last.current = run.catch(() => {});
+    return run;
   };
-  return { ...data.consents, consents: { ...data.consents.consents, ...changes }, save: (c: ConsentChanges) => void save(c) };
+  return { ...data.consents, consents: { ...data.consents.consents, ...changes }, save };
 }
 
 function MeTab(p: TabProps) {
@@ -124,28 +202,38 @@ function MeTab(p: TabProps) {
   const go = useNavigate();
   const { link } = useApi();
   const { consents, ask, save } = useConsents(p, "switch");
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    if (!error) return;
+    const t = setTimeout(() => setError(null), TOAST_MS);
+    return () => clearTimeout(t);
+  }, [error]);
+  const flip = (c: ConsentChanges) => void save(c).catch((e) => setError(errorMessage(e)));
   const [size, setSize] = useState(loadTextSize);
   return (
-    <MeView
-      name={course.name}
-      phoneLast4={phone.slice(-4)}
-      age={course.age}
-      store={course.store}
-      pharmacist={course.pharmacist}
-      firstVisit={course.firstVisit}
-      alerts={consents.noti}
-      healthApp={consents.wear}
-      bigText={size === "large"}
-      onAlerts={(noti) => save({ noti })}
-      onHealthApp={(wear) => save({ wear })}
-      onBigText={(on) => {
-        const next = on ? "large" : "normal";
-        saveTextSize(next);
-        setSize(next);
-      }}
-      onOpenConsents={() => go("/me/consent")}
-      onConfirmConsents={ask ? () => void link.confirmConsents().then(p.reload) : undefined}
-    />
+    <>
+      <MeView
+        name={course.name}
+        phoneLast4={phone.slice(-4)}
+        age={course.age}
+        store={course.store}
+        pharmacist={course.pharmacist}
+        firstVisit={course.firstVisit}
+        alerts={consents.noti}
+        healthApp={consents.wear}
+        bigText={size === "large"}
+        onAlerts={(noti) => flip({ noti })}
+        onHealthApp={(wear) => flip({ wear })}
+        onBigText={(on) => {
+          const next = on ? "large" : "normal";
+          saveTextSize(next);
+          setSize(next);
+        }}
+        onOpenConsents={() => go("/me/consent")}
+        onConfirmConsents={ask ? () => void link.confirmConsents().then(p.reload) : undefined}
+      />
+      <FrameToast>{error}</FrameToast>
+    </>
   );
 }
 
@@ -155,9 +243,9 @@ function ConsentsTab(p: TabProps) {
   return <ConsentsView consents={consents} history={history} onSave={save} onBack={() => go("/me")} />;
 }
 
-const COURSE_TABS: Record<string, (p: TabProps) => ReactNode> = { "/": HomeTab, "/consult": ConsultTab, "/progress": ProgressTab, "/me": MeTab, "/me/consent": ConsentsTab };
+const COURSE_TABS: Record<string, (p: TabProps) => ReactNode> = { "/": HomeTab, "/consult": ConsultTab, "/progress": ProgressTab, "/me": MeTab, "/me/consent": ConsentsTab, "/check-in": CheckInScreen, "/condition": ConditionScreen, "/consult/ask": AskScreen };
 /** 주소 끝의 '/'는 떼고 본다 (/me/ 도 /me) */
-const tabOf = (pathname: string) => COURSE_TABS[pathname.replace(/\/+$/, "") || "/"];
+const tabOf = (pathname: string) => (pathname.startsWith(ASKED) ? AskedScreen : COURSE_TABS[pathname.replace(/\/+$/, "") || "/"]);
 export const isCourseTab = (pathname: string) => !!tabOf(pathname);
 
 export function CourseTabs({ pathname, ...p }: TabProps & { pathname: string }) {

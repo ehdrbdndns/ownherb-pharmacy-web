@@ -5,7 +5,7 @@
 
 import { addDays, daysBetween } from "../date";
 
-import type { CheckInStage } from "../../api/checkin";
+import type { CheckInStage } from "../../api/stage6";
 
 export interface CheckPoint {
   /** N일째 (수령일 = 1일째) */

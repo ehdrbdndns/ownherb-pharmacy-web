@@ -5,16 +5,12 @@
 // 실제 서버로 바꿀 때는 이 인터페이스를 구현한 객체를 src/boot.tsx에서 끼우면 된다.
 
 // 날짜는 한국 날짜 'YYYY-MM-DD', 시간은 'HH:MM' 글자로 주고받는다 (시간대 혼동을 막으려고 Date를 넘기지 않는다).
-import type { AppConsent, AppConsentInput, AppOptKey, CheckAnswers, CheckSex, CheckStatus } from "./check";
-import type { CheckInAnswers, CheckInRecord, CheckInStage, CheckInResult, CourseAlert } from "./checkin";
+import type { AppConsent, AppConsentInput, AppOptKey, CheckAnswers, CheckStatus } from "./check";
 import type { GuardianConsent } from "./guardian";
-import type { CourseReport } from "./report";
-import type { ConsentChanges, CourseConsents, CourseDocument, CourseInfo } from "./stage6";
+import type { ConsentChanges, CheckInStage, CourseAnswer, CourseConsents, CourseDocument, CourseInfo } from "./stage6";
 
 export type * from "./check";
-export type * from "./checkin";
 export type * from "./guardian";
-export type * from "./report";
 export type * from "./stage6";
 
 /**
@@ -137,18 +133,6 @@ export interface CourseCheck {
   stage: CheckInStage;
 }
 
-/** 복용 전 기준 — 상담 전 체크의 핵심 18문항 · 1순위 고민. 체크 답이 이어지면 채운다 (복약 중 점검 티켓 #114) */
-export interface CourseBaseline {
-  /** 핵심 18문항 점수 (문항 id → 점수) */
-  core: Record<string, number>;
-  /** 1순위 고민과 그 1~10 값 */
-  priority: { label: string; value: number } | null;
-  /** 체크에서 답한 성별 (생리통 · 임신 질문을 물을지) */
-  sex: CheckSex | null;
-  /** 체크에서 답한 생년월일 YYYYMMDD ("" = 모름) */
-  birth: string;
-}
-
 /**
  * 복약 문서 — 수령 완료 때 한 상담에 하나 생긴다. 고객 화면에는 처방 이름이 없다('맞춤 한약').
  * n일째 · 다음 점검은 저장하지 않고 화면이 시계로 센다 (src/rules/course/schedule.ts).
@@ -169,11 +153,9 @@ export interface Course {
   timing: string;
   doses: CourseDose[];
   checks: CourseCheck[];
-  /** 복용 전 기준. 아직 없으면 null */
-  baseline: CourseBaseline | null;
 }
 
-/** 질문 분야 (한약사에게 묻기). 이름 · 자주 묻는 문장은 src/rules/course/ask.ts */
+/** 질문 분야 (한약사에게 묻기). 이름 · 자주 묻는 문장은 src/rules/stage6/ask.ts */
 export type QuestionCategory = "how" | "side" | "drug" | "life" | "order" | "etc";
 
 /** 한약사에게 보낸 질문 하나와 (있다면) 그 답 */
@@ -183,51 +165,23 @@ export interface Question {
   text: string;
   /** 보낸 때 ISO 문자열 */
   askedAt: string;
-  /** 이때까지 답을 드려요 (영업시간 10:30~20:00 기준, 불편 · 부작용 30분 · 그 밖 2시간) */
-  answerBy: BookingSlotInput;
   /** 한약사의 답 (아직 없으면 undefined) */
   answer?: { text: string; by: string; answeredAt: string };
-  /** 고객이 답을 읽음으로 표시한 때 ISO 문자열 (답이 있고 아직 안 읽었으면 undefined) */
-  readAt?: string;
 }
 
-/** 이어서 받기 카드의 광고 수신(선택) 고름. unset = 아직 안 고름 (카드가 묻는다) */
-export type ContinueMarketing = "unset" | "agree" | "decline";
-
-/** 홈에 뜨는 보류 안내: 조제 보류(확인할 답 N건) · 진료 뒤 재방문 */
-export type CourseHold = { kind: "hold"; checkCount: number } | { kind: "defer" };
-
-/** 6단계 복약 중: 복약 문서 조회 · 한약사에게 묻기 · 이어서 받기 광고 수신 · 보류 안내 · 점검 · 지금 컨디션 · 경보 */
+/** 6단계 복약 중 — 서버 함수 넷 (#137): 복약 정보 받기 · 답 보내기 · 질문 보내기 · 점검 알림 켜고 끄기 */
 export interface CourseApi {
   /** 복약 정보 받기 (#145): 복약 문서 · 점검과 지금 컨디션 기록 · 질문과 답을 한 번에. 수령 완료 전이면 null. 처방 이름은 담지 않는다 */
   info(): Promise<CourseInfo | null>;
-  /** 지금 복약 중인 문서. 수령 완료 전이면 null */
-  current(): Promise<Course | null>;
+  /**
+   * 답 보내기 (#146): 점검 또는 지금 컨디션. contact = 연락 필요(안전 확인에 '예'가 있거나 전반 답이 '불편해졌어요') — 서버가 정한다. 지금 컨디션은 늘 false.
+   * 덜 답했거나 점수가 0~10을 벗어나거나 없는 점검 날이면 ApiError("invalid-input"), 이미 답했거나 아직 오지 않은 점검 · 수령 완료 전이면 ApiError("conflict")
+   */
+  answer(answer: CourseAnswer): Promise<{ contact: boolean }>;
+  /** 점검 알림 켜고 끄기 (#146) — 점검 날 알림톡을 서버가 보내므로 알린다. 수령 완료 전이면 ApiError("conflict"). 화면은 link.saveCourseConsents를 부르고, 휴대폰 안 층이 이 함수를 부른다 */
+  setAlerts(on: boolean): Promise<void>;
   /** 한약사에게 질문 보내기. 분야를 안 골랐거나 내용이 비면 ApiError("invalid-input"), 복약 중이 아니면 ApiError("conflict") */
   ask(input: { cat: QuestionCategory; text: string }): Promise<Question>;
-  /** 보낸 질문과 답, 새것부터 */
-  questions(): Promise<Question[]>;
-  /** 한약사의 답을 읽음으로 표시한다. 답이 없는 질문이면 ApiError("not-found") */
-  markAnswerRead(id: string): Promise<void>;
-  /** 이어서 받기 카드의 광고 수신(선택). 앱 동의 기록(link.consent)의 '광고성 정보 받기'와 같은 값 — 그 기록에서 받겠다고 했으면 'agree' */
-  continueMarketing(): Promise<ContinueMarketing>;
-  /** 받을게요(true) · 괜찮아요(false). 앱 동의 기록이 있으면 그 선택 항목에도 함께 저장하고 고른 때를 남긴다 */
-  setContinueMarketing(agree: boolean): Promise<void>;
-  /** 조제 보류 · 진료 뒤 재방문이면 그 안내, 아니면(풀렸으면) null */
-  hold(): Promise<CourseHold | null>;
-  /** 점검 · 지금 컨디션 기록, 보낸 순서 (#114). 열린 점검은 src/rules/course/checkin.ts openCheckIn으로 센다 */
-  checkIns(): Promise<CheckInRecord[]>;
-  /**
-   * 점검 보내기 (#114). 오늘이 그 점검 날이 아니거나 이미 답했으면 ApiError("conflict"), 덜 답했으면 ApiError("invalid-input").
-   * 안전 신호 · 경보를 판정해 기록하고, 경보가 생기면 '연락 필요' 경보를 하나 남긴다 (규칙 src/rules/course/safety.ts)
-   */
-  submitCheckIn(day: number, answers: CheckInAnswers): Promise<CheckInResult>;
-  /** 지금 컨디션 남기기 (#114). 점검 날이 아니어도 된다. 덜 답했으면 ApiError("invalid-input") */
-  submitCondition(answers: CheckInAnswers): Promise<CheckInResult>;
-  /** 경보 목록, 생긴 순서 (#114). 연락 완료는 #115가 더한다 — 연락 필요 경보가 있으면 경과 리포트는 보류 (src/rules/course/checkin.ts reportGate) */
-  alerts(): Promise<CourseAlert[]>;
-  /** 경과 리포트 (#115). 다 드신 뒤 점검에 답했고 연락 필요 경보가 하나도 없을 때만, 아니면 null (보류 규칙 src/rules/course/checkin.ts reportGate) */
-  report(): Promise<CourseReport | null>;
 }
 
 export interface PharmacyApi {

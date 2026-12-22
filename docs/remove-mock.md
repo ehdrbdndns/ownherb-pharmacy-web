@@ -29,7 +29,7 @@ npm test && npm run typecheck && npm run build && npm run check:removable
 
 ### 1. 실제 구현 만들기
 
-**서버에 묻는 것(`Server`, `src/api/server.ts`)만 만든다** — 2단계까지 `server` 3개(`connect` · `submitCheck` · `changeTarget`) + 6단계 `course` 13개. 화면이 부르는 나머지(이어서 하기 · 앱 동의 · 보호자 동의 · 상태 읽기)는 휴대폰 안 층 `createClient`(`src/client`)가 맡으니 그대로 둔다 (사용자 결정 2026-12-21). 파일 이름 · 위치는 자유다(예: `src/api/http.ts`). 모양:
+**서버에 묻는 것(`Server`, `src/api/server.ts`)만 만든다** — 2단계까지 `server` 3개(`connect` · `submitCheck` · `changeTarget`) + 6단계 `course` 4개(`info` · `answer` · `ask` · `setAlerts`). 화면이 부르는 나머지(이어서 하기 · 앱 동의 · 보호자 동의 · 상태 읽기)는 휴대폰 안 층 `createClient`(`src/client`)가 맡으니 그대로 둔다 (사용자 결정 2026-12-21). 파일 이름 · 위치는 자유다(예: `src/api/http.ts`). 모양:
 
 ```ts
 // src/api/http.ts — 예시. 주소 · 인증 방식 · 오류 모양은 회사 API에 맞게
@@ -60,7 +60,7 @@ export function createHttpServer(): Server {
       changeTarget: (bookingId, target) => call("PATCH", `/booking/${bookingId}/target`, target),
     },
     course: {
-      current: () => call("GET", "/course"),
+      info: () => call("GET", "/course"),
       // … 나머지 함수. 빠뜨리면 타입 검사가 알려 준다
     },
   } as Server; // 완성하면 `as Server`를 지우면 빠진 함수를 컴파일러가 모두 알려 준다
@@ -126,7 +126,7 @@ grep -rE '시연|createBrowserMock|DemoPage|demo-page|pharmacy-web-demo|부품 �
 | | 하는 일 | 얻는 것 | 잃는 것 |
 |---|---|---|---|
 | **A. 전부 지움** (기본, `check:removable`이 보증하는 상태) | 3단계 그대로 | 코드가 가장 작다 | 화면 시험도 함께 사라진다 |
-| **B. 가짜 구현을 시험 전용으로 남김** | `src/demo`만 지우고 `src/mock` · `src/test` · 화면 시험은 둔다(3단계에서 `src/mock` · `src/test` · 시험 파일은 지우지 않는다). `boot.tsx`가 가져오지 않으면 가짜 구현은 빌드에 들어가지 않는다 | 화면 시험(`npm test`)이 계속 돈다 | `src/test/renderApp.tsx`가 `src/demo`를 가져오므로(옆에 그리는 시연 조작 묶음 `DemoActions` · `/demo` · 부품 모음 · 시안) 그 연결을 빼야 하고, 시연 단추를 누르는 시험(예: `src/app/course/ContinueCards.test.tsx`)은 `mock.demo.함수()`를 직접 부르도록 고쳐야 한다. `src/demo`를 쓰는 시험(`DemoPage.test.tsx` 등)은 지운다. `npm run check:removable`은 A 상태만 검사하므로 B는 5단계 `dist` 검사로 확인한다 |
+| **B. 가짜 구현을 시험 전용으로 남김** | `src/demo`만 지우고 `src/mock` · `src/test` · 화면 시험은 둔다(3단계에서 `src/mock` · `src/test` · 시험 파일은 지우지 않는다). `boot.tsx`가 가져오지 않으면 가짜 구현은 빌드에 들어가지 않는다 | 화면 시험(`npm test`)이 계속 돈다 | `src/test/renderApp.tsx`가 `src/demo`를 가져오므로(옆에 그리는 시연 조작 묶음 `DemoActions` · `/demo` · 부품 모음 · 시안) 그 연결을 빼야 하고, 시연 단추를 누르는 시험(예: `src/app/stage6/CourseTabs.test.tsx`)은 `mock.demo.함수()`를 직접 부르도록 고쳐야 한다. `src/demo`를 쓰는 시험(`DemoPage.test.tsx` 등)은 지운다. `npm run check:removable`은 A 상태만 검사하므로 B는 5단계 `dist` 검사로 확인한다 |
 
 ## 문제가 생기면
 

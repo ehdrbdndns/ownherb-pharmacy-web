@@ -1,6 +1,6 @@
 # 서버 API — 함수 · 입력 · 출력 · 오류 · 서버가 할 일
 
-> 읽는 사람: 실제 API를 만들 회사 개발자. **서버에 묻는 것은 2단계(알림톡 링크 · 본인 인증 · 사전 문진)까지 3개, 6단계(복약 중) 13개다** (사용자 결정 2026-12-21).
+> 읽는 사람: 실제 API를 만들 회사 개발자. **서버에 묻는 것은 2단계(알림톡 링크 · 본인 인증 · 사전 문진)까지 3개, 6단계(복약 중) 4개, 모두 7개다** (사용자 결정 2026-12-21 · #137).
 > 화면은 API 묶음(`PharmacyApi`, `src/api/types.ts`)만 부른다. 그 가운데 예약 · 앱 연결 · 상담 전 체크는 **휴대폰 안 층(`src/client`)이 맡고**, 이 층이 아래 서버 API를 부른다. 이어서 하기 답 · 앱 동의 · 보호자 동의는 휴대폰 저장소에 두고, 체크를 보낼 때 함께 보낸다.
 > 지금은 브라우저 저장소에 저장하는 가짜 서버(`src/mock`)가 이 자리를 채운다. **그 자리에 실제 구현을 끼우면 된다** — 끼우는 순서는 [remove-mock.md](remove-mock.md).
 > 이 문서의 함수 표는 `src/api/server.ts` · `src/api/types.ts`와 같은지 시험이 확인한다(`npm test`의 `src/apiDocs.test.ts`). 주고받는 데이터의 모든 필드는 [api-types.md](api-types.md)(타입에서 자동 생성).
@@ -15,14 +15,14 @@ createClient(Server, 휴대폰 저장소, 시계) → PharmacyApi   // src/clien
 | 영역 | 맡은 일 | 타입 | 함수 |
 |---|---|---|---|
 | `server` | 2단계까지 — 본인 인증(알림톡 링크 · 이름 · 번호, 인증번호 없음) · 사전 문진 보내기 · 상담 받을 사람 바꾸기('다른 분이 방문') | `ServerApi` | 3개 |
-| `course` | 6단계 복약 중 — 복약 정보 받기 · 복약 문서 · 한약사에게 묻기 · 이어서 받기 · 보류 · 점검 · 지금 컨디션 · 경보 · 경과 리포트 (아직 손보는 중이라 줄이지 않았다) | `CourseApi` | 13개 |
+| `course` | 6단계 복약 중 — 복약 정보 받기 · 답 보내기(점검 · 지금 컨디션) · 질문 보내기 · 점검 알림 켜고 끄기 | `CourseApi` | 4개 |
 
 휴대폰 안에서 하는 것 (서버에 묻지 않는다, `src/client/index.ts`)
 
 | 화면이 부르는 것 | 휴대폰 안에서 하는 일 |
 |---|---|
 | 연결 상태 `link.status` | 연결한 이름 · 번호를 휴대폰 저장소에서 읽는다 |
-| `link.courseConsents` · `saveCourseConsents` · `confirmConsents` | 약을 받은 뒤 내 정보의 켜기 · 동의 내역(#145). 앱 동의와 같은 항목은 그 기록을 읽고 바꾸며, 카카오 계정 · 바뀐 기록 · 확인했어요는 휴대폰 저장소 `link.course`에 둔다. 서버로는 아직 가지 않는다 |
+| `link.courseConsents` · `saveCourseConsents` · `confirmConsents` | 약을 받은 뒤 내 정보의 켜기 · 동의 내역(#145). 앱 동의와 같은 항목은 그 기록을 읽고 바꾸며, 카카오 계정 · 바뀐 기록 · 확인했어요는 휴대폰 저장소 `link.course`에 둔다. **점검 알림(`noti`)만 `course.setAlerts`로 서버에도 알린다** — 점검 날 알림톡을 서버가 보내기 때문이다. 서버가 받지 못하면 휴대폰에도 바꾸지 않는다. 약을 받기 전에 고른 것은 `server.submitCheck`의 `consent.opt.noti`로 간다 |
 | `link.consent` · `saveConsent` · `updateOptional` | 앱 동의(필수 3 · 선택 5)를 휴대폰 저장소에 둔다 → 체크를 보낼 때 `server.submitCheck`의 `consent`로 간다 |
 | `booking.mine` · `check.status` | 연결한 이름 · 번호로 `server.connect`를 다시 불러 최신 예약 · 보낸 체크를 받는다 |
 | `check.draft` · `saveDraft` | 이어서 하기 답을 휴대폰 저장소에 둔다 (다른 기기에서는 처음부터) |
@@ -71,18 +71,9 @@ createClient(Server, 휴대폰 저장소, 시계) → PharmacyApi   // src/clien
 | 함수 | 입력 | 출력 | 오류 | 서버가 하는 일 |
 |---|---|---|---|---|
 | `course.info` | 없음 | `CourseInfo \| null` | — | **복약 정보 받기 (#145).** 새 네 탭(홈 · 상담 · 내 경과 · 내 정보)이 쓰는 것을 한 번에: `course`(복약 문서 + 상담 리포트의 불편 `discomforts` · 처방 `prescription` · 담당 한약사 · 첫 상담 날 · 나이 · 지점 `store`) · `answers`(점검과 지금 컨디션 기록, 보낸 순서) · `questions`(질문과 답, 새것부터). 수령 완료 전이면 `null`. **처방 이름은 담지 않는다** — 화면은 늘 '맞춤 한약'이고, 처방 칸에는 제형 · 조제한 날 · 약재만 있다 |
-| `course.current` | 없음 | `Course \| null` | — | 복약 문서. 수령 완료 전이면 `null`. 서버가 수령 완료 때 만든다: `doses`(때 · 시각 · 무엇), `checks`(점검 일정), `baseline`(복용 전 기준 = 가장 최근에 받은 체크에서) |
-| `course.ask` | `input: { cat: QuestionCategory; text: string }` | `Question` | `conflict` `invalid-input` | 복약 중이 아니면 `conflict`. 분야를 안 골랐거나 내용이 비면(500자까지만 받음) `invalid-input`. **`answerBy`(이때까지 답을 드려요)를 서버가 계산**: 영업시간 10:30~20:00 기준, `side`(불편 · 부작용) 30분 · 나머지 2시간 |
-| `course.questions` | 없음 | `Question[]` | — | 보낸 질문과 한약사 답, 새것부터 |
-| `course.markAnswerRead` | `id: string` | `void` | `not-found` | 답이 있는 질문에 `readAt`을 남긴다(상담 목록의 '새 답' 표시가 '읽었어요'로). 답이 없는 질문이면 `not-found`. 이미 읽은 것은 조용히 지나간다 |
-| `course.continueMarketing` | 없음 | `ContinueMarketing` | — | 이어서 받기 카드의 광고 수신. 앱 동의 기록(체크와 함께 받은 것)이 있으면 `opt.mkt`가 기준(켜져 있으면 `agree`, 꺼졌는데 괜찮아요를 골랐으면 `decline`, 아니면 `unset`) |
-| `course.setContinueMarketing` | `agree: boolean` | `void` | — | 고른 것을 저장하고, 앱 동의 기록이 있으면 `opt.mkt`와 `updatedAt`도 함께 바꾼다 |
-| `course.hold` | 없음 | `CourseHold \| null` | — | 조제 보류(확인할 답 N건) · 진료 뒤 재방문 안내. 풀렸으면 `null`. 보류는 상담실이 건다 |
-| `course.checkIns` | 없음 | `CheckInRecord[]` | — | 점검 · 지금 컨디션 기록, 보낸 순서 |
-| `course.submitCheckIn` | `day: number, answers: CheckInAnswers` | `CheckInResult` | `conflict` `invalid-input` | 복약 중이 아니거나 그 날 점검이 없거나 **그 점검이 지금 열려 있지 않거나**(점검은 그날부터 다음 점검 날 전까지, 다 드신 뒤 점검은 다 드신 뒤 14일까지 — `openCheckIn`) 이미 답했으면 `conflict`, 덜 답했으면 `invalid-input`. **서버가 판정**: 핵심 점수 · 불편 합계 · 안전 신호(`safety`) · 경보 까닭(`reasons`). 까닭이 있으면 `연락 필요` 경보를 만든다. 다 드신 뒤 점검이고 경보가 없으면 경과 리포트를 보낸다 |
-| `course.submitCondition` | `answers: CheckInAnswers` | `CheckInResult` | `conflict` `invalid-input` | 지금 컨디션 남기기(점검 날이 아니어도 됨). 복약 중이 아니면 `conflict`, 덜 답했으면 `invalid-input`. 판정은 점검과 같음(안전 신호는 점검에서만) |
-| `course.alerts` | 없음 | `CourseAlert[]` | — | 경보 목록, 생긴 순서. `연락 필요` → `연락 완료`는 **약국이 연락한 뒤 서버(상담실)가 바꾼다** — 이 앱에는 바꾸는 함수가 없다 |
-| `course.report` | 없음 | `CourseReport \| null` | — | 다 드신 뒤 점검에 답했고 `연락 필요` 경보가 하나도 없을 때만. 아니면 `null`(보류). 복용 전 기준이 없으면 `from: null`. 판정 문구는 담지 않는다 |
+| `course.answer` | `answer: CourseAnswer` | `{ contact: boolean }` | `conflict` `invalid-input` | **답 보내기 (#146).** `kind: "check-in"`은 점검, `"condition"`은 지금 컨디션(점검 날이 아니어도, 여러 번). 점수는 `discomforts`와 같은 순서 · 같은 개수의 0~10 정수. 점검은 `Course.checks`에 있는 날(`day`)만, 전반 답(`overall`)과 안전 확인(`safety` 셋, 임신 가능성 `pg`는 물어야 하는 손님만 — `pregAsk(age, sex)`)이 모두 있어야 받는다. 덜 답했거나 범위 밖이거나 없는 날이면 `invalid-input`. **지난 점검도 받는다**(놓친 점검 채우기). 이미 답했거나 아직 오지 않은 점검, 수령 완료 전이면 `conflict`. `missed`는 바로 앞에 놓친 점검의 점수를 함께 채우는 것 — 그 점검이 바로 앞이 아니거나 이미 답했으면 `conflict`. 받은 답은 `course.info`의 `answers`에 보낸 순서로 남는다. **`contact`(연락 필요)는 서버가 정한다**: 안전 확인에 '예'가 하나라도 있거나 전반 답이 '불편해졌어요'(`worse`)면 `true`, 지금 컨디션은 늘 `false` |
+| `course.ask` | `input: { cat: QuestionCategory; text: string }` | `Question` | `conflict` `invalid-input` | 질문 보내기. 복약 중이 아니면 `conflict`. 분야를 안 골랐거나 내용이 비면(500자까지만 받음) `invalid-input`. 질문은 `course.info`의 `questions`에 답변 대기로 남고, 한약사가 답하면 `answer`가 붙는다. 언제까지 답하는지는 화면이 센다(`src/rules/stage6/ask.ts`) |
+| `course.setAlerts` | `on: boolean` | `void` | `conflict` | **점검 알림 켜고 끄기 (#146).** 끈 손님에게는 점검 날 알림톡을 보내지 않는다. 수령 완료 전이면 `conflict`. 처음 값은 체크와 함께 받은 `consent.opt.noti` |
 
 ## 4. 서버가 맡을 것
 
@@ -94,9 +85,9 @@ createClient(Server, 휴대폰 저장소, 시계) → PharmacyApi   // src/clien
 | 중간에 보낸 답 | `server.submitCheck`(`partial: true`) | 브라우저 저장소에 답 · 보낸 시각을 남기고 `server.connect`의 `checks`(`kind: "partial"`)로 돌려준다 | 한약사 PC에 '중간에 보낸 답'(멈춘 화면 · 시각과 함께)을 보인다. 끝까지 보내면 지운다. 다시 보내면 앞 것을 바꾼다 |
 | 만 14세 미만 막기 | `server.submitCheck` | 보호자 동의(`guardian`) 전이면 `conflict` — 휴대폰 안 층도 이어서 하기 저장 전에 같은 규칙으로 막는다 | 같은 규칙으로 막기(만 14세 미만 = 생년월일이 있으면 만 나이, 아직 없으면 아이 길의 '만 14세 미만인가요?' 답) |
 | 알림(문자 · 푸시) — 회사가 정함 | (함수 없음) | **보내지 않는다.** 화면 안 알림 카드도 없다(원문 앱 화면에 없음 — 원문은 이런 소식을 앱 밖 카카오 알림톡으로 보낸다, 2026-12-15 결정). 바뀐 사실은 각 화면이 데이터로 보인다(아래 표 '화면에서 보이는 곳') | 아래 표의 때에 고객에게 알릴지 · 무엇으로(문자 · 알림톡 · 푸시) 보낼지는 회사가 정한다 |
-| 점검 알림 시각 | (함수 없음) | **보내지 않는다.** 화면이 시계로 '오늘 점검'을 센다 | 점검 날(`Course.checks[].date` = 수령일 + (N−1)일)에 알림을 보낼지 · **몇 시에 보낼지는 정해지지 않았다**(원문은 점검 알림톡 `raw/assignment/v3/ownherb-pharmacy-v13.15R.html:2300` · `:4706`, 알림 동의를 안 한 고객에게는 보내지 않음 `:1781`). 보낸다면 `AppConsent.opt.noti`가 켜진 고객에게만. 참고로 복약 시각표는 아침 08:00 · 점심 12:30 · 저녁 18:30 · 자기 전 22:00(`src/mock/course.ts`) |
-| 판정 · 계산 | `server.submitCheck` · `course.submitCheckIn` · `course.submitCondition` · `course.ask` · `course.report` | 가짜 서버가 규칙 모듈(`src/rules/check/*`, `src/rules/course/*`)을 불러 계산 | 서버가 같은 결과를 내야 한다. 아래 '규칙을 서버도 맞춰야 하는 곳' |
-| 시계 | 모든 함수 | 브라우저 시각 + 시연 페이지 '날짜 넘기기' | **서버 시각 하나**로 판정(점검 날 · 만 14세 생일 경계 · 질문 답 시각). 화면의 `systemClock`은 표시용 |
+| 점검 알림 시각 | (함수 없음) | **보내지 않는다.** 켬 · 끔만 받아 둔다(`course.setAlerts`). 화면이 시계로 '오늘 점검'을 센다 | 점검 날(`Course.checks[].date` = 수령일 + (N−1)일)에 알림을 보낼지 · **몇 시에 보낼지는 정해지지 않았다**(원문은 점검 알림톡 `raw/assignment/v3/ownherb-pharmacy-v13.15R.html:2300` · `:4706`, 알림 동의를 안 한 고객에게는 보내지 않음 `:1781`). 보낸다면 점검 알림을 켠 고객에게만(처음 값은 체크의 `consent.opt.noti`, 그 뒤 바뀐 것은 `course.setAlerts`). 참고로 복약 시각표는 아침 08:00 · 점심 12:30 · 저녁 18:30 · 자기 전 22:00(`src/mock/course.ts`) |
+| 판정 · 계산 | `server.submitCheck` · `course.answer` | 가짜 서버가 규칙 모듈(`src/rules/check/*`, `src/rules/course/*`, `src/rules/stage6/*`)을 불러 계산 | 서버가 같은 결과를 내야 한다. 아래 '규칙을 서버도 맞춰야 하는 곳' |
+| 시계 | 모든 함수 | 브라우저 시각 + 시연 페이지 '날짜 넘기기' | **서버 시각 하나**로 판정(점검 날 · 만 14세 생일 경계). 화면의 `systemClock`은 표시용 |
 
 ### 알림을 보낼 만한 때 (보낼지 · 수단은 회사가 정함)
 
@@ -104,12 +95,12 @@ createClient(Server, 휴대폰 저장소, 시계) → PharmacyApi   // src/clien
 |---|---|---|
 | 백오피스가 네이버 예약을 확인 | 예약 확정 알림톡 (`예약 시간` · 그 예약의 링크) | 2단계 홈 '상담까지 n일' · '상담 전 체크하기' 칸이 열림 |
 | 수령 완료(복약 문서 생김) | 복약이 시작됐어요 | 6단계 복약 중 홈 |
-| 한약사가 질문에 답함 | 한약사가 질문에 답했어요 | 상담 목록의 '새 답'(`course.markAnswerRead`로 읽음) |
-| 경과 리포트가 보내짐 | 경과 리포트가 왔어요 | 내 경과 '경과 리포트' |
+| 한약사가 질문에 답함 | 한약사가 질문에 답했어요 | 상담 탭의 질문이 답변 대기 → 답변 완료 |
+| 점검 날 (점검 알림을 켠 고객) | 오늘 점검이 있어요 | 홈 [오늘 상태 답하기] → 점검 |
 
 ### 규칙을 서버도 맞춰야 하는 곳
 
-판정 규칙은 화면도 쓰기 때문에 `src/rules/check/*` · `src/rules/course/*`(순수 함수, 서버 호출 없음)에 있다. 걷어 내도 지워지지 않는다. 서버가 같은 값을 내도록 이 모듈을 보고 구현하거나(또는 공유 패키지로 뽑기 — 결정 필요) 같은 시험 값으로 맞춘다.
+판정 규칙은 화면도 쓰기 때문에 `src/rules/check/*` · `src/rules/course/*` · `src/rules/stage6/*`(순수 함수, 서버 호출 없음)에 있다. 걷어 내도 지워지지 않는다. 서버가 같은 값을 내도록 이 모듈을 보고 구현하거나(또는 공유 패키지로 뽑기 — 결정 필요) 같은 시험 값으로 맞춘다.
 
 | 서버가 계산하는 값 | 규칙 위치 |
 |---|---|
@@ -117,9 +108,8 @@ createClient(Server, 휴대폰 저장소, 시계) → PharmacyApi   // src/clien
 | 보호자 동의가 필요한 나이 | `src/rules/check/guardian.ts` |
 | 앱 동의 필수 3 · 선택 5 | `src/rules/check/consent.ts` |
 | 점검 일정(수령일 = 1일째, 3 · 7 · 15 · 30(· 45)일째 중 복용 기간 안 + 다 드신 뒤는 마지막 날 + 7) | `src/rules/course/schedule.ts` |
-| 점검 · 지금 컨디션의 점수 · 안전 신호 3단계 · 경보 까닭 | `src/rules/course/checkin.ts` · `safety.ts` |
-| 경과 리포트 발송 조건(다 드신 뒤 점검 + `연락 필요` 경보 없음)과 내용 | `src/rules/course/checkin.ts`(`reportGate`) · `report.ts` |
-| 질문 답 기한(영업시간 · 분야별 30분 / 2시간) | `src/rules/course/ask.ts` |
+| 연락 필요(안전 확인 '예' · 불편해졌어요) | `src/rules/stage6/checkin.ts`(`needsContact`) |
+| 점검에서 임신 가능성을 묻는 손님 | `src/rules/check/goals.ts`(`pregAsk`) |
 | 예약 규칙(홈 단계 · 진행 중 예약) | `src/rules/booking.ts` |
 
 ## 5. 상담실이 하던 일 (시연 페이지 → 실제)
@@ -129,11 +119,9 @@ createClient(Server, 휴대폰 저장소, 시계) → PharmacyApi   // src/clien
 | 시연 페이지 단추 | 실제로 누가 | 바뀌는 것 |
 |---|---|---|
 | 네이버 예약 들어옴(이름 · 휴대폰 · 날짜 · 시간) → 알림톡 링크 열기 | 고객(네이버 예약) + 백오피스(확인 · 예약 확정 알림톡) | 그 이름 · 휴대폰의 `확정` 예약과 링크 `/r/코드`가 생김 → 링크로 본인 인증(`server.connect`) → 홈에 보임 |
-| 수령 완료(드릴 것 · 일수 · 수령일) | 매장(5단계 수령) | `course.current`가 생김: 복약 문서 + 점검 일정 + 복용 전 기준 |
-| 답 넣기 | 상담실 한약사 | `course.questions`의 `answer` |
-| 연락 완료 | 약국(경보 연락 뒤) | `course.alerts`의 `status` · `contactedAt` → 조건이 되면 경과 리포트 발송 |
-| 조제 보류 · 진료 뒤 재방문 · 보류 풀기 | 상담실 | `course.hold` |
-| 날짜 넘기기 · 처음으로 | (필요 없음) | 시연 전용 |
+| 수령 완료(드릴 것 · 일수 · 수령일) | 매장(5단계 수령) | `course.info`가 생김: 복약 문서 + 점검 일정 |
+| 답 넣기 | 상담실 한약사 | `course.info`의 `questions[].answer` |
+| 날짜 넘기기 · 다음 점검 날로 · 처음으로 | (필요 없음) | 시연 전용 |
 
 ## 6. 아직 정해지지 않은 것 (회사가 정할 것)
 

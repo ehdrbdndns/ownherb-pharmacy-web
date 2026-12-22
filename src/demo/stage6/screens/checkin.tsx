@@ -14,7 +14,7 @@ const seven = answered3(demoCustomer, [8, 3]);
 const finished: Stage6Fixture = { ...seven, answers: [...seven.answers, { kind: "check-in", day: 7, scores: [7, 2], overall: "better", safety: { new: false, dia: false, med: false } }] };
 
 const open = (f: Stage6Fixture, start?: CheckInProps["start"], day = 7, stage: CheckInProps["stage"] = "중간 점검") => (
-  <CheckIn day={day} stage={stage} discomforts={f.discomforts} {...checkInContext(day, f.checkDays, f.answers)} askPregnancy={pregAsk(f.age, f.customer.sex)} onSend={async (a) => ({ contact: needsContact(a) })} onHome={none} start={start} />
+  <CheckIn day={day} stage={stage} discomforts={f.discomforts} {...checkInContext(day, f.checkDays, f.answers)} askPregnancy={pregAsk(f.age, f.sex)} onSend={async (a) => ({ contact: needsContact(a) })} onHome={none} start={start} />
 );
 /** 원문을 잴 때 쓴 시연 손님은 임신 질문이 안 나왔다 → 견주는 상태는 대상이 아닌 나이로 (결정 4) */
 const old = { ...seven, age: 56 };

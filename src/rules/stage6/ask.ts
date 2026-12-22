@@ -1,5 +1,4 @@
 // 6단계 질문 규칙 (티켓 #140) — 원문 v13.37R: 종류와 예문 QCAT :6336 · 답변 시간 qSla :6343 · 접수 화면 시각 :47623-47633. 순수 함수.
-// src/rules/course/ask.ts는 옛 원문의 문구라 쓰지 않는다 (그 화면은 #145에서 없어진다).
 import type { QuestionCategory } from "../../api/types";
 import { kstTime } from "../date";
 

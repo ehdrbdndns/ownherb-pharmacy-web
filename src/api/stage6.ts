@@ -1,6 +1,10 @@
 // 6단계 자료 모양 (설계서 #137 '데이터'). 화면 · 공용 부품 · 고정 자료 · 서버의 '복약 정보 받기'(CourseApi.info)가 같이 쓴다.
 // 처방 이름은 고객에게 가는 자료에 담지 않는다 — 화면은 늘 '맞춤 한약'.
+import type { CheckSex } from "./check";
 import type { Course, Question } from "./types";
+
+/** 점검 단계 이름 — 복약 문서의 점검 일정이 담아 준다 */
+export type CheckInStage = "첫 반응" | "중간 점검" | "다 드실 즈음" | "다 드신 뒤";
 
 /** 전반 답: 편해졌어요 · 비슷해요 · 불편해졌어요 */
 export type Overall = "better" | "same" | "worse";
@@ -63,6 +67,8 @@ export interface Stage6CourseInfo {
   /** 첫 상담 날 'YYYY-MM-DD' */
   firstVisit: string;
   age: number | null;
+  /** 성별. 모르면 null — 나이와 함께 임신 가능성을 물을지 정한다 (여성 만 15~55세) */
+  sex: CheckSex | null;
   store: CourseStore;
 }
 
