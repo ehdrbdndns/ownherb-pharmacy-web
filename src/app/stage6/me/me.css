@@ -1,0 +1,60 @@
+/* 6단계 내 정보 (티켓 #142). 원문 :61913-61985, 그려진 값 stage6-notes/me.md */
+.s6-me {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: var(--s6-px-10);
+}
+
+/* 동의 확인 칸이 있을 때 촘촘하게 (.tight :61937-61942) */
+.s6-me[data-tight] {
+  gap: var(--s6-px-7);
+}
+
+.s6-me[data-tight] .s6-head {
+  margin-bottom: 0;
+}
+
+.s6-me[data-tight] .s6-card {
+  padding: var(--s6-px-10) var(--s6-px-18);
+}
+
+.s6-me[data-tight] .s6-big {
+  font-size: var(--font-size-x16);
+}
+
+/* .h37-row2 */
+.s6-me-once {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* 이름 · 매장 두 줄 (.info :61969-61971) */
+.s6-me-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.s6-me-info b {
+  color: var(--color-text);
+  font-size: var(--font-size-x16);
+  font-weight: var(--s6-weight-semi);
+}
+
+.s6-me-info span {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-x14);
+}
+
+/* 글자 크게 (:61945) */
+:root[data-text-size="large"] .s6-me {
+  gap: var(--s6-px-7);
+}
+
+:root[data-text-size="large"] .s6-me[data-tight] .s6-card {
+  padding: var(--s6-px-10) var(--s6-px-18);
+}

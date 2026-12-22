@@ -1,0 +1,10 @@
+/* 동의 내역에만 쓰는 값 (티켓 #142). 막 = 원문 남색 #0A2642의 .45(철회 창 :48117) · .4(서랍 :30363) */
+.s6 {
+  --s6-consents-veil-sheet: #0A264273;
+  --s6-consents-veil-drawer: #0A264266;
+}
+
+/* '철회하기' 안 번짐 지름 — 단추 폭에 맞춘 원문 값 */
+.s6 .s6-consents-actions {
+  --s6-glow-button-size: 254px;
+}

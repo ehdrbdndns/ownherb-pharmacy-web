@@ -1,0 +1,320 @@
+/* 6단계 동의 내역 (티켓 #142). 원문 :48099-48111 · 서랍 :30361-30381 · :48082-48096 · 철회 창 :48117-48124, 그려진 값 stage6-notes/me.md */
+.s6-consents li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 60px;
+  align-items: center;
+  gap: 0 4px;
+  padding: var(--s6-px-1) 0;
+  border-bottom: 1px solid var(--s6-bar-line);
+}
+
+.s6-consents li + li {
+  margin-top: 4px;
+}
+
+.s6-consents li:last-child {
+  border-bottom: 0;
+}
+
+.s6-consents-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  overflow: hidden;
+}
+
+.s6-consents .s6-consents-row {
+  min-height: 48px;
+  padding: 4px 0;
+  box-shadow: inset 0 -1px 0 var(--color-line);
+  text-align: left;
+}
+
+.s6-consents .s6-consents-row[aria-pressed="true"] {
+  box-shadow: inset 0 -1px 0 var(--color-accent);
+}
+
+.s6-consents-row:disabled {
+  cursor: default;
+}
+
+/* 꺼짐: 원문은 위아래 옅은 선만 보인다 */
+.s6-consents-box {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid transparent;
+  border-block-color: var(--s6-bar-line);
+  color: transparent;
+}
+
+.s6-consents-row[aria-pressed="true"] .s6-consents-box {
+  border-color: var(--s6-gold85);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.s6-consents-box svg {
+  width: var(--s6-px-13);
+  height: var(--s6-px-13);
+}
+
+.s6-consents-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--s6-px-6);
+  min-width: 0;
+}
+
+.s6-consents-text b {
+  flex-basis: 100%;
+  color: var(--color-text);
+  font-size: var(--font-size-x16);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.35;
+}
+
+.s6-consents-text em {
+  padding: var(--s6-px-1) 8px;
+  background: var(--s6-gold-tint);
+  color: var(--color-accent);
+  font-size: var(--font-size-x14);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.3;
+}
+
+.s6-consents-text small {
+  margin-top: var(--s6-px-2);
+  color: var(--s6-back);
+  font-size: var(--font-size-x14);
+  line-height: 1.4;
+}
+
+.s6-consents .s6-consents-more {
+  min-height: 48px;
+  padding: var(--s6-px-2) 8px;
+  box-shadow: inset 0 -1px 0 var(--color-line);
+  color: var(--color-text-control);
+  font-size: var(--font-size-x14);
+  font-weight: var(--font-weight-medium);
+}
+
+.s6-consents .s6-consents-history {
+  width: 100%;
+  min-height: 56px;
+  margin-top: 4px;
+  border: 1px solid transparent;
+  box-shadow: inset 0 -1px 0 var(--color-line);
+  color: var(--color-text);
+  font-size: var(--font-size-x18);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+/* 철회 창이 떠 있는 동안 뒤 목록이 밀리고 높아진다 — 원문 그대로 */
+.s6-consents-help {
+  color: var(--color-text-body);
+  font-size: var(--font-size-x16);
+  line-height: 1.45;
+}
+
+.s6-consents .s6-consents-hint {
+  margin: 12px 0 var(--s6-px-6);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-x14);
+  line-height: 1.45;
+}
+
+.s6-consents-hint b {
+  font-weight: var(--font-weight-medium);
+}
+
+.s6-consents[data-withdrawing] li {
+  padding: 0;
+}
+
+.s6-consents[data-withdrawing] .s6-consents-row {
+  min-height: 56px;
+  padding: 8px 0;
+}
+
+/* 판 */
+.s6-consents-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: flex-end;
+  background: var(--s6-consents-veil-drawer);
+}
+
+.s6-consents-veil[data-kind="sheet"] {
+  background: var(--s6-consents-veil-sheet);
+}
+
+.s6-consents-panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: 88%;
+  background: var(--color-bg);
+  box-shadow:
+    0 24px 64px var(--s6-shade),
+    inset 0 0 0 1px var(--s6-gold42);
+  outline: none;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* 철회 창 */
+.s6-consents-veil[data-kind="sheet"] > .s6-consents-panel {
+  gap: var(--s6-px-6);
+  padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+  overflow: auto;
+}
+
+.s6-consents-veil[data-kind="sheet"] > .s6-consents-panel::before {
+  content: "";
+  flex: none;
+  align-self: center;
+  width: 36px;
+  height: 4px;
+  margin-bottom: var(--s6-px-10);
+  border-radius: var(--s6-radius-bar);
+  background: var(--s6-drawer);
+}
+
+.s6-consents-panel > b {
+  color: var(--color-text-body);
+  font-size: var(--font-size-x18);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.35;
+}
+
+.s6-consents-panel > p {
+  margin-bottom: var(--s6-px-10);
+  color: var(--color-text-body);
+  font-size: var(--font-size-x16);
+  line-height: 1.45;
+}
+
+.s6-consents-actions {
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  gap: 8px;
+}
+
+.s6-consents-actions > .s6-consents-keep {
+  height: 56px;
+  border: 1px solid transparent;
+  box-shadow: inset 0 -1px 0 var(--color-line);
+  color: var(--color-text-control);
+  font-size: var(--font-size-x18);
+  font-weight: var(--font-weight-medium);
+}
+
+.s6-consents-actions > .s6-foot-btn {
+  height: 56px;
+}
+
+/* 서랍 */
+.s6-consents-panel > header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 8px 8px 16px;
+  border-bottom: 1px solid var(--s6-bar-line);
+}
+
+.s6-consents-panel h2 {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-text-body);
+  font-family: var(--s6-font-serif);
+  font-size: var(--font-size-x18);
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.s6-consents-x {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+}
+
+.s6-consents-panel .s6-consents-x {
+  border-radius: 50%;
+  color: var(--color-accent);
+}
+
+.s6-consents-x svg {
+  width: var(--s6-px-22);
+  height: var(--s6-px-22);
+}
+
+.s6-consents-drawer-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+  padding: 16px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--color-text-muted);
+  line-height: 1.45;
+}
+
+.s6-consents-drawer-body dl {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 8px var(--s6-px-10);
+  margin: 0;
+  line-height: 1.5;
+}
+
+.s6-consents-drawer-body dt {
+  font-weight: var(--font-weight-medium);
+}
+
+.s6-consents-drawer-body dd {
+  margin: 0;
+}
+
+.s6-consents-record {
+  display: grid;
+  flex: none;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 8px;
+  padding: var(--s6-px-6) 0;
+  border-block: 1px solid var(--s6-bar-line);
+}
+
+.s6-consents-record b {
+  font-weight: var(--font-weight-medium);
+}
+
+.s6-consents-panel > footer {
+  flex: none;
+  padding: var(--s6-px-13) 16px 12px;
+}
+
+.s6-consents-panel .s6-consents-close {
+  width: 100%;
+  height: 56px;
+  color: var(--color-text);
+  font-size: var(--font-size-x18);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: 0.12em;
+  line-height: 1.2;
+}
