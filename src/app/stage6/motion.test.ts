@@ -25,6 +25,12 @@ it("고른 칸은 .28초에 한 번 튀고, 체크는 .32초에 드러난다", (
   expect(css.match(/animation: s6-(pick|check) /g)).toHaveLength(2);
 });
 
+it("누른 단추의 금빛은 .7초에 한 번 퍼지고 사라진다", () => {
+  expect(tokens).toMatch(/--s6-motion-wash: 0\.7s ease-out;/);
+  expect(css).toMatch(/@keyframes s6-wash \{\s*from \{\s*opacity: 1;\s*transform: translate\(-50%, -50%\) scale\(0\.35\);\s*\}\s*to \{\s*opacity: 0;/);
+  expect(css).toMatch(/\[data-tap\]::after \{[^}]*opacity: 0;/); // 동작 줄이기로 애니메이션이 꺼지면 보이지 않는다
+});
+
 it("동작 줄이기: 번짐은 .85로 멈추고 테두리 빛은 없다", () => {
   const reduce = tokens.slice(tokens.indexOf("@media (prefers-reduced-motion: reduce)"));
   expect(reduce).toMatch(/--s6-glow-still: 0\.85;\s*--s6-gleam: none;/);

@@ -69,8 +69,8 @@ async function main() {
     };
 
     // 원문은 같은 상태도 두 모습으로 그린다(결정 1): 천천히 가서 그린 것(0) → 간격을 바꿔 가며(ms) 다시 그린 것. 우리 것이 그 가운데 하나와 같으면 같은 것이다
-    const DRAWS = [0, 60, 30, 110, 200, 16, 320, 0, 60, 45, 90, 60];
-    let pass = 0;
+    const DRAWS = [0, 60, 30, 110, 200, 0, 16, 320, 0, 60, 45, 0, 90, 60, 0];
+    let pass = 0; const mixed = [];
     for (const s of todo) {
       try {
         // ── 우리
@@ -104,20 +104,21 @@ async function main() {
           if (!s.big && Math.abs(so - over) > 2) add("스크롤", "본문 넘침", String(so), String(over));
           b.cap.overflow.forEach((o) => add("넘침", o, "", "가로로 넘침"));
           b.cap.clipped.forEach((o) => add("잘림", o, a.cap.clipped.some((c) => c.split(" → ")[0] === o.split(" → ")[0]) ? "원문도 잘림" : "", "글자 잘림"));
-          if (!best || now.length < best.n) best = { a, orig, pa, n: now.length };
+          const own = now.filter((d) => !allowed(s, d)), n = own.length; if (!best || n < best.n) best = { a, orig, pa, n, own };
           draws.push(now); for (const down of gap ? [0, 2] : [0]) cells.push(s.big ? [] : pa.slice(0, pb.length).map((x, i) => hotCells(decodePng(x), decodePng(pb[i]), { down }))); // 글자 크게는 자리가 밀려 그림으로는 견주지 못한다
           diffs = everyTime(draws); rule = diffs.map((d) => allowed(s, d)); left = diffs.filter((_, i) => !rule[i]);
           const skip = diffs.flatMap((d, i) => (rule[i] ? d.at : []));
           pix = [0, 1].flatMap((i) => (cells.every((c) => c[i]) ? hotAreas(cells.map((c) => c[i]), i ? skip.map((q) => [q[0], q[1] - so, q[2], q[3]]) : skip).map((q) => ({ ...q, i })) : []));
           pix = pix.filter((q) => { const k = PIXEL.findIndex((w) => w.states.test(s.id) && q.x >= w.box[0] && q.y >= w.box[1] && q.x + q.w <= w.box[2] && q.y + q.h <= w.box[3] && q.max <= w.max); if (k >= 0) used.add("P" + k); return k < 0; });
-          if (!left.length && !pix.length) break;
+          // 여러 번을 겹쳐 같다고 하기 전에, 한 번에 통째로 같은 그림이 나오는지 여섯 번까지는 더 그려 본다
+          if (!left.length && !pix.length && (!best.n || draws.length >= 6)) break;
         }
         rule.forEach((r) => r && used.add(r));
         const { orig, pa } = best;
         for (const [n, l] of [["orig", pa], ["ours", pb]]) for (let i = 0; i < l.length; i++) await fs.writeFile(`${OUT}/${s.id}${i ? ".bottom" : ""}.${n}.png`, l[i]);
         small[s.id] = smallOf(b.cap);
-        await fs.writeFile(`${OUT}/${s.id}.json`, JSON.stringify({ ...s, tries: draws.length, scroll: [best.a.scroll, b.scroll], diffs, left, pix, rule, orig, ours: b.cap }));
-        if (!left.length && !pix.length) { pass++; console.log(`OK   ${s.id}${diffs.length ? ` :: 허락된 차이 ${diffs.length}` : ""}`); continue; }
+        await fs.writeFile(`${OUT}/${s.id}.json`, JSON.stringify({ ...s, tries: draws.length, single: best.own, scroll: [best.a.scroll, b.scroll], diffs, left, pix, rule, orig, ours: b.cap }));
+        if (!left.length && !pix.length) { pass++; if (best.n) mixed.push(`${s.id}(${best.n})`); console.log(`OK   ${s.id}${diffs.length ? ` :: 허락된 차이 ${diffs.length}` : ""}${best.n ? ` :: 한 번에 같은 그림은 없음 (가장 가까운 것 ${best.n}곳)` : ""}`); continue; }
         bad(`${s.id} :: 다름 ${left.length} · 그림 ${pix.length}`);
         left.slice(0, 40).forEach((d) => console.log(`       ${d.kind} (${d.x},${d.y}) ${d.what}: ${d.orig} → ${d.ours}`));
         if (left.length > 40) console.log(`       … ${left.length - 40}개 더 (${s.id}.json)`);
@@ -127,6 +128,7 @@ async function main() {
     if (!only.length) { const stale = [...ALLOW.map((w, i) => ["A" + i, w.why + " " + (w.what ?? "")]), ...PIXEL.map((w, i) => ["P" + i, w.why])].filter(([k]) => !used.has(k)); stale.forEach(([, w]) => bad(`안 쓰인 허락: ${w}`)); }
     await fs.writeFile(OUT + "/small.json", JSON.stringify(small, null, 1));
     reportSmall(small);
+    console.log(`보고 여러 번 그린 것을 겹쳐야 같은 상태: ${mixed.length} ${mixed.join(" ")}`);
     console.log(`== 견준 상태 ${todo.length} · 통과 ${pass} · 실패 ${todo.length - pass} · 허락 ${ALLOW.length + PIXEL.length}줄`);
   } catch (e) { bad(String(e.message || e).split("\n")[0]); } finally {
     console.log("RESULT " + (failed ? "FAIL" : "PASS"));

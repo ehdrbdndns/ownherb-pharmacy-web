@@ -186,6 +186,8 @@
   --s6-motion-step: 0.25s cubic-bezier(0.22, 0.61, 0.36, 1);
   --s6-motion-pick: 0.28s cubic-bezier(0.3, 1.5, 0.5, 1);
   --s6-motion-check: 0.32s ease-out;
+  --s6-motion-wash: 0.7s ease-out;
+  --s6-wash: radial-gradient(circle, rgba(233, 207, 152, 0.42) 0%, rgba(216, 184, 120, 0.16) 40%, rgba(216, 184, 120, 0) 68%);
 }
 
 .s6 [data-second="back"] {

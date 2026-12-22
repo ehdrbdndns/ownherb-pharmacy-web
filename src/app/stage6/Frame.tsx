@@ -1,7 +1,7 @@
 // 6단계 틀 (티켓 #138): 위 줄(로고 · ‹ · 제목) + 스크롤하는 본문 + 아래(탭 넷 또는 단추 줄). 모양 값은 frame.css.
 // 휴대폰 상태 줄(14:32 · 신호)과 기기 테두리는 시연용 그림이라 없다 (decisions 10) → 우리 y = 원문 y − 44.
 // 지금 앱의 틀(Frame.tsx · AppShell)에 끼우는 일은 #145. 여기서는 부모 높이를 채우기만 한다.
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, PointerEvent, ReactNode } from "react";
 import { Link } from "react-router";
 import { MainNav, TAB_ICONS } from "../AppShell";
 import { Logo } from "../Logo";
@@ -30,9 +30,21 @@ export interface S6FrameProps {
   children: ReactNode;
 }
 
+/** 누른 단추에서 금빛이 퍼진다 (원문 :59465-59470). 원문은 모든 단추에 걸지만 누르면 화면을 새로 그려 대부분 바로 사라진다 —
+ * 끝까지 보이는 것(이전 · 예약하기 · 자세히 · 바뀐 기록)에만 건다. 모양은 motion.css의 [data-tap] */
+const WASH = ".s6-foot-prev, .s6-sm, .s6-consents-more, .s6-consents-history";
+function wash(e: PointerEvent) {
+  const b = (e.target as Element).closest<HTMLElement>(WASH);
+  if (!b || b.matches(":disabled")) return;
+  delete b.dataset.tap;
+  void b.offsetWidth; // 다시 누르면 처음부터
+  b.dataset.tap = "";
+  b.addEventListener("animationend", () => delete b.dataset.tap, { once: true });
+}
+
 export function S6Frame({ pad, tab, title, onBack, foot, children }: S6FrameProps) {
   return (
-    <div className="s6 s6-frame">
+    <div className="s6 s6-frame" onPointerDown={wash}>
       <header className="s6-top" data-second={onBack ? "back" : title ? "title" : undefined}>
         <Logo className="s6-logo" />
         {onBack && (

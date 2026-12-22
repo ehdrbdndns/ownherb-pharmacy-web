@@ -45,7 +45,7 @@
 }
 
 /* 고른 칸이 .28초에 톡 튄다 (pickPop :977-978) · 네모 칸의 체크가 .32초에 왼쪽부터 드러난다 (ckdraw :897-898).
-   원문을 프레임마다 재 보니 실제로 도는 것은 이 둘뿐이다 — 철회 창 · 서랍 · 알림 · 보낸 뒤의 체크는 원문도 바로 나타난다 */
+   원문을 프레임마다 재 보니 고를 때 · 켤 때 실제로 도는 것은 이 둘이다 — 철회 창 · 서랍 · 알림 · 보낸 뒤의 체크는 원문도 바로 나타난다 */
 @keyframes s6-pick {
   0% {
     transform: scale(0.96);
@@ -78,4 +78,38 @@
 .s6-ask-photo[aria-pressed="true"] .s6-ask-check svg,
 .s6-consents-row[aria-pressed="true"] .s6-consents-box svg {
   animation: s6-check var(--s6-motion-check);
+}
+
+/* 누른 자리에서 금빛이 한 번 퍼지고 사라진다 (b8tap :59424-59427). 거는 곳은 틀의 wash() */
+@keyframes s6-wash {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.35);
+  }
+
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+.s6-frame [data-tap] {
+  position: relative;
+  isolation: isolate;
+}
+
+.s6-frame [data-tap]::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: -1;
+  width: 240%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--s6-wash);
+  mix-blend-mode: screen;
+  opacity: 0;
+  pointer-events: none;
+  content: "";
+  animation: s6-wash var(--s6-motion-wash);
 }
