@@ -1,12 +1,13 @@
 // ego-browser e2e: 전체 여정 + 접근성 실측 (티켓 #118). 시연 페이지(두 번째 탭 /demo)로 2 · 6단계를 끝까지 간다.
 //   (#120 · #123 · #124 · #126 · #127) 앱 시작 → 시연 페이지 '네이버 예약 들어옴'(이름 · 번호) → [알림톡 링크 열기] 주소(/r/예약코드) → 앱 시작 → 이름 · 번호(인증번호 없음) → 앱 동의(본인: 필수 3 · 아이 예약: 전체 동의) → '상담까지 n일' · 체크 칸 열림
 //   2단계 상담 전 체크 → 보내기 (불편한 곳으로 시작 · 고민 분야로 시작 두 갈래, 맨 앞 '누가 상담받으세요?'(#130)에서 아이를 고르면 아이 이름 → '만 14세 미만' → 보호자 동의(휴대폰 요청 → 시연 페이지 동의 · 곁에서 동의))
-//   6단계 시연 페이지 '수령 완료'(14일치) → 2일 넘김 = 3일째 첫 반응 점검: 새 증상 '검은 변' → 안전 신호 119 · 경보 → 시연 페이지 '연락 완료' → 경보 사라짐
-//         → 한약사에게 묻기 → 시연 페이지 '답 넣기' → 답 읽음 → 9일 넘김 = 12일째 '이어서 받기'(받을게요 · 맞춤 한약 이어서 받기 = 네이버 예약 새 탭)
-//         → 9일 넘김 = 21일째 다 드신 뒤 점검 → (홈 알림 카드 없음) → 내 경과 리포트
+//   6단계 시연 페이지 '수령 완료' → 6단계 홈 → 3일째 점검 → 다시 '네이버 예약 들어옴' → 홈의 [상담 전 체크하기] → 두 번째 체크 보내기 → 6단계 홈 (티켓 #148)
+//   색 · 모서리 · 글꼴: 수령 전과 상담 전 체크는 지금 디자인(각진 모서리), 6단계 화면은 원문 v13.37R(둥근 모서리)만 쓰는지 화면마다 실제 값으로 잰다 (styleOf)
+//   6단계 화면의 자세한 여정은 course · course-cases, 원문 견주기는 compare. 여기서는 이어짐 · 디자인 경계 · 동의를 다시 묻지 않는 것을 본다
 //   실행 5번: 휴대폰 · PC × 글자 보통, 휴대폰 · PC × 글자 크게(앱 연결 뒤 내 정보 '글자 크게 보기' — 앱 시작 · 연결 · 동의는 보통 크기로 잼), PC 키보드만(Tab · Shift+Tab · Enter · Space · 글자 입력)
-//   화면이 바뀔 때마다 고객 탭을 잰다: 가장 작은 글자 ≥ 14 · 입력 글자 ≥ 16 · 대비 ≥ 4.5 · 누르는 곳 ≥ 44 · 누르는 곳 사이 ≥ 8 · 가로 넘침 없음 · 끝없이 도는 애니메이션 0
-//   키보드 실행은 멈춘 곳마다 포커스 표시(:focus-visible + 외곽선 2px 이상)와 고정 띠(아래 탭 · [다음] 띠)에 가리지 않는지도 잰다.
+//   6단계 전의 화면(다시 연 상담 전 체크 포함)은 바뀔 때마다 고객 탭을 잰다: 가장 작은 글자 ≥ 14 · 입력 글자 ≥ 16 · 대비 ≥ 4.5 · 누르는 곳 ≥ 44 · 누르는 곳 사이 ≥ 8 · 가로 넘침 없음 · 끝없이 도는 애니메이션 0
+//     (6단계 화면은 원문 값이라 course/kit.mjs의 잣대 — 넘침 · 잘림은 실패, 글자 · 대비 · 누르는 곳은 보고)
+//   키보드 실행은 멈춘 곳마다 포커스 표시(외곽선 · 초점 색 밑줄 · 시계 칸 테 — 실제로 그려진 두께 2px 이상)와 고정 띠(아래 탭 · [다음] 띠)에 가리지 않는지도 잰다.
 // 실행: e2e/run-e2e.sh journey   (다른 포트: APP=http://127.0.0.1:52xx)
 //       일부 실행만: JOURNEY_RUNS=mobile,pc-keyboard e2e/run-e2e.sh journey   (키: mobile · pc · mobile-large · pc-large · pc-keyboard)
 const CFG = globalThis.E2E || {};
@@ -24,11 +25,11 @@ const want = (CFG.runs || "").split(",").map((s) => s.trim()).filter(Boolean);
 const runs = want.length ? RUNS.filter((r) => want.includes(r.key)) : RUNS;
 
 const task = await taskSpace(`pharmacy-web e2e journey ${Date.now()}`);
-const p = (await task.pages())[0] ?? (await task.newPage());
-// 시연 조정 페이지 — 같은 작업 공간의 두 번째 탭(d). 고객 화면 위에는 시연 판이 없다 (2026-12-15). 여기서 누르면 고객 탭(p)이 새로 고침 없이 바뀐다.
+const { makeKit } = await import(CFG.dir + "/course/kit.mjs?t=" + Date.now()); // 6단계 화면을 누르고 재는 도구 (course.ego.js와 같은 것)
+const K = await makeKit({ task, CFG, prefix: "journey" });
+// p = 고객 탭, d = 시연 조정 페이지(같은 작업 공간의 두 번째 탭). 고객 화면 위에는 시연 판이 없다 (2026-12-15). d에서 누르면 p가 새로 고침 없이 바뀐다.
 // 시연 페이지는 내부용이라 키보드만 실행에서도 그냥 누르고, 재지 않는다
-const d = await task.newPage();
-await d.goto(APP + "/demo", { timeout: 30000 });
+const { p, d } = K;
 const log = [];
 let failed = false;
 let R; // 지금 실행
@@ -45,7 +46,8 @@ const waitFn = (fn, arg, ms = 15000) => p.waitForFunction(fn, arg, { timeout: ms
 const waitH1 = (t) => waitFn((t) => document.querySelector("main h1")?.textContent === t, t);
 const waitText = (t, ms) => waitFn((t) => (document.querySelector("main")?.textContent || "").replace(/\s+/g, " ").includes(t), t, ms);
 const waitSel = (s) => p.waitForSelector(s, { state: "visible", timeout: 15000 });
-const shot = (name) => p.screenshot({ path: `${SHOTS}/journey-${R.key}-${name}.png`, fullPage: true }).catch(() => {});
+const file = (name) => `${SHOTS}/journey-${R.key}-${String(++R.n).padStart(2, "0")}-${name.replace(/[^\p{L}\p{N}]+/gu, "-")}.png`;
+const shot = async (name) => { const f = file(name); await p.screenshot({ path: f, fullPage: true }).catch(() => {}); return f; };
 
 /** 한 단계. 앞 단계가 실패한 실행은 건너뛴다 (화면이 어긋나 줄줄이 실패하지 않게) */
 const phase = async (name, fn) => {
@@ -83,6 +85,17 @@ async function kbFocus(id) {
       const t = document.querySelector(`[data-e2e="${id}"]`);
       const a = document.activeElement;
       if (!t) return { gone: true };
+      // 외곽선이 없으면 실제로 그려진 다른 표시를 잰다: 초점 색(--color-focus)이고 2px 이상이며, 초점이 없을 때(같은 자리에 잠깐 넣은 복제본)와 달라야 한다
+      const FOCUS = "rgb(243, 235, 218)";
+      const rest = (e, get) => { const c = e.cloneNode(true); e.after(c); const v = get(getComputedStyle(c)); c.remove(); return v; };
+      const drawn = (a) => {
+        // 밑줄 — 입력 칸 자신(.ui-field-input), 또는 그 줄(.check-hw) (사용자 결정 2026-12-18)
+        const line = (s) => [s.borderBottomStyle, s.borderBottomWidth, s.borderBottomColor].join(" ");
+        for (const e of [a, a.parentElement]) { const s = getComputedStyle(e); if (s.borderBottomStyle !== "none" && parseFloat(s.borderBottomWidth) >= 2 && s.borderBottomColor === FOCUS && rest(e, line) !== line(s)) return true; }
+        // 하루 시계 칸 — SVG 테 (사용자 결정 2026-12-21). 그림 배율을 곱한 화면 두께로 잰다
+        if (a instanceof SVGGraphicsElement) { const s = getComputedStyle(a), m = a.getScreenCTM(), ink = (s) => s.stroke + s.strokeWidth; return s.stroke === FOCUS && parseFloat(s.strokeWidth) * Math.hypot(m.a, m.b) >= 2 && rest(a, ink) !== ink(s); }
+        return false;
+      };
       const onBody = !a || a === document.body || a === document.documentElement;
       let stop = null;
       if (!onBody) {
@@ -96,6 +109,7 @@ async function kbFocus(id) {
         const r = a.getBoundingClientRect();
         const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
         const obscured = !!hit && !a.contains(hit) && !hit.contains(a) && !!hit.closest('[data-testid="main-nav"], .check-foot') && !a.closest('[data-testid="main-nav"], .check-foot');
+        if (!visible) visible = drawn(a);
         const named = (a.textContent.trim() || a.getAttribute("aria-label") || [...(a.labels || [])].map((l) => l.textContent).join(" ") || `${a.tagName}.${a.className}[${a.type || ""}]`).replace(/\s+/g, " ").slice(0, 24);
         stop = { visible, obscured, name: visible ? named : `${named} (${st.outlineStyle} ${st.outlineWidth}${a.matches(":focus-visible") ? "" : " · focus-visible 아님"})` };
       }
@@ -105,9 +119,9 @@ async function kbFocus(id) {
     }, id);
     if (s.gone) throw new Error("누를 요소가 사라졌어요");
     if (s.stop) {
-      R.focusStops++;
-      if (!s.stop.visible && R.focusHidden.length < 20) R.focusHidden.push(s.stop.name);
-      if (s.stop.obscured && R.focusObscured.length < 20) R.focusObscured.push(s.stop.name);
+      R.focus++;
+      if (!s.stop.visible && !R.hidden.has(s.stop.name)) { R.hidden.add(s.stop.name); R.hiddenShots.push(await shot("포커스-안-보임")); }
+      if (s.stop.obscured) R.obscured.add(s.stop.name);
     }
     if (s.at) return i;
     await p.keyboard.press(s.fwd ? "Tab" : "Shift+Tab");
@@ -158,15 +172,6 @@ const demo = async (testid) => {
   await d.click(tid(testid), { label: testid });
   return await d.evaluate(() => document.querySelector('[data-testid="demo-result"]')?.textContent || "");
 };
-/** 시연 페이지 '날짜 넘기기'. 고객 탭은 storage 이벤트로 조금 뒤 바뀐다 — 홈 날짜가 있으면 바뀔 때까지, 없으면 잠깐 기다린다 */
-const advance = async (n) => {
-  const before = await p.evaluate(() => document.querySelector('[data-testid="today"]')?.textContent ?? null);
-  await d.fill(tid("demo-days"), String(n));
-  await d.click(tid("demo-advance"), { label: "날짜 넘기기" });
-  if (before === null) await p.waitForTimeout(400);
-  else await p.waitForFunction((b) => document.querySelector('[data-testid="today"]')?.textContent !== b, before, { timeout: 10000 });
-};
-
 // ───────────── 실측 (check.ego.js 잣대 + 끝없는 애니메이션 · 글자 크게 확인) ─────────────
 const measure = () => ev(() => {
   const rgb = (s) => (s.match(/[\d.]+/g) || []).map(Number);
@@ -216,6 +221,80 @@ const measure = () => ev(() => {
     infinite, large: document.documentElement.getAttribute("data-text-size") === "large",
   };
 });
+// ───────────── 디자인 경계: 색 · 모서리 · 글꼴 (#148) ─────────────
+// 두 디자인의 값은 토큰 파일에서 읽는다. 한쪽에만 있는 색이 다른 쪽 화면에 그려지면 섞인 것
+const fs = await import("node:fs/promises");
+const SRC = CFG.dir + "/../src/";
+const css = { now: await fs.readFile(SRC + "styles/tokens.css", "utf8"), s6: await fs.readFile(SRC + "app/stage6/tokens.css", "utf8") };
+const rgba = (hex) => { const n = hex.length < 5 ? [...hex].map((c) => c + c).join("") : hex; const v = n.match(/../g).map((x) => parseInt(x, 16)); return [...v.slice(0, 3), v[3] ?? 255].join(); };
+const tokensOf = (text, prefix) => Object.fromEntries([...text.matchAll(new RegExp(`(--${prefix}[\\w-]+):\\s*#([0-9A-Fa-f]{3,8});`, "g"))].map((m) => [m[1], rgba(m[2])]));
+const NOW = tokensOf(css.now, "color-"), S6 = tokensOf(css.s6, "s6-");
+// 6단계가 일부러 같이 쓰는 지금 토큰 (tokens.css 머리말 '값이 같은 것은 그대로 쓴다') — 6단계 스타일이 부르는 것
+const s6Files = (await fs.readdir(SRC + "app/stage6", { recursive: true })).filter((f) => f.endsWith(".css"));
+const s6Css = (await Promise.all(s6Files.map((f) => fs.readFile(SRC + "app/stage6/" + f, "utf8")))).join("\n");
+const shared = new Set([...s6Css.matchAll(/var\((--color-[\w-]+)/g)].map((m) => NOW[m[1]]));
+const onlyNow = Object.entries(NOW).filter(([, v]) => !shared.has(v) && !Object.values(S6).includes(v)), onlyS6 = Object.entries(S6).filter(([, v]) => !Object.values(NOW).includes(v));
+// 6단계 스타일의 border-radius가 부르는 값
+const S6_RADII = new Set([...s6Css.matchAll(/border-radius:\s*var\((--s6-[\w-]+)\)/g)].map((m) => css.s6.match(new RegExp(`${m[1]}:\\s*([^;]+);`))?.[1]));
+const NOW_FONTS = new Set(["Noto Sans KR", "Noto Serif KR"]), S6_FONTS = new Set(["Noto Sans KR S6", "Noto Serif KR S6", "IBM Plex Sans KR"]); // IBM Plex = 내 경과의 종이 (원문)
+const NOW_RADII = new Set(["0px", "16px", "999px", "50%"]); // tokens.css --radius-sm · md · lg = 0, cta 16, 알약 999 + 동그라미
+/** 화면에 실제로 그려진 색 · 모서리 · 글꼴. PC의 왼쪽 메뉴는 6단계에서도 지금 디자인이라(설계서 #137) 따로 잰다 */
+const styleOf = (scope) => ev((scope) => {
+  const roots = [...document.querySelectorAll(scope)];
+  const rgba = (c) => { const v = (c.match(/[\d.]+/g) || []).map(Number); return v.length < 3 || v[3] === 0 ? "" : [...v.slice(0, 3), Math.round((v[3] ?? 1) * 255)].join(); };
+  const colors = {}, radii = {}, fonts = {}, note = (o, k, e) => { if (k) o[k] ??= (e.textContent.replace(/\s+/g, " ").trim() || e.getAttribute("aria-label") || e.tagName).slice(0, 16); };
+  const at = []; // 네모 테두리 단추의 글
+  let square = 0, round = 0;
+  for (const e of roots.flatMap((r) => [r, ...r.querySelectorAll("*")])) {
+    const r = e.getBoundingClientRect(), s = getComputedStyle(e);
+    if (r.width < 2 || r.height < 2 || s.visibility === "hidden" || e.closest(".ui-visually-hidden")) continue;
+    if (scope !== '[data-testid="main-nav"]' && e.closest('[data-testid="main-nav"]')) continue;
+    if ([...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) { note(colors, rgba(s.color), e); note(fonts, s.fontFamily.split(",")[0].replace(/"/g, ""), e); }
+    note(colors, rgba(s.backgroundColor), e);
+    const line = ["Top", "Right", "Bottom", "Left"].filter((k) => s[`border${k}Style`] !== "none" && parseFloat(s[`border${k}Width`]) > 0 && rgba(s[`border${k}Color`]));
+    for (const k of line) note(colors, rgba(s[`border${k}Color`]), e);
+    if (e instanceof SVGElement) for (const k of ["fill", "stroke"]) if (s[k] !== "none") note(colors, rgba(s[k]), e);
+    // 칸(바탕이나 네 변 선이 있는 24px 이상의 것)과 단추의 모서리
+    if (!(e instanceof SVGElement) && (rgba(s.backgroundColor) || line.length === 4) && r.width >= 24 && r.height >= 24 && !e.matches("main, .shell, .s6-frame, .s6-body, .s6-top, .s6-tabs")) {
+      const c = s.borderTopLeftRadius;
+      note(radii, c, e);
+      if (e.matches("button, a")) c !== "0px" ? round++ : line.length === 4 && (square++, at.push(e.textContent.trim().slice(0, 16)));
+    }
+  }
+  return { colors, radii, fonts, square, at, round, s6: document.querySelectorAll(".s6").length };
+}, scope);
+const mixed = (label, side, st) => {
+  const bad = [], other = side === "now" ? onlyS6 : onlyNow;
+  for (const [name, v] of other) if (st.colors[v]) bad.push(`${name} 색 '${st.colors[v]}'`);
+  for (const [c, at] of Object.entries(st.radii)) if (!(side === "now" ? NOW_RADII.has(c) : S6_RADII.has(c) || c === "50%" || c === "999px" || c === "0px")) bad.push(`모서리 ${c} '${at}'`);
+  for (const [f, at] of Object.entries(st.fonts)) if (!(side === "now" ? NOW_FONTS : S6_FONTS).has(f)) bad.push(`글꼴 ${f} '${at}'`);
+  if (side === "now" && st.s6) bad.push(`6단계 틀(.s6) ${st.s6}개`);
+  if (side === "s6" && st.square) bad.push(`네모 테두리 단추 ${st.at.join(", ")}`);
+  if (bad.length) R.mixed.push(`${label}: ${[...new Set(bad)].slice(0, 6).join(" · ")}`);
+};
+/** 지금 디자인 화면인가. 같은 제목의 화면을 6단계에서 다시 열면 첫 방문 때와 모서리 · 글꼴이 같고 새 색이 없어야 한다 */
+async function nowDesign(label) {
+  const st = await styleOf("body");
+  mixed(label, "now", st);
+  const t = await title();
+  R.nowScreens++;
+  R.square += st.square;
+  if (!R.second) { for (const k of ["colors", "radii", "fonts"]) Object.assign(R.first[k], st[k]); return; }
+  R.nowAgain++;
+  const extra = ["colors", "radii", "fonts"].flatMap((k) => Object.keys(st[k]).filter((v) => !(v in R.first[k])).map((v) => `${v} '${st[k][v]}'`));
+  if (extra.length) R.mixed.push(`두 번째 · ${t}: 처음 방문 때 없던 것 ${extra.slice(0, 4).join(" · ")}`);
+}
+/** 6단계 화면인가 (kit의 잣대로 재고 찍은 뒤). 지금 디자인의 표인 각진 네모 테두리 단추가 없어야 한다. PC 왼쪽 메뉴는 지금 디자인 */
+async function s6Design(name) {
+  await K.seen(name);
+  const st = await styleOf(".s6-frame");
+  mixed(name, "s6", st);
+  R.s6Screens++;
+  R.round += st.round;
+  for (const c of Object.keys(st.radii)) R.s6Radii.add(c);
+  if (!R.mobile) mixed(`${name} · 왼쪽 메뉴`, "now", { ...(await styleOf('[data-testid="main-nav"]')), s6: 0 });
+}
+
 /** 지금 화면을 재어 실행 최솟값에 더하고, 기준 위반은 적어 둔다 (여정은 멈추지 않는다) */
 async function checkDesign(label) {
   await p.waitForTimeout(200);
@@ -238,7 +317,9 @@ async function checkDesign(label) {
   if (m.infinite) bad.push(`끝없는 애니메이션 ${m.infinite}`);
   // 글자 크게 보기는 내 정보에 있어 앱 연결 뒤에야 켤 수 있다 (탭 없는 틀 머리는 로고 한 줄, 2026-12-15) — 크게 실행은 켠 뒤부터 잰다 (R.preLarge 동안은 보통 크기)
   if (!!R.large && !R.preLarge !== m.large) bad.push(`글자 크게 ${m.large ? "켜짐" : "꺼짐"}`);
-  if (bad.length) R.violations.push(`${label}: ${bad.join(" · ")}`);
+  await nowDesign(label);
+  const f = await shot(label);
+  if (bad.length) R.violations.push(`${label}: ${bad.join(" · ")} (${f})`);
 }
 let lastKey = "";
 const screenKey = () => ev(() => [
@@ -305,7 +386,6 @@ async function resetAndBook() {
     await d.click(tid("demo-reset"), { label: "처음으로" });
     await waitSel(tid("start"));
     await seen("앱 시작");
-    await shot("0-start");
     // 네이버 예약이 들어와 약국이 확인 → 예약 확정 알림톡 대신 시연 페이지의 링크 단추 (#127)
     await d.fill(tid("demo-naver-name"), "김지수");
     await d.fill(tid("demo-naver-phone"), "010-1234-5678");
@@ -340,7 +420,6 @@ async function resetAndBook() {
       await waitFn(() => document.documentElement.getAttribute("data-text-size") === "large", null, 5000);
       R.preLarge = false;
       await seen("내 정보 · 글자 크게");
-      await shot("0-me-large");
       await tapTab("홈");
       await waitH1("상담까지 1일");
       await seen("상담까지 n일 홈 · 글자 크게");
@@ -352,11 +431,9 @@ async function resetAndBook() {
     await tapSel(tid("consent-row"), 0, "앱 동의");
     await waitH1("앱 동의");
     await seen("앱 동의 (필수 · 선택 스위치)");
-    await shot("0-consent");
     await tapSel(tid("consent-mkt") + " .consent-expander", 0, "광고성 정보 자세히");
     await waitSel(tid("consent-mkt") + " .consent-detail");
     await checkDesign("앱 동의 · 자세히 펼침");
-    await shot("0-consent-detail");
     const swState = () => ev(() => document.querySelector('[data-testid="consent-mkt"] [role="switch"]').getAttribute("aria-checked"));
     const before = await swState();
     await tapSel(tid("consent-mkt") + " [role=\"switch\"]", 0, "광고성 정보 스위치");
@@ -375,7 +452,6 @@ async function resetAndBook() {
     const home = await ev(() => { const a = document.querySelector('[data-testid="stage-confirmed"] .stage-change'); return { tabs: [...document.querySelectorAll('[data-testid="main-nav"] a')].map((a) => a.textContent.trim()).join(","), locked: document.querySelectorAll('[data-testid="main-nav"] [aria-disabled]').length, change: a && a.textContent.trim(), target: a?.target }; });
     if (home.tabs !== "홈,상담,내 경과,내 정보" || home.locked || home.change !== "네이버 예약에서 바꾸기 · 취소" || home.target !== "_blank") throw new Error("상담까지 n일 홈 " + JSON.stringify(home));
     await seen("상담까지 n일 홈");
-    await shot("2-home-booked");
     return booked;
   });
 }
@@ -386,16 +462,17 @@ async function guardianScreen() {
   await tapCheckbox("[필수] 보호자(법정대리인) 동의");
   await waitFn(() => !!document.querySelector("main .guardian-item input:checked"), null);
   await seen("보호자 동의 완료");
-  await shot("3-guardian");
 }
 const BIRTH_KID = `${new Date(Date.now() + 9 * 3600e3).getUTCFullYear() - 10}0301`;
-async function runCheck() {
-  await tapSel(`a${tid("check-card")}`, 0, "체크 시작하기");
+/** 상담 전 체크를 끝까지 보낸다. 6단계(again)에서는 홈의 [상담 전 체크하기]로 열고 6단계 홈으로 돌아온다. 지나온 제목을 돌려준다 */
+async function runCheck({ again = false } = {}) {
+  if (again) await K.tap("상담 전 체크하기");
+  else await tapSel(`a${tid("check-card")}`, 0, "체크 시작하기");
   await waitFn(() => !!document.querySelector("main h1.check-title"), null);
   const path = [];
   let stuck = 0, prev = "";
   for (let i = 0; i < 120; i++) {
-    if (await ev(() => document.querySelector('[data-testid="check-card"]')?.dataset.state === "sent")) return path;
+    if (path.at(-1) === "보냄") return path;
     const t = await title();
     const k = await screenKey();
     if (k === prev) { if (++stuck > 3) throw new Error("같은 화면에서 못 넘어가요: " + k); } else { stuck = 0; prev = k; }
@@ -417,6 +494,7 @@ async function runCheck() {
       await next();
     }
     else if (t === "정보 이용에 동의해 주세요") {
+      R.appAsked += await ev(() => [...document.querySelectorAll("main .ui-check")].filter((c) => /만 14세 이상입니다|앱 이용 · 개인정보 수집|건강 관련 민감정보/.test(c.textContent)).length);
       // #135 보호자 동의는 동의 화면 안 (원문 :28274). 앱 동의는 앱 시작에서 받으니 보통은 보호자 동의만 (#120)
       if (await ev(() => !!document.querySelector("main .guardian-item") && !document.querySelector("main .guardian-item input:checked"))) await guardianScreen();
       if (await ev(() => [...document.querySelectorAll("main .ui-check")].some((c) => c.textContent.includes("만 14세 이상입니다")))) {
@@ -437,15 +515,23 @@ async function runCheck() {
       await next();
     }
     else if (t === "무엇부터 이야기할까요?" && (await ev(() => !!document.querySelector("main .check-goal-grid")))) { await tapSel("main .check-goal-grid .check-choice", 0, "첫 분야"); await next(); } // 분야 카드 — 문 화면과 같은 제목 (원문 ik-goal)
-    else if (t === "무엇부터 이야기할까요?") { await tapText(R.start === "goal" ? "상담하고 싶은 분야는?" : "어디가 아프신가요?", { exact: false }); await next(); } // 원문 문 두 개 (#135)
-    else if (await ev(() => !!document.querySelector("main .check-gchk"))) { await tapSel("main fieldset button.check-choice, main .check-choice", 0, "첫 칸"); await answerAndNext(); } // 분야 추가 확인 — 제목은 고른 분야 (사용자 결정 2026-12-21)
+    else if (t === "무엇부터 이야기할까요?") { // 분야 탭을 누르면 [다음] 없이 바로 분야 카드 (사용자 결정 2026-12-18)
+      if (R.start === "goal") { await tapText("상담하고 싶은 분야는?", { exact: false }); await waitSel("main .check-goal-grid"); }
+      else { await tapText("어디가 아프신가요?", { exact: false }); await next(); } } // 원문 문 두 개 (#135)
+    // 분야 추가 확인 — 제목은 고른 분야. 칸을 하나 고르고, 이어지는 번호 질문은 답하지 않아도 넘어간다 (사용자 결정 2026-12-18 · 2026-12-21)
+    else if (await ev(() => !!document.querySelector("main .check-gchk") || /^분야 추가 확인/.test(document.querySelector("main .check-eyebrow")?.textContent || ""))) {
+      if (await ev(() => !!document.querySelector("main .check-gchk-cell") && !document.querySelector('main .check-gchk-cell[aria-pressed="true"], main .check-gchk-cell[aria-checked="true"]'))) { await tapSel("main .check-gchk-cell", 0, "첫 칸"); await seen("체크 · 분야 첫 칸 고름"); }
+      await next();
+    }
     else if (await ev(() => !!document.querySelector("main .check-more-title"))) { await seen("체크 · 다른 부위는 어떠세요?"); await next(); } // #132 부위를 다 마친 뒤
     else if (t === "어디가 불편하세요?") { await tapText("머리 · 얼굴", { exact: false }); await seen("체크 · 몸 그림 고름"); await next(); }
     else if (t === "그 밖에 불편한 곳") { await tapText("더 이상 불편한 곳이 없어요", { exact: false }); await next(); }
     else if (t === "가장 불편한 것 하나") { await tapSel("main .check-pri .check-map-row", 0, "첫 고민"); await seen("체크 · 1순위 고름"); await next(); }
     else if (t === "보통 몇 시에 자고 몇 시에 일어나세요?") { await next(); } // 하루 시계는 비워도 넘어간다 (질문 4개 · 사용자 결정 2026-12-21)
     else if (t === "진단받은 질환 · 해당하는 것 모두") { await tapText("없음"); await next(); }
-    else if (t === "마지막으로 확인해 주세요") { await shot("4-review"); await next(); await waitFn(() => document.querySelector("main h1")?.textContent === "체크를 보냈어요.", null); await tapText("처음 화면으로", { kind: "link" }); await waitFn(() => document.querySelector('[data-testid="check-card"]')?.dataset.state === "sent", null); }
+    else if (t === "마지막으로 확인해 주세요") { await next(); await waitFn(() => document.querySelector("main h1")?.textContent === "체크를 보냈어요.", null); await seen("체크를 보냈어요"); await tapText("처음 화면으로", { kind: "link" });
+      if (again) await K.see("상담 전 체크 완료"); else await waitFn(() => document.querySelector('[data-testid="check-card"]')?.dataset.state === "sent", null);
+      path.push("보냄"); }
     else if (await ev(() => !!document.querySelector("main details.check-group"))) {
       // 부위 화면: 첫 묶음을 펼쳐 첫 증상을 고른다
       if (await ev(() => !document.querySelector("main details.check-group").open)) await tapSel("main details.check-group summary", 0, "묶음 펼치기");
@@ -466,146 +552,100 @@ async function runCheck() {
   throw new Error("체크가 120화면 안에 끝나지 않아요");
 }
 
-// ───────────── 6단계: 점검 ─────────────
-/** 오늘의 점검을 끝까지. alert = 새 증상 '검은 변'(안전 신호 119) */
-async function runCheckIn({ alert }) {
-  await tapSel(tid("today-check"), 0, "오늘의 점검"); // 원문처럼 점검 날 칩이 링크
-  await waitSel(tid("checkin-count"));
-  let signal = "", n = 0;
-  for (let i = 0; i < 60; i++) {
-    if ((await h1()) === "점검을 보냈어요") return { n, signal };
-    await seen("점검 · " + (await ev(() => document.querySelector('[data-testid="checkin-count"]')?.textContent || "")));
-    if (alert && !signal && (await markBy(`return [...document.querySelectorAll("main button")].find((b)=>label(b)==="있어요") || null;`))) {
-      await tapText("있어요");
-      await next();
-      await seen("점검 · 새 증상 고르기");
-      await tapText("검은 변");
-      await waitSel(tid("safety-signal"));
-      signal = await ev(() => document.querySelector('[data-testid="safety-signal"]').dataset.level + " · " + document.querySelector('[data-testid="safety-signal"]').textContent.replace(/\s+/g, " ").slice(0, 30));
-      await seen("점검 · 안전 신호 119");
-      await shot("6-signal");
-      await next();
-    } else await answerAndNext();
-    n++;
-  }
-  throw new Error("점검이 60문항 안에 끝나지 않아요");
-}
-const notices = () => ev(() => [...document.querySelectorAll("main article")].map((a) => a.textContent.replace(/\s+/g, " ")));
-
+// ───────────── 6단계: 수령 완료 → 점검 → 다시 예약 → 두 번째 체크 ─────────────
+const store = (k) => K.stored(k);
+const CONSENT = "정보 이용에 동의해 주세요";
 async function journey() {
   await resetAndBook();
+  const name = R.who === "kid" ? "김하준" : "김지수";
+  let first, consent;
   await phase(`2단계 상담 전 체크(${R.start === "goal" ? "고민 분야로 시작" : "불편한 곳으로 시작"}${R.who === "kid" ? ` · 아이 · 보호자 곁에서 동의` : ""}) → 보내기`, async () => {
-    const path = await runCheck();
+    first = await runCheck();
     await seen("체크 보낸 홈");
-    await shot("5-sent");
-    const sent = await ev(() => Object.values(JSON.parse(localStorage.getItem("pharmacy-web:check.sent") || "{}"))[0]?.answers);
+    const sent = Object.values((await store("check.sent")) || {})[0]?.answers;
     if (!sent) throw new Error("보낸 답이 없어요");
     if (R.who === "kid" && sent.target !== "kid") throw new Error("대상: " + sent.target);
     if ((sent.start === "goal") !== (R.start === "goal")) throw new Error("갈래: " + sent.start);
-    return `${path.length}화면 · ${path.slice(0, 4).join(" → ")} …`;
+    if ((R.who === "kid") !== first.includes(CONSENT)) throw new Error(`첫 체크의 동의 화면: ${first.join(" → ")}`); // 아이는 보호자 동의, 본인은 앱 동의로 충분
+    consent = await store("link.consent");
+    return `${first.length}화면 · ${first.slice(0, 4).join(" → ")} …`;
   });
-  await phase("6단계 시연 페이지 '수령 완료'(14일치 · 오늘) → 복약 중 홈 → 2일 넘김 = 3일째 첫 반응", async () => {
-    const r = await demo("demo-pickup-done");
-    await waitSel(tid("course-home"));
-    await seen("복약 중 홈 1일째");
-    await advance(2);
-    await waitSel(tid("today-check"));
-    const t = await ev(() => document.querySelector('[data-testid="today-check"]').textContent);
-    if (!/3일째 · 첫 반응/.test(t)) throw new Error(t);
-    await seen("점검 날 홈");
-    await shot("5b-course-home");
+  await phase(`상담 · 수령 완료 → 6단계 홈 '${name}님 · 오늘 1일째' (디자인이 바뀐다)`, async () => {
+    if (await ev(() => !!document.querySelector(".s6"))) throw new Error("수령 전인데 6단계 틀이 있어요");
+    await K.pickup({ child: R.who === "kid" ? name : "" });
+    await K.h1(`${name}님 · 오늘 1일째`);
+    await K.see(["잡힌 예약이 없어요", "내 현재 상태 · 상담 날 기준"]);
+    await s6Design("6단계 홈 1일째");
+    if (R.large && !(await ev(() => document.documentElement.dataset.textSize === "large"))) throw new Error("글자 크게가 꺼졌어요");
+  });
+  await phase("6단계 탭 상담 · 내 경과 · 내 정보 — 동의를 다시 묻지 않고 받은 동의가 켜진 채", async () => {
+    for (const t of ["상담", "내 경과", "내 정보"]) { await K.tab(t); await s6Design(t); }
+    await K.gone("동의 내용을 한 번만 확인해 주세요"); // 동의 기록이 없는 손님에게만 뜨는 칸
+    if (R.who !== "kid") await K.flip("점검 알림 받기", true); // 필수만 동의한 손님은 꺼져 있다 — 켜야 점검을 답한다 (전체 동의한 아이 실행은 이미 켜짐)
+    else if (!(await K.isOn("점검 알림 받기"))) throw new Error("처음에 받은 알림 동의가 꺼져 보여요");
+    await K.tap("동의 내역");
+    await K.see("정보 동의 관리", ".s6-top");
+    const rows = await ev(() => [...document.querySelectorAll("main .s6-body li button[aria-pressed]")].map((b) => [b.textContent.replace(/\s+/g, " ").trim().slice(0, 24), b.getAttribute("aria-pressed") === "true"]));
+    const need = rows.filter(([t]) => t.startsWith("필수"));
+    if (!need.length || need.some(([, on]) => !on)) throw new Error("필수 동의가 꺼져 보여요: " + JSON.stringify(rows));
+    if (need.some(([t]) => t.includes("보호자")) !== (R.who === "kid")) throw new Error("보호자 동의 줄: " + JSON.stringify(rows));
+    await s6Design("동의 내역");
+    await K.tap("뒤로"); // 휴대폰의 동의 내역에는 아래 탭이 없다 (원문)
+    await K.h1("내 정보");
+    await K.tab("홈");
+    return `필수 ${need.length}줄 켜짐${R.who === "kid" ? " (보호자 동의 포함)" : ""}`;
+  });
+  await phase("3일째 점검: 답하기 → 보내기 → 홈의 현재 상태에 보인다", async () => {
+    await K.toDay(3);
+    await K.h1("오늘 3일째");
+    await K.openAnswer();
+    await K.h1(K.D[0]);
+    await s6Design("점검 불편");
+    await K.choose(K.D[0], 6, 1, 4);
+    await K.choose(K.D[1], 2, 2, 4);
+    await K.toSafety("편해졌어요");
+    await s6Design("점검 안전 확인");
+    await K.tap("보내기");
+    await K.h1("답변 고마워요");
+    await s6Design("점검 완료");
+    await K.tap("처음으로");
+    await K.h1("님 · ");
+    await K.scoresAre(6, 2);
+    await s6Design("점검 뒤 홈");
+  });
+  await phase("다시 '네이버 예약 들어옴' → 6단계 홈의 내 예약에 [상담 전 체크하기]", async () => {
+    await d.fill(tid("demo-naver-name"), "김지수");
+    await d.fill(tid("demo-naver-phone"), "010-1234-5678");
+    const r = await demo("demo-naver-booking");
+    if (!/확정/.test(r)) throw new Error("네이버 예약 " + r);
+    await K.see("상담 전 체크하기");
+    await s6Design("다시 예약한 홈");
     return r;
   });
-  await phase("점검: 새 증상 '검은 변' → 안전 신호 119 → 보내기 → 경보 · 홈에 경보", async () => {
-    const { n, signal } = await runCheckIn({ alert: true });
-    if (!signal.startsWith("119")) throw new Error("안전 신호: " + signal);
-    const alert = await ev(() => document.querySelector('[data-testid="alert-notice"]')?.textContent.replace(/\s+/g, " ") || "");
-    if (!/경보 · 약국이 연락드릴게요/.test(alert)) throw new Error("경보: " + alert);
-    await seen("점검 보낸 뒤(경보)");
-    await shot("7-alert");
-    await tapText("홈으로", { kind: "link" });
-    await waitSel(tid("course-home"));
-    if (!(await ev(() => !!document.querySelector('[data-testid="course-home"] [data-testid="alert-notice"]')))) throw new Error("홈에 경보가 없어요");
-    await seen("경보 홈");
-    return `${n}화면 · ${signal}`;
+  await phase("홈의 [상담 전 체크하기] → 상담 전 체크는 지금 디자인 → 두 번째 체크 보내기 → 6단계 홈 '상담 전 체크 완료'", async () => {
+    R.second = true;
+    R.appAsked = 0;
+    lastKey = "";
+    const again = await runCheck({ again: true });
+    R.second = false;
+    if (!R.nowAgain) throw new Error("두 번째 체크를 재지 못했어요");
+    await K.h1(`${name}님 · 오늘 3일째`);
+    await K.scoresAre(6, 2); // 두 번째 체크를 보내도 복약 기록은 그대로
+    await s6Design("두 번째 체크 보낸 홈");
+    const sent = Object.keys((await store("check.sent")) || {});
+    if (sent.length !== 2) throw new Error(`보낸 체크 ${sent.length}건`);
+    const now = await store("link.consent");
+    K.equal("앱 동의 기록(다시 받지 않음)", [now.req, now.at], [consent.req, consent.at]);
+    R.again = again;
+    return `${again.length - 1}화면 · ${again.slice(0, 5).join(" → ")} …`;
   });
-  await phase("시연 페이지 '연락 완료' → 홈 경보 사라짐", async () => {
-    const r = await demo("demo-contact");
-    if (!/경보 1건 연락 완료/.test(r)) throw new Error(r);
-    await waitFn(() => !document.querySelector('[data-testid="course-home"] [data-testid="alert-notice"]'), null, 10000);
-    await seen("연락 완료 뒤 홈");
-    return r;
+  await phase("처음에 한 앱 동의를 6단계에서 다시 묻지 않는다", async () => {
+    if (R.appAsked) throw new Error(`앱 동의 ${R.appAsked}줄을 다시 물어요`);
+    if (R.who !== "kid" && R.again.includes(CONSENT)) throw new Error(`'${CONSENT}'가 다시 나와요`);
   });
-  await phase("한약사에게 묻기 → 시연 페이지 '답 넣기' → 상담 '답변 완료' → 답 읽었어요 (홈 알림 카드 없음)", async () => {
-    await tapTab("상담");
-    await waitH1("상담");
-    await waitText("질문 남기기");
-    await seen("상담");
-    await tapText("질문 남기기", { kind: "link" });
-    await waitText("1 / 2");
-    await seen("질문 1/2");
-    await tapText("생활 · 식사");
-    await tapText("다음");
-    await waitText("2 / 2");
-    await tapText("커피 마셔도 되나요?");
-    await seen("질문 2/2");
-    await tapText("질문 보내기");
-    await waitH1("질문을 받았어요");
-    await seen("질문 보냄");
-    await tapText("질문 목록 보기", { kind: "link" });
-    await waitText("답변 대기");
-    await demo("demo-answer");
-    await tapTab("홈");
-    await waitSel(tid("course-home"));
-    if (await ev(() => /한약사가 질문에 답했어요/.test(document.querySelector("main").textContent) || !!document.querySelector('[aria-label="알림"]'))) throw new Error("홈에 알림 카드가 있어요 (#123: 원문은 알림톡)");
-    await seen("답 넣은 뒤 홈");
-    await tapTab("상담");
-    await waitText("답변 완료");
-    await seen("답 도착 상담");
-    await shot("8-answer");
-    await tapText("답 읽었어요");
-    await waitFn(() => !/답 읽었어요/.test(document.querySelector("main").textContent), null, 10000);
-    await seen("답 읽음");
-    return "질문 → 답 → 읽음";
-  });
-  await phase("9일 넘김 = 12일째 '이어서 받기' → 받을게요 → 맞춤 한약 이어서 받기 = 네이버 예약", async () => {
-    await tapTab("홈");
-    await waitSel(tid("course-home"));
-    await advance(9);
-    await waitSel(tid("continue-card"));
-    await waitFn(() => /약이 2일 뒤에 끝나요/.test(document.querySelector('[data-testid="continue-card"]').textContent), null, 10000);
-    await seen("이어서 받기 홈");
-    await shot("9-continue");
-    // 앱 동의에서 '전체 동의'(알림 선택 동의 포함)를 한 실행은 이어 받기 알림이 이미 켜져 있다 (#120)
-    const already = await ev(() => /언제든 끌 수 있어요/.test(document.querySelector('[data-testid="continue-card"]').textContent));
-    if (!already) await tapText("받을게요", { scope: tid("continue-card") });
-    else if (R.who !== "kid") throw new Error("필수 동의만 했는데 알림이 켜져 있어요");
-    await waitFn(() => /언제든 끌 수 있어요/.test(document.querySelector('[data-testid="continue-card"]').textContent), null, 10000);
-    // 네이버 예약을 새 탭으로 연다 — 누르지 않고 주소만 본다 (ADR 0003)
-    const link = await ev(() => { const a = [...document.querySelectorAll('[data-testid="continue-card"] a')].find((e) => e.textContent.trim() === "맞춤 한약 이어서 받기"); return a && { href: a.getAttribute("href"), target: a.target }; });
-    if (!link || !/^https:\/\/booking\.naver\.com\//.test(link.href) || link.target !== "_blank") throw new Error("맞춤 한약 이어서 받기 " + JSON.stringify(link));
-    return (already ? "알림 동의로 이미 켜짐 · " : "받을게요 · ") + link.href;
-  });
-  await phase("9일 넘김 = 21일째 다 드신 뒤 점검 → 내 경과 리포트 (홈 알림 카드 없음)", async () => {
-    await advance(9);
-    await waitSel(tid("today-check"));
-    const t = await ev(() => document.querySelector('[data-testid="today-check"]').textContent);
-    if (!/21일째 · 다 드신 뒤/.test(t)) throw new Error(t);
-    await seen("다 드신 뒤 점검 날 홈");
-    const { n } = await runCheckIn({ alert: false });
-    if (await ev(() => !!document.querySelector('[data-testid="alert-notice"]'))) throw new Error("경보가 났어요");
-    await seen("다 드신 뒤 점검 보냄");
-    await tapText("홈으로", { kind: "link" });
-    await waitSel(tid("course-home"));
-    const ns = await notices();
-    if (ns.some((x) => /경과 리포트가 왔어요/.test(x))) throw new Error("홈에 알림 카드가 있어요: " + ns.join(" / "));
-    await seen("리포트 보낸 뒤 홈");
-    await tapTab("내 경과");
-    await waitH1("내 경과");
-    await waitSel(".pg-report");
-    await seen("내 경과 리포트");
-    await shot("10-report");
-    return `${n}화면 · 리포트`;
+  // 보호자 동의는 지금 예약마다 따로 받는다 (src/client/index.ts check.guardian = 예약 id별 · #130). 예약을 넘어 이어 쓸지는 사용자가 정할 일이라 여기서는 티켓 글 그대로 잰다
+  if (R.who === "kid") await phase("처음에 한 보호자 동의를 두 번째 체크에서 다시 묻지 않는다", async () => {
+    if (R.again.includes(CONSENT)) throw new Error("같은 아이의 두 번째 예약에서 보호자 동의를 다시 받아요");
   });
 }
 
@@ -613,8 +653,10 @@ const fmt = (S) => `글자 ${S.minFont} · 입력 ${S.minInput === 99 ? "-" : S.
 const results = [];
 try {
   for (const run of runs) {
-    R = { ...run, broken: false, table: [], violations: [], focusStops: 0, focusHidden: [], focusObscured: [], keys: 0,
+    R = { ...run, broken: false, table: [], violations: [], n: 0, focus: 0, keys: 0, hidden: new Set(), hiddenShots: [], obscured: new Set(),
+      mixed: [], appAsked: 0, first: { colors: {}, radii: {}, fonts: {} }, nowScreens: 0, nowAgain: 0, s6Screens: 0, square: 0, round: 0, s6Radii: new Set(), whole: !run.mobile,
       stats: { screens: 0, minFont: 99, minInput: 99, minTap: 999, minGap: 999, minContrast: 99, infinite: 0 } };
+    K.R = R; // 6단계 도구도 같은 실행에 센다
     lastKey = "";
     await device(R.w, R.h, R.mobile);
     const t0 = Date.now();
@@ -623,13 +665,18 @@ try {
     const S = R.stats;
     const vOk = R.violations.length === 0;
     if (!vOk) failed = true;
-    log.push(`${vOk ? "OK  " : "FAIL"} ${R.name}: 기준 위반 ${R.violations.length}건 · ${S.screens}화면 · ${fmt(S)}` + (vOk ? "" : " :: " + R.violations.slice(0, 6).join(" / ")));
+    log.push(`${vOk ? "OK  " : "FAIL"} ${R.name}: 기준 위반 ${R.violations.length}건 · ${S.screens}화면 · ${fmt(S)}` + (vOk ? "" : " :: " + R.violations.join(" / ")));
     log.push(`     최솟값 위치: 글자 ${S.fontAt} | 대비 ${S.contrastAt} | 누르는 곳 ${S.tapAt} | 사이 ${S.gapAt}`);
+    if (R.nowScreens && !R.square) R.mixed.push("지금 디자인에 네모 테두리 단추가 하나도 없어요"); // 잣대가 헛돌지 않는지
+    if (R.s6Screens && !(R.s6Radii.has("20px") && R.s6Radii.has("28px") && R.round)) R.mixed.push("6단계에 둥근 칸 20px · 큰 단추 28px가 없어요");
+    const mOk = !R.mixed.length && R.nowAgain > 0; // 두 번째 체크까지 가야 다 잰 것
+    if (!mOk) failed = true;
+    log.push(`${mOk ? "OK  " : "FAIL"} ${R.name}: 디자인 안 섞임 — 지금 디자인 ${R.nowScreens}화면(6단계에서 다시 연 체크 ${R.nowAgain}) 네모 테두리 단추 ${R.square} · 6단계 ${R.s6Screens}화면 둥근 단추 ${R.round} · 모서리 ${[...R.s6Radii].join(" ")}` + (R.mixed.length ? " :: " + R.mixed.join(" / ") : ""));
     if (R.kb) {
-      const kOk = !R.focusHidden.length && !R.focusObscured.length && !R.broken;
+      const kOk = !R.hidden.size && !R.obscured.size && !R.broken;
       if (!kOk) failed = true;
-      log.push(`${kOk ? "OK  " : "FAIL"} ${R.name}: 포커스 멈춤 ${R.focusStops}곳 · 키 ${R.keys}번 · 포커스 안 보임 ${R.focusHidden.length} · 띠에 가림 ${R.focusObscured.length}` +
-        (R.focusHidden.length ? " :: 안 보임 " + R.focusHidden.join(", ") : "") + (R.focusObscured.length ? " :: 가림 " + R.focusObscured.join(", ") : ""));
+      log.push(`${kOk ? "OK  " : "FAIL"} ${R.name}: 포커스 멈춤 ${R.focus}곳 · 키 ${R.keys}번 · 포커스 안 보임 ${R.hidden.size} · 띠에 가림 ${R.obscured.size}` +
+        (R.hidden.size ? ` :: 안 보임 ${[...R.hidden].join(", ")} (${R.hiddenShots.join(" ")})` : "") + (R.obscured.size ? " :: 가림 " + [...R.obscured].join(", ") : ""));
     }
     results.push(R);
   }
@@ -637,10 +684,11 @@ try {
   await ev(() => { localStorage.removeItem("pharmacy-web.textSize"); document.documentElement.removeAttribute("data-text-size"); }).catch(() => {});
   await p.cdp("Emulation.clearDeviceMetricsOverride", {}).catch(() => {});
   console.log(log.join("\n"));
+  K.report();
   // 노트용 통과표
   console.log("\nTABLE | 실행 | " + (results[0]?.table.map(([n]) => n.split(" ")[0] + " " + (n.split(" ")[1] || "")).join(" | ") || "") + " | 걸린 시간");
   for (const r of results) console.log(`TABLE | ${r.name} | ${r.table.map(([, v]) => v).join(" | ")} | ${r.sec}s`);
-  for (const r of results) console.log(`MIN | ${r.name} | ${r.stats.screens}화면 | ${fmt(r.stats)}${r.kb ? ` | 포커스 ${r.focusStops}곳 · 키 ${r.keys}번` : ""}`);
+  for (const r of results) console.log(`MIN | ${r.name} | ${r.stats.screens}화면 | ${fmt(r.stats)}${r.kb ? ` | 포커스 ${r.focus}곳 · 키 ${r.keys}번` : ""}`);
   console.log("RESULT " + (failed ? "FAIL" : "PASS"));
   await task.finish({ keep: [] });
 }

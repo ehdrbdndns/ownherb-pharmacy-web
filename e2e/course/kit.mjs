@@ -97,14 +97,18 @@ export async function makeKit({ task, CFG, prefix }) {
     await K.clearSize();
     await p.cdp("Emulation.clearDeviceMetricsOverride", {}).catch(() => {});
     console.log(log.join("\n"));
+    K.report();
+    console.log("RESULT " + (K.failed ? "FAIL" : "PASS"));
+    await task.finish({ keep: [] });
+  };
+  /** 원문 값이라 실패로 치지 않고 보고만 하는 것 */
+  K.report = () => {
     for (const [k, label] of [["font", "글자 14px 미만"], ["contrast", "대비 4.5 미만"], ["tap", "누르는 곳 44px 미만"]]) {
       console.log(`보고 ${label}: ${small[k].size}`);
       for (const [what, where] of small[k]) console.log(`       ${what}  (${where})`);
     }
     console.log(`보고 잘린 글자 (원문 모양 — 사용자에게 물을 것): ${asks.size}`);
     for (const [why, what] of asks) console.log(`       ${why} :: ${what}`);
-    console.log("RESULT " + (K.failed ? "FAIL" : "PASS"));
-    await task.finish({ keep: [] });
   };
 
   // ───────────── 화면 재기 · 스크린샷 ─────────────
