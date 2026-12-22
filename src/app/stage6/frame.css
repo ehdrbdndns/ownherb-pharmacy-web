@@ -435,7 +435,7 @@
   }
 }
 
-/* 글자 크게 (:61720 · 단계 화면은 본문 통째로 1.2 :60230-60285). 위 줄 · 아래 줄은 그대로 */
+/* 글자 크게 (:61720 · 단계 화면은 본문 통째로 1.2 :60230-60285). 위 줄 · 아래 줄은 그대로. 동의 내역은 원문에서 커지지 않는다 (#142) */
 :root[data-text-size="large"] .s6-body:is([data-pad="home"], [data-pad="tab"], [data-pad="progress"]) .s6-pad {
   gap: var(--s6-px-7);
 }
@@ -444,6 +444,6 @@
   zoom: 1.18;
 }
 
-:root[data-text-size="large"] .s6-body:is([data-pad="consents"], [data-pad="condition"], [data-pad="step"], [data-pad="done"], [data-pad="sent"]) .s6-pad {
+:root[data-text-size="large"] .s6-body:is([data-pad="condition"], [data-pad="step"], [data-pad="done"], [data-pad="sent"]) .s6-pad {
   zoom: 1.2;
 }
