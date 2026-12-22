@@ -184,6 +184,7 @@
   --s6-motion-breath: 4.2s cubic-bezier(0.45, 0, 0.55, 1);
   --s6-motion-bloom-time: 1.3s;
   --s6-motion-bloom: 1.3s cubic-bezier(0.47, 0, 0.678, 0.64);
+  --s6-motion-step: 0.25s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
 .s6 [data-second="back"] {

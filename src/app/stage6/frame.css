@@ -85,6 +85,11 @@
   white-space: nowrap;
 }
 
+/* ‹ 없는 완료 화면: 제목이 둘째 줄 아래에 붙는다 (그려진 값 y100.98) */
+.s6-top[data-second="title"] .s6-top-title {
+  align-self: end;
+}
+
 /* 본문: 넘칠 때만 스크롤 */
 .s6-body {
   position: relative;

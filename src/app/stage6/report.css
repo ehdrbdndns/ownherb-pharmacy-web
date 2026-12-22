@@ -227,7 +227,6 @@
   font-size: var(--font-size-x14);
   font-weight: var(--s6-weight-bold);
   line-height: 1.2;
-  white-space: nowrap;
 }
 
 .s6-map-col small {
