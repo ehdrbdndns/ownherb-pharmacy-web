@@ -165,8 +165,12 @@
   box-shadow:
     0 24px 64px var(--s6-shade),
     inset 0 0 0 1px var(--s6-gold42);
-  outline: none;
   padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* 판 자체는 초점을 받아도 테두리를 그리지 않는다 (원문 .ds-dr-p :30364) */
+.s6-consents-veil > .s6-consents-panel:focus-visible {
+  outline: none;
 }
 
 /* 철회 창 */
