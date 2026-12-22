@@ -9,10 +9,13 @@
 //                         PC(앱 동의 건너뜀 → 체크 안에서): 여자 만 36세 · 다이어트 — 분야 카드 → 분야 체크 → 자세히 → 그 밖에 → (#110 하루 시계 · 생활 · 건강 · 안전) → 추가 안전 확인(먹고 토함) → 생리 · 임신 → 보내기
 //   (#109 길은 남자로 간다: 여자 만 15~55세는 확인 앞에 생리 · 임신 화면이 붙어서)
 //   화면마다: 가장 작은 글자 ≥ 14 · 입력 글자 ≥ 16 · 누르는 곳 ≥ 44 · 누르는 곳 사이 ≥ 8 · 대비 ≥ 4.5 · 가로 넘침 없음
-// 실행: e2e/run-e2e.sh check   (다른 worktree가 5180을 쓰면 APP=http://localhost:51xx)
+// 실행: e2e/run-e2e.sh check   일부만: CHECK_RUNS=mobile,goal-pc   (다른 포트: APP=http://127.0.0.1:52xx)
 const CFG = globalThis.E2E || {};
-const APP = CFG.app || "http://localhost:5180";
+const APP = CFG.app || "http://127.0.0.1:5211";
 const SHOTS = CFG.shots || "/tmp";
+
+const only = (CFG.checkRuns || "").split(",").map((x) => x.trim()).filter(Boolean);
+const run = (key) => !only.length || only.includes(key);
 
 const task = await taskSpace(`pharmacy-web e2e check ${Date.now()}`);
 const p = (await task.pages())[0] ?? (await task.newPage());
@@ -107,6 +110,7 @@ const measure = () => ev(() => {
   }
   return { minFont, minInputFont: minInputFont === 99 ? null : minInputFont, minTap: Math.round(minTap), tapWorst, minGap: Math.round(minGap), gapPair, minContrast: +minContrast.toFixed(2), worst, overflowX: document.documentElement.scrollWidth > innerWidth };
 });
+let designN = 0;
 const checkDesign = async (label) => {
   await p.waitForTimeout(300);
   const m = await measure();
@@ -117,7 +121,13 @@ const checkDesign = async (label) => {
   if (m.minGap < 8) bad.push(`누르는 곳 사이 ${m.minGap} (${m.gapPair})`);
   if (m.minContrast < 4.5) bad.push(`대비 ${m.minContrast} ${m.worst}`);
   if (m.overflowX) bad.push("가로 넘침");
-  if (bad.length) throw new Error(`${label}: ${bad.join(" · ")}`);
+  if (bad.length) {
+    // 기준 위반은 실패로 적고(스크린샷과 함께) 여정은 이어 간다 — 던지면 뒤 단계가 줄줄이 실패해 진짜 까닭이 묻힌다
+    failed = true;
+    const file = `${SHOTS}/check-DESIGN-${only.join("-")}${++designN}.png`;
+    await p.screenshot({ path: file, fullPage: true }).catch(() => {});
+    log.push(`FAIL 기준 위반 · ${label}: ${bad.join(" · ")} (${file})`);
+  }
   return `글자 ${m.minFont} · 누르는 곳 ${m.minTap} · 사이 ${m.minGap} · 대비 ${m.minContrast}`;
 };
 
@@ -153,6 +163,8 @@ const linkIn = async (consent = "all", name = "김지수") => {
 async function bookAndApprove(S, onb) {
   await step(`${S.name}: 처음으로 → 시연 페이지 '네이버 예약 들어옴' → 알림톡 링크 → 이름 · 번호 · 동의(${onb}) → '상담까지 n일' · 체크 칸 열림 · 탭 넷`, async () => {
     await p.goto(APP + "/", { timeout: 30000 });
+    const z = await ev(() => [innerWidth, devicePixelRatio, visualViewport.scale]); // 브라우저 배율이 100%가 아니면 잰 값이 틀리다
+    if (z.join() !== [S.w, S.mobile ? 3 : 1, 1].join()) throw new Error("브라우저 배율 " + z);
     await p.waitForSelector("main", { state: "visible", timeout: 15000 });
     await d.click(tid("demo-reset"), { label: "처음으로" });
     await linkIn(onb);
@@ -256,12 +268,20 @@ async function basics(S, { consent, sex = "남자", start = "어디가 아프신
     await p.screenshot({ path: `${SHOTS}/check-${S.key}-2b-basic.png`, fullPage: true });
     await next();
     await waitH1("무엇부터 이야기할까요?");
+    const byGoal = start.startsWith("상담");
     await press(start, { exact: false });
+    // 분야 탭을 누르면 [다음] 없이 바로 분야 카드가 펼쳐지고, 카드를 고르기 전에는 [다음]이 막힌다 (사용자 결정 2026-12-18)
+    if (byGoal) {
+      await p.waitForFunction(() => !!document.querySelector("main .check-goal-grid"), null, { timeout: 5000 });
+      const b = await nextBtn();
+      if (!b.disabled || b.hint !== "분야를 하나 골라 주세요") throw new Error("분야 고르기 전 [다음] " + JSON.stringify(b));
+    }
     const d2 = await checkDesign("무엇부터");
     await p.screenshot({ path: `${SHOTS}/check-${S.key}-3-start.png`, fullPage: true });
-    await next();
-    if (start.startsWith("상담")) await p.waitForFunction(() => !!document.querySelector("main .check-goal-grid"), null, { timeout: 15000 }); // 분야 카드 — 제목은 문 화면과 같다 (원문 ik-goal)
-    else await waitH1("어디가 불편하세요?");
+    if (!byGoal) {
+      await next();
+      await waitH1("어디가 불편하세요?");
+    }
     return `몸무게 ${bmi.w} · BMI ${bmi.v} · 칸 ${bmi.widths.join("/")} · ${dz} / ${d2}`;
   });
 }
@@ -273,9 +293,9 @@ const pressSel = async (sel, label) => {
   if (!ok) throw new Error(`${label || sel} 단추가 없어요 (화면: ${await h1()})`);
   await p.click(`[data-e2e="${id}"]`, { label: label || sel });
 };
-/** 1순위 고민 뒤 ~ 확인 앞 (#110): 하루 시계 → 생활 4화면 → 건강 · 질병 → 안전 7문항. via = 'usual'(잠만 칠함) | 'touch'(아래 칸 · 식사 칸도 고침) */
+/** 1순위 고민 뒤 ~ 확인 앞 (#110): 하루 시계 → 생활 4화면 → 건강 · 질병 → 안전 7문항. via = 'usual'(잠 · 커피 한 번) | 'touch'(아래 칸 · 식사 칸도 고침) */
 async function healthTail(S, via) {
-  await step(`${S.name}: 하루 시계 — ${via === "usual" ? "잠만 칠함" : "아래 칸 · 식사 칸도 고침"} (비워도 다음은 열림)`, async () => {
+  await step(`${S.name}: 하루 시계 — ${via === "usual" ? "잠 · 커피 한 번" : "아래 칸 · 식사 칸도 고침"} (비워도 다음은 열림)`, async () => {
     // 질문 4개 (사용자 결정 2026-12-21): 잠은 잠드는 · 일어나는 시각, 식사 · 커피 · 불편한 때는 원의 칸을 누른다
     await waitH1("보통 몇 시에 자고 몇 시에 일어나세요?");
     if ((await nextBtn()).disabled) throw new Error("하루 시계에서 다음이 막혀 있어요");
@@ -296,6 +316,7 @@ async function healthTail(S, via) {
     await p.screenshot({ path: `${SHOTS}/check-${S.key}-11-clock-mine.png`, fullPage: true });
     await next();
     await waitH1("커피 · 차는 몇 시에 드세요?");
+    if (via === "usual") await pressSel('main [aria-label^="10시 · "]', "10시 칸"); // 커피 한 번 — 예시 하루가 없어져(사용자 결정 2026-12-21) 직접 칠한다. 생활의 커피 답(caf 1)이 된다
     await next();
     await waitH1("불편이 특히 심한 때가 있나요?");
     await next();
@@ -385,6 +406,20 @@ const tapPart = async (k) => {
 // ── 고민 분야로 시작 (#111) 도우미 ──
 const waitH1Starts = (t) => p.waitForFunction((t) => (document.querySelector("main h1")?.textContent || "").startsWith(t), t, { timeout: 15000 });
 const sentAnswers = () => ev(() => Object.values(JSON.parse(localStorage.getItem("pharmacy-web:check.sent") || "{}"))[0]?.answers);
+/** 분야 추가 확인을 끝까지 넘긴다 — 칸 뒤의 번호 질문까지 화면 높이에 맞게 여러 화면으로 나뉜다 (사용자 결정 2026-12-18 · 2026-12-21). 화면마다 재고 찍는다. 질문은 답하지 않아도 넘어간다 */
+const goalPages = async (S, goal) => {
+  const now = () => ev(() => ["h1", ".check-eyebrow", ".check-body"].map((s) => document.querySelector("main " + s)?.textContent).join("|"));
+  const seen = [];
+  while ((await h1()) === goal) {
+    seen.push(await checkDesign(`분야 추가 확인 ${seen.length + 1}`));
+    await p.screenshot({ path: `${SHOTS}/check-${S.key}-goal-2-chk-${seen.length}.png`, fullPage: true });
+    if (seen.length > 8) throw new Error("분야 추가 확인이 끝나지 않아요");
+    const before = await now();
+    await next();
+    await p.waitForFunction((b) => ["h1", ".check-eyebrow", ".check-body"].map((s) => document.querySelector("main " + s)?.textContent).join("|") !== b, before, { timeout: 5000 });
+  }
+  return `${seen.length}화면 · ${seen.at(-1)}`;
+};
 /** 고른 증상 자세히 — 한 증상 한 화면 (사용자 결정 2026-12-21): 언제부터 · 며칠 · 얼마나를 한 화면에서 누르고 [다음] */
 const deepPath = async (since, days, sev) => {
   await press(since);
@@ -427,7 +462,7 @@ async function periodAndSend(S, pregQs) {
 
 try {
   // ── 휴대폰: 불편한 곳으로 시작 끝까지 ──
-  {
+  if (run("mobile")) {
     const S = SIZES[0];
     await device(S.w, S.h, S.mobile);
     await bookAndApprove(S, "required");
@@ -467,17 +502,22 @@ try {
       return `부위 7개 · ${dz}`;
     });
     await step(`${S.name}: 부위 안 증상 고르기 → 두통 언제부터 · 며칠 · 강도 (답해야 다음)`, async () => {
-      await p.click("main details.check-group > summary >> nth=0", { label: "묶음 펼치기" });
-      // 묶음을 펴면 원문처럼 찾기 · 맨 위 줄 · 그 밖에 · 바로 진료가 숨는다 (G-ik4 :35631)
-      await p.waitForFunction(() => !!document.querySelector("main details.check-group[open]") && !document.querySelector('main input[type="search"]'), null, { timeout: 5000 }).catch(() => {
-        throw new Error("묶음을 폈는데 찾기 칸이 보여요");
-      });
+      // 묶음은 그 자리에서 펼쳐지고 찾기 칸은 남는다 · 한 번에 한 묶음만 (사용자 결정 2026-12-21)
+      const groups = () => ev(() => [...document.querySelectorAll("main details.check-group")].map((e) => (e.open ? 1 : 0)).join(""));
+      for (const [n, want] of [[1, "01"], [0, "10"]]) {
+        await p.click(`main details.check-group > summary >> nth=${n}`, { label: "묶음 펼치기" });
+        await p.waitForFunction((w) => [...document.querySelectorAll("main details.check-group")].map((e) => (e.open ? 1 : 0)).join("") === w, want, { timeout: 5000 }).catch(async () => { throw new Error(`펼친 묶음 ${await groups()} — 기대 ${want}`); });
+        await p.waitForSelector('main input[type="search"]', { state: "visible", timeout: 5000 });
+      }
+      const dOpen = await checkDesign("부위(묶음 펼침)");
+      await p.screenshot({ path: `${SHOTS}/check-${S.key}-5a-group.png`, fullPage: true });
       await press("두통");
       await p.click("main details.check-group[open] > summary", { label: "묶음 접기" });
-      await p.waitForSelector('main input[type="search"]', { state: "visible", timeout: 5000 });
+      await p.waitForFunction(() => !document.querySelector("main details.check-group[open]"), null, { timeout: 5000 });
       // #110: 바로 진료가 먼저인 증상 → 안내 · 그 밖에 · 직접 쓰기
       await press("갑자기 아주 심한 두통");
       await p.waitForSelector(".ui-notice--danger", { state: "visible", timeout: 5000 });
+      await press("+ 목록에 없는 증상 적기"); // 직접 쓰기는 접혀 있다 (사용자 결정 2026-12-21)
       await p.fill('main input[maxlength="200"]', "눈이 자주 시려요");
       await p.screenshot({ path: `${SHOTS}/check-${S.key}-5b-urgent.png`, fullPage: true });
       const dUrg = await checkDesign("부위(위험 신호 안내)");
@@ -495,7 +535,7 @@ try {
       await p.screenshot({ path: `${SHOTS}/check-${S.key}-6-deep.png`, fullPage: true });
       await next();
       await waitEyebrow("마음 · 부위");
-      return `${dz} / 위험 신호 ${dUrg} / 증상 자세히 ${d2}`;
+      return `묶음 펼침 ${dOpen} / ${dz} / 위험 신호 ${dUrg} / 증상 자세히 ${d2}`;
     });
     await step(`${S.name}: 중간에 새로 고침해도 이어서 한다`, async () => {
       await press("잠들기 어려움");
@@ -575,7 +615,7 @@ try {
       const dz = await checkDesign("1순위 고민");
       await p.screenshot({ path: `${SHOTS}/check-${S.key}-7-pri.png`, fullPage: true });
       await next();
-      return d;
+      return dz;
     });
     await healthTail(S, "usual");
     await step(`${S.name}: 확인 → 보내기 → 홈 '체크를 보냈어요' · 핵심 18문항 · 불편 합계 · 안전 답`, async () => {
@@ -602,7 +642,7 @@ try {
   }
 
   // ── PC: 가운데 한 칸 · 불편한 곳 없어요 · 내 정보 선택 동의 ──
-  {
+  if (run("pc")) {
     const S = SIZES[1];
     await device(S.w, S.h, S.mobile);
     await bookAndApprove(S, "required");
@@ -620,7 +660,7 @@ try {
       const dz = await checkDesign("몸 그림 PC");
       await p.screenshot({ path: `${SHOTS}/check-${S.key}-4-body-none.png`, fullPage: true });
       await next();
-      return d;
+      return dz;
     });
     await healthTail(S, "touch");
     await step(`${S.name}: 확인 → 보내기`, async () => {
@@ -650,7 +690,7 @@ try {
     });
   }
   // ── 고민 분야로 시작 (#111) 휴대폰: 여자 · 소화 — 끝까지 ──
-  {
+  if (run("goal-mobile")) {
     const S = SIZES[0];
     await device(S.w, S.h, S.mobile);
     await bookAndApprove(S, "required");
@@ -671,16 +711,14 @@ try {
       await press("식후 더부룩함");
       await press("트림·신물이 올라옴"); // 갈래 칸은 체크하면 '어느 쪽이에요?'가 열린다 (원문 g06 꼴 · 사용자 결정 2026-12-18)
       await press("신물");
-      const dz = await checkDesign("분야 체크");
-      await p.screenshot({ path: `${SHOTS}/check-${S.key}-goal-2-chk.png`, fullPage: true });
-      await next();
+      const dz = await goalPages(S, "소화·숙취");
       await waitH1("‘식후 더부룩’ 증상은 어느 정도인가요?"); // 제목은 증상 이름 · 머리 '분야 · 증상 i / n' (사용자 결정 2026-12-21)
       await waitEyebrow("소화·숙취 · 증상 1 / 2");
       await deepPath("1달 안", "3~4일", "4");
       await waitH1("‘신물이 올라옴’ 증상은 어느 정도인가요?");
       await deepPath("1주 안", "매일", "8");
       await waitH1("그 밖에 불편한 곳");
-      return d;
+      return dz;
     });
     await step(`${S.name}(분야): 그 밖에 불편한 곳에 분야 체크 증상이 표시 → '더 이상 없어요' → 1순위`, async () => {
       // 원문 v1.5 preMap: '앞에서 답한 불편 n개' + 부위마다 가장 센 것 · 그 부위 조각에 색 (#132)
@@ -707,7 +745,7 @@ try {
   }
 
   // ── 고민 분야로 시작 (#111) PC: 여자 · 다이어트 — 추가 안전 확인(먹고 토함) ──
-  {
+  if (run("goal-pc")) {
     const S = SIZES[1];
     await device(S.w, S.h, S.mobile);
     await bookAndApprove(S, "required");
@@ -718,15 +756,13 @@ try {
       await waitH1("다이어트");
       await press("체중이 잘 늘어남");
       await press("살이 단단하지 않고 처지는 편");
-      const dz = await checkDesign("분야 체크 PC");
-      await p.screenshot({ path: `${SHOTS}/check-${S.key}-goal-2-chk.png`, fullPage: true });
-      await next();
+      const dz = await goalPages(S, "다이어트");
       await waitH1("‘몸무게가 자꾸 늚’ 증상은 어느 정도인가요?");
       await deepPath("1년 넘게", "매일", "5");
       await waitH1("그 밖에 불편한 곳");
       await press("더 이상 불편한 곳이 없어요", { exact: false });
       await next();
-      return d;
+      return dz;
     });
     await healthTail(S, "touch");
     await step(`${S.name}(분야): 추가 안전 확인(먹고 토함) → 생리 · 임신 → 보내기`, async () => {
@@ -746,7 +782,7 @@ try {
   }
 
   // ── 다른 분이 방문할 거예요 (#130) 휴대폰: 이름 · 번호('-' 저절로) → 사전 체크 전달하기 → 예약자가 그분으로 → 보낸 뒤 → 앱 홈 잠긴 칸 ──
-  {
+  if (run("other")) {
     const S = SIZES[0];
     await device(S.w, S.h, S.mobile);
     await bookAndApprove(S, "required");

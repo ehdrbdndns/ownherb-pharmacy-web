@@ -34,7 +34,7 @@ const KNOWN_CLIPS = [
 const kst = (ms) => new Date(ms + 9 * 3600e3).toISOString().slice(0, 10);
 
 export async function makeKit({ task, CFG, prefix }) {
-  const APP = CFG.app || "http://127.0.0.1:5210", SHOTS = CFG.shots || "/tmp";
+  const APP = CFG.app || "http://127.0.0.1:5211", SHOTS = CFG.shots || "/tmp";
   const p = (await task.pages())[0] ?? (await task.newPage()); // 고객 탭
   const d = await task.newPage(); // 시연 페이지 탭 — 상담실이 할 일. 누르면 고객 탭이 새로 고침 없이 바뀐다
   await p.cdp("Emulation.setFocusEmulationEnabled", { enabled: true });
@@ -149,6 +149,22 @@ export async function makeKit({ task, CFG, prefix }) {
     }
     const bad = [...m.overflow.map((x) => "가로 넘침 " + x), ...m.clipped.map((x) => "잘린 글자 " + x), ...m.split.map((x) => `두 줄로 갈라진 숫자 ${x}`), ...m.errs, ...(m.odd ? [`이상한 글 '${m.odd}'`] : [])];
     if (bad.length) throw new Error(`${name}: ${bad.join(" / ")}`);
+  };
+  /** 이 글이 두 줄로 갈라지지 않았는가 (본문의 글 한 덩이 안에서) */
+  K.oneLine = async (t) => {
+    const n = await ev((t) => {
+      const w = document.createTreeWalker(document.querySelector("main"), NodeFilter.SHOW_TEXT);
+      for (let x = w.nextNode(); x; x = w.nextNode()) {
+        const i = x.data.replace(/\u00a0/g, " ").indexOf(t);
+        if (i < 0 || !x.parentElement.getClientRects().length) continue;
+        const r = document.createRange();
+        r.setStart(x, i);
+        r.setEnd(x, i + t.length);
+        return new Set([...r.getClientRects()].map((q) => Math.round(q.y))).size;
+      }
+      return 0;
+    }, t);
+    if (n !== 1) throw new Error(n ? `'${t}'이(가) ${n}줄로 갈라져요` : `'${t}'이(가) 안 보여요`);
   };
   /** 새로 고쳐도 같은 글이 보이는가 */
   K.survives = async () => {

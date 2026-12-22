@@ -5,7 +5,7 @@
 //   + 끝없는 애니메이션 없음 · 동작 줄이기를 켜면 transition · animation 시간이 모두 0.
 // 실행: e2e/run-e2e.sh parts
 const CFG = globalThis.E2E || {};
-const APP = CFG.app || "http://localhost:5180";
+const APP = CFG.app || "http://127.0.0.1:5211";
 const SHOTS = CFG.shots || "/tmp";
 
 const task = await taskSpace(`pharmacy-web e2e parts ${Date.now()}`);

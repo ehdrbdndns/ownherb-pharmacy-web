@@ -6,7 +6,7 @@
 //       STATES=home,ask-1$ 처럼 이름(정규식, 쉼표)으로 일부만 · APP=http://127.0.0.1:5207
 // 결과: $SHOTS/compare/<상태>.orig.png · .ours.png(스크롤되면 .bottom도) · <상태>.json · small.json(작은 글자 · 단추 · 대비 목록)
 const CFG = globalThis.E2E || {};
-const APP = CFG.app || "http://127.0.0.1:5180", OUT = (CFG.shots || "/tmp") + "/compare", DIR = CFG.dir, ORIGINAL = CFG.original;
+const APP = CFG.app || "http://127.0.0.1:5211", OUT = (CFG.shots || "/tmp") + "/compare", DIR = CFG.dir, ORIGINAL = CFG.original;
 const fs = await import("node:fs/promises"), { existsSync } = await import("node:fs");
 const stop = (why) => { console.log("FAIL " + why + "\nRESULT FAIL"); };
 

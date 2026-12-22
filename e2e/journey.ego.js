@@ -7,10 +7,10 @@
 //   실행 5번: 휴대폰 · PC × 글자 보통, 휴대폰 · PC × 글자 크게(앱 연결 뒤 내 정보 '글자 크게 보기' — 앱 시작 · 연결 · 동의는 보통 크기로 잼), PC 키보드만(Tab · Shift+Tab · Enter · Space · 글자 입력)
 //   화면이 바뀔 때마다 고객 탭을 잰다: 가장 작은 글자 ≥ 14 · 입력 글자 ≥ 16 · 대비 ≥ 4.5 · 누르는 곳 ≥ 44 · 누르는 곳 사이 ≥ 8 · 가로 넘침 없음 · 끝없이 도는 애니메이션 0
 //   키보드 실행은 멈춘 곳마다 포커스 표시(:focus-visible + 외곽선 2px 이상)와 고정 띠(아래 탭 · [다음] 띠)에 가리지 않는지도 잰다.
-// 실행: e2e/run-e2e.sh journey   (다른 worktree가 5180을 쓰면 APP=http://localhost:51xx)
+// 실행: e2e/run-e2e.sh journey   (다른 포트: APP=http://127.0.0.1:52xx)
 //       일부 실행만: JOURNEY_RUNS=mobile,pc-keyboard e2e/run-e2e.sh journey   (키: mobile · pc · mobile-large · pc-large · pc-keyboard)
 const CFG = globalThis.E2E || {};
-const APP = CFG.app || "http://localhost:5180";
+const APP = CFG.app || "http://127.0.0.1:5211";
 const SHOTS = CFG.shots || "/tmp";
 
 const RUNS = [

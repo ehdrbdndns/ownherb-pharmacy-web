@@ -91,6 +91,8 @@ function DoseCard({ tang, dose, branch, tel }: { tang: boolean } & Pick<ConsultV
         </SmallButton>
       </S6Card>
     );
+  // 하루 세 번부터의 글은 원문에 없는 우리 글이라 '식후 30분'을 한 줄에 붙여 둔다 ('분'만 다음 줄로 떨어지지 않게). 원문 글인 하루 두 번은 그대로
+  const keep = dose.when.split(" · ").length > 2;
   return (
     <S6Card>
       <CardRow>
@@ -102,7 +104,7 @@ function DoseCard({ tang, dose, branch, tel }: { tang: boolean } & Pick<ConsultV
       <div className="s6-consult-dose">
         <div>
           <b>{dose.times}</b>
-          <span>{dose.when}</span>
+          <span data-keep={keep || undefined}>{keep ? dose.when.replace(/ (?=\d+분)/g, "\u00a0") : dose.when}</span>
         </div>
         <div>
           <b>1팩 100ml</b>

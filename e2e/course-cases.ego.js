@@ -283,6 +283,7 @@ async function three() {
     await see(["맞춤 한약 탕", "하루 3번", "아침 · 점심 · 저녁 식후 30분"]);
     await gone("하루 2번");
     await seen("상담 하루 3번");
+    await K.oneLine("식후 30분");
     await survives();
   });
   await phase("정을 받은 손님: 탕 복용법 대신 복약 안내서와 전화", async () => {

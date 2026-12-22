@@ -8,7 +8,7 @@
 //   화면마다: 가장 작은 글자 ≥ 14 · 입력 글자 ≥ 16 · 누르는 곳 ≥ 44 · 누르는 곳 사이 ≥ 8 · 대비 ≥ 4.5 · 가로 넘침 없음
 // 실행: e2e/run-e2e.sh onboarding   (스크린샷: SHOTS=/절대/경로 e2e/run-e2e.sh onboarding)
 const CFG = globalThis.E2E || {};
-const APP = CFG.app || "http://localhost:5180";
+const APP = CFG.app || "http://127.0.0.1:5211";
 const SHOTS = CFG.shots || "/tmp";
 
 const task = await taskSpace(`pharmacy-web e2e onboarding ${Date.now()}`);

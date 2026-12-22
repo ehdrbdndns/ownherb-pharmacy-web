@@ -42,6 +42,10 @@
   font-size: var(--font-size-x14);
 }
 
+.s6-consult-dose [data-keep] {
+  word-break: keep-all;
+}
+
 /* 주의 두 줄 (:61956-61957) */
 .s6-consult-warn {
   display: flex;

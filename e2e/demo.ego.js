@@ -5,7 +5,7 @@
 //   (새로 고침 없음 = p의 window에 심어 둔 표시가 그대로 남는다)
 // 실행: e2e/run-e2e.sh demo
 const CFG = globalThis.E2E || {};
-const APP = CFG.app || "http://localhost:5180";
+const APP = CFG.app || "http://127.0.0.1:5211";
 const SHOTS = CFG.shots || "/tmp";
 
 const task = await taskSpace(`pharmacy-web e2e demo ${Date.now()}`);

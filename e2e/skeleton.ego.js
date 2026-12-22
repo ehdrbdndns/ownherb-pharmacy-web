@@ -4,10 +4,10 @@
 //   → 시연 페이지 '날짜 넘기기'가 홈 날짜를 옮기고 새로 고침 뒤에도 남는다 → '처음으로'가 앱 시작 · 날짜를 되돌린다 → 탭 이동.
 //   시연은 같은 작업 공간의 두 번째 탭(d = /demo)에서 누르고, 고객 탭(p)은 새로 고침 없이 바뀐다 (2026-12-15).
 // 실행: e2e/run-e2e.sh skeleton  (또는 직접)
-//   { echo 'globalThis.E2E={app:"http://localhost:5180",shots:"/절대/경로"}'; cat e2e/skeleton.ego.js; } | ego-browser nodejs
+//   { echo 'globalThis.E2E={app:"http://127.0.0.1:5211",shots:"/절대/경로"}'; cat e2e/skeleton.ego.js; } | ego-browser nodejs
 // 출력: 단계마다 "OK   …" / "FAIL …", 마지막 줄 "RESULT PASS|FAIL". run-e2e.sh가 RESULT로 성패를 정한다.
 const CFG = globalThis.E2E || {};
-const APP = CFG.app || "http://localhost:5180";
+const APP = CFG.app || "http://127.0.0.1:5211";
 const SHOTS = CFG.shots || "/tmp";
 const SPACE_NAME = `pharmacy-web e2e skeleton ${Date.now()}`;
 

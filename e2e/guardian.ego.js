@@ -6,9 +6,9 @@
 //   사용자 결정(2026-12-21): 보호자 휴대폰 문자 동의(요청 · 기다림 · 다시 보내기 · 시연 '보호자 동의함')는 뺐다 — 보호자가 곁에서 동의한다.
 //   PC:   본인 예약 → 대상 본인 그대로 → 생년월일이 만 10세 → 생년월일 아래 안내 → 보호자 동의 → [필수] 보호자 동의 체크 → 기본정보(앱 동의는 연결 때 받음) · 가운데 한 칸
 //   화면마다: 가장 작은 글자 ≥ 14 · 입력 글자 ≥ 16 · 누르는 곳 ≥ 44 · 누르는 곳 사이 ≥ 8 · 대비 ≥ 4.5 · 가로 넘침 없음
-// 실행: e2e/run-e2e.sh guardian   (다른 worktree가 5180을 쓰면 APP=http://localhost:51xx)
+// 실행: e2e/run-e2e.sh guardian   (다른 포트: APP=http://127.0.0.1:52xx)
 const CFG = globalThis.E2E || {};
-const APP = CFG.app || "http://localhost:5180";
+const APP = CFG.app || "http://127.0.0.1:5211";
 const SHOTS = CFG.shots || "/tmp";
 
 const task = await taskSpace(`pharmacy-web e2e guardian ${Date.now()}`);

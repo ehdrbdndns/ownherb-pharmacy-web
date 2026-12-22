@@ -3,7 +3,7 @@
 //   글자 보통 스크린샷을 <화면>-<안>-<mobile|pc>.png 로 남긴다 (전체 길이).
 // 실행: SHOTS=/저장/폴더 e2e/run-e2e.sh mockups
 const CFG = globalThis.E2E || {};
-const APP = CFG.app || "http://localhost:5180";
+const APP = CFG.app || "http://127.0.0.1:5211";
 const SHOTS = CFG.shots || "/tmp";
 const SCREENS = ["check", "home", "pc"];
 const OPTIONS = ["a", "b", "c"];
