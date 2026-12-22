@@ -13,7 +13,7 @@
 | 빌드 | `npm run build` | `tsc -b` + `vite build` → `dist/` |
 | 걷어 낸 상태 확인 | `npm run check:removable` | 가짜 구현 · 시연 페이지를 지운 사본으로 타입 검사 · 빌드 · 시연 흔적 검사. 방법은 [remove-mock.md](remove-mock.md) |
 | API 타입 문서 다시 만들기 | `npm run docs:api` | `src/api/*.ts` → `docs/api-types.md`. 타입을 고쳤다면 실행 |
-| 브라우저 e2e | `npm run e2e` | 아래. ego-browser 필요, 약 7분 |
+| 브라우저 e2e | `npm run e2e` | 아래. ego-browser 필요, 약 5분 + 6단계 여정 1분 20초 |
 
 전달 전 점검 한 줄: `npm test && npm run typecheck && npm run build && npm run check:removable` (모두 종료 코드 0).
 
