@@ -182,6 +182,48 @@ describe("내 예약 · 상담 전 체크하기", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "상담 전 체크하기" })).toBeDisabled());
     expect(part("내 예약")).toHaveTextContent("예약 확정 문자를 받은 이민수 님 휴대폰에서");
   });
+
+  it("다른 분 예약이 더 가까워도 내가 체크할 예약을 보이고, 체크도 그 예약의 것이다", async () => {
+    const mock = received();
+    mock.demo.naverBooking({ date: "2026-12-22", time: "15:00" });
+    const [other] = await mock.api.booking.mine();
+    await mock.api.booking.changeTarget(other.id, { kind: "다른 분", name: "이민수", phone: "01099998888" });
+    mock.demo.naverBooking({ date: "2026-12-24", time: "11:00" });
+    renderApp({ mock });
+    await home();
+    expect(part("내 예약")).toHaveTextContent("12/24 11:00");
+    expect(screen.getByRole("button", { name: "상담 전 체크하기" })).toBeEnabled();
+    expect(await mock.api.check.status()).toMatchObject({ state: "ready", bookingId: (await mock.api.booking.mine()).find((b) => b.date === "2026-12-24")!.id });
+  });
+
+  it("오늘 예약은 시각이 지나도 그날 하루 보인다. 체크는 열 수 없다. 다음 날에는 없다", async () => {
+    const mock = received();
+    mock.demo.naverBooking({ date: "2026-12-14", time: "15:00" });
+    const minutes = (n: number) => mock.store.set("clock.offsetMs", n * 60_000);
+    minutes(61); // 15:01
+    renderApp({ mock });
+    await home();
+    expect(part("내 예약")).toHaveTextContent("오늘 15:00재방문 · 현대백화점 판교점 지하 1층");
+    expect(screen.queryByRole("button", { name: /상담 전 체크/ })).toBeNull();
+    act(() => {
+      minutes(24 * 60);
+      mock.notify();
+    });
+    await waitFor(() => expect(part("내 예약")).toHaveTextContent("잡힌 예약이 없어요"));
+  });
+
+  it("지난 오늘 예약과 다른 분의 다음 예약이 함께 있으면 오늘 예약을 보이고, 다른 분의 체크 안내를 붙이지 않는다", async () => {
+    const mock = received();
+    mock.demo.naverBooking({ date: "2026-12-22", time: "15:00" });
+    const [other] = await mock.api.booking.mine();
+    await mock.api.booking.changeTarget(other.id, { kind: "다른 분", name: "이민수", phone: "01099998888" });
+    mock.demo.naverBooking({ date: "2026-12-14", time: "15:00" });
+    mock.store.set("clock.offsetMs", 61 * 60_000);
+    renderApp({ mock });
+    await home();
+    expect(part("내 예약")).toHaveTextContent("오늘 15:00");
+    expect(part("내 예약")).not.toHaveTextContent("이민수");
+  });
 });
 
 describe("여기까지 보내기로 돌아온 홈", () => {
@@ -310,6 +352,25 @@ describe("점검 보내기", () => {
     await h1("답변 고마워요");
   });
 
+  it("저장됐는데 응답을 못 받아 다시 보내면 처음 보낸 것과 같은 결과를 본다. 기록은 하나다", async () => {
+    const mock = alertsOn(received());
+    mock.demo.advanceDays(6);
+    const { answer: save } = mock.api.course;
+    vi.spyOn(mock.api.course, "answer").mockImplementationOnce(async (a) => {
+      await save(a);
+      throw new Error("응답을 못 받음");
+    });
+    answer(mock, checkIn(3, [8, 3]));
+    const { user } = renderApp({ mock });
+    await openAnswer(user);
+    await sendCheckIn(user, [9, 3], "비슷해요", [/묽은 변/]);
+    expect(await screen.findByText(FAILED)).toBeInTheDocument();
+    await user.click(button("보내기"));
+    await h1("답변 고마워요");
+    expect(screen.getByText("한약사가 오늘 안에 직접 연락드릴게요.")).toBeInTheDocument();
+    expect((await mock.api.course.info())!.answers).toHaveLength(2);
+  });
+
   it("답할 점검이 없는데 주소로 열면 홈으로 간다", async () => {
     renderApp({ mock: alertsOn(received()), path: "/check-in" });
     await home();
@@ -394,6 +455,59 @@ describe("한약사에게 묻기", () => {
     first.unmount();
     renderApp({ mock, path: `/consult/asked/${q.id}` });
     expect(await screen.findByText("14:30까지 답변이 알림톡으로 와요.")).toBeInTheDocument();
+  });
+
+  it("500자까지만 쳐진다 — 쓴 글이 말없이 잘려 가지 않는다", async () => {
+    const mock = received();
+    const { user } = renderApp({ mock, path: "/consult/ask" });
+    await user.click(await screen.findByRole("button", { name: "복용 방법" }));
+    await user.click(button("다음"));
+    const box = await screen.findByRole("textbox", { name: "질문 내용" });
+    await user.click(box);
+    await user.paste("가".repeat(700));
+    expect(box).toHaveValue("가".repeat(500));
+    await user.click(button("질문 보내기"));
+    await h1("질문을 받았어요");
+    expect((await mock.api.course.info())!.questions[0].text).toBe("가".repeat(500));
+  });
+
+  it("보낸 뒤 다시 불러오지 못해도 접수 화면이 보낸 질문으로 뜬다 — 다시 불러오면 상담 탭에도 있다", async () => {
+    const mock = received();
+    const ask = vi.spyOn(mock.api.course, "ask");
+    const { user } = renderApp({ mock, path: "/consult/ask" });
+    await user.click(await screen.findByRole("button", { name: "불편·부작용" }));
+    await user.click(button("다음"));
+    await user.click(await screen.findByRole("button", { name: "두드러기가 났어요" }));
+    // 보낸 직후의 불러오기는 끊기고, 화면이 바뀐 뒤의 불러오기는 아직 오지 않는다
+    const { info } = mock.api.course;
+    let back = () => {};
+    const online = new Promise<void>((r) => (back = r));
+    vi.spyOn(mock.api.course, "info").mockRejectedValueOnce(new Error("끊김")).mockImplementation(async () => (await online, info()));
+    await user.click(button("질문 보내기"));
+    await h1("질문을 받았어요");
+    expect(screen.getByText("14:30까지 답변이 알림톡으로 와요.")).toBeInTheDocument();
+    await act(async () => back());
+    await h1("질문을 받았어요");
+    await user.click(button("처음으로"));
+    await home();
+    await user.click(tab("상담"));
+    await h1("상담");
+    expect(await screen.findByText("두드러기가 났어요")).toBeInTheDocument();
+    expect(ask).toHaveBeenCalledTimes(1);
+  });
+
+  it("다른 사람의 약을 받으면 앞 사람의 질문은 보이지 않는다. 같은 사람의 다음 약이면 남는다", async () => {
+    const mock = received();
+    await mock.api.course.ask({ cat: "life", text: "커피 마셔도 되나요?" });
+    renderApp({ mock, path: "/consult" });
+    expect(await screen.findByText("커피 마셔도 되나요?")).toBeInTheDocument();
+    const next = (p: Partial<PickupInput>) => act(async () => void mock.demo.completePickup({ preset: "tang-2", days: 30, receivedOn: "2026-12-14", ...p }));
+    await next({});
+    expect(await screen.findByText(/30일치/)).toBeInTheDocument();
+    expect(screen.getByText("커피 마셔도 되나요?")).toBeInTheDocument();
+    await next({ forChild: "김하준" });
+    expect(await screen.findByText("아직 문의가 없어요 · 2시간 안에 답해 드려요")).toBeInTheDocument();
+    expect(screen.queryByText("커피 마셔도 되나요?")).toBeNull();
   });
 
   it("없는 질문의 접수 화면은 상담 탭으로", async () => {

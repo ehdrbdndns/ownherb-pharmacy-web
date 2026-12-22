@@ -3,7 +3,7 @@
 // 시연 답 문장 원천: 새 기준 raw/assignment/v3/ownherb-pharmacy-v13.15R.html:6168 (QANS) — 질문과 상관없이 맞는 일반 문장으로 줄임
 import { ApiError } from "../api/errors";
 import type { Course, CourseApi, Question, QuestionCategory } from "../api/types";
-import { ASK_CATEGORIES } from "../rules/stage6/ask";
+import { ASK_CATEGORIES, ASK_MAX } from "../rules/stage6/ask";
 import { type MockContext } from "./context";
 
 /**
@@ -38,8 +38,9 @@ export function createAskMock(ctx: MockContext) {
     ask: async ({ cat, text }) => {
       if (!store.get<Course>("course.current")) throw new ApiError("conflict", "복약 중에 질문할 수 있어요");
       if (!ASK_CATEGORIES.some((c) => c.id === cat)) throw new ApiError("invalid-input", "무엇이 궁금한지 골라 주세요");
-      const body = (text ?? "").trim().slice(0, 500);
+      const body = (text ?? "").trim();
       if (!body) throw new ApiError("invalid-input", "질문 내용을 적어 주세요");
+      if (body.length > ASK_MAX) throw new ApiError("invalid-input", `질문은 ${ASK_MAX}자까지 적을 수 있어요`);
       const q: Question = {
         id: ctx.newId("q"),
         cat,

@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { errorMessage } from "../../../api/errors";
 import type { QuestionCategory } from "../../../api/types";
-import { ASK_CATEGORIES } from "../../../rules/stage6/ask";
+import { ASK_CATEGORIES, ASK_MAX } from "../../../rules/stage6/ask";
 import { NUM, S6Frame, S6Toast, StepFoot, StepProgress, StepQuestion } from "..";
 import "./ask.tokens.css";
 import "./ask.css";
@@ -129,7 +129,7 @@ export function AskView({ discomforts, hours, onBack, onSend, defaultStep = 1, d
           <label className="s6-ask-label" htmlFor={textId}>
             질문 내용
           </label>
-          <textarea id={textId} className="s6-ask-text" placeholder="예: 저녁 약을 빼먹었어요" value={text} onChange={(e) => setText(e.target.value)} />
+          <textarea id={textId} className="s6-ask-text" maxLength={ASK_MAX} placeholder="예: 저녁 약을 빼먹었어요" value={text} onChange={(e) => setText(e.target.value)} />
           {/* 사용자 결정(2026-12-22) 결정 14: 원문의 '사진 1장 첨부' 줄은 사진 기능을 만들 때까지 숨긴다 (원문 :6569-6570) */}
           {cat === "side" ? (
             <p className="s6-ask-note" data-side>

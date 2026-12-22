@@ -12,6 +12,9 @@ export const ASK_CATEGORIES: { id: QuestionCategory; label: string; examples: st
   { id: "etc", label: "기타", examples: ["리포트를 다시 받고 싶어요"] },
 ];
 
+/** 질문 글의 길이 한도 — 화면은 여기까지만 쳐지고, 서버는 넘치면 받지 않는다 */
+export const ASK_MAX = 500;
+
 /** 접수 화면의 시각들. 원문 그대로 보낸 때 + 30분(불편·부작용) 또는 2시간 — 영업시간은 따지지 않는다 */
 export function askReceipt(askedAt: string, cat: QuestionCategory): { asked: string; answerBy: string; within: string } {
   const side = cat === "side";

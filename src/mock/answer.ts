@@ -9,6 +9,9 @@ import { checkInContext, needsContact, type CheckInAnswer } from "../rules/stage
 import { answeredChecks } from "../rules/stage6/progress";
 import type { MockContext } from "./context";
 
+/** 점검 답의 내용 전부. 안전 확인은 키 순서와 상관없이 견준다 */
+const contentOf = ({ day, scores, overall, safety, missed }: CheckInAnswer) => JSON.stringify([day, scores, overall, Object.entries(safety ?? {}).sort(), missed && [missed.day, missed.scores]]);
+
 /** document = 지금 복약 문서 (수령 완료 전이면 null) */
 export function createAnswerMock(ctx: MockContext, document: () => CourseDocument | null): Pick<CourseApi, "answer" | "setAlerts"> {
   const { store } = ctx;
@@ -18,6 +21,9 @@ export function createAnswerMock(ctx: MockContext, document: () => CourseDocumen
     if (!doc) throw new ApiError("conflict", "약을 받은 뒤에 남길 수 있어요");
     return doc;
   };
+
+  /** 이미 받은 것과 똑같은 점검 답인가 — 저장됐는데 응답을 못 받은 손님이 다시 보낸 것 */
+  const alreadySaved = (a: CheckInAnswer) => list().some((x) => x.kind === "check-in" && contentOf(x) === contentOf(a));
 
   /** 받을 수 있는 점검인가 (이미 답함 · 아직 오지 않음 · 없는 날) → 답이 다 있고 범위 안인가 */
   const verifyCheckIn = (doc: CourseDocument, a: CheckInAnswer, scoresOk: (xs: unknown) => boolean) => {
@@ -34,6 +40,7 @@ export function createAnswerMock(ctx: MockContext, document: () => CourseDocumen
   return {
     answer: async (a) => {
       const doc = mustCourse();
+      if (a.kind === "check-in" && alreadySaved(a)) return { contact: needsContact(a) };
       const scoresOk = (xs: unknown) => Array.isArray(xs) && xs.length === doc.discomforts.length && xs.every((v) => Number.isInteger(v) && v >= 0 && v <= 10);
       if (a.kind === "check-in") verifyCheckIn(doc, a, scoresOk);
       if (!scoresOk(a.scores)) throw new ApiError("invalid-input", "답하지 않은 문항이 있어요");

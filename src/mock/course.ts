@@ -2,7 +2,7 @@
 // 규칙 원천: consult-app/src/domain/course.ts (newCourse · courseRows · SLOT_W)를 새 기준으로 고침. 점검 일정은 src/rules/course/schedule.ts.
 // 저장 키: course.current (복약 문서 하나) · booking.list (수령 때 그때까지의 진행 중 예약을 모두 '완료'로).
 //   course.info (복약 문서에 더하는 것 — 불편 · 처방 · 한약사 · 지점 …) · course.answers (점검 · 지금 컨디션 기록. 넣는 곳은 answer.ts)
-// 새로 수령하면 앞 복약의 답(course.answers)을 비운다 — 기록은 복약 문서마다 새로 시작한다
+// 새로 수령하면 앞 복약의 답(course.answers)을 비운다 — 기록은 복약 문서마다 새로 시작한다. 질문(course.questions)은 다른 사람의 복약일 때만 비운다
 import type { Booking, CheckAnswers, Course, CourseAnswer, CourseApi, CourseDocument, CourseDose, Prescription, Question, Stage6CourseInfo } from "../api/types";
 import { isOpenBooking } from "../rules/booking";
 import { ageOf } from "../rules/check/basic";
@@ -123,9 +123,12 @@ export function createCourseMock(ctx: MockContext) {
         doses: p.doses.map((d) => ({ slot: d.slot, time: SLOT_TIME[d.slot], what: d.what })),
         checks: checkSchedule(days).map((c) => ({ ...c, date: checkDate(receivedOn, c.day) })),
       };
+      const before = store.get<Course>("course.current");
       store.set("course.current", doc);
       // 앞 복약의 답은 새 복약으로 넘기지 않는다 (새 복약의 1일째에 앞 점검이 '답함'으로 보이지 않게)
       store.set("course.answers", null);
+      // 다른 사람의 복약이면 앞 사람의 질문도 비운다. 같은 사람의 다음 복약이면 남긴다
+      if (before && (before.name !== doc.name || !!before.forChild !== !!doc.forChild)) store.set("course.questions", null);
       // 약을 받았으면 그 상담은 끝났다 — 수령 때 있던 진행 중 예약을 모두 '완료'로 (예약 날짜가 수령일 뒤여도 이 수령으로 이어진 상담이다).
       // 수령 뒤에 들어온 네이버 예약만 진짜 다음 상담으로 남는다
       // 약국에 들어온 예약 중 연결한 사람의 것만 (가짜 서버는 여러 사람의 예약을 한 목록에 둔다 — booking.ts ownedBy)

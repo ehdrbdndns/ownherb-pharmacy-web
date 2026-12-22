@@ -30,6 +30,13 @@ describe("질문 보내기 (course.ask)", () => {
     expect(await questions(api)).toEqual([]);
   });
 
+  it("500자가 넘으면 자르지 않고 거절한다", async () => {
+    const { api } = started();
+    await expect(api.course.ask({ cat: "how", text: "가".repeat(501) })).rejects.toMatchObject({ code: "invalid-input" });
+    expect(await questions(api)).toEqual([]);
+    expect((await api.course.ask({ cat: "how", text: "가".repeat(500) })).text).toHaveLength(500);
+  });
+
   it("복약 중이 아니면 보낼 수 없다", async () => {
     const { api } = createMemoryMock({ now: MON });
     await expect(api.course.ask({ cat: "how", text: "내용" })).rejects.toMatchObject({ code: "conflict" });

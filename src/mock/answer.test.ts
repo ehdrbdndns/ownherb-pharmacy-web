@@ -29,8 +29,19 @@ describe("점검", () => {
     await expect(api.course.answer(checkIn(4))).rejects.toMatchObject({ code: "invalid-input" });
     expect(await answers()).toEqual([]);
     await api.course.answer(checkIn(3));
-    await expect(api.course.answer(checkIn(3))).rejects.toMatchObject({ code: "conflict" });
+    await expect(api.course.answer(checkIn(3, { overall: "better" }))).rejects.toMatchObject({ code: "conflict" });
     expect(await answers()).toHaveLength(1);
+  });
+
+  it("똑같은 답을 다시 보내면 처음과 같은 결과를 주고 한 번만 남는다. 하나라도 다르면 conflict", async () => {
+    const { api, answers } = onDay(7);
+    const sent = checkIn(7, { safety: { new: false, dia: true, med: false }, missed: { day: 3, scores: [5, 5] } });
+    expect(await api.course.answer(sent)).toEqual({ contact: true });
+    // 키 순서는 상관없다
+    expect(await api.course.answer({ ...sent, safety: { med: false, dia: true, new: false } })).toEqual({ contact: true });
+    for (const p of [{ scores: [6, 3] }, { overall: "worse" }, { safety: { new: false, dia: false, med: false } }, { missed: { day: 3, scores: [5, 6] } }, { missed: undefined }] as Partial<CheckIn>[])
+      await expect(api.course.answer({ ...sent, ...p })).rejects.toMatchObject({ code: "conflict" });
+    expect(await answers()).toEqual([sent]);
   });
 
   it("바로 앞에 놓친 점검을 함께 채우면 그 점검도 답한 것이 된다. 놓치지 않은 날은 채울 수 없다", async () => {

@@ -6,8 +6,8 @@ import { createPortal } from "react-dom";
 import { Navigate, useLocation, useNavigate } from "react-router";
 import { useApi, useNow } from "../../api/context";
 import { errorMessage } from "../../api/errors";
-import type { ConsentChanges, CourseAnswer, PharmacyApi } from "../../api/types";
-import { nextBookings } from "../../rules/booking";
+import type { ConsentChanges, CourseAnswer, PharmacyApi, Question } from "../../api/types";
+import { homeStage } from "../../rules/booking";
 import { pregAsk } from "../../rules/check/goals";
 import { dayNumber } from "../../rules/course/schedule";
 import { kstDate, kstTime } from "../../rules/date";
@@ -76,9 +76,18 @@ function CheckToast() {
   return <FrameToast>{text}</FrameToast>;
 }
 
+/** 내 예약 칸의 예약과 그 예약의 체크. 체크할 수 있는 예약이 있으면 그것, 없으면 2단계 홈과 같은 규칙(오늘 예약은 시각이 지나도 그날 하루). 다른 예약의 체크는 붙이지 않는다 */
+function myBooking({ bookings, check }: CourseData, now: Date) {
+  const checkId = check.state === "no-booking" ? null : check.bookingId;
+  const mine = check.state === "elsewhere" ? undefined : bookings.find((b) => b.id === checkId);
+  const stage = homeStage(bookings, now);
+  const booking = mine ?? (stage.kind === "confirmed" ? stage.booking : null);
+  return { booking, check: checkSlotState("next", booking?.id === checkId ? check : null) };
+}
+
 function HomeTab({ data }: TabProps) {
   const go = useNavigate();
-  const [next] = nextBookings(data.bookings, useNow());
+  const { booking, check } = myBooking(data, useNow());
   return (
     <>
       <HomeView
@@ -86,8 +95,8 @@ function HomeTab({ data }: TabProps) {
         name={data.course.name}
         storeName={data.course.store.name}
         // 약을 받은 뒤의 예약은 늘 다시 오는 상담이다 (원문의 다른 이름 '첫 방문'은 약을 받기 전에만 쓴다)
-        booking={next ? { date: next.date, time: next.time, kind: "재방문" } : null}
-        check={checkSlotState("next", data.check)}
+        booking={booking && { date: booking.date, time: booking.time, kind: "재방문" }}
+        check={check}
         onStartCheck={() => go(CHECK_PATH)}
         onAnswer={(t) => go(t.kind === "check-in" ? "/check-in" : "/condition")}
       />
@@ -156,6 +165,11 @@ function ConditionScreen({ data, reload }: TabProps) {
 
 const ASKED = "/consult/asked/";
 
+/** 방금 보낸 질문 */
+interface AskedState {
+  asked: Question;
+}
+
 function AskScreen({ data: { course, answers }, reload }: TabProps) {
   const go = useNavigate();
   const api = useApi();
@@ -163,16 +177,17 @@ function AskScreen({ data: { course, answers }, reload }: TabProps) {
   const send = async (draft: AskDraft) => {
     const q = await api.course.ask(draft);
     await reload().catch(() => {});
-    // 뒤로 가기로 보낸 글이 남은 화면에 돌아오지 않게 바꿔 넣는다
-    void go(ASKED + q.id, { replace: true });
+    // 뒤로 가기로 보낸 글이 남은 화면에 돌아오지 않게 바꿔 넣는다. 다시 불러오지 못했어도 접수 화면이 뜨게 보낸 질문을 함께 넘긴다
+    void go(ASKED + q.id, { replace: true, state: { asked: q } satisfies AskedState });
   };
   return <AskView discomforts={course.discomforts.map((d, i) => ({ name: d.name, score: scores[i] }))} hours={course.store.hours} onBack={() => go("/consult")} onSend={send} />;
 }
 
 function AskedScreen({ data }: TabProps) {
   const go = useNavigate();
-  const id = useLocation().pathname.replace(/\/+$/, "").slice(ASKED.length);
-  const q = data.questions.find((x) => x.id === id);
+  const { pathname, state } = useLocation();
+  const id = pathname.replace(/\/+$/, "").slice(ASKED.length);
+  const q = data.questions.find((x) => x.id === id) ?? (state as AskedState | null)?.asked;
   return q ? <AskedView askedAt={q.askedAt} cat={q.cat} onHome={() => go("/")} /> : <Navigate to="/consult" replace />;
 }
 
