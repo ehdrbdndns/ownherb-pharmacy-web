@@ -10,6 +10,7 @@ import "./fonts";
 import "./tokens.css";
 import "./base.css";
 import "./frame.css";
+import "./motion.css";
 
 type TabPath = (typeof TABS)[number]["to"];
 

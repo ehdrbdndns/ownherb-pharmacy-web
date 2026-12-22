@@ -59,6 +59,7 @@
   display: grid;
   grid-column: 1;
   grid-row: 2;
+  justify-self: start; /* x 14 — 가운데로 두면 2px 왼쪽으로 밀린다 */
   place-items: center;
   width: 40px;
   height: 40px;
@@ -229,6 +230,7 @@
   left: 0;
   height: 240px;
   background: var(--s6-glow-button) center top / 420px 420px no-repeat;
+  opacity: var(--s6-glow-still);
   mix-blend-mode: screen;
   pointer-events: none;
 }
@@ -260,18 +262,43 @@
   letter-spacing: 0.18em;
 }
 
-/* 준비된 단추 안 금빛 번짐 (:58216). 원문은 숨쉰다(.55~1) — 우리는 가장 밝은 때에 멈춘 그림. 쓸고 가는 빛(b8sweep :58219)은 없다 */
+/* 준비된 단추 안 금빛 번짐 (:58216) — 숨쉬기는 motion.css */
 .s6-foot-btn[data-ready]::before {
   content: "";
   position: absolute;
-  inset: 0;
-  background: var(--s6-glow-button) center / var(--s6-glow-button-size) no-repeat;
+  top: 50%;
+  left: 50%;
+  width: var(--s6-glow-button-size);
+  height: var(--s6-glow-button-size);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--s6-glow-button);
+  opacity: var(--s6-glow-still);
   mix-blend-mode: screen;
   pointer-events: none;
 }
 
 .s6-foot > .s6-foot-btn[data-ready]::before {
-  background-size: 420px 420px;
+  width: 420px;
+  height: 420px;
+}
+
+/* 위아래 테두리 가운데의 밝은 빛 (:58219 .b8ready::after). 원문에 지나가는 애니메이션(b8sweep)이 적혀 있지만
+   같은 규칙의 background !important에 져서, 그려진 화면에서는 가운데에 멈춰 있다 */
+.s6-foot-btn[data-ready]::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background:
+    var(--s6-gleam) top / var(--s6-gleam-size) no-repeat,
+    var(--s6-gleam) bottom / var(--s6-gleam-size) no-repeat;
+  pointer-events: none;
+}
+
+/* '다음'은 원문의 숨은 화살표 여백 8이 남아 빛이 4px 오른쪽 (:47244) */
+.s6-foot-row > .s6-foot-btn[data-ready]::after {
+  left: 8px;
 }
 
 .s6-foot-btn > span {

@@ -14,7 +14,7 @@ const kebab = (s: string) => s.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase());
 const CSS = existsSync(join(DIR, "tokens.css")) ? strip(readFileSync(join(DIR, "tokens.css"), "utf8")) : "";
 const decl = (name: string) => CSS.match(new RegExp(`${name}\\s*:\\s*([^;]+);`))?.[1].trim();
 /** 규칙마다 [선택자, 본문] (@media 한 겹은 벗긴다) */
-const rules = (css: string) => [...css.replace(/@media[^{]+\{((?:[^{}]*\{[^{}]*\})*)\s*\}/g, "$1").matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => [m[1].trim(), m[2]] as const);
+const rules = (css: string) => [...css.replace(/@keyframes[^{]+\{(?:[^{}]*\{[^{}]*\})*\s*\}/g, "").replace(/@media[^{]+\{((?:[^{}]*\{[^{}]*\})*)\s*\}/g, "$1").matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => [m[1].trim(), m[2]] as const);
 
 describe("6단계 토큰", () => {
   it("원문에서 잰 값 — 칸 #134744 · 금 단추 #C9A45C · 불편 강도 #EE7447 · 종이 #F5F1E8, 모서리 20 · 16 · 28", () => {

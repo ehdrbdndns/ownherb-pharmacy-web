@@ -1,0 +1,35 @@
+/* 6단계 움직임 (티켓 #138, decisions 12). 원문 :58216-58225 · 시간은 :59386이 이긴다 (3.2 → 4.2초).
+   제목 뒤 번짐(.b8title)은 원문도 멈춰 있다. 동작 줄이기: animation은 app.css가 끄고, 멈춘 밝기 .85 · 빛 없음은 tokens.css. */
+@keyframes s6-breath {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+/* 켜지는 순간 피어남 (b8bloom) — 원문은 4.2초짜리를 1.3초에서 끊고 숨쉬기로 넘어간다: 그 앞부분만 */
+@keyframes s6-bloom {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.25);
+  }
+
+  to {
+    opacity: 0.807;
+    transform: translate(-50%, -50%) scale(0.977);
+  }
+}
+
+.s6-foot-row[data-glow]::before {
+  animation: s6-breath var(--s6-motion-breath) infinite;
+}
+
+.s6-foot-btn[data-ready]::before {
+  animation:
+    s6-bloom var(--s6-motion-bloom),
+    s6-breath var(--s6-motion-breath) var(--s6-motion-bloom-time) infinite;
+}

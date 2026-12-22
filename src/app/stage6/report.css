@@ -109,8 +109,10 @@
   line-height: 1.35;
 }
 
+/* 앞 점수에 가운데 줄이 없다 (:61295 .h33-p) — <s>는 화면 읽기용 */
 .s6-change s {
   color: var(--s6-ink-struck);
+  text-decoration: none;
 }
 
 .s6-change b {

@@ -148,11 +148,14 @@ describe("기본정보 · BMI 막대는 원문 크기 (#133 리뷰 — 키운 �
 });
 
 describe("움직임 · 깜빡임", () => {
-  it.each(OTHER_CSS)("$file: 끝없이 도는 애니메이션이 없다", ({ css }) => {
+  // 6단계 금빛 번짐만 예외 (원문 디자인, #138) — 규칙은 src/app/stage6/motion.test.ts
+  const STILL_CSS = OTHER_CSS.filter((f) => f.file !== join("app", "stage6", "motion.css"));
+
+  it.each(STILL_CSS)("$file: 끝없이 도는 애니메이션이 없다", ({ css }) => {
     expect(css).not.toMatch(/infinite/);
   });
 
-  it.each(OTHER_CSS)("$file: transition · animation 시간은 --motion-duration만", ({ css }) => {
+  it.each(STILL_CSS)("$file: transition · animation 시간은 --motion-duration만", ({ css }) => {
     const bad = [...css.matchAll(/(transition|animation)(-duration)?\s*:\s*([^;]+);/g)]
       .map((m) => m[3].trim())
       .filter((v) => !/^none\b/.test(v) && !/var\(--motion-duration\)/.test(v));
