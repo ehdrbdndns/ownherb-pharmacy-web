@@ -81,6 +81,7 @@
     "progress-one": () => { rows(POST1); return tab("rec"); },
     "progress-new-only": () => { day(2, {}); window.RP28rows = () => [{ t: "식후 더부룩", pre: null, now: 3, id: "2.3.0" }]; return tab("rec"); },
     "progress-two-pre": () => { window.RP28rows = () => [{ t: "아침 얼굴 붓기", pre: 9, now: 8, id: "0.7.0" }, { t: "식후 더부룩", pre: 4, now: 3, id: "2.3.0" }]; return tab("rec"); },
+    "progress-ten": () => { window.RP28rows = () => [{ t: "아침 얼굴 붓기", pre: 9, now: 8, id: "0.7.0" }, { t: "식후 더부룩", pre: 4, now: 10, id: "2.3.0" }]; return tab("rec"); },
     "progress-three": () => { rows(POST4().slice(0, 2)); return tab("rec"); },
     "progress-four": () => { rows(POST4()); return tab("rec"); },
     "progress-before": () => { window.RP28rows = () => []; return tab("rec"); },

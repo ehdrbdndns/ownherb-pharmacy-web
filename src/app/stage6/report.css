@@ -338,6 +338,7 @@
   font-size: var(--font-size-x14);
   font-weight: var(--s6-weight-heavy);
   line-height: 1;
+  white-space: nowrap; /* 폭 0인 칸 안이라 '10'이 두 줄로 갈라진다 */
 }
 
 /* 글자 크게 — 리포트 글도 칸 안 글과 같은 배율, 자리를 만들려고 '체크' · '전과 같음'은 원문처럼 숨긴다 (:61981-61982) */

@@ -8,6 +8,12 @@ const none = () => {};
 const view = ({ discomforts, answers, checkDays, supplyDays, today, notes }: Stage6Fixture) => <ProgressView {...{ discomforts, answers, checkDays, supplyDays, today, notes }} onBack={none} onReserve={none} />;
 
 const newOnly: Stage6Fixture = { ...variants.noAnswer, discomforts: demoCustomer.discomforts.slice(1) };
+/** 점수 10 — 그래프에서 두 자리 숫자가 한 줄로 서는지 (#147). 점검 점수는 원문이 상담 날 점수에서 하나씩 내린 값 */
+const ten: Stage6Fixture = {
+  ...variants.twoPre,
+  discomforts: variants.twoPre.discomforts.map((d, i) => (i ? { ...d, consult: 10 } : d)),
+  answers: variants.twoPre.answers.map((a, i) => ({ ...a, scores: [a.scores[0], 9 - i] })),
+};
 const filled: CourseAnswer = { kind: "check-in", day: 7, scores: [9, 4], overall: "worse", safety: { new: false, dia: false, med: false }, missed: { day: 3, scores: [8, 2] } };
 
 export default {
@@ -19,6 +25,7 @@ export default {
     { id: "progress-missed", name: "7일째를 놓침 (9일째)", element: view(variants.missed) },
     { id: "progress-one", name: "불편 하나", element: view(variants.one) },
     { id: "progress-two-pre", name: "둘 다 상담 전 점수 있음", element: view(variants.twoPre) },
+    { id: "progress-ten", name: "상담 날 점수 10", element: view(ten) },
     { id: "progress-three", name: "불편 셋", element: view(variants.three) },
     { id: "progress-four", name: "불편 넷", element: view(variants.four) },
     { id: "progress-before", name: "상담 전", element: view({ ...demoCustomer, discomforts: [], answers: [] }) },

@@ -134,7 +134,7 @@ export function compare(orig, ours, { loose = false } = {}) {
   // 글자 크게(loose)에서는 자리가 밀리므로 그린 차례대로 짝짓는다
   const sh = loose && orig.shapes.length === ours.shapes.length ? { pairs: orig.shapes.map((a, i) => [a, ours.shapes[i]]), onlyA: [], onlyB: [] } : pairNear(orig.shapes, ours.shapes, (a, b) => geo(a, b) + (colorOff(a.fill, b.fill) ? 3 : 0) + (colorOff(a.stroke, b.stroke) ? 3 : 0) + ((a.text || "") === (b.text || "") ? 0 : 50), loose ? 1e8 : 24);
   const nm = (s) => `${s.tag}${s.text ? ` '${s.text}'` : ""}`;
-  for (const a of sh.onlyA) push("그림", nm(a) + ` ${col(a.fill)}/${col(a.stroke)}`, at(a), "없음", a, b);
+  for (const a of sh.onlyA) push("그림", nm(a) + ` ${col(a.fill)}/${col(a.stroke)}`, at(a), "없음", a);
   for (const b of sh.onlyB) push("그림", nm(b) + ` ${col(b.fill)}/${col(b.stroke)}`, "없음", at(b), b, b);
   for (const [a, b] of sh.pairs) {
     if (!loose && [a.x - b.x, a.y - b.y, a.w - b.w, a.h - b.h].some((v) => Math.abs(v) > TOL.pos)) push("그림", nm(a) + " 자리", at(a), at(b), a, b);
