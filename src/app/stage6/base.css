@@ -1,0 +1,52 @@
+/* 6단계 바탕 (티켓 #138). app.css의 맨 단추 · 문단 · 제목 기본값을 6단계 안에서만 걷어 낸다.
+   html :where(.s6) x = 요소 선택자 둘만큼만 세서, app.css 기본값은 이기고 부품 클래스 하나에는 진다. */
+.s6 {
+  color: var(--color-text);
+  font-family: var(--s6-font);
+  font-size: var(--font-size-x15);
+  font-weight: var(--font-weight-regular);
+  line-height: 1.55; /* 원문 15/23.25 · 16/24.8 · 14/21.7 */
+  letter-spacing: normal;
+  -webkit-font-smoothing: antialiased; /* 원문 body와 같게 — 없으면 맥에서 글자가 더 굵다 */
+  word-break: normal; /* 원문은 낱말 가운데서도 줄을 바꾼다 */
+}
+
+html :where(.s6) :is(p, h1, h2, h3, figure, ul, ol) {
+  margin: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+html :where(.s6) :is(ul, ol) {
+  list-style: none;
+}
+
+html :where(.s6) button {
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: center;
+}
+
+html :where(.s6) :is(b, strong, em, i, small) {
+  font: inherit;
+  color: inherit;
+}
+
+/* 누르는 것은 모두 제목 뒤 금빛 번짐보다 위에 그려진다 (원문도 단추가 모두 relative) */
+html :where(.s6) :is(button, a) {
+  position: relative;
+}
+
+html :where(.s6) a {
+  color: inherit;
+  text-decoration: none;
+}

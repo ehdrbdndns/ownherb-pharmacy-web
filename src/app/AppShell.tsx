@@ -6,7 +6,7 @@ import { TABS } from "./tabs";
 import { Logo } from "./Logo";
 
 /** 탭 아이콘 — 원문 A 아래 탭의 선 아이콘 그대로 (N:18578~18582 집 · 달력 · 막대 · 사람). 글자와 함께라 읽기 프로그램에는 숨긴다 */
-const ICONS: Record<string, ReactNode> = {
+export const TAB_ICONS: Record<string, ReactNode> = {
   "/": <path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z" />,
   "/consult": (
     <>
@@ -27,9 +27,28 @@ function TabIcon({ to }: { to: string }) {
   return (
     <span className="shell-tab-icon" aria-hidden="true">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-        {ICONS[to]}
+        {TAB_ICONS[to]}
       </svg>
     </span>
+  );
+}
+
+/** 주 메뉴 — 휴대폰은 아래 탭, 1024px 이상은 왼쪽 메뉴. 6단계 PC 틀(stage6/Frame.tsx S6Shell)도 이 왼쪽 메뉴를 쓴다 (#138) */
+export function MainNav() {
+  return (
+    <nav className="shell-nav" aria-label="주 메뉴" data-testid="main-nav">
+      <Logo className="shell-logo" decorative />
+      <ul>
+        {TABS.map((t) => (
+          <li key={t.to}>
+            <NavLink to={t.to} end={"end" in t ? t.end : false} className="shell-tab">
+              <TabIcon to={t.to} />
+              <span className="shell-tab-label">{t.label}</span>
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+    </nav>
   );
 }
 
@@ -50,21 +69,7 @@ export function AppShell({ tabs = true, logo = true }: { tabs?: boolean; logo?: 
       <main className={tabs ? "shell-main" : "onb-main"} id="main">
         <Outlet />
       </main>
-      {tabs && (
-        <nav className="shell-nav" aria-label="주 메뉴" data-testid="main-nav">
-          <Logo className="shell-logo" decorative />
-          <ul>
-            {TABS.map((t) => (
-              <li key={t.to}>
-                <NavLink to={t.to} end={"end" in t ? t.end : false} className="shell-tab">
-                  <TabIcon to={t.to} />
-                  <span className="shell-tab-label">{t.label}</span>
-                </NavLink>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      )}
+      {tabs && <MainNav />}
     </div>
   );
 }

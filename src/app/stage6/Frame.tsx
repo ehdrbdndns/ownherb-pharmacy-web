@@ -1,0 +1,133 @@
+// 6단계 틀 (티켓 #138): 위 줄(로고 · ‹ · 제목) + 스크롤하는 본문 + 아래(탭 넷 또는 단추 줄). 모양 값은 frame.css.
+// 휴대폰 상태 줄(14:32 · 신호)과 기기 테두리는 시연용 그림이라 없다 (decisions 10) → 우리 y = 원문 y − 44.
+// 지금 앱의 틀(Frame.tsx · AppShell)에 끼우는 일은 #145. 여기서는 부모 높이를 채우기만 한다.
+import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { Link } from "react-router";
+import { MainNav, TAB_ICONS } from "../AppShell";
+import { Logo } from "../Logo";
+import { TABS } from "../tabs";
+import "./fonts";
+import "./tokens.css";
+import "./base.css";
+import "./frame.css";
+
+type TabPath = (typeof TABS)[number]["to"];
+
+/** 본문 안쪽 여백 — 원문이 화면마다 다르다. home 6/16/0 · tab(상담 · 내 정보) 14/16/6 · progress 12/16 · consents 10/16/8 · condition 4/16/16 · step(점검 · 질문) 14/16/12 · done(점검 끝) 22/18 · sent(질문 접수) 28/16/0 */
+export type S6Pad = "home" | "tab" | "progress" | "consents" | "condition" | "step" | "done" | "sent";
+
+export interface S6FrameProps {
+  pad: S6Pad;
+  /** 네 탭 화면: 지금 탭. 주면 아래 탭이 나온다 */
+  tab?: TabPath;
+  /** 위 줄 둘째 줄의 제목 ('지금 컨디션') */
+  title?: string;
+  /** 주면 ‹ 가 나온다 */
+  onBack?: () => void;
+  /** 아래 단추 줄 (StepFoot · FootButton). 탭과 함께 쓰지 않는다. 둘 다 없으면 아래 60px은 비어 있다(지금 컨디션) */
+  foot?: ReactNode;
+  children: ReactNode;
+}
+
+export function S6Frame({ pad, tab, title, onBack, foot, children }: S6FrameProps) {
+  return (
+    <div className="s6 s6-frame">
+      <header className="s6-top" data-second={onBack ? "back" : title ? "title" : undefined}>
+        <Logo className="s6-logo" />
+        {onBack && (
+          <button type="button" className="s6-back" aria-label="뒤로" onClick={onBack}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M15 5l-7 7 7 7" />
+            </svg>
+          </button>
+        )}
+        {title && <span className="s6-top-title">{title}</span>}
+      </header>
+      <div className="s6-body" data-pad={pad}>
+        <div className="s6-pad">{children}</div>
+      </div>
+      <div className="s6-foot">{tab ? <S6Tabs current={tab} /> : foot}</div>
+    </div>
+  );
+}
+
+/** 아래 탭 넷 (원문 .ap73-tab) */
+function S6Tabs({ current }: { current: TabPath }) {
+  return (
+    <nav className="s6-tabs" aria-label="아래 메뉴">
+      {TABS.map((t) => (
+        <Link key={t.to} to={t.to} className="s6-tab" aria-current={t.to === current ? "page" : undefined}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            {TAB_ICONS[t.to]}
+          </svg>
+          {t.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+/** PC(1024 이상): 지금의 왼쪽 메뉴 틀 안에 휴대폰 화면을 모양 그대로. 휴대폰: 화면 전체. 앱에서는 이걸 맨 바깥에 두고 안에 S6Frame을 넣는다 */
+export function S6Shell({ children }: { children: ReactNode }) {
+  return (
+    <div className="shell s6-shell">
+      <main className="s6-shell-main" id="main">
+        {children}
+      </main>
+      <MainNav />
+    </div>
+  );
+}
+
+/** 탭 화면 머리 — 왼쪽 제목 20/700 · 오른쪽 작은 글 (원문 .h36-hd). size small = 지금 컨디션 머리 18/700 */
+export const TabHead = ({ title, side, size }: { title: string; side?: string; size?: "small" }) => (
+  <div className="s6-head s6-glow" data-size={size}>
+    <h1>{title}</h1>
+    {side && <span>{side}</span>}
+  </div>
+);
+
+type FootBtn = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "type" | "disabled">;
+
+/** 아래 줄에 하나만 있는 단추 ('처음으로' · '변경 1개 저장'). ready = 금 테두리로 켜짐, 아니면 막힘 */
+export const FootButton = ({ ready, children, ...p }: FootBtn & { ready: boolean }) => (
+  <button type="button" className="s6-foot-btn" data-ready={ready || undefined} disabled={!ready} {...p}>
+    <span>{children}</span>
+  </button>
+);
+
+/** 단계 화면 아래 줄: 이전 + 다음(보내기). ready가 아니면 다음이 막힌다.
+ * glow = 막힌 동안 줄 뒤에 큰 금빛 번짐 — 원문은 점검의 '다음'에만 있고 질문 · 점검의 '보내기'에는 없다 */
+export const StepFoot = ({ onPrev, prevLabel = "이전", nextLabel, ready, glow, onNext }: { onPrev: () => void; prevLabel?: string; nextLabel: string; ready: boolean; glow?: boolean; onNext: () => void }) => (
+  <div className="s6-foot-row" data-glow={(glow && !ready) || undefined}>
+    <button type="button" className="s6-foot-prev" onClick={onPrev}>
+      {prevLabel}
+    </button>
+    <FootButton ready={ready} onClick={onNext}>
+      {nextLabel}
+    </FootButton>
+  </div>
+);
+
+/** 진행 줄: '1 / 4' · 구간 이름 · 막대 (원문 .g6-top). 안전 확인 단계는 원문에 구간 이름이 없다 */
+export const StepProgress = ({ step, total, section }: { step: number; total: number; section?: string }) => (
+  <div className="s6-prog">
+    <div className="s6-prog-row" aria-hidden="true">
+      <b>
+        <span>{step}</span> <span>/</span> <span>{total}</span>
+      </b>
+      {section && <span>{section}</span>}
+    </div>
+    <div className="s6-prog-bar" role="progressbar" aria-label={section ?? "진행"} aria-valuemin={0} aria-valuemax={total} aria-valuenow={step} aria-valuetext={`${total} 가운데 ${step}`}>
+      <i style={{ width: `${(step / total) * 100}%` }} />
+    </div>
+  </div>
+);
+
+/** 단계 화면의 질문 제목 · 설명 (원문 .g6-q · .g6-s). tone safety = '안전 확인' 제목만 원문이 고딕 800 · 옅은 파랑 회색 */
+export const StepQuestion = ({ children, note, tone }: { children: ReactNode; note?: ReactNode; tone?: "safety" }) => (
+  <div className="s6-q" data-tone={tone}>
+    <h1 className="s6-glow">{children}</h1>
+    {note && <p>{note}</p>}
+  </div>
+);

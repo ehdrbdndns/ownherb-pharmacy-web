@@ -1,0 +1,43 @@
+/* 6단계 모음 화면 CSS — src/demo와 함께 지운다. 값은 토큰 변수만 */
+.stage6-phone {
+  position: relative;
+  width: var(--phone-width);
+  height: 800px;
+}
+
+.stage6-board {
+  padding: var(--space-4);
+}
+
+.stage6-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+}
+
+.stage6-row figure {
+  margin: 0;
+}
+
+.stage6-board figcaption {
+  padding: var(--space-2) 0;
+}
+
+.stage6-cell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-6);
+  width: calc(var(--phone-width) - 32px);
+  padding: var(--space-4);
+  background: var(--color-bg);
+  box-sizing: content-box;
+}
+
+.stage6-cell > :is(.s6-card, .s6-call, .s6-strip, .s6-answer, .s6-yn) {
+  width: 100%;
+}
+
+.stage6-cell > :is(.s6-overall, .s6-score, .s6-score-ends) {
+  flex: 1 0 100%;
+}

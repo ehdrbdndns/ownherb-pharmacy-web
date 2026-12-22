@@ -1,0 +1,185 @@
+/* 6단계 전용 토큰 (티켓 #138). 값의 기준은 tokens.ts — tokens.test.ts가 지킨다. 6단계 틀(.s6) 안에서만 켜진다: :root에는 아무것도 두지 않는다.
+   원문에서 잰 값이다. 지금 토큰(--color-* …)과 값이 같은 것은 새로 만들지 않고 그대로 쓴다. */
+.s6 {
+  /* 바탕 · 칸 */
+  --s6-card: #134744;
+  --s6-card-once: #17504A;
+  --s6-chip: #1A5550;
+  --s6-call-bg: #F3EBDA1F;
+  --s6-cell-bg: #F3EBDA0F;
+  --s6-tab-pill: #EAF3F5;
+  --s6-drawer: #1E4A47;
+  --s6-toast-bg: #D8B87829;
+  --s6-shade: #00000099;
+  /* 금 */
+  --s6-gold: #C9A45C;
+  --s6-gold-ink: #0C2E2B;
+  --s6-gold-glow: #C9A45C59;
+  --s6-gold-soft: #C9A45C38;
+  --s6-raised: #E9D3A3;
+  --s6-icon-gold: #E2C489;
+  --s6-gold-tint: #D8B87824;
+  /* 글자 */
+  --s6-white: #FFFFFF;
+  --s6-dim: #D9E2DE;
+  --s6-back: #9DB5AF;
+  --s6-note: #8FA9A2;
+  --s6-safety-title: #9DA8B3;
+  --s6-safety-sub: #9DA6AF;
+  --s6-caution: #F0C9A0;
+  --s6-ok-ink: #486A65;
+  --s6-ok-bg: #E4F6EE;
+  /* 선 */
+  --s6-bar-line: #E9DFC91A;
+  --s6-box-line: #E9DFC926;
+  --s6-line12: #F3EBDA1F;
+  --s6-line16: #F3EBDA29;
+  --s6-line20: #F3EBDA33;
+  --s6-line22: #F3EBDA38;
+  --s6-gold35: #D8B87859;
+  --s6-gold42: #D8B8786B;
+  --s6-gold45: #D8B87873;
+  --s6-gold85: #D8B878D9;
+  --s6-alert-line: #E8A98EBF;
+  /* 불편 강도 (주황) */
+  --s6-score: #EE7447;
+  --s6-score-ink: #F39E7E;
+  --s6-score-strong: #DE4F2C;
+  --s6-score-done: #F0845F;
+  --s6-score-chip: #F08259;
+  --s6-bar-off: #F3EBDA24;
+  --s6-bar-off-done: #F3EBDA26;
+  /* 전반 답 */
+  --s6-better-ink: #8FDCA6;
+  --s6-better-bg: #5DBB7A2E;
+  --s6-same-ink: #EBCB72;
+  --s6-same-bg: #E2B84A2E;
+  --s6-worse-ink: #F0A08C;
+  --s6-worse-bg: #D9694F33;
+  --s6-better-line: #7FD39A;
+  --s6-better: #3F9A5B;
+  --s6-same-line: #E9C766;
+  --s6-same: #C19A2B;
+  --s6-worse-line: #E39A88;
+  --s6-worse: #9E2A14;
+  /* 스위치 · 끝 표시 */
+  --s6-switch-off: #2A5651;
+  --s6-done-checkin: #246979;
+  --s6-done-condition: #2B8A83;
+  /* 종이 (내 경과) */
+  --s6-paper: #F5F1E8;
+  --s6-paper-line: #E4DCCB;
+  --s6-paper-hair: #DCE3E8;
+  --s6-node-line: #E3EBF1;
+  --s6-paper-off: #E2DACB;
+  --s6-paper-on: #F08A4B;
+  --s6-ink: #0A2642;
+  --s6-ink-sub: #4D6074;
+  --s6-ink-slash: #56616A;
+  --s6-ink-struck: #5C646B;
+  --s6-paper-score: #B23F23;
+  --s6-tag-pre: #EEF1F4;
+  --s6-tag-pre-ink: #4A5B6B;
+  --s6-tag-more: #E1EFEE;
+  --s6-teal: #1F6F6F;
+  --s6-num: #196E6E;
+  --s6-pre-dot: #9AA7B3;
+  --s6-future-dot: #B9B2A2;
+
+  /* 모서리 */
+  --s6-radius-card: 20px;
+  --s6-radius-cell: 16px;
+  --s6-radius-cta: 28px;
+  --s6-radius-pill: 24px;
+  --s6-radius-small: 18px;
+  --s6-radius-choice: 14px;
+  --s6-radius-chip: 12px;
+  --s6-radius-yesno: 10px;
+  --s6-radius-rowcell: 8px;
+  --s6-radius-tag: 4px;
+  --s6-radius-bar: 2px;
+
+  /* 글자 크기 · 굵기 (글자 크게 배율을 곱하지 않는다 — 원문처럼 칸마다 zoom) */
+  --font-size-x14: 14px;
+  --font-size-x15: 15px;
+  --font-size-x16: 16px;
+  --font-size-x18: 18px;
+  --font-size-x20: 20px;
+  --font-size-x22: 22px;
+  --font-size-x24: 24px;
+  --font-size-x26: 26px;
+  --font-size-x30: 30px;
+  --s6-weight-semi: 600;
+  --s6-weight-bold: 700;
+  --s6-weight-heavy: 800;
+
+  /* 글꼴 (fonts.ts) — 600 이상이 진짜 굵은 파일로 그려지게 6단계만 다른 이름으로 싣는다. 종이(리포트)는 원문처럼 IBM Plex Sans KR */
+  --s6-font: "Noto Sans KR S6", sans-serif;
+  --s6-font-serif: "Noto Serif KR S6", "Nanum Myeongjo", "AppleMyungjo", serif;
+  --s6-font-paper: "IBM Plex Sans KR", system-ui, sans-serif;
+
+  /* 4의 배수가 아닌 치수 */
+  --s6-px-1: 1px;
+  --s6-px-2: 2px;
+  --s6-px-3: 3px;
+  --s6-px-5: 5px;
+  --s6-px-6: 6px;
+  --s6-px-7: 7px;
+  --s6-px-9: 9px;
+  --s6-px-10: 10px;
+  --s6-px-11: 11px;
+  --s6-px-13: 13px;
+  --s6-px-14: 14px;
+  --s6-px-15: 15px;
+  --s6-px-17: 17px;
+  --s6-px-18: 18px;
+  --s6-px-19: 19px;
+  --s6-px-21: 21px;
+  --s6-px-22: 22px;
+  --s6-px-23: 23px;
+  --s6-px-25: 25px;
+  --s6-px-26: 26px;
+  --s6-px-27: 27px;
+  --s6-px-29: 29px;
+  --s6-px-30: 30px;
+  --s6-px-31: 31px;
+  --s6-px-33: 33px;
+  --s6-px-34: 34px;
+  --s6-px-38: 38px;
+  --s6-px-42: 42px;
+  --s6-px-46: 46px;
+  --s6-px-50: 50px;
+  --s6-px-54: 54px;
+  --s6-px-58: 58px;
+  --s6-px-59: 59px;
+  --s6-px-62: 62px;
+  --s6-px-66: 66px;
+  --s6-px-70: 70px;
+  --s6-px-74: 74px;
+  --s6-px-78: 78px;
+  --s6-px-82: 82px;
+  --s6-px-86: 86px;
+  --s6-px-90: 90px;
+  --s6-px-110: 110px;
+
+  /* 틀 */
+  --s6-bar-h: 78px;
+  --s6-fig-default: 161px; /* 인형 높이: 화면에 맞춘 값은 Report.tsx */
+  --s6-foot-h: 60px;
+  /* 위 줄 둘째 줄 높이 — 원문은 숨긴 글 · ‹ 단추 · 제목이 자리를 잡는다 (로고 y 59.75 · 49.5 · 54.33) */
+  --s6-top-second: 19.5px;
+
+  /* 금빛 번짐 (원문 :58045-58053 · :58216, 숨쉬기 .55~1의 가장 밝은 때 = 잰 때). 멈춘 그림 */
+  --s6-glow-title: radial-gradient(circle, #D8B87838 0%, #D8B87814 42%, #D8B87800 70%);
+  --s6-glow-button: radial-gradient(circle, #D8B8784D 0%, #D8B8781F 38%, #D8B87800 70%);
+  --s6-glow-size: 350px;
+  --s6-glow-button-size: 326px 326px;
+}
+
+.s6 [data-second="back"] {
+  --s6-top-second: 40px;
+}
+
+.s6 [data-second="title"] {
+  --s6-top-second: 30.34px;
+}

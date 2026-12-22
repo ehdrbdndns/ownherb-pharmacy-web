@@ -9,14 +9,26 @@ function woff2Only(): Plugin {
     name: "fontsource-woff2-only",
     enforce: "pre",
     transform(code, id) {
-      if (!/@fontsource[\\/].*\.css$/.test(id)) return null;
+      if (!/@fontsource[\\/].*\.css(\?s6)?$/.test(id)) return null;
       return code.replace(/,\s*url\([^)]+\.woff\)\s*format\(['"]woff['"]\)/g, "");
     },
   };
 }
 
+/** `?s6`을 붙여 가져온 @fontsource CSS는 글꼴 이름만 '… S6'으로 바꾼다 — 6단계에만 굵은 파일을 싣고 1 · 2단계 글자는 그대로 두려고 (#138, src/app/stage6/fonts.ts) */
+function stage6Fonts(): Plugin {
+  return {
+    name: "fontsource-stage6-name",
+    enforce: "pre",
+    transform(code, id) {
+      if (!/@fontsource[\\/].*\.css\?s6$/.test(id)) return null;
+      return code.replace(/font-family:\s*'([^']+)'/g, "font-family: '$1 S6'");
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [woff2Only(), react()],
+  plugins: [woff2Only(), stage6Fonts(), react()],
   test: {
     environment: "jsdom",
     globals: true,

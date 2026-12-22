@@ -1,0 +1,422 @@
+/* 6단계 틀 (티켓 #138). 원문 줄: 위 줄 :59386-59404 · 아래 탭 .ap73-tab(B-8 색 :58198-58640) · 단계 틀 G-app6 :47380-47800. 그려진 값(stage6-notes/measure)을 옮겼다 */
+.s6-frame {
+  position: relative;
+  display: grid;
+  grid-template-rows: var(--s6-bar-h) minmax(0, 1fr) calc(var(--s6-foot-h) + env(safe-area-inset-bottom));
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--color-bg);
+}
+
+/* 위 줄: 6px 내려앉아 본문 위로 6px 겹친다 (원문 margin-top 6) */
+.s6-top {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  grid-template-rows: auto var(--s6-top-second);
+  align-content: center;
+  align-items: center;
+  justify-items: center;
+  gap: 4px 0;
+  height: var(--s6-bar-h);
+  margin-top: var(--s6-px-6);
+  padding: 0 var(--s6-px-14) 0 var(--s6-px-6);
+  border-bottom: 1px solid var(--s6-bar-line);
+  pointer-events: none;
+}
+
+.s6-top > * {
+  pointer-events: auto;
+}
+
+.s6-logo.logo {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: 0;
+  color: var(--color-text-body);
+  font-family: var(--s6-font);
+  font-size: var(--font-size-x16);
+  line-height: 1;
+}
+
+.s6-logo.logo > span {
+  padding-left: 0.42em;
+}
+
+.s6-logo.logo > .logo-sub {
+  padding-left: 0.5em;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-x14);
+  letter-spacing: 0.5em;
+}
+
+.s6-back {
+  display: grid;
+  grid-column: 1;
+  grid-row: 2;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-left: 8px;
+  color: var(--s6-back);
+}
+
+.s6-back svg {
+  width: var(--s6-px-18);
+  height: var(--s6-px-18);
+}
+
+.s6-top-title {
+  grid-column: 2;
+  grid-row: 2;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-x14);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: -0.02em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 본문: 넘칠 때만 스크롤 */
+.s6-body {
+  position: relative;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+
+.s6-pad {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s6-px-10);
+  min-height: calc(100% - 4px);
+}
+
+.s6-body[data-pad="home"] .s6-pad {
+  padding: var(--s6-px-6) 16px 0;
+}
+
+.s6-body[data-pad="tab"] .s6-pad {
+  padding: var(--s6-px-14) 16px var(--s6-px-6);
+}
+
+.s6-body[data-pad="progress"] .s6-pad {
+  padding: 12px 16px;
+}
+
+.s6-body[data-pad="consents"] .s6-pad {
+  gap: 0;
+  padding: var(--s6-px-10) 16px 8px;
+}
+
+.s6-body[data-pad="condition"] .s6-pad {
+  gap: 0;
+  padding: 4px 16px 16px;
+}
+
+.s6-body[data-pad="step"] .s6-pad {
+  gap: 0;
+  padding: var(--s6-px-14) 16px 12px;
+}
+
+.s6-body[data-pad="done"] .s6-pad {
+  gap: 0;
+  padding: var(--s6-px-22) var(--s6-px-18);
+}
+
+.s6-body[data-pad="sent"] .s6-pad {
+  gap: 0;
+  padding: 28px 16px 0;
+}
+
+.s6-body:is([data-pad="home"], [data-pad="tab"], [data-pad="progress"], [data-pad="consents"]) {
+  padding-bottom: 16px;
+}
+
+.s6-body:is([data-pad="condition"], [data-pad="step"], [data-pad="done"], [data-pad="sent"]) .s6-pad {
+  min-height: 0;
+}
+
+.s6-foot {
+  position: relative;
+  border-top: 1px solid transparent;
+}
+
+/* 아래 탭 */
+.s6-tabs {
+  display: flex;
+  height: var(--s6-px-59);
+}
+
+.s6-tab {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s6-px-3);
+  padding: var(--s6-px-5) 0 var(--s6-px-6);
+  box-shadow: inset 0 -1px 0 var(--color-line);
+  font-size: var(--font-size-x14);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.2;
+}
+
+.s6-tabs .s6-tab {
+  color: var(--color-text-control);
+}
+
+.s6-tab svg {
+  width: 52px;
+  height: 28px;
+  padding: var(--s6-px-2) var(--s6-px-14);
+  border-radius: var(--radius-pill);
+}
+
+.s6-tabs .s6-tab[aria-current="page"] {
+  box-shadow: inset 0 -1px 0 var(--color-accent);
+  color: var(--color-accent-hover);
+}
+
+.s6-tab[aria-current="page"] svg {
+  background: var(--s6-tab-pill);
+  color: var(--color-accent);
+}
+
+/* 고른 탭 위 짧은 금선: 탭 너비의 52% (원문 97.5에서 50.7) */
+.s6-tab[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  top: calc(-1 * var(--s6-px-1));
+  left: 24%;
+  width: 52%;
+  height: var(--s6-px-3);
+  border-radius: 0 0 var(--s6-px-3) var(--s6-px-3);
+  background: var(--color-accent);
+}
+
+/* 아래 단추 줄 */
+.s6-foot > .s6-foot-btn {
+  margin: var(--s6-px-10) 16px 0;
+  width: calc(100% - 32px);
+}
+
+.s6-foot-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 3fr);
+  gap: 8px;
+  padding: var(--s6-px-10) 16px 0;
+}
+
+/* 막힌 '다음' 뒤 번짐 420 (원문 .f99-row.b8glow) — 가운데가 단추 줄 가운데, 화면 밖은 잘린다 */
+.s6-foot-row[data-glow] {
+  position: relative;
+}
+
+.s6-foot-row[data-glow]::before {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: calc(-1 * var(--s6-px-5));
+  left: 0;
+  height: 240px;
+  background: var(--s6-glow-button) center top / 420px 420px no-repeat;
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+.s6-foot-prev,
+.s6-foot-btn {
+  height: 44px;
+  box-shadow: inset 0 -1px 0 var(--color-line);
+  color: var(--color-text-control);
+  font-size: var(--font-size-x18);
+  font-weight: var(--font-weight-medium);
+}
+
+.s6-foot-btn {
+  position: relative;
+  overflow: hidden;
+  padding: 0 var(--s6-px-14);
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.s6-foot-btn:disabled {
+  cursor: default;
+}
+
+.s6-foot-btn[data-ready] {
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+  color: var(--color-text);
+  letter-spacing: 0.18em;
+}
+
+/* 준비된 단추 안 금빛 번짐 (:58216). 원문은 숨쉰다(.55~1) — 우리는 가장 밝은 때에 멈춘 그림. 쓸고 가는 빛(b8sweep :58219)은 없다 */
+.s6-foot-btn[data-ready]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--s6-glow-button) center / var(--s6-glow-button-size) no-repeat;
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+.s6-foot > .s6-foot-btn[data-ready]::before {
+  background-size: 420px 420px;
+}
+
+.s6-foot-btn > span {
+  position: relative;
+}
+
+/* 탭 화면 머리 (:61647-61649) */
+.s6-head {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: var(--s6-px-2) 0 var(--s6-px-10);
+}
+
+.s6-head > h1 {
+  color: var(--color-text);
+  font-size: var(--font-size-x20);
+  font-weight: var(--s6-weight-bold);
+}
+
+.s6-head[data-size="small"] > h1 {
+  font-size: var(--font-size-x18);
+}
+
+.s6-head > span {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-x14);
+}
+
+/* 진행 줄 */
+.s6-prog-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s6-px-10);
+}
+
+.s6-prog-row b {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s6-px-6);
+  color: var(--color-text-body);
+  font-family: var(--s6-font-serif);
+  font-size: var(--font-size-x16);
+  font-weight: var(--font-weight-medium);
+  letter-spacing: -0.0138em; /* 원문 −.22px */
+}
+
+.s6-prog-row b > span:first-child {
+  color: var(--color-text);
+  font-size: var(--font-size-x22);
+  font-weight: var(--font-weight-light);
+}
+
+.s6-prog-row > span {
+  color: var(--color-accent);
+  font-size: var(--font-size-x14);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.3;
+}
+
+.s6-prog-bar {
+  height: 8px;
+  margin: var(--s6-px-10) 0 20px;
+  background: var(--color-surface-sunken);
+}
+
+.s6-prog-bar i {
+  display: block;
+  height: 100%;
+  background: var(--color-accent);
+}
+
+/* 질문 제목 */
+.s6-q {
+  word-break: keep-all;
+  margin-bottom: 16px;
+}
+
+.s6-q > h1 {
+  color: var(--color-text);
+  font-family: var(--s6-font-serif);
+  font-size: var(--font-size-x22);
+  font-weight: var(--font-weight-light);
+  letter-spacing: -0.01em;
+  line-height: 1.38;
+}
+
+.s6-q > p {
+  margin-top: 8px;
+  color: var(--color-text-body);
+  font-size: var(--font-size-x16);
+  line-height: 1.5;
+}
+
+.s6-q[data-tone="safety"] > h1 {
+  color: var(--s6-safety-title);
+  font-family: var(--s6-font);
+  font-weight: var(--s6-weight-heavy);
+  letter-spacing: -0.015em;
+}
+
+.s6-q[data-tone="safety"] > p {
+  color: var(--s6-safety-sub);
+}
+
+/* 휴대폰: 화면 전체 */
+.s6-shell > .shell-nav {
+  display: none;
+}
+
+.s6-shell-main {
+  height: 100dvh;
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+/* PC: 왼쪽 메뉴 + 가운데 휴대폰 모양 390 × 800 */
+@media (min-width: 1024px) {
+  .s6-shell > .shell-nav {
+    display: grid;
+  }
+
+  .s6-shell-main {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+    justify-self: center;
+    width: var(--phone-width);
+    height: min(800px, 100dvh);
+    margin: 0;
+  }
+}
+
+/* 글자 크게 (:61720 · 단계 화면은 본문 통째로 1.2 :60230-60285). 위 줄 · 아래 줄은 그대로 */
+:root[data-text-size="large"] .s6-body:is([data-pad="home"], [data-pad="tab"], [data-pad="progress"]) .s6-pad {
+  gap: var(--s6-px-7);
+}
+
+:root[data-text-size="large"] .s6-head:not([data-size="small"]) {
+  zoom: 1.18;
+}
+
+:root[data-text-size="large"] .s6-body:is([data-pad="consents"], [data-pad="condition"], [data-pad="step"], [data-pad="done"], [data-pad="sent"]) .s6-pad {
+  zoom: 1.2;
+}

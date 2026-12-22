@@ -1,0 +1,246 @@
+/* 6단계 고르기 (티켓 #138). 점검 = 원문 fix29 :60740-60754, 지금 컨디션 = fix31 .h31-sc. 고른 칸 앞 '✓ '도 원문 */
+.s6-score,
+.s6-overall,
+.s6-yn-btns {
+  display: grid;
+}
+
+.s6-score button {
+  overflow: hidden;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.s6-score--grid {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.s6-score--grid button {
+  height: 52px;
+  border: 1px solid var(--s6-gold35);
+  border-radius: var(--s6-radius-chip);
+  background: var(--s6-cell-bg);
+  font-size: var(--font-size-x20);
+  font-weight: var(--s6-weight-semi);
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+.s6-score--grid button[aria-checked="true"] {
+  border-color: var(--s6-score-strong);
+  background: var(--s6-score-strong);
+  color: var(--s6-white);
+}
+
+.s6-score--grid button[aria-checked="true"]::before,
+.s6-yn-btns button[aria-checked="true"]::before,
+.s6-allno[aria-pressed="true"]::before {
+  content: "✓ ";
+  font-weight: var(--s6-weight-heavy);
+}
+
+.s6-score-ends {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--s6-px-10);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-x14);
+}
+
+/* 한 줄 열한 칸 — 칸이 좁아 원문도 ✓가 없다 */
+.s6-score--row {
+  grid-template-columns: repeat(11, minmax(0, 1fr));
+  gap: var(--s6-px-3);
+}
+
+.s6-score--row button {
+  height: 36px;
+  border: 1px solid var(--s6-line22);
+  border-radius: var(--s6-radius-rowcell);
+  font-size: var(--font-size-x14);
+  font-weight: var(--s6-weight-bold);
+}
+
+.s6-score--row button[aria-checked="true"] {
+  border-color: var(--s6-score);
+  background: var(--s6-score);
+  color: var(--s6-white);
+}
+
+.s6-cond {
+  padding: 12px 0;
+  border-top: 1px solid var(--s6-line16);
+}
+
+.s6-cond + .s6-cond {
+  margin-top: 4px;
+}
+
+.s6-cond-head {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  margin-bottom: 8px;
+  font-size: var(--font-size-x14);
+}
+
+.s6-cond-head em {
+  color: var(--s6-gold);
+  font-weight: var(--s6-weight-bold);
+}
+
+.s6-cond-head b {
+  min-width: 0;
+  color: var(--color-text);
+  font-size: var(--font-size-x16);
+  font-weight: var(--s6-weight-bold);
+}
+
+.s6-cond-head small {
+  flex: none;
+  margin-left: auto;
+  color: var(--color-text-muted);
+}
+
+/* 전반 답 */
+.s6-overall {
+  gap: 12px;
+}
+
+.s6-overall button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s6-px-10);
+  min-height: 60px;
+  padding: var(--s6-px-10) var(--s6-px-14);
+  border: 2px solid;
+  border-radius: var(--s6-radius-choice);
+  font-size: var(--font-size-x18);
+  font-weight: var(--s6-weight-bold);
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+.s6-overall button::before {
+  content: "";
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* 원문은 '✓ '가 이 점 안에 들어 있어 점 아래로 끝만 조금 보인다 — 그대로 */
+.s6-overall button[aria-checked="true"]::before {
+  content: "✓ ";
+  font-weight: var(--s6-weight-heavy);
+}
+
+.s6-overall button[data-tone="better"] {
+  color: var(--s6-better-line);
+}
+
+.s6-overall button[data-tone="same"] {
+  color: var(--s6-same-line);
+}
+
+.s6-overall button[data-tone="worse"] {
+  color: var(--s6-worse-line);
+}
+
+.s6-overall button[aria-checked="true"] {
+  color: var(--s6-white);
+}
+
+.s6-overall button[aria-checked="true"][data-tone="better"] {
+  background: var(--s6-better);
+}
+
+.s6-overall button[aria-checked="true"][data-tone="same"] {
+  background: var(--s6-same);
+}
+
+.s6-overall button[aria-checked="true"][data-tone="worse"] {
+  background: var(--s6-worse);
+}
+
+/* 안전 확인 */
+.s6-allno {
+  width: 100%;
+  min-height: 52px;
+  margin: var(--s6-px-6) 0 var(--s6-px-10);
+  padding: var(--s6-px-1) var(--s6-px-6);
+  border: 2px solid var(--color-accent);
+  border-radius: var(--s6-radius-choice);
+  color: var(--color-accent-hover);
+  font-size: var(--font-size-x18);
+  font-weight: var(--s6-weight-bold);
+}
+
+.s6-allno[aria-pressed="true"] {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.s6-yn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s6-px-10);
+  padding: var(--s6-px-10) 0;
+  border-top: 1px solid var(--s6-line12); /* 원문은 하나 누른 뒤 다시 그리면 줄 사이가 6 벌어진다 — 처음 그린 모습(0)으로 고정 (decisions 1) */
+}
+
+.s6-yn > span {
+  flex: 1;
+  min-width: 0;
+  color: var(--color-text);
+  font-size: var(--font-size-x14);
+  line-height: 1.4;
+}
+
+.s6-yn b {
+  display: block;
+  font-weight: var(--s6-weight-semi);
+  margin-bottom: 8px;
+}
+
+.s6-yn small {
+  display: block;
+  color: var(--s6-note);
+}
+
+.s6-yn-btns {
+  flex: none;
+  grid-auto-flow: column;
+  gap: var(--s6-px-6);
+}
+
+.s6-yn-btns button {
+  min-width: var(--s6-px-58);
+  min-height: 44px;
+  padding: var(--s6-px-10) var(--s6-px-14);
+  border: 1px solid var(--s6-gold45);
+  border-radius: var(--s6-radius-yesno);
+  color: var(--color-text);
+  font-size: var(--font-size-x16);
+  font-weight: var(--s6-weight-semi);
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.s6-yn-btns button[aria-checked="true"][data-tone="no"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.s6-yn-btns button[aria-checked="true"][data-tone="yes"] {
+  border-color: var(--s6-worse);
+  background: var(--s6-worse);
+  color: var(--s6-white);
+}

@@ -42,9 +42,9 @@ export const heatOf = (v: number) => FIG_HEAT[Math.max(1, Math.min(10, Math.roun
 /** 답한 부위 (원문 doneR — 옛 저장은 답이 있는 부위) */
 export const doneRegions = (a: CheckAnswers) => doneOf(a).filter((ri) => a.body.regions.includes(ri));
 
-/** 증상이 드는 조각 (원문 piecesOf) */
+/** 증상이 드는 조각 (원문 piecesOf). 6단계 목각인형도 쓴다 (#138) */
 const ROW = Object.fromEntries(SYM_DATA.map((o) => [o.id, o]));
-const partsOfSym = (id: string) => {
+export const partsOfSym = (id: string) => {
   const s = ROW[id];
   if (!s || s.groupName == null) return [];
   return FIG_PARTS.filter((p) => p.ri === s.region && p.g!.includes(s.groupName!));
