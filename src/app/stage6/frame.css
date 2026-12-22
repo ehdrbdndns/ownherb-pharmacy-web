@@ -419,7 +419,6 @@
 }
 
 .s6-shell-main {
-  position: relative; /* 잠깐 알림이 앉는 칸 */
   height: 100dvh;
   max-width: 480px;
   margin: 0 auto;

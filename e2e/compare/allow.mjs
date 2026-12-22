@@ -46,6 +46,5 @@ export const NO_TWIN = {
 /** 그림 견주기에서만 남는 자리 — 위 허락에 딸린 것. box: [x0, y0, x1, y1] */
 export const PIXEL = [
   { why: "설계서 ② 날짜 · 시각 글자 자리", states: /^home-booking-later$/, box: [32, 160, 168, 184], max: 255 },
-  { why: "결정 14: 숨긴 사진 줄과 그만큼 올라온 안내 글", states: /^ask-2(-filled|-side)?$/, box: [16, 656, 374, 768], max: 255 },
-  { why: "결정 15: 뺀 앞 문장의 줄", states: /^condition-done$/, box: [40, 344, 352, 360], max: 255 },
+  { why: "결정 14: 숨긴 사진 줄과 그만큼 올라온 안내 글", states: /^ask-2(-filled|-side)?$/, box: [16, 656, 374, 736], max: 255 },
 ];

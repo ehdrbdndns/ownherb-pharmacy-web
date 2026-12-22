@@ -1,7 +1,8 @@
 // 약을 받은 손님의 네 탭에 데이터를 잇는다 (티켓 #145). 화면(…View)은 값과 동작을 받아 그리기만 하고, 여기서 API 묶음의 값을 넣어 준다.
 // 고르는 곳은 app/Frame.tsx: 복약 문서가 있고 주소가 아래 COURSE_TABS에 있으면 이 화면, 아니면 지금 화면 그대로.
 // 점검 · 지금 컨디션 · 질문 쓰기(/check-in · /condition · /consult/ask)는 아직 지금 화면으로 간다 — 새 화면과 보내기는 #146.
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router";
 import { useApi, useNow } from "../../api/context";
 import type { ConsentChanges, PharmacyApi } from "../../api/types";
@@ -51,7 +52,15 @@ function CheckToast() {
     const t = setTimeout(() => void go("/", { replace: true, state: null }), TOAST_MS);
     return () => clearTimeout(t);
   }, [text, go]);
-  return text ? <S6Toast>{text}</S6Toast> : null;
+  // 알림은 아래 단추 위에 겹치므로 본문이 아니라 화면 틀에 그린다 (동의 내역의 알림과 같다)
+  const [frame, setFrame] = useState<Element | null>(null);
+  const findFrame = useCallback((el: Element | null) => setFrame(el?.parentElement?.querySelector(".s6-frame") ?? null), []);
+  return (
+    <>
+      <span ref={findFrame} hidden />
+      {text && frame && createPortal(<S6Toast>{text}</S6Toast>, frame)}
+    </>
+  );
 }
 
 function HomeTab({ data }: TabProps) {
