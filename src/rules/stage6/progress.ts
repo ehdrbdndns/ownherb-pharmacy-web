@@ -35,17 +35,17 @@ export interface ProgressMapData {
   rows: { name: string; values: (number | null)[] }[];
 }
 
-/** 점 그래프 칸과 값. 오늘인 점검은 아직 안 지난 것으로 친다. 사용자 결정(2026-12-22): 지금 컨디션 답은 넣지 않는다 (원문대로) */
+/** 점 그래프 칸과 값. 오늘인데 아직 안 답한 점검도 지난 것(놓침)으로 치고, 다음은 내일부터 센다 (원문 :60805 past = n <= el). 사용자 결정(2026-12-22): 지금 컨디션 답은 넣지 않는다 (원문대로) */
 export function progressMap({ discomforts, answers, checkDays, supplyDays, today }: { discomforts: ReportDiscomfort[]; answers: CourseAnswer[]; checkDays: number[]; supplyDays: number; today: number }): ProgressMapData {
   const byDay = new Map(answeredChecks(answers).map((c) => [c.day, c]));
-  const next = checkDays.find((d) => !byDay.has(d) && d >= today);
+  const next = checkDays.find((d) => !byDay.has(d) && d > today);
   return {
     columns: [
       { kind: "pre", label: "상담 전" },
       { kind: "consult", label: "상담 날" },
       ...checkDays.map((day) => {
         const a = byDay.get(day);
-        const kind: MapColumnKind = a ? "answered" : day === next ? "next" : day < today ? "missed" : "future";
+        const kind: MapColumnKind = a ? "answered" : day === next ? "next" : day <= today ? "missed" : "future";
         return { kind, label: checkDayLabel(day, supplyDays, true), ...(a ? { overall: a.overall } : {}) };
       }),
     ],
