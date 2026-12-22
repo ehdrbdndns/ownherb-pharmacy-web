@@ -20,10 +20,13 @@ it("다 답한 손님: 상담 전 · 상담 날 · 3일째 · 7일째 · 뒤 7�
   ]);
 });
 
-it("안 답한 점검: 지난 것은 놓침, 오늘이거나 앞으로 올 첫 것은 다음, 나머지는 아직", () => {
+it("안 답한 점검: 지났거나 오늘이면 놓침, 내일부터 올 첫 것은 다음, 나머지는 아직 (원문 :60805 · :60809-60810)", () => {
   const kinds = (a: CourseAnswer[], today: number) => map(a, today).columns.slice(2).map((c) => c.kind);
   expect(kinds([], 2)).toEqual(["next", "future", "future"]);
-  expect(kinds([check(3, [8, 2])], 7)).toEqual(["answered", "next", "future"]);
+  expect(kinds([check(3, [8, 2])], 6)).toEqual(["answered", "next", "future"]);
+  expect(kinds([check(3, [8, 2])], 7)).toEqual(["answered", "missed", "next"]);
+  expect(kinds([], 3)).toEqual(["missed", "next", "future"]);
+  expect(kinds([check(3, [8, 2]), check(7, [7, 1])], 21)).toEqual(["answered", "answered", "missed"]);
   expect(kinds([check(3, [8, 2])], 9)).toEqual(["answered", "missed", "next"]);
   expect(kinds([check(3, [8, 2])], 30)).toEqual(["answered", "missed", "missed"]);
 });
