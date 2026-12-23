@@ -148,21 +148,22 @@ async function large(R) {
   });
 }
 
-/** 질문 다섯 개: 새것부터 셋 · 지난 질문을 누르면 답 · 나머지는 [더 보기] (사용자 결정(2026-12-23)) */
-const questionList = () => phase("나의 문의 목록: 지난 질문과 답을 펼쳐 보고 더 보기로 모두 본다", async () => {
+/** 질문 다섯 개: 상담에는 최근 하나와 [지난 질문 4개 보기] · 새 답변 → 나의 문의에서 모두 → 돌아오면 표시가 없다 (사용자 결정(2026-12-23)) */
+const questionList = () => phase("지난 질문: 새 답변 표시 → 나의 문의에서 질문과 답을 모두 본다", async () => {
   const texts = ["커피 마셔도 되나요?", "식전 · 식후 언제 먹나요?", "감기약과 같이 먹어도 되나요?", "먹고 나서 속이 쓰려요. 저녁 약은 건너뛰어도 될까요, 아니면 양을 줄일까요?", "운동은 언제 하는 게 좋을까요?"];
   const list = texts.map((text, i) => ({ id: `q-list-${i}`, cat: "life", text, askedAt: now(), ...(i < 4 && { answer: { text: `${i + 1}번째 질문의 답이에요. 드시는 동안 불편하면 바로 알려 주세요.`, by: "박 한약사", answeredAt: now() } }) }));
   await K.seed({ "course.questions": list });
   await tab("상담");
-  await see([texts[4], "답변 대기", texts[3], texts[2], "이전 질문 2개 더 보기"]);
-  await gone([texts[1], "4번째 질문의 답"]);
-  await seen("상담 질문 목록");
-  await tap(`${texts[3]}답변 완료`);
-  await see("4번째 질문의 답");
-  await tap("이전 질문 2개 더 보기");
-  await see([texts[1], texts[0]]);
-  await gone("더 보기");
-  await seen("상담 질문 목록 펼침");
+  await see([texts[4], "답변 대기", "지난 질문 4개 보기", "새 답변"]);
+  await gone([texts[3], "4번째 질문의 답"]);
+  await seen("상담 지난 질문 있음");
+  await tap("지난 질문 4개 보기새 답변›");
+  await h1("나의 문의");
+  await see([...texts, "1번째 질문의 답", "4번째 질문의 답", "박 한약사 답변"]);
+  await seen("나의 문의");
+  await tap("뒤로");
+  await h1("상담");
+  await gone("새 답변");
 });
 
 /** 다음 저장 한 번이 실패한다 (저장 공간이 찬 휴대폰) — 앱 코드는 그대로, 이 탭의 저장소만 한 번 거절한다 */

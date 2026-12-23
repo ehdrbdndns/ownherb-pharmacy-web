@@ -64,56 +64,82 @@
   padding: var(--s6-px-10) 0 var(--s6-px-2);
 }
 
-/* 지난 질문 목록 — 사용자 결정(2026-12-23). 사이 금은 원문 모양(:61883) */
-.s6-consult-qa + .s6-consult-qa {
-  margin-top: var(--s6-px-6);
-  padding: 4px 0 0;
-  box-shadow: 0 -1px 0 var(--color-line);
-}
-
+/* [지난 질문 n개 보기] · '새 답변' — 사용자 결정(2026-12-23). 위 금은 원문의 문의 사이 금(:61883) */
 .s6-consult-past {
   display: flex;
   align-items: center;
   gap: 8px;
   width: 100%;
   min-height: 44px;
-  padding: 8px 0;
+  margin-top: var(--s6-px-6);
+  border-top: 1px solid var(--color-line);
+  color: var(--color-accent);
+  font-size: var(--font-size-x14);
+  font-weight: var(--s6-weight-semi);
   text-align: left;
 }
 
-.s6-consult-past > .s6-consult-q {
-  flex: 1;
-}
-
-/* 접힘 · 펼침 표시 */
 .s6-consult-past > i {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border: solid var(--color-text-muted);
-  border-width: 0 1px 1px 0;
-  transform: translateY(-25%) rotate(45deg);
+  margin-left: auto;
+  font-style: normal;
 }
 
-.s6-consult-past[aria-expanded="true"] > i {
-  transform: translateY(25%) rotate(225deg);
+.s6-consult-new {
+  padding: var(--s6-px-1) var(--s6-px-7);
+  border-radius: var(--radius-pill);
+  background: var(--s6-gold);
+  color: var(--s6-gold-ink);
 }
 
-/* 펼치면 질문도 끝까지 */
-.s6-consult-past[aria-expanded="true"] > .s6-consult-q {
-  white-space: normal;
+/* 나의 문의 화면 (QuestionsView) — 원문에 없는 화면 */
+/* 아래 단추가 없어 빈 아래 줄(60)을 없애고 목록이 화면 끝까지 흐르게 */
+.s6-frame:has(.s6-questions) > .s6-foot {
+  display: none;
 }
 
-.s6-consult-past + div {
-  padding-bottom: 8px;
+.s6-frame:has(.s6-questions) > .s6-body {
+  grid-row: 2 / -1;
 }
 
-.s6-consult-past + div > .s6-consult-answer {
-  margin-top: 0;
+.s6-questions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s6-px-10);
+  padding-top: 8px;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
-.s6-consult-more {
-  min-height: 44px;
+.s6-questions-when {
+  display: flex;
+  justify-content: space-between;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-x14);
+}
+
+.s6-questions-q {
+  font-size: var(--font-size-x16);
+  font-weight: var(--s6-weight-semi);
+  line-height: 1.45;
+}
+
+.s6-questions-answer {
+  margin-top: var(--s6-px-6);
+  padding: var(--s6-px-10) var(--s6-px-14);
+  border-radius: var(--s6-radius-chip);
+  background: var(--color-bg);
+  font-size: var(--font-size-x14);
+}
+
+.s6-questions-answer b {
+  color: var(--color-accent);
+  font-weight: var(--s6-weight-semi);
+}
+
+.s6-questions-answer p {
+  margin-top: 4px;
+  color: var(--s6-dim);
+  line-height: 1.5;
 }
 
 .s6-consult-q {
@@ -156,7 +182,7 @@
 
 /* 글자 크게: 원문이 1.14배로 키우는 것만 — 복용법 두 칸 · 주의 줄 · 약재 보기 · 전화하기는 원문도 그대로다.
    질문은 '…'로 자르지 않고 줄을 바꾼다 — 사용자 결정(2026-12-22): 크게 켜면 글이 잘리지 않는다 */
-:root[data-text-size="large"] :is(.s6-consult-herbs li, .s6-consult-q, .s6-consult-status, .s6-consult-answer, .s6-consult-by) {
+:root[data-text-size="large"] [data-pad="tab"] :is(.s6-consult-herbs li, .s6-consult-q, .s6-consult-status, .s6-consult-answer, .s6-consult-by, .s6-consult-past) {
   zoom: 1.14;
 }
 

@@ -1,16 +1,17 @@
 // 6단계 상담 탭 (티켓 #140) — 손님이 보고 누르는 것. 크기 · 색은 원문 견주기(e2e compare)가 잰다.
 import type { ComponentProps } from "react";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { demoCustomer as d } from "../../../demo/stage6/fixtures";
 import { ConsultView } from "./ConsultView";
+import { QuestionsView } from "./QuestionsView";
 
 type Props = ComponentProps<typeof ConsultView>;
 const show = (p: Partial<Props> = {}) =>
   render(
     <MemoryRouter>
-      <ConsultView prescription={d.prescription} supplyDays={d.supplyDays} dose={{ times: "하루 2번", when: "아침 · 저녁 식후 30분" }} pharmacist={d.pharmacist} questions={d.questions} store={d.store} onAsk={() => {}} {...p} />
+      <ConsultView prescription={d.prescription} supplyDays={d.supplyDays} dose={{ times: "하루 2번", when: "아침 · 저녁 식후 30분" }} pharmacist={d.pharmacist} question={{ ...d.questions[0], askedOn: "9/20" }} store={d.store} onAsk={() => {}} {...p} />
     </MemoryRouter>,
   );
 
@@ -53,66 +54,59 @@ it("답변 완료: 질문 · 답 · 누가 언제", () => {
 });
 
 it("답변 대기: 2시간 안에 답한다고 알린다", () => {
-  show({ questions: [{ id: "q", text: "데워서 먹어야 하나요?" }] });
+  show({ question: { id: "q", askedOn: "9/25", text: "데워서 먹어야 하나요?" } });
   expect(screen.getByText("답변 대기")).toBeInTheDocument();
   expect(screen.getByText("2시간 안에 답해 드려요")).toBeInTheDocument();
 });
 
 it("문의 없음", () => {
-  show({ questions: [] });
+  show({ question: null });
   expect(screen.getByText("아직 문의가 없어요 · 2시간 안에 답해 드려요")).toBeInTheDocument();
   expect(screen.queryByText("답변 대기")).not.toBeInTheDocument();
 });
 
-describe("지난 질문 목록 (사용자 결정(2026-12-23))", () => {
-  const ask = (n: number) => ({ id: `q${n}`, text: `${n}번째 질문`, answer: { by: "박 한약사", at: `9/2${n} 10:00`, text: `${n}번째 답` } });
-  const older = (name: RegExp) => screen.getByRole("button", { name });
-
-  it("새 질문은 펼쳐 있고, 지난 질문은 접혀 있다가 누르면 답이 펼쳐지고 다시 누르면 접힌다", async () => {
-    show({ questions: [{ id: "q3", text: "3번째 질문" }, ask(2), ask(1)] });
-    expect(within(screen.getByRole("list", { name: "나의 문의" })).getAllByRole("listitem").map((x) => x.textContent)).toEqual([
-      expect.stringMatching(/^3번째 질문답변 대기2시간 안에 답해 드려요$/),
-      expect.stringMatching(/^2번째 질문답변 완료/),
-      expect.stringMatching(/^1번째 질문답변 완료/),
-    ]);
-    expect(screen.queryByText("2번째 답")).not.toBeInTheDocument();
-    await userEvent.click(older(/^2번째 질문/));
-    expect(older(/^2번째 질문/)).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByText("2번째 답")).toBeInTheDocument();
-    expect(screen.getByText("박 한약사 · 9/22 10:00")).toBeInTheDocument();
-    expect(screen.queryByText("1번째 답")).not.toBeInTheDocument();
-    await userEvent.click(older(/^2번째 질문/));
-    expect(screen.queryByText("2번째 답")).not.toBeInTheDocument();
-  });
-
-  it("셋까지 보이고, 넷부터는 [이전 질문 n개 더 보기]로 모두 본다", async () => {
-    const { unmount } = show({ questions: [ask(3), ask(2), ask(1)] });
-    expect(screen.queryByRole("button", { name: /더 보기/ })).not.toBeInTheDocument();
+describe("지난 질문 (사용자 결정(2026-12-23))", () => {
+  it("하나뿐이면 원문 그대로, 더 있으면 [지난 질문 n개 보기] · 안 본 답이 있으면 '새 답변'", async () => {
+    const { unmount } = show();
+    expect(screen.queryByRole("button", { name: /지난 질문/ })).not.toBeInTheDocument();
     unmount();
-    show({ questions: [ask(5), ask(4), ask(3), ask(2), ask(1)] });
-    expect(screen.queryByText("2번째 질문")).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "이전 질문 2개 더 보기" }));
-    expect(within(screen.getByRole("list", { name: "나의 문의" })).getAllByRole("listitem")).toHaveLength(5);
-    expect(screen.queryByRole("button", { name: /더 보기/ })).not.toBeInTheDocument();
-    expect(older(/^2번째 질문/)).toHaveFocus(); // 없어진 단추 대신 새로 나온 첫 질문에서 키보드가 이어진다
+    const onPast = vi.fn();
+    const again = show({ pastCount: 3, onPast });
+    expect(screen.queryByText("새 답변")).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "지난 질문 3개 보기" }));
+    expect(onPast).toHaveBeenCalledTimes(1);
+    again.unmount();
+    show({ pastCount: 3, pastNew: true });
+    expect(screen.getByRole("button", { name: /^지난 질문 3개 보기\s*새 답변$/ })).toBeInTheDocument();
   });
 
-  it("질문이 하나면 누를 것 없이 그대로", () => {
-    show();
-    expect(screen.queryByRole("button", { name: /커피/ })).not.toBeInTheDocument();
+  it("나의 문의: 물은 날 · 질문 · 답을 새것부터 모두 펼쳐 보인다", async () => {
+    const onBack = vi.fn();
+    render(
+      <MemoryRouter>
+        <QuestionsView onBack={onBack} questions={[{ id: "b", askedOn: "9/22", text: "운동은 언제 하나요?", due: "30분 안에" }, { ...d.questions[0], askedOn: "9/20" }]} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("heading", { level: 1, name: "나의 문의" })).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem").map((x) => x.textContent)).toEqual([
+      "9/22답변 대기운동은 언제 하나요?30분 안에 답해 드려요",
+      "9/20커피 마셔도 되나요?박○○ 한약사 답변커피는 하루 한 잔, 오후 2시 전까지를 권해요. 복용 직후 1시간은 피해 주세요.",
+    ]);
+    await userEvent.click(screen.getByRole("button", { name: "뒤로" }));
+    expect(onBack).toHaveBeenCalledTimes(1);
   });
 });
 
 it("영업시간 때문에 2시간 안에 못 답하면 답할 때를 알린다", () => {
-  const { unmount } = show({ questions: [{ id: "q", text: "데워서 먹어야 하나요?", due: "9/25 12:30까지" }] });
+  const { unmount } = show({ question: { id: "q", askedOn: "9/25", text: "데워서 먹어야 하나요?", due: "9/25 12:30까지" } });
   expect(screen.getByText("9/25 12:30까지 답해 드려요")).toBeInTheDocument();
   unmount();
-  show({ questions: [], askLate: true });
+  show({ question: null, askLate: true });
   expect(screen.getByText("아직 문의가 없어요 · 10:30~20:00에 답해 드려요")).toBeInTheDocument();
 });
 
 it("받은 처방이 없으면 약재 · 복용법 칸이 없다", () => {
-  show({ prescription: null, questions: [] });
+  show({ prescription: null, question: null });
   expect(screen.getByText("아직 받은 처방이 없어요")).toBeInTheDocument();
   expect(screen.queryByText("복용법 · 주의사항")).not.toBeInTheDocument();
   expect(screen.queryByText("박○○ 한약사")).not.toBeInTheDocument();

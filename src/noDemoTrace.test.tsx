@@ -9,7 +9,7 @@ import { createMemoryMock } from "./mock";
 
 /** 시연 페이지 · 부품 모음 · 시안 화면에만 있는 글 (고객 화면에는 나오지 않는다) */
 const DEMO_ONLY = ["시연", "부품 모음", "날짜 넘기기", "넘길 날수", "다음 점검 날로", "보호자 동의함", "답 넣기", "네이버 예약 들어옴"];
-const ROUTES = ["/", "/consult", "/consult/ask", "/progress", "/me", "/check", "/check-in", "/condition", "/parts", "/mockups", "/demo"];
+const ROUTES = ["/", "/consult", "/consult/ask", "/consult/questions", "/progress", "/me", "/check", "/check-in", "/condition", "/parts", "/mockups", "/demo"];
 
 describe("전달 상태(시연 페이지 없음)의 고객 화면", () => {
   it.each(ROUTES)("%s — 시연 단추 · 문구 · 시연 페이지로 가는 링크가 없다", async (path) => {

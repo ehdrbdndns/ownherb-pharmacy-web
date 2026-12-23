@@ -22,11 +22,15 @@ import { AskView, type AskDraft } from "./ask/AskView";
 import { CheckIn, CheckInAlertsOff } from "./checkin";
 import { Condition } from "./condition";
 import { ConsentsView } from "./consents/ConsentsView";
-import { ConsultView } from "./consult/ConsultView";
+import { ConsultView, type ConsultQuestion } from "./consult/ConsultView";
+import { QuestionsView } from "./consult/QuestionsView";
+import { hasNewAnswer, markAnswersSeen } from "./consult/seenAnswers";
 import { S6Shell, S6Toast, TOAST_MS, useInFrame, useToast } from ".";
 import { HomeView } from "./home/HomeView";
 import { MeView } from "./me/MeView";
 import { ProgressView } from "./progress/ProgressView";
+
+const QUESTIONS = "/consult/questions";
 
 /** 네 탭이 쓰는 것을 한 번에 — 탭을 옮길 때 빈 화면이 끼지 않는다. 수령 완료 전이면 null */
 export async function loadCourseTabs(api: PharmacyApi) {
@@ -103,14 +107,24 @@ function HomeTab({ data }: TabProps) {
 /** ISO → '9/20 16:12' */
 const shortTime = (iso: string) => `${shortDate(kstDate(iso))} ${kstTime(iso)}`;
 
+/** 질문을 화면에 쓰는 글로 */
+function questionText(q: Question, hours: string): ConsultQuestion {
+  const due = askReceipt(q.askedAt, q.cat, hours);
+  return {
+    id: q.id,
+    text: q.text,
+    askedOn: shortDate(kstDate(q.askedAt)),
+    due: due.late ? `${shortDate(due.nextDay ?? kstDate(q.askedAt))} ${due.answerBy}까지` : `${due.within}에`,
+    answer: q.answer && { by: q.answer.by, text: q.answer.text, at: shortTime(q.answer.answeredAt) },
+  };
+}
+
 function ConsultTab({ data: { course, questions } }: TabProps) {
   const go = useNavigate();
   const now = useNow();
   const { hours } = course.store;
-  const dueText = (q: (typeof questions)[number]) => {
-    const due = askReceipt(q.askedAt, q.cat, hours);
-    return due.late ? `${shortDate(due.nextDay ?? kstDate(q.askedAt))} ${due.answerBy}까지` : `${due.within}에`;
-  };
+  // 맨 위 질문의 답은 여기서 바로 보인다 → 다음 질문을 해서 지난 질문이 되어도 '새 답변'이 아니다
+  useEffect(() => markAnswersSeen(questions.slice(0, 1)), [questions]);
   return (
     <ConsultView
       prescription={course.prescription}
@@ -118,7 +132,10 @@ function ConsultTab({ data: { course, questions } }: TabProps) {
       dose={tangDose(course)}
       pharmacist={course.pharmacist}
       store={course.store}
-      questions={questions.map((q) => ({ id: q.id, text: q.text, due: dueText(q), answer: q.answer && { by: q.answer.by, text: q.answer.text, at: shortTime(q.answer.answeredAt) } }))}
+      question={questions[0] ? questionText(questions[0], hours) : null}
+      pastCount={questions.length - 1}
+      pastNew={hasNewAnswer(questions.slice(1))}
+      onPast={() => go(QUESTIONS)}
       askLate={askReceipt(now.toISOString(), "how", hours).late}
       onAsk={() => go("/consult/ask")}
     />
@@ -162,6 +179,13 @@ function ConditionScreen({ data, reload }: TabProps) {
   const go = useNavigate();
   const send = useSendAnswer(reload);
   return <Condition discomforts={data.course.discomforts} onSend={async (a) => void (await send(a))} onHome={() => go("/")} onProgress={() => go("/progress")} />;
+}
+
+function QuestionsScreen({ data: { course, questions } }: TabProps) {
+  const go = useNavigate();
+  useEffect(() => markAnswersSeen(questions), [questions]);
+  if (!questions.length) return <Navigate to="/consult" replace />;
+  return <QuestionsView questions={questions.map((q) => questionText(q, course.store.hours))} onBack={() => go("/consult")} />;
 }
 
 const ASKED = "/consult/asked/";
@@ -256,7 +280,7 @@ function ConsentsTab(p: TabProps) {
   return <ConsentsView consents={consents} history={history} onSave={save} onBack={() => go("/me")} />;
 }
 
-const COURSE_TABS: Record<string, (p: TabProps) => ReactNode> = { "/": HomeTab, "/consult": ConsultTab, "/progress": ProgressTab, "/me": MeTab, "/me/consent": ConsentsTab, "/check-in": CheckInScreen, "/condition": ConditionScreen, "/consult/ask": AskScreen };
+const COURSE_TABS: Record<string, (p: TabProps) => ReactNode> = { "/": HomeTab, "/consult": ConsultTab, "/progress": ProgressTab, "/me": MeTab, "/me/consent": ConsentsTab, "/check-in": CheckInScreen, "/condition": ConditionScreen, "/consult/ask": AskScreen, [QUESTIONS]: QuestionsScreen };
 /** 주소 끝의 '/'는 떼고 본다 (/me/ 도 /me) */
 const tabOf = (pathname: string) => (pathname.startsWith(ASKED) ? AskedScreen : COURSE_TABS[pathname.replace(/\/+$/, "") || "/"]);
 export const isCourseTab = (pathname: string) => !!tabOf(pathname);

@@ -39,7 +39,7 @@ export function App({ routes = [] }: { routes?: ExtraRoute[] }) {
         <Route path="me" element={<MePage />} />
         <Route path="me/consent" element={<ConsentPage />} />
         {/* 약을 받은 뒤에만 있는 화면(점검 · 지금 컨디션 · 질문, stage6/CourseTabs.tsx) — 받기 전에 열면 홈으로 */}
-        {["check-in", "condition", "consult/ask", "consult/asked/:id"].map((path) => (
+        {["check-in", "condition", "consult/ask", "consult/questions", "consult/asked/:id"].map((path) => (
           <Route key={path} path={path} element={<Navigate to="/" replace />} />
         ))}
         {/* 2단계 상담 전 체크 — 순서 규칙은 rules/check/order.ts */}

@@ -68,17 +68,43 @@ describe("상담 · 내 경과 · 내 정보", () => {
     expect(screen.getByText("받으실 때 드린 복약 안내서를 확인해 주세요")).toBeInTheDocument();
   });
 
-  it("질문은 새것부터 목록으로. 지난 질문의 답이 먼저 와도 볼 수 있다", async () => {
+  it("상담에는 가장 최근 질문 하나. 지난 질문의 답이 먼저 오면 '새 답변', 나의 문의에서 보고 나면 사라진다", async () => {
     const mock = received();
     await mock.api.course.ask({ cat: "how", text: "먼저 한 질문" });
     await mock.api.course.ask({ cat: "life", text: "커피 마셔도 되나요?" });
     const { user } = renderApp({ mock, path: "/consult" });
-    const rows = async () => within(await screen.findByRole("list", { name: "나의 문의" })).getAllByRole("listitem");
-    expect((await rows()).map((x) => x.textContent)).toEqual([expect.stringMatching(/^커피 마셔도 되나요\?답변 대기/), expect.stringMatching(/^먼저 한 질문답변 대기/)]);
+    expect(await screen.findByText("커피 마셔도 되나요?")).toBeInTheDocument();
+    expect(screen.queryByText("먼저 한 질문")).toBeNull();
+    expect(screen.queryByText("새 답변")).toBeNull();
     act(() => void mock.demo.answerQuestion()); // 오래된 질문부터 답한다
-    await user.click(await screen.findByRole("button", { name: /^먼저 한 질문답변 완료/ }));
-    expect(screen.getByText("박 한약사 · 12/14 14:00")).toBeInTheDocument();
-    expect((await rows())[0]).toHaveTextContent("답변 대기");
+    expect(await screen.findByText("새 답변")).toBeInTheDocument();
+    expect(screen.getByText("답변 대기")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /^지난 질문 1개 보기/ }));
+    await h1("나의 문의");
+    expect(screen.getAllByRole("listitem").filter((x) => x.closest("main")).map((x) => x.textContent)).toEqual([
+      "12/14답변 대기커피 마셔도 되나요?2시간 안에 답해 드려요",
+      expect.stringMatching(/^12\/14먼저 한 질문박 한약사 답변/),
+    ]);
+    await user.click(button("뒤로"));
+    await h1("상담");
+    expect(screen.queryByText("새 답변")).toBeNull();
+  });
+
+  it("상담에서 이미 본 답은, 새로 질문해 지난 질문이 되어도 '새 답변'이 아니다", async () => {
+    const mock = received();
+    await mock.api.course.ask({ cat: "how", text: "먼저 한 질문" });
+    mock.demo.answerQuestion();
+    const first = renderApp({ mock, path: "/consult" });
+    expect(await screen.findByText("답변 완료")).toBeInTheDocument();
+    first.unmount();
+    await mock.api.course.ask({ cat: "life", text: "커피 마셔도 되나요?" });
+    renderApp({ mock, path: "/consult" });
+    expect(await screen.findByRole("button", { name: "지난 질문 1개 보기" })).toBeInTheDocument();
+  });
+
+  it("질문이 없는데 나의 문의를 열면 상담으로", async () => {
+    renderApp({ mock: received(), path: "/consult/questions" });
+    await h1("상담");
   });
 
   it("첫 상담 날은 약을 받게 된 그 상담 예약의 날", async () => {
@@ -677,7 +703,7 @@ describe("약을 받기 전", () => {
     expect(screen.queryByRole("link", { name: "내 경과" })).not.toBeInTheDocument();
   });
 
-  it.each(["/check-in", "/condition", "/consult/ask", "/consult/asked/q1"])("%s 를 열면 앱 시작으로", async (path) => {
+  it.each(["/check-in", "/condition", "/consult/ask", "/consult/questions", "/consult/asked/q1"])("%s 를 열면 앱 시작으로", async (path) => {
     renderApp({ path, now: NOW });
     expect(await screen.findByTestId("start")).toBeInTheDocument();
   });
