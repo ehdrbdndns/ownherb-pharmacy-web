@@ -24,9 +24,14 @@ export const ALLOW = [
   // 결정 15: 지금 컨디션 기록 뒤 "한약사도 함께 봐요"만 남긴다 (사용자 결정 2026-12-22)
   { why: "결정 15: 뺀 앞 문장", states: /^condition-done$/, kind: "문구", what: "내경과선끝에'오늘'로붙어요·", ours: "없음" },
   { why: "결정 15: 남은 글이 가운데로", states: /^condition-done$/, kind: "자리", what: "'한약사도함께봐요' 자리", ours: "-98.4,0" },
-  // 결정 17: 점검 알림을 끈 안내가 가리키는 이름을 동의 내역의 항목 이름으로 (사용자 결정 2026-12-23)
-  { why: "결정 17: '알림 · 카카오 점검 받기' → '복약 점검 알림톡 받기'", states: /^checkin-alerts-off$/, kind: "문구", what: /^(알림·카카오|복약|알림톡)$/ },
-  { why: "결정 17: 이름 길이만큼 그 줄의 글이 밀림", states: /^checkin-alerts-off$/, kind: "자리", what: /점검받기'를켜면/, ours: "+6.3,0" },
+  // 결정 18: 예약이 없어도 '내 예약' 칸 높이를 예약이 있을 때와 같게 (사용자 결정 2026-12-23) — 74.5 → 108.5, '내 현재 상태'가 그만큼 낮아짐
+  { why: "결정 18: 높아진 칸만큼 글이 내려옴", states: /^home-no-booking$/, kind: "자리", ours: /^0,\+(17|34|22\.[67]|11\.3)$/ },
+  { why: "결정 18: 높아진 칸만큼 상자가 내려옴", states: /^home-no-booking$/, kind: "상자", what: /#134744|^i 자리$|^div 자리$|s6-home-none 자리$|s6-chip 자리$/ },
+  // 결정 20: 점검 화면의 다듬은 글은 여기 적지 않는다 — copyback.inpage.js가 재기 직전에 원문 글로 되돌린다
+  // 결정 19: 이전 · 다음에 늘 옅은 테두리, 아직 못 누르면 흐린 글자 (사용자 결정 2026-12-23)
+  { why: "결정 19: 이전 · 다음의 옅은 테두리", states: /^(ask-(big-)?[12]|checkin-)/, kind: "선", what: "#3A5D58", orig: "없음", ours: /button\.s6-foot-(prev|btn)$/ },
+  { why: "결정 19: 아래 금도 테두리 색으로", states: /^(ask-(big-)?[12]|checkin-)/, kind: "색", what: /^button\.s6-foot-(prev|btn) 선$/, orig: /^#(274E49|224B46)$/, ours: "#3A5D58" },
+  { why: "결정 19: 아직 못 누르는 단추의 흐린 글자", states: /^(ask-(big-)?[12]|checkin-)/, kind: "색", what: /^'(다음|질문보내기|보내기)' 글자색$/, orig: "#C6D4D0", ours: "#85A19A" },
   // 설계서 '원문과 다른 곳' ①: 내 예약의 [상담 전 체크하기]
   { why: "설계서 ① 상담 전 체크 단추 글", states: /^home-(check-|booking-later)/, kind: "문구", what: /^(상담전체크하기|상담전체크이어서하기|✓상담전체크완료)$/, orig: "없음" },
   { why: "설계서 ① 상담 전 체크 단추", states: /^home-(check-(open|going|locked)|booking-later)$/, kind: "상자", what: /^바탕,,, #1[5A][45][C5][45][80]$/, orig: "없음", ours: /×36\) button\.s6-sm/ },
@@ -48,7 +53,7 @@ export const NO_TWIN = {
 };
 /** 그림 견주기에서만 남는 자리 — 위 허락에 딸린 것. box: [x0, y0, x1, y1] */
 export const PIXEL = [
+  { why: "결정 19: 막힌 '다음' 뒤 금빛을 뺌", states: /^checkin-(score|second|one|first|after|missed|overall|alerts)/, box: [0, 576, 390, 800], max: 60 },
   { why: "설계서 ② 날짜 · 시각 글자 자리", states: /^home-booking-later$/, box: [32, 160, 168, 184], max: 255 },
-  { why: "결정 17: 이름이 바뀐 한 줄", states: /^checkin-alerts-off$/, box: [16, 184, 374, 208], max: 255 },
   { why: "결정 14: 숨긴 사진 줄과 그만큼 올라온 안내 글", states: /^ask-2(-filled|-side)?$/, box: [16, 656, 374, 736], max: 255 },
 ];

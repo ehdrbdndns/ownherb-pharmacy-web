@@ -301,13 +301,13 @@ describe("점검 보내기", () => {
     const first = renderApp({ mock });
     const { user } = first;
     await openAnswer(user);
-    expect(await screen.findByText("3일째 · 첫 반응 · 안전")).toBeInTheDocument();
+    expect(await screen.findByText("3일째 · 첫 점검")).toBeInTheDocument();
     await sendCheckIn(user, [6, 2], "편해졌어요");
     await h1("답변 고마워요");
     // 보낸 뒤 자료를 다시 불러와도 방금 답한 점검의 결과가 그대로다
-    expect(screen.getByText("3일째 · 첫 반응 · 안전")).toBeInTheDocument();
+    expect(screen.getByText("3일째 · 첫 점검")).toBeInTheDocument();
     expect(screen.getByText("한약사가 확인하고 경과 리포트에 담아 드려요.")).toBeInTheDocument();
-    await user.click(button("처음으로"));
+    await user.click(button("홈으로"));
     await home();
     const shown = () => {
       expect(part("내 현재 상태")).toHaveTextContent("3일째 점검 답편해졌어요");
@@ -329,10 +329,10 @@ describe("점검 보내기", () => {
     mock.demo.advanceDays(6);
     const { user } = renderApp({ mock });
     await openAnswer(user);
-    expect(await screen.findByText("3일째 · 첫 반응 · 안전")).toBeInTheDocument();
+    expect(await screen.findByText("3일째 · 첫 점검")).toBeInTheDocument();
     await sendCheckIn(user, [8, 3], "비슷해요");
     await h1("답변 고마워요");
-    await user.click(button("처음으로"));
+    await user.click(button("홈으로"));
     await home();
     await user.click(tab("내 경과"));
     await h1("내 경과");
@@ -341,7 +341,7 @@ describe("점검 보내기", () => {
     await user.click(tab("홈"));
     await openAnswer(user);
     expect(await screen.findByText("7일째 · 중간 점검")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("지난 3일째 8 / 10");
+    expect(screen.getByText("3일째에는 10점 중 8점이었어요")).toBeInTheDocument();
   });
 
   it("안전 확인에 '예'가 있으면 한약사가 직접 연락한다고 알린다", async () => {
@@ -446,7 +446,7 @@ describe("한약사에게 묻기", () => {
     await user.click(button("질문 보내기"));
     await h1("질문을 받았어요");
     expect(screen.getByText("16:00까지 답변이 알림톡으로 와요.")).toBeInTheDocument();
-    await user.click(button("처음으로"));
+    await user.click(button("홈으로"));
     await home();
     await user.click(tab("상담"));
     await h1("상담");
@@ -513,7 +513,7 @@ describe("한약사에게 묻기", () => {
     expect(screen.getByText("14:30까지 답변이 알림톡으로 와요.")).toBeInTheDocument();
     await act(async () => back());
     await h1("질문을 받았어요");
-    await user.click(button("처음으로"));
+    await user.click(button("홈으로"));
     await home();
     await user.click(tab("상담"));
     await h1("상담");
@@ -544,7 +544,7 @@ describe("한약사에게 묻기", () => {
     expect(screen.getByText(/^불편·부작용 질문은 영업시간\(10:30~20:00\)에/)).toBeInTheDocument();
     await user.click(button("질문 보내기"));
     expect(await screen.findByText("내일(12/15) 11:00까지 답변이 알림톡으로 와요.")).toBeInTheDocument();
-    await user.click(button("처음으로"));
+    await user.click(button("홈으로"));
     await home();
     await user.click(tab("상담"));
     expect(await screen.findByText("12/15 11:00까지 답해 드려요")).toBeInTheDocument();
@@ -594,20 +594,20 @@ describe("점검 알림을 끈 손님", () => {
     await user.click(screen.getByRole("switch", { name: "점검 알림 받기" }));
     await user.click(tab("홈"));
     await openAnswer(user);
-    await h1("점검 알림을 받지 않기로 하셨어요");
+    await h1("점검 알림이 꺼져 있어요");
     expect(mock.store.get("course.consents")).toMatchObject({ noti: false });
     first.unmount();
     renderApp({ mock, path: "/condition" });
     await h1("지금 얼마나 불편하세요?");
   });
 
-  it("놓친 점검이 있어도 안내의 [다음]으로 지금 컨디션을 남기고, 점수가 홈에 보인다", async () => {
+  it("놓친 점검이 있어도 안내의 [지금 컨디션 남기기]로 지금 컨디션을 남기고, 점수가 홈에 보인다", async () => {
     const mock = received();
     mock.demo.advanceDays(4); // 5일째 — 3일째 점검을 놓침
     const { user } = renderApp({ mock });
     await openAnswer(user);
-    await h1("점검 알림을 받지 않기로 하셨어요");
-    await user.click(button("다음"));
+    await h1("점검 알림이 꺼져 있어요");
+    await user.click(button("지금 컨디션 남기기"));
     await h1("지금 얼마나 불편하세요?");
     for (const [name, v] of [["① 아침 얼굴 붓기", 4], ["② 식후 더부룩", 1]] as const) await user.click(within(screen.getByRole("radiogroup", { name })).getByRole("radio", { name: String(v) }));
     await user.click(button("기록하기"));
@@ -635,7 +635,7 @@ describe("점검 알림을 끈 손님", () => {
     await waitFor(() => expect(mock.store.get("course.consents")).toMatchObject({ noti: false }));
     await user.click(tab("홈"));
     await openAnswer(user);
-    await h1("점검 알림을 받지 않기로 하셨어요");
+    await h1("점검 알림이 꺼져 있어요");
   });
 
   it("앱을 시작할 때 알림을 고르지 않고 동의했으면 끈 것이다 — 점검 대신 안내", async () => {
@@ -645,7 +645,7 @@ describe("점검 알림을 끈 손님", () => {
       demo.completePickup({ preset: "tang-2", days: 14, receivedOn: "2026-12-12" });
     });
     await openAnswer(user);
-    await h1("점검 알림을 받지 않기로 하셨어요");
+    await h1("점검 알림이 꺼져 있어요");
   });
 
   it("서버에 알리지 못하면 켜기가 되돌아가고 까닭이 뜬다 — 휴대폰에만 켜진 채 남지 않는다", async () => {

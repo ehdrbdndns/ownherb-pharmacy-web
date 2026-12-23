@@ -66,13 +66,13 @@ export function PartsBoard() {
           <Pick<number | null> start={7}>{(v, set) => <ScorePicker kind="grid" label="아침 얼굴 붓기" value={v} onChange={set} />}</Pick>
         </Cell>
         <Cell name="전반 답 고르기">
-          <Pick<Overall | null> start="better">{(v, set) => <OverallPicker label="전반적으로 어떠세요?" value={v} onChange={set} />}</Pick>
+          <Pick<Overall | null> start="better">{(v, set) => <OverallPicker label="전체적으로 어떠세요?" value={v} onChange={set} />}</Pick>
         </Cell>
         <Cell name="아니요 / 예 · 모두 아니요">
           <Pick start={false}>{(v, set) => <AllNoButton pressed={v} onClick={() => set(!v)} />}</Pick>
           {([null, false, true] as const).map((start) => (
             <Pick<boolean | null> key={String(start)} start={start}>
-              {(v, set) => <YesNoPicker label="새로 생긴 이상이 있었나요?" note="두근거림 · 발진 등" value={v} onChange={set} />}
+              {(v, set) => <YesNoPicker label="새로 생긴 이상 증상이 있었나요?" note="두근거림 · 발진 등" value={v} onChange={set} />}
             </Pick>
           ))}
         </Cell>
@@ -132,10 +132,10 @@ const first = demoCustomer.discomforts[0];
 const Score = ({ start }: { start: number | null }) => (
   <Pick<number | null> start={start}>
     {(v, set) => (
-      <S6Frame pad="step" title="7일째 · 중간 점검" onBack={none} foot={<StepFoot onPrev={none} nextLabel="다음" glow ready={v != null} onNext={none} />}>
-        <StepProgress step={1} total={4} section="리포트의 불편" />
-        <StepQuestion note="상담 때 한약사와 정한 불편이에요 · 오늘 얼마나 불편했는지 0~10으로 눌러 주세요">
-          {NUM[0]} {first.name} · 오늘 얼마나 불편했나요? (지난 3일째 8 / 10)
+      <S6Frame pad="step" title="7일째 · 중간 점검" onBack={none} foot={<StepFoot onPrev={none} nextLabel="다음" ready={v != null} onNext={none} />}>
+        <StepProgress step={1} total={4} section="상담 때 정한 불편" />
+        <StepQuestion note="3일째에는 10점 중 8점이었어요">
+          {NUM[0]} {first.name}, 오늘은 얼마나 불편했나요?
         </StepQuestion>
         <ScorePicker kind="grid" label={first.name} value={v} onChange={set} />
       </S6Frame>
@@ -146,17 +146,17 @@ const Score = ({ start }: { start: number | null }) => (
 const OverallStep = ({ start }: { start: Overall | null }) => (
   <Pick<Overall | null> start={start}>
     {(v, set) => (
-      <S6Frame pad="step" title="7일째 · 중간 점검" onBack={none} foot={<StepFoot onPrev={none} nextLabel="다음" glow ready={v != null} onNext={none} />}>
+      <S6Frame pad="step" title="7일째 · 중간 점검" onBack={none} foot={<StepFoot onPrev={none} nextLabel="다음" ready={v != null} onNext={none} />}>
         <StepProgress step={3} total={4} section="전체 느낌" />
-        <StepQuestion note="고르신 답에 따라 한약사가 경과를 살펴봐요">지난 점검 뒤 전반적으로 어떠세요?</StepQuestion>
-        <OverallPicker label="전반적으로 어떠세요?" value={v} onChange={set} />
+        <StepQuestion note="한약사가 이 답을 보고 경과를 살펴봐요">지난 점검 뒤로 전체적으로 어떠세요?</StepQuestion>
+        <OverallPicker label="전체적으로 어떠세요?" value={v} onChange={set} />
       </S6Frame>
     )}
   </Pick>
 );
 
 const SAFETY = [
-  ["new", "새로 생긴 이상이 있었나요?", "두근거림 · 발진 · 심한 속 불편 · 어지러움 등"],
+  ["new", "새로 생긴 이상 증상이 있었나요?", "두근거림 · 발진 · 심한 속 불편 · 어지러움 등"],
   ["dia", "하루 3번 이상 묽은 변을 본 날이 있었나요?", ""],
   ["med", "새로 먹기 시작한 약 · 건강기능식품이 있나요?", "감기약 · 진통제 포함"],
 ] as const;
@@ -167,7 +167,7 @@ const Safety = ({ start }: { start: Record<string, boolean> }) => (
       return (
         <S6Frame pad="step" title="7일째 · 중간 점검" onBack={none} foot={<StepFoot onPrev={none} nextLabel="보내기" ready={SAFETY.every(([k]) => k in v)} onNext={none} />}>
           <StepProgress step={4} total={4} />
-          <StepQuestion tone="safety" note="지난 점검 뒤로 해당되는 게 있으면 '예'를 눌러 주세요">
+          <StepQuestion tone="safety" note="지난 점검 뒤로 해당하는 일이 있으면 '예'를 눌러 주세요">
             안전 확인
           </StepQuestion>
           <AllNoButton pressed={all} onClick={() => set({ new: false, dia: false, med: false })} />
@@ -235,7 +235,7 @@ export const partsScreen: GalleryScreen = {
       id: "frame-title",
       name: "끝 화면 틀 · 제목만 · 단추 하나 · 알림",
       element: (
-        <S6Frame pad="done" title="7일째 · 중간 점검" foot={<FootButton ready>처음으로</FootButton>}>
+        <S6Frame pad="done" title="7일째 · 중간 점검" foot={<FootButton ready>홈으로</FootButton>}>
           <DoneMark kind="checkin" />
           <OverallChip overall="better" />
           <S6Toast>동의 내역을 저장했어요</S6Toast>

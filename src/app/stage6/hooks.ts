@@ -1,6 +1,19 @@
 // 6단계 화면이 같이 쓰는 움직임: 잠깐 알림 · 단계 넘김 · 화면 틀 안에 띄우기.
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+
+const PC = "(min-width: 1024px)"; // frame.css · app.css의 PC 틀과 같은 폭
+const onPcChange = (cb: () => void) => {
+  const m = window.matchMedia?.(PC);
+  m?.addEventListener("change", cb);
+  return () => m?.removeEventListener("change", cb);
+};
+/** 창이 PC 폭인가. 앱의 틀(S6Shell)만 쓴다 — 화면은 useWide */
+export const usePcWindow = () => useSyncExternalStore(onPcChange, () => window.matchMedia?.(PC).matches ?? false);
+
+/** PC 전용 배치로 그릴까. S6Shell 안에서만 켜진다 — 갤러리 · 원문 견주기는 창이 넓어도 휴대폰 화면 그대로 */
+export const WideContext = createContext(false);
+export const useWide = () => useContext(WideContext);
 
 /** 알림이 떠 있는 시간 (원문 toast :2855) */
 export const TOAST_MS = 2200;

@@ -35,20 +35,21 @@ const yesNo = (question: string, name: "예" | "아니요") => userEvent.click(w
 it("리포트 불편마다 0~10 → 전반 답 → 안전 확인 → 보내기. 보낸 답은 설계서의 답 모양 그대로", async () => {
   const { onSend, onHome } = setup();
   expect(screen.getByText("7일째 · 중간 점검")).toBeInTheDocument();
-  expect(title()).toBe("① 아침 얼굴 붓기 · 오늘 얼마나 불편했나요? (지난 3일째 8 / 10)");
-  expect(screen.getByText("상담 때 한약사와 정한 불편이에요 · 오늘 얼마나 불편했는지 0~10으로 눌러 주세요")).toBeInTheDocument();
-  expect(screen.getByRole("progressbar", { name: "리포트의 불편" })).toHaveAttribute("aria-valuetext", "4 가운데 1");
+  expect(title()).toBe("① 아침 얼굴 붓기, 오늘은 얼마나 불편했나요?");
+  expect(screen.getByText("3일째에는 10점 중 8점이었어요")).toBeInTheDocument();
+  expect(screen.getByRole("progressbar", { name: "상담 때 정한 불편" })).toHaveAttribute("aria-valuetext", "4 가운데 1");
   expect(button("다음")).toBeDisabled();
   await score(7);
-  expect(title()).toBe("② 식후 더부룩 · 오늘 얼마나 불편했나요? (지난 3일째 3 / 10)");
+  expect(title()).toBe("② 식후 더부룩, 오늘은 얼마나 불편했나요?");
+  expect(screen.getByText("3일째에는 10점 중 3점이었어요")).toBeInTheDocument();
   await score(2);
-  expect(title()).toBe("지난 점검 뒤 전반적으로 어떠세요?");
-  expect(screen.getByText("고르신 답에 따라 한약사가 경과를 살펴봐요")).toBeInTheDocument();
+  expect(title()).toBe("지난 점검 뒤로 전체적으로 어떠세요?");
+  expect(screen.getByText("한약사가 이 답을 보고 경과를 살펴봐요")).toBeInTheDocument();
   expect(button("다음")).toBeDisabled();
   await choose("편해졌어요");
   await press("다음");
   expect(title()).toBe("안전 확인");
-  expect(screen.getByText("지난 점검 뒤로 해당되는 게 있으면 '예'를 눌러 주세요")).toBeInTheDocument();
+  expect(screen.getByText("지난 점검 뒤로 해당하는 일이 있으면 '예'를 눌러 주세요")).toBeInTheDocument();
   expect(button("보내기")).toBeDisabled();
   await press("모두 아니요");
   await press("보내기");
@@ -61,14 +62,21 @@ it("리포트 불편마다 0~10 → 전반 답 → 안전 확인 → 보내기. 
   expect(screen.getByText("고르신 답 · 편해졌어요")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "보내기" })).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "뒤로" })).not.toBeInTheDocument();
-  await press("처음으로");
+  await press("홈으로");
   expect(onHome).toHaveBeenCalledTimes(1);
 });
 
-it("첫 점검: 지난 답 대신 상담 날 점수, 제목은 '첫 반응 · 안전'", () => {
+it("첫 점검: 지난 답 대신 상담 날 점수, 제목은 '첫 점검', '지난 점검' 대신 '약을 드신 뒤로'", async () => {
   setup({ day: 3, stage: "첫 반응", last: null });
-  expect(screen.getByText("3일째 · 첫 반응 · 안전")).toBeInTheDocument();
-  expect(title()).toBe("① 아침 얼굴 붓기 · 오늘 얼마나 불편했나요? (상담 날 9 / 10)");
+  expect(screen.getByText("3일째 · 첫 점검")).toBeInTheDocument();
+  expect(title()).toBe("① 아침 얼굴 붓기, 오늘은 얼마나 불편했나요?");
+  expect(screen.getByText("상담 날에는 10점 중 9점이었어요")).toBeInTheDocument();
+  await score(7);
+  await score(2);
+  expect(title()).toBe("약을 드신 뒤로 전체적으로 어떠세요?");
+  await choose("비슷해요");
+  await press("다음");
+  expect(screen.getByText("약을 드신 뒤로 해당하는 일이 있으면 '예'를 눌러 주세요")).toBeInTheDocument();
 });
 
 it("앞 점검을 놓쳤으면 그때 점수도 불편마다 묻고 함께 보낸다", async () => {
@@ -76,8 +84,8 @@ it("앞 점검을 놓쳤으면 그때 점수도 불편마다 묻고 함께 보�
   expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuetext", "6 가운데 1");
   await score(7);
   await score(2);
-  expect(title()).toBe("① 아침 얼굴 붓기 · 3일째 무렵에는 얼마나 불편했나요?");
-  expect(screen.getByText("3일째 점검에 답하지 않으셨어요 · 그때 기억나는 만큼 눌러 주시면 그 칸이 채워져요")).toBeInTheDocument();
+  expect(title()).toBe("① 아침 얼굴 붓기, 3일째 무렵에는 얼마나 불편했나요?");
+  expect(screen.getByText("3일째 점검에 답하지 않으셨어요. 기억나는 만큼만 눌러 주세요")).toBeInTheDocument();
   expect(button("다음")).toBeDisabled();
   await score(8);
   await score(0);
@@ -96,8 +104,8 @@ it("불편 하나면 3단계", () => {
 it("안전 확인: 하나라도 빠지면 못 보낸다. 임신 가능성은 대상에게만 묻는다", async () => {
   const { onSend } = setup({ askPregnancy: true });
   await toSafety();
-  expect(screen.getByText("예이면 바로 복용을 멈추고 한약사에게 연락이 가요")).toBeInTheDocument();
-  await yesNo("새로 생긴 이상이 있었나요?", "아니요");
+  expect(screen.getByText("'예'라면 바로 복용을 멈춰 주세요. 한약사에게 연락이 가요")).toBeInTheDocument();
+  await yesNo("새로 생긴 이상 증상이 있었나요?", "아니요");
   await yesNo("하루 3번 이상 묽은 변을 본 날이 있었나요?", "예");
   await yesNo("새로 먹기 시작한 약 · 건강기능식품이 있나요?", "아니요");
   expect(button("보내기")).toBeDisabled();
@@ -184,19 +192,19 @@ it("보낸 뒤 초점이 결과로 옮겨 간다", async () => {
   expect(document.activeElement).toHaveTextContent("답변 고마워요");
 });
 
-it("점검 알림을 끈 손님: 점검 대신 안내, 이전 · ‹ 는 홈으로, 다음은 막힌 모양 그대로 지금 컨디션으로", async () => {
+it("점검 알림을 끈 손님: 점검 대신 안내, 이전 · ‹ 는 홈으로, [지금 컨디션 남기기]는 지금 컨디션으로", async () => {
   const onHome = vi.fn();
   const onCondition = vi.fn();
   render(<MemoryRouter><CheckInAlertsOff day={7} stage="중간 점검" onHome={onHome} onCondition={onCondition} /></MemoryRouter>);
-  expect(title()).toBe("점검 알림을 받지 않기로 하셨어요");
-  expect(screen.getByText("그래서 복용 중 점검과 경과 리포트는 보내지 않아요. 정보 동의 관리에서 '복약 점검 알림톡 받기'를 켜면 다음 점검부터 함께 볼 수 있어요.")).toBeInTheDocument();
+  expect(title()).toBe("점검 알림이 꺼져 있어요");
+  expect(screen.getByText("그래서 복용 중 점검과 경과 리포트를 보내지 않아요. 내 정보에서 '점검 알림 받기'를 켜면 다음 점검부터 함께 볼 수 있어요.")).toBeInTheDocument();
   expect(screen.queryByRole("radio")).not.toBeInTheDocument();
-  expect(button("다음")).not.toHaveAttribute("data-ready"); // 켜진 모양이 아니다
+  expect(button("지금 컨디션 남기기")).not.toHaveAttribute("data-ready"); // 켜진 모양이 아니다
   await press("이전");
   await press("뒤로");
   expect(onHome).toHaveBeenCalledTimes(2);
   expect(onCondition).not.toHaveBeenCalled();
-  await press("다음");
+  await press("지금 컨디션 남기기");
   expect(onCondition).toHaveBeenCalledTimes(1);
   expect(onHome).toHaveBeenCalledTimes(2);
 });

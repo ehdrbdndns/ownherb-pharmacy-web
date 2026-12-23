@@ -22,7 +22,7 @@ const { p, d, phase, tap, tab, pick, choose, see, h1, seen, survives, gone, equa
 const CONTACT = "한약사가 오늘 안에 직접 연락드릴게요.", NO_CONTACT = "한약사가 확인하고 경과 리포트에 담아 드려요.";
 const image = (name) => see2(`main [role=img][aria-label="${name}"]`, name);
 const see2 = (sel, what) => p.waitForSelector(sel, { state: "visible", timeout: 5000 }).catch(() => { throw new Error(`'${what}'이(가) 안 보여요`); });
-const button = async () => { await tap("처음으로"); await h1("님 · "); };
+const button = async () => { await tap("홈으로"); await h1("님 · "); };
 
 async function journey(R) {
   await phase("(준비) 알림톡 링크 → 이름 · 번호 → 동의", async () => {
@@ -52,8 +52,9 @@ async function journey(R) {
     await K.toDay(3);
     await h1("오늘 3일째");
     await K.openAnswer();
-    await see("3일째 · 첫 반응 · 안전", ".s6-top");
-    await h1(`${D[0]} · 오늘 얼마나 불편했나요? (상담 날 9 / 10)`);
+    await see("3일째 · 첫 점검", ".s6-top");
+    await h1(`${D[0]}, 오늘은 얼마나 불편했나요?`);
+    await see("상담 날에는 10점 중 9점이었어요");
     await off("다음");
     await seen("점검 불편");
     await choose(D[0], 6, 1, 4);
@@ -71,7 +72,8 @@ async function journey(R) {
       equal("돌아간 문항의 답", await K.picked(D[0]), "6");
       await tap("다음");
     }
-    await h1(`${D[1]} · 오늘 얼마나 불편했나요? (상담 날 3 / 10)`);
+    await h1(`${D[1]}, 오늘은 얼마나 불편했나요?`);
+    await see("상담 날에는 10점 중 3점이었어요");
     await choose(D[1], 0, 2, 4);
     await h1(K.OVERALL);
     await seen("점검 전체 느낌");
@@ -160,9 +162,9 @@ async function journey(R) {
     await seen("내 정보 알림 끔");
     await tab("홈");
     await K.openAnswer();
-    await h1("점검 알림을 받지 않기로 하셨어요");
+    await h1("점검 알림이 꺼져 있어요");
     await seen("점검 알림 끔 안내");
-    await tap("다음");
+    await tap("지금 컨디션 남기기");
     await h1("지금 얼마나 불편하세요?");
     await tap("뒤로");
     await h1("님 · ");
@@ -184,7 +186,8 @@ async function journey(R) {
     await seen("홈 다 드신 뒤");
     await K.openAnswer();
     await see("7일째 · 중간 점검", ".s6-top");
-    await h1(`${D[0]} · 오늘 얼마나 불편했나요? (지난 3일째 6 / 10)`);
+    await h1(`${D[0]}, 오늘은 얼마나 불편했나요?`);
+    await see("3일째에는 10점 중 6점이었어요");
     await choose(D[0], 4, 1, 4);
     await choose(D[1], 1, 2, 4); // 넷 가운데 셋째가 바로 전체 느낌 — '그때 무렵' 문항은 끼지 않는다
     await h1(K.OVERALL);
@@ -201,7 +204,8 @@ async function journey(R) {
   await phase("다 드신 뒤 점검: '불편해졌어요' → 직접 연락 · 두 번 보낼 수 없다", async () => {
     await K.openAnswer();
     await see("21일째 · 다 드신 뒤", ".s6-top");
-    await h1(`${D[0]} · 오늘 얼마나 불편했나요? (지난 7일째 4 / 10)`);
+    await h1(`${D[0]}, 오늘은 얼마나 불편했나요?`);
+    await see("7일째에는 10점 중 4점이었어요");
     await choose(D[0], 7, 1, 4);
     await choose(D[1], 10, 2, 4);
     await K.toSafety("불편해졌어요");

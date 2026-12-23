@@ -29,10 +29,6 @@
   animation: s6-breath var(--s6-motion-breath) infinite;
 }
 
-.s6-foot-row[data-glow]::before {
-  animation: s6-breath var(--s6-motion-breath) infinite;
-}
-
 .s6-foot-btn[data-ready]::before {
   animation:
     s6-bloom var(--s6-motion-bloom),

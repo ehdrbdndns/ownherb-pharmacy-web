@@ -25,7 +25,8 @@ export function AskedView({ askedAt, cat, hours, onHome }: AskedViewProps) {
       title="질문 접수"
       foot={
         <FootButton ready onClick={onHome}>
-          처음으로
+          {/* 원문 '처음으로' — 점검을 보낸 뒤와 같은 이름으로 (사용자 결정(2026-12-23)) */}
+          홈으로
         </FootButton>
       }
     >

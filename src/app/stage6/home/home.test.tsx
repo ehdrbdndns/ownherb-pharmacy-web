@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { NAVER_BOOKING_URL } from "../../../config";
 import { demoCustomer, variants, type Stage6Fixture } from "../../../demo/stage6/fixtures";
+import { S6Shell } from "..";
 import { HomeView, type HomeViewProps } from "./HomeView";
 
 const show = (f: Stage6Fixture, more: Partial<HomeViewProps> = {}) => {
@@ -102,4 +103,35 @@ it("[오늘 상태 답하기]는 놓친 점검이 있으면 그 점검을, 없�
   const a = show(variants.missed);
   await userEvent.click(screen.getByRole("button", { name: "오늘 상태 답하기" }));
   expect(a.onAnswer).toHaveBeenCalledWith({ kind: "check-in", day: 7 });
+});
+
+describe("PC 전용 배치", () => {
+  const wide = (f: Stage6Fixture, matches = true) => {
+    vi.stubGlobal("matchMedia", () => ({ matches, addEventListener() {}, removeEventListener() {} }));
+    const onAnswer = vi.fn();
+    render(
+      <MemoryRouter>
+        <S6Shell>
+          <HomeView {...f} name={f.customer.name} storeName={f.store.name} todayDate="2026-09-24" check={{ kind: "none" }} onAnswer={onAnswer} onStartCheck={vi.fn()} />
+        </S6Shell>
+      </MemoryRouter>,
+    );
+    return onAnswer;
+  };
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("오늘 할 일 → 남은 약 · 내 예약 · 다음 예약 → 내 현재 상태 차례이고 답하기는 맨 위 하나뿐", async () => {
+    const onAnswer = wide(demoCustomer);
+    expect(screen.getAllByRole("region").map((r) => r.getAttribute("aria-label"))).toEqual(["오늘 할 일", "남은 약", "내 예약", "다음 예약", "내 현재 상태"]);
+    expect(card("오늘 할 일")).toHaveTextContent("다음 점검없어요");
+    await userEvent.click(within(card("오늘 할 일")).getByRole("button", { name: "오늘 상태 답하기" }));
+    expect(onAnswer).toHaveBeenCalledOnce();
+    expect(screen.getAllByRole("button", { name: "오늘 상태 답하기" })).toHaveLength(1);
+  });
+
+  it("창이 좁으면 휴대폰 화면 그대로", () => {
+    wide(demoCustomer, false);
+    expect(screen.queryByRole("region", { name: "오늘 할 일" })).not.toBeInTheDocument();
+    expect(screen.getByText("다음 점검")).toBeInTheDocument();
+  });
 });

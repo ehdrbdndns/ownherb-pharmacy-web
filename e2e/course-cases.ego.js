@@ -97,7 +97,7 @@ async function large(R) {
     await h1("질문을 받았어요");
     await see([answersInTime(30) ? "30분 안" : "10:30부터", "질문 접수"]);
     await seen("질문 접수");
-    await tap("처음으로");
+    await tap("홈으로");
     await tab("상담");
     await K.demo("demo-answer");
     await see("답변 완료");
@@ -114,14 +114,14 @@ async function large(R) {
     for (let i = 0; i < n; i++) await choose(names[i], 6 + (i % 2) * 4, i + 1, total);
     await h1(K.OVERALL);
     await seen("점검 전체 느낌");
-    await choose(K.OVERALL, "불편해졌어요", n + 1, total);
+    await K.chooseOverall("불편해졌어요", n + 1, total);
     await tap("모두 아니요");
     await seen("점검 안전 확인");
     await tap("보내기");
     await h1("답변 고마워요");
     await see(CONTACT);
     await seen("점검 완료");
-    await tap("처음으로");
+    await tap("홈으로");
     await h1("오늘 3일째");
     await seen("홈 점검 뒤");
     await K.openAnswer();
@@ -142,7 +142,7 @@ async function large(R) {
     await tab("홈");
     await K.toDay(7);
     await K.openAnswer();
-    await h1("점검 알림을 받지 않기로 하셨어요");
+    await h1("점검 알림이 꺼져 있어요");
     await seen("점검 알림 끔 안내");
   });
 }
@@ -174,7 +174,7 @@ async function failure() {
     await tap("보내기");
     await h1("답변 고마워요");
     equal("보낸 답 수", (await K.stored("course.answers")).length, 1);
-    await tap("처음으로");
+    await tap("홈으로");
     await K.scoresAre(8, 2);
   });
   await phase("지금 컨디션 · 질문 · 점검 알림 켜기", async () => {
@@ -198,7 +198,7 @@ async function failure() {
     equal("쓴 글", await K.ev(() => document.querySelector("main textarea").value), "커피 마셔도 되나요?");
     await tap("질문 보내기");
     await h1("질문을 받았어요");
-    await tap("처음으로");
+    await tap("홈으로");
     await tab("내 정보");
     await failNext("course.consents");
     await tap("점검 알림 받기", { role: "switch" });
@@ -232,7 +232,7 @@ async function child() {
     await gone("임신");
     await tap("보내기");
     await see(NO_CONTACT);
-    await tap("처음으로");
+    await tap("홈으로");
     await tab("내 정보");
     await see("김하준· 5678 · 9세");
     await seen("내 정보");
@@ -261,8 +261,8 @@ async function woman() {
     await K.openAnswer();
     await choose(D[0], 7, 1, 4);
     await choose(D[1], 3, 2, 4);
-    await choose(K.OVERALL, "비슷해요", 3, 4);
-    await see([K.SAFETY.pg, "예이면 바로 복용을 멈추고 한약사에게 연락이 가요"]);
+    await K.chooseOverall("비슷해요", 3, 4);
+    await see([K.SAFETY.pg, "'예'라면 바로 복용을 멈춰 주세요. 한약사에게 연락이 가요"]);
     for (const k of ["new", "dia", "med"]) await pick(K.SAFETY[k], "아니요");
     await off("보내기");
     await pick(K.SAFETY.pg, "예");
@@ -270,7 +270,7 @@ async function woman() {
     await tap("보내기");
     await h1("답변 고마워요");
     await see(CONTACT);
-    await tap("처음으로");
+    await tap("홈으로");
     await tab("내 정보");
     await see(["김지수· 5678 · 3", "세"]);
   });

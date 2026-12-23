@@ -287,12 +287,16 @@ export async function makeKit({ task, CFG, prefix }) {
     if (K.R.kb && v !== 0 && v !== "편해졌어요") await tap("다음");
     await K.progressAt(n + 1, total);
   };
-  const OVERALL = "지난 점검 뒤 전반적으로 어떠세요?";
-  K.OVERALL = OVERALL;
-  K.SAFETY = { new: "새로 생긴 이상이 있었나요?", dia: "하루 3번 이상 묽은 변을 본 날이 있었나요?", med: "새로 먹기 시작한 약 · 건강기능식품이 있나요?", pg: "생리 예정일이 지났거나 임신 가능성이 생겼나요?" };
+  /** 앞말은 첫 점검이면 '약을 드신 뒤로', 아니면 '지난 점검 뒤로' */
+  K.OVERALL = "전체적으로 어떠세요?";
+  K.chooseOverall = async (v, n, total) => {
+    await h1(K.OVERALL);
+    await K.choose(await ev(() => document.querySelector("main h1").textContent), v, n, total);
+  };
+  K.SAFETY = { new: "새로 생긴 이상 증상이 있었나요?", dia: "하루 3번 이상 묽은 변을 본 날이 있었나요?", med: "새로 먹기 시작한 약 · 건강기능식품이 있나요?", pg: "생리 예정일이 지났거나 임신 가능성이 생겼나요?" };
   /** 전반 답 → 안전 확인([모두 아니요] 뒤 yes만 예)까지. 보내기는 누르지 않는다 */
   K.toSafety = async (overall, yes = []) => {
-    await K.choose(OVERALL, overall, 3, 4);
+    await K.chooseOverall(overall, 3, 4);
     await K.off("보내기");
     await tap("모두 아니요");
     for (const k of yes) await K.pick(K.SAFETY[k], "예");

@@ -6,6 +6,7 @@ import { Link } from "react-router";
 import { MainNav, TAB_ICONS } from "../AppShell";
 import { Logo } from "../Logo";
 import { TABS } from "../tabs";
+import { usePcWindow, WideContext } from "./hooks";
 import "./fonts";
 import "./tokens.css";
 import "./base.css";
@@ -80,15 +81,17 @@ function S6Tabs({ current }: { current: TabPath }) {
   );
 }
 
-/** PC(1024 이상): 지금의 왼쪽 메뉴 틀 안에 휴대폰 화면을 모양 그대로. 휴대폰: 화면 전체. 앱에서는 이걸 맨 바깥에 두고 안에 S6Frame을 넣는다 */
+/** PC(1024 이상): 왼쪽 메뉴 옆에 PC 전용 배치로 — 로고 · 아래 탭은 뺀다(frame.css). 휴대폰: 화면 전체. 앱에서는 이걸 맨 바깥에 두고 안에 S6Frame을 넣는다 */
 export function S6Shell({ children }: { children: ReactNode }) {
   return (
-    <div className="shell s6-shell">
-      <main className="s6-shell-main" id="main">
-        {children}
-      </main>
-      <MainNav />
-    </div>
+    <WideContext value={usePcWindow()}>
+      <div className="shell s6-shell">
+        <main className="s6-shell-main" id="main">
+          {children}
+        </main>
+        <MainNav />
+      </div>
+    </WideContext>
   );
 }
 
@@ -102,7 +105,7 @@ export const TabHead = ({ title, side, size }: { title: string; side?: string; s
 
 type FootBtn = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "type" | "disabled">;
 
-/** 아래 줄에 하나만 있는 단추 ('처음으로' · '변경 1개 저장'). ready = 금 테두리로 켜짐, 아니면 막힘. pressable = 막힌 모양 그대로 눌린다 */
+/** 아래 줄에 하나만 있는 단추 ('홈으로' · '변경 1개 저장'). ready = 금 테두리로 켜짐, 아니면 막힘. pressable = 막힌 모양 그대로 눌린다 */
 export const FootButton = ({ ready, pressable, children, ...p }: FootBtn & { ready: boolean; pressable?: boolean }) => (
   <button type="button" className="s6-foot-btn" data-ready={ready || undefined} disabled={!ready && !pressable} {...p}>
     <span>{children}</span>
@@ -110,10 +113,9 @@ export const FootButton = ({ ready, pressable, children, ...p }: FootBtn & { rea
 );
 
 /** 단계 화면 아래 줄: 이전 + 다음(보내기). ready가 아니면 다음이 막힌다.
- * pressable = 막힌 모양 그대로 눌린다 (점검 알림을 끈 안내의 다음).
- * glow = 막힌 동안 줄 뒤에 큰 금빛 번짐 — 원문은 점검의 '다음'에만 있고 질문 · 점검의 '보내기'에는 없다 */
-export const StepFoot = ({ onPrev, prevLabel = "이전", nextLabel, ready, pressable, glow, onNext }: { onPrev: () => void; prevLabel?: string; nextLabel: string; ready: boolean; pressable?: boolean; glow?: boolean; onNext: () => void }) => (
-  <div className="s6-foot-row" data-glow={(glow && !ready) || undefined}>
+ * pressable = 금 테두리 없이 눌린다 (점검 알림을 끈 안내의 다음). */
+export const StepFoot = ({ onPrev, prevLabel = "이전", nextLabel, ready, pressable, onNext }: { onPrev: () => void; prevLabel?: string; nextLabel: string; ready: boolean; pressable?: boolean; onNext: () => void }) => (
+  <div className="s6-foot-row">
     <button type="button" className="s6-foot-prev" onClick={onPrev}>
       {prevLabel}
     </button>

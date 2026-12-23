@@ -618,7 +618,7 @@ async function journey() {
     await K.tap("보내기");
     await K.h1("답변 고마워요");
     await s6Design("점검 완료");
-    await K.tap("처음으로");
+    await K.tap("홈으로");
     await K.h1("님 · ");
     await K.scoresAre(6, 2);
     await s6Design("점검 뒤 홈");

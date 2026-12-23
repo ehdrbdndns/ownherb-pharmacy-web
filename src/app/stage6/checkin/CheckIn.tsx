@@ -8,12 +8,13 @@ import { AllNoButton, NUM, OverallPicker, S6Frame, S6Toast, ScorePicker, StepFoo
 import { CheckInDone, checkInTitle } from "./CheckInDone";
 import "./checkin.css";
 
-/** 안전 확인 질문 (원문 SAFE :60681). pg는 대상에게만 (설계서 #137) */
+/** 이 화면의 글은 원문을 다듬은 것 — 사용자 결정(2026-12-23). 첫 점검(앞서 답한 점검이 없음)은 '지난 점검' 대신 '약을 드신 뒤로'라고 묻는다.
+ *  안전 확인 질문 (원문 SAFE :60681). pg는 대상에게만 (설계서 #137) */
 const SAFETY: [key: SafetyKey, label: string, note?: string][] = [
-  ["new", "새로 생긴 이상이 있었나요?", "두근거림 · 발진 · 심한 속 불편 · 어지러움 등"],
+  ["new", "새로 생긴 이상 증상이 있었나요?", "두근거림 · 발진 · 심한 속 불편 · 어지러움 등"],
   ["dia", "하루 3번 이상 묽은 변을 본 날이 있었나요?"],
   ["med", "새로 먹기 시작한 약 · 건강기능식품이 있나요?", "감기약 · 진통제 포함"],
-  ["pg", "생리 예정일이 지났거나 임신 가능성이 생겼나요?", "예이면 바로 복용을 멈추고 한약사에게 연락이 가요"],
+  ["pg", "생리 예정일이 지났거나 임신 가능성이 생겼나요?", "'예'라면 바로 복용을 멈춰 주세요. 한약사에게 연락이 가요"],
 ];
 
 /** 답하는 중인 값. 아직 안 고른 칸은 비어 있다 */
@@ -33,7 +34,7 @@ export interface CheckInProps extends CheckInContext {
   askPregnancy: boolean;
   /** 답 보내기. 연락 필요는 서버가 정해 돌려준다. 실패하면 던진다 — 답은 그대로 남고 글이 뜬다 */
   onSend: (answer: CheckInAnswer) => Promise<{ contact: boolean }>;
-  /** ‹ · 첫 화면의 이전 · 처음으로 */
+  /** ‹ · 첫 화면의 이전 · 홈으로 */
   onHome: () => void;
   /** 처음부터가 아니라 답하던 데서 열 때 */
   start?: { step: number; draft: Partial<CheckInDraft> };
@@ -88,6 +89,7 @@ export function CheckIn({ day, stage, discomforts, last, missed, askPregnancy, o
   if (sent) return <CheckInDone day={day} stage={stage} discomforts={discomforts} scores={draft.scores as number[]} overall={draft.overall!} contact={sent.contact} onHome={onHome} focus />;
 
   const atSafety = step === safetyAt;
+  const since = last ? "지난 점검 뒤로" : "약을 드신 뒤로";
   const i = step < n ? step : step - n;
   const name = `${NUM[i]} ${discomforts[i]?.name}`;
   return (
@@ -95,33 +97,31 @@ export function CheckIn({ day, stage, discomforts, last, missed, askPregnancy, o
       pad="step"
       title={checkInTitle(day, stage)}
       onBack={onHome}
-      foot={<StepFoot onPrev={() => (step === 0 ? onHome() : go(step - 1))} nextLabel={atSafety ? "보내기" : "다음"} glow={!atSafety} ready={answered && !sending} onNext={atSafety ? send : () => go(step + 1)} />}
+      foot={<StepFoot onPrev={() => (step === 0 ? onHome() : go(step - 1))} nextLabel={atSafety ? "보내기" : "다음"} ready={answered && !sending} onNext={atSafety ? send : () => go(step + 1)} />}
     >
-      <StepProgress step={step + 1} total={safetyAt + 1} section={step < overallAt ? "리포트의 불편" : atSafety ? undefined : "전체 느낌"} />
+      <StepProgress step={step + 1} total={safetyAt + 1} section={step < overallAt ? "상담 때 정한 불편" : atSafety ? undefined : "전체 느낌"} />
       <div key={step} ref={head} tabIndex={-1} className="s6-checkin-step" onClick={autoNext}>
         {step < n && (
           <>
-            <StepQuestion note="상담 때 한약사와 정한 불편이에요 · 오늘 얼마나 불편했는지 0~10으로 눌러 주세요">
-              {`${name} · 오늘 얼마나 불편했나요? (${last ? `지난 ${last.day}일째 ${last.scores[i] ?? "—"}` : `상담 날 ${discomforts[i].consult}`} / 10)`}
-            </StepQuestion>
+            <StepQuestion note={`${last?.scores[i] != null ? `${last.day}일째` : "상담 날"}에는 10점 중 ${last?.scores[i] ?? discomforts[i].consult}점이었어요`}>{`${name}, 오늘은 얼마나 불편했나요?`}</StepQuestion>
             <ScorePicker kind="grid" label={name} value={draft.scores[i] ?? null} onChange={(v) => setDraft((d) => ({ ...d, scores: put(d.scores, i, v) }))} />
           </>
         )}
         {step >= n && step < overallAt && (
           <>
-            <StepQuestion note={`${missed}일째 점검에 답하지 않으셨어요 · 그때 기억나는 만큼 눌러 주시면 그 칸이 채워져요`}>{`${name} · ${missed}일째 무렵에는 얼마나 불편했나요?`}</StepQuestion>
+            <StepQuestion note={`${missed}일째 점검에 답하지 않으셨어요. 기억나는 만큼만 눌러 주세요`}>{`${name}, ${missed}일째 무렵에는 얼마나 불편했나요?`}</StepQuestion>
             <ScorePicker kind="grid" label={`${name} · ${missed}일째`} value={draft.missed[i] ?? null} onChange={(v) => setDraft((d) => ({ ...d, missed: put(d.missed, i, v) }))} />
           </>
         )}
         {step === overallAt && (
           <>
-            <StepQuestion note="고르신 답에 따라 한약사가 경과를 살펴봐요">지난 점검 뒤 전반적으로 어떠세요?</StepQuestion>
-            <OverallPicker label="지난 점검 뒤 전반적으로 어떠세요?" value={draft.overall} onChange={(overall) => setDraft((d) => ({ ...d, overall }))} />
+            <StepQuestion note="한약사가 이 답을 보고 경과를 살펴봐요">{`${since} 전체적으로 어떠세요?`}</StepQuestion>
+            <OverallPicker label={`${since} 전체적으로 어떠세요?`} value={draft.overall} onChange={(overall) => setDraft((d) => ({ ...d, overall }))} />
           </>
         )}
         {atSafety && (
           <>
-            <StepQuestion tone="safety" note="지난 점검 뒤로 해당되는 게 있으면 '예'를 눌러 주세요">
+            <StepQuestion tone="safety" note={`${since} 해당하는 일이 있으면 '예'를 눌러 주세요`}>
               안전 확인
             </StepQuestion>
             <AllNoButton pressed={safety.every(([k]) => draft.safety[k] === false)} onClick={() => setDraft((d) => ({ ...d, safety: Object.fromEntries(safety.map(([k]) => [k, false])) }))} />

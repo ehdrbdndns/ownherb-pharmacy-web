@@ -246,5 +246,5 @@ export const size = {
   mapMoreH: 52,
 } as const;
 
-/** 모서리 (px) — 원문 A는 카드 · 단추 · 칩 모두 0, 원(체크 점 · 고리)만 둥글다. 예외는 앱 시작의 큰 단추 하나(원문 14 → 4의 배수 16) */
+/** 모서리 (px) — 원문 A는 카드 · 단추 · 칩 모두 0, 원(체크 점 · 고리)만 둥글다. 예외는 잠깐 알림 하나(16) */
 export const radius = { sm: 0, md: 0, lg: 0, cta: 16, pill: 999 } as const;

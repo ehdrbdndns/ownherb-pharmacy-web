@@ -127,13 +127,13 @@ describe("접수 화면", () => {
       </MemoryRouter>,
     );
 
-  it("답변 시각과 순서, [처음으로]", async () => {
+  it("답변 시각과 순서, [홈으로]", async () => {
     const onHome = vi.fn();
     asked("how", onHome);
     expect(title()).toHaveTextContent("질문을 받았어요");
     expect(screen.getByText("16:32까지 답변이 알림톡으로 와요.")).toBeInTheDocument();
     expect(within(screen.getByRole("list", { name: "답변 순서" })).getAllByRole("listitem").map((x) => x.textContent)).toEqual(["질문 접수14:32", "한약사 확인2시간 안", "알림톡 답변16:32"]);
-    await userEvent.click(button("처음으로"));
+    await userEvent.click(button("홈으로"));
     expect(onHome).toHaveBeenCalledTimes(1);
   });
 

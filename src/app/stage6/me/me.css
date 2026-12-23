@@ -58,3 +58,33 @@
 :root[data-text-size="large"] .s6-me[data-tight] .s6-card {
   padding: var(--s6-px-10) var(--s6-px-18);
 }
+
+/* PC: 왼쪽 켜기 셋, 오른쪽 전화 · 내 정보 · 동의 내역 (사용자 결정(2026-12-23)) */
+@media (min-width: 1024px) {
+  .s6-shell .s6-me {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    gap: 16px;
+  }
+
+  .s6-shell .s6-me > :is(.s6-head, .s6-card[data-tone="once"]) {
+    grid-column: 1 / -1;
+  }
+
+  .s6-shell .s6-me > .s6-card[data-grow] {
+    grid-column: 1;
+    grid-row: 2 / span 3;
+    gap: 24px;
+    padding-block: 24px;
+  }
+
+  /* 동의 확인 칸이 위에 한 줄 있을 때 */
+  .s6-shell .s6-me[data-tight] > .s6-card[data-grow] {
+    grid-row: 3 / span 3;
+  }
+
+  .s6-shell .s6-me > :not(.s6-head, .s6-card[data-tone="once"], .s6-card[data-grow]) {
+    grid-column: 2;
+  }
+}

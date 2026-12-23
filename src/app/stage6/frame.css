@@ -105,7 +105,9 @@
   min-height: calc(100% - 4px);
 }
 
+/* 홈: 창이 원문 휴대폰(800)보다 길어도 '내 현재 상태' 칸이 더 늘어나지 않게 원문 높이까지만 채운다 (20 = 본문 아래 여백 16 + 4). 남는 자리는 맨 아래 (사용자 결정(2026-12-23)) */
 .s6-body[data-pad="home"] .s6-pad {
+  min-height: min(100% - 4px, 800px - var(--s6-bar-h) - var(--s6-foot-h) - 20px);
   padding: var(--s6-px-6) 16px 0;
 }
 
@@ -222,24 +224,6 @@
   padding: var(--s6-px-10) 16px 0;
 }
 
-/* 막힌 '다음' 뒤 번짐 420 (원문 .f99-row.b8glow) — 가운데가 단추 줄 가운데, 화면 밖은 잘린다 */
-.s6-foot-row[data-glow] {
-  position: relative;
-}
-
-.s6-foot-row[data-glow]::before {
-  content: "";
-  position: absolute;
-  right: 0;
-  bottom: calc(-1 * var(--s6-px-5));
-  left: 0;
-  height: 240px;
-  background: var(--s6-glow-button) center top / 420px 420px no-repeat;
-  opacity: var(--s6-glow-still);
-  mix-blend-mode: screen;
-  pointer-events: none;
-}
-
 .s6-foot-prev,
 .s6-foot-btn {
   height: 44px;
@@ -259,6 +243,20 @@
 
 .s6-foot-btn:disabled {
   cursor: default;
+}
+
+/* 이전 · 다음: 늘 단추로 보이게 옅은 테두리, 아직 못 누르면 흐린 글자 (사용자 결정(2026-12-23)).
+   원문은 아래 금 하나에 글자만 떠 있고, 막힌 '다음' 뒤에서 큰 금빛이 번진다 */
+.s6-foot-row > button {
+  box-shadow: inset 0 0 0 1px var(--s6-line20);
+}
+
+.s6-foot-row > .s6-foot-btn:disabled {
+  color: var(--color-text-subtle);
+}
+
+.s6-foot-row > .s6-foot-btn[data-ready] {
+  box-shadow: inset 0 0 0 1px var(--color-accent);
 }
 
 .s6-foot-btn[data-ready] {
@@ -424,20 +422,132 @@
   margin: 0 auto;
 }
 
-/* PC: 왼쪽 메뉴 + 가운데 휴대폰 모양 390 × 800 */
+/* PC 전용 배치 (사용자 결정(2026-12-23) — 원문에 PC 화면이 없다). 왼쪽 메뉴에 있는 로고 · 아래 탭은 빼고, 칸 · 색 · 글자는 휴대폰 그대로 자리만 새로 놓는다.
+   탭 화면은 폭 1120까지 여러 칸(여기 · home.css · me.css), 한 번에 하나씩 답하는 화면은 폭 560 한 칸이고 단추가 내용 바로 아래에 온다. 스크롤 막대는 창 끝에 붙는다 */
 @media (min-width: 1024px) {
   .s6-shell > .shell-nav {
     display: grid;
   }
 
   .s6-shell-main {
+    --s6-pc-column: 560px;
+    --s6-pc-wide: 1120px;
     grid-column: 2;
     grid-row: 1;
-    align-self: center;
-    justify-self: center;
-    width: var(--phone-width);
-    height: min(800px, 100dvh);
+    width: 100%;
+    max-width: none;
     margin: 0;
+  }
+
+  .s6-shell .s6-frame {
+    grid-template-rows: auto minmax(0, max-content) auto;
+    align-content: start;
+  }
+
+  /* 짧은 화면도 이만큼은 — 단계마다 단추가 오르내리지 않고 금빛도 잘리지 않는다 */
+  .s6-shell .s6-body {
+    grid-row: 2;
+    min-height: min(400px, 60dvh);
+  }
+
+  .s6-shell .s6-foot {
+    grid-row: 3;
+    padding-bottom: 32px;
+  }
+
+  .s6-shell .s6-foot:has(> .s6-tabs),
+  .s6-shell .s6-foot:empty,
+  .s6-shell .s6-logo,
+  .s6-shell .s6-frame:has(.s6-tabs) .s6-top,
+  .s6-shell .s6-top:not([data-second]) {
+    display: none;
+  }
+
+  /* ‹ · 제목이 있는 화면만 위 줄이 남는다 */
+  .s6-shell .s6-top {
+    height: auto;
+    margin-top: 20px;
+    padding-bottom: 8px;
+    border-bottom: 0;
+  }
+
+  .s6-shell :is(.s6-top, .s6-pad, .s6-foot) {
+    width: 100%;
+    max-width: var(--s6-pc-column);
+    margin-inline: auto;
+  }
+
+  .s6-shell .s6-top:not([data-second]) + .s6-body {
+    padding-top: 32px;
+  }
+
+  /* 동의 내역의 아래 판 */
+  .s6-shell .s6-consents-panel {
+    max-width: var(--s6-pc-column);
+    margin-inline: auto;
+  }
+
+  /* 위 줄 아래에서 제목 뒤 금빛이 네모나게 끊기지 않게 — 본문을 위로 24 겹치고 위쪽을 서서히 지운다 */
+  .s6-shell .s6-top[data-second] + .s6-body {
+    margin-top: -24px;
+    padding-top: 24px;
+    mask-image: linear-gradient(transparent, black 36px);
+  }
+
+  /* 탭 화면: 창 높이를 다 쓰고 넓게 */
+  .s6-shell .s6-frame:has(.s6-tabs) {
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .s6-shell .s6-frame:has(.s6-tabs) .s6-body {
+    grid-row: 1;
+    margin-top: 0;
+    padding: 32px 32px 32px;
+    mask-image: none;
+  }
+
+  .s6-shell .s6-frame:has(.s6-tabs) .s6-pad {
+    display: grid;
+    max-width: var(--s6-pc-wide);
+    min-height: 0;
+    align-content: start;
+    gap: 16px;
+    padding: 0;
+  }
+
+  .s6-shell .s6-pad > .s6-head {
+    grid-column: 1 / -1;
+  }
+
+  /* 상담: 왼쪽 약 · 복용법, 오른쪽 문의 · 질문 쓰기 */
+  .s6-shell .s6-frame:has(.s6-tabs) [data-pad="tab"] > .s6-pad:not(:has(> .s6-me)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto auto 1fr auto;
+  }
+
+  .s6-shell [data-pad="tab"] > .s6-pad:not(:has(> .s6-me)) > :nth-child(3) {
+    grid-column: 1;
+    grid-row: 3 / span 2;
+  }
+
+  .s6-shell [data-pad="tab"] > .s6-pad > [data-grow] {
+    grid-column: 2;
+    grid-row: 2 / span 2;
+  }
+
+  .s6-shell [data-pad="tab"] > .s6-pad > .s6-go {
+    grid-column: 2;
+    grid-row: 4;
+  }
+
+  /* 내 경과: 왼쪽 점검 답, 오른쪽 큰 리포트 */
+  .s6-shell .s6-frame:has(.s6-tabs) [data-pad="progress"] > .s6-pad:has(> .s6-paper) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr);
+    align-items: start;
+  }
+
+  .s6-shell .s6-paper {
+    padding: 20px;
   }
 }
 

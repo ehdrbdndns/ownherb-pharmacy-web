@@ -18,14 +18,14 @@ async function main() {
   const bust = "?t=" + Date.now();
   const { compare, everyTime, shiftOriginal, decodePng, hotCells, hotAreas } = await import(DIR + "/compare/diff.mjs" + bust);
   const { ALLOW, NO_TWIN, PIXEL } = await import(DIR + "/compare/allow.mjs" + bust);
-  const lib = await fs.readFile(DIR + "/compare/capture.inpage.js", "utf8"), driver = await fs.readFile(DIR + "/compare/original.inpage.js", "utf8");
+  const lib = await fs.readFile(DIR + "/compare/capture.inpage.js", "utf8"), back = await fs.readFile(DIR + "/compare/copyback.inpage.js", "utf8"), driver = await fs.readFile(DIR + "/compare/original.inpage.js", "utf8");
   await fs.mkdir(OUT, { recursive: true });
   const only = (CFG.states || "").split(",").filter(Boolean).map((s) => new RegExp("^" + s));
 
   const task = await taskSpace(`pharmacy-web e2e compare ${Date.now()}`);
   const A = (await task.pages())[0] ?? (await task.newPage()), B = await task.newPage(); // 원문 · 우리
   let failed = false;
-  const used = new Set(), small = {};
+  const used = new Set(), small = {}, copied = new Set(); let copyKeys = [];
   const bad = (m) => { failed = true; console.log("FAIL " + m); };
   // 알림 글은 2.2초 뒤 사라진다 → 재는 동안 붙잡아 둔다 (양쪽 똑같이)
   const HOLD = `(() => { const t = window.setTimeout; window.setTimeout = function (f, ms, ...a) { return ms === 2200 && window.__holdToast !== false ? 0 : t.call(window, f, ms, ...a); }; })()`;
@@ -80,6 +80,17 @@ async function main() {
         await B.evaluate(() => document.fonts.ready.then(() => 1));
         await B.waitForTimeout(450);
         await zoom100(B, 390, "우리");
+        // 점검 · 질문 화면은 글을 다듬었다 (결정 20): 새 글 그대로 넘침 · 잘림을 먼저 재고, 원문 글로 되돌려 모양을 견준다
+        let copy = null;
+        if (s.screen === "checkin" || s.screen === "ask") {
+          await B.evaluate(back);
+          copy = await B.evaluate(() => { __freeze(); return __capture(document.querySelector(".s6-frame")); });
+          await fs.writeFile(`${OUT}/${s.id}.copy.png`, await shot(B, { x: 0, y: 0, width: 390, height: 800 }));
+          (await B.evaluate(() => __copyBack())).forEach((k) => copied.add(k));
+          copyKeys = await B.evaluate(() => __COPY_KEYS);
+          await B.evaluate(() => document.fonts.ready.then(() => 1));
+          await B.waitForTimeout(150);
+        }
         const b = await B.evaluate(() => { __freeze(); const f = document.querySelector(".s6-frame"), m = f.querySelector(".s6-body"); return { cap: __capture(f), scroll: [m.clientHeight, m.scrollHeight], large: document.documentElement.dataset.textSize === "large" }; });
         if (b.large !== s.big) throw new Error("글자 크게가 안 맞음");
         const full = { x: 0, y: 0, width: 390, height: 800 }, pb = [await shot(B, full)], over = b.scroll[1] - b.scroll[0];
@@ -102,6 +113,8 @@ async function main() {
           if (so > 2) { await A.evaluate(() => { document.querySelector("#kq .ph-main").scrollTop = 1e5; }); await A.waitForTimeout(80); pa.push(await shot(A, a.clip)); }
           const now = compare(orig, b.cap, { loose: s.big }), add = (kind, what, o, u) => now.push({ kind, what, orig: o, ours: u, x: 0, y: 0, at: [], units: [{ key: kind + what }] });
           if (!s.big && Math.abs(so - over) > 2) add("스크롤", "본문 넘침", String(so), String(over));
+          for (const o of copy?.overflow ?? []) if (!b.cap.overflow.includes(o)) add("넘침", o, "", "가로로 넘침 (새 글)");
+          for (const o of copy?.clipped ?? []) if (!b.cap.clipped.includes(o)) add("잘림", o, "", "글자 잘림 (새 글)");
           b.cap.overflow.forEach((o) => add("넘침", o, "", "가로로 넘침"));
           b.cap.clipped.forEach((o) => add("잘림", o, a.cap.clipped.some((c) => c.split(" → ")[0] === o.split(" → ")[0]) ? "원문도 잘림" : "", "글자 잘림"));
           const own = now.filter((d) => !allowed(s, d)), n = own.length; if (!best || n < best.n) best = { a, orig, pa, n, own };
@@ -125,7 +138,7 @@ async function main() {
         pix.slice(0, 12).forEach((q) => console.log(`       그림${q.i ? "(맨 아래)" : ""} (${q.x},${q.y} ${q.w}×${q.h}) 색 차이 ${q.max}`));
       } catch (e) { bad(`${s.id} :: ${String(e.message || e).split("\n")[0]}`); }
     }
-    if (!only.length) { const stale = [...ALLOW.map((w, i) => ["A" + i, w.why + " " + (w.what ?? "")]), ...PIXEL.map((w, i) => ["P" + i, w.why])].filter(([k]) => !used.has(k)); stale.forEach(([, w]) => bad(`안 쓰인 허락: ${w}`)); }
+    if (!only.length) { const stale = [...ALLOW.map((w, i) => ["A" + i, w.why + " " + (w.what ?? "")]), ...PIXEL.map((w, i) => ["P" + i, w.why])].filter(([k]) => !used.has(k)); stale.forEach(([, w]) => bad(`안 쓰인 허락: ${w}`)); copyKeys.filter((k) => !copied.has(k)).forEach((k) => bad(`안 쓰인 글 되돌리기: ${k}`)); }
     await fs.writeFile(OUT + "/small.json", JSON.stringify(small, null, 1));
     reportSmall(small);
     console.log(`보고 여러 번 그린 것을 겹쳐야 같은 상태: ${mixed.length} ${mixed.join(" ")}`);

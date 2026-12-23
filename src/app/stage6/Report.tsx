@@ -156,7 +156,7 @@ function useFigureHeight(fixed?: number) {
       const last = pad.lastElementChild;
       if (!body.clientHeight || !last) return;
       const px = (el: Element, k: "paddingTop" | "paddingBottom") => parseFloat(getComputedStyle(el)[k]) || 0;
-      const avail = body.clientHeight - px(body, "paddingBottom") - px(pad, "paddingBottom") - 4;
+      const avail = body.clientHeight - px(body, "paddingTop") - px(body, "paddingBottom") - px(pad, "paddingBottom") - 4;
       const over = () => last.getBoundingClientRect().bottom - pad.getBoundingClientRect().top - avail;
       const clamp = (h: number) => Math.max(FIG_MIN, Math.min(FIG_MAX, h));
       if (document.documentElement.dataset.textSize === "large") {
