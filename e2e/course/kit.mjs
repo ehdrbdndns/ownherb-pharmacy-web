@@ -184,7 +184,7 @@ export async function makeKit({ task, CFG, prefix }) {
   const find = async (q) => {
     await waitFn((q) => window.__find(q).length > 0, q).catch(async () => { throw new Error(`${q.role} '${q.name}'이(가) 없어요 — 보이는 글: ${(await text()).slice(0, 160)}`); });
     const id = "e" + ++mark;
-    const r = await ev(([q, id]) => { const all = window.__find(q); all[0].dataset.e2e = id; return { n: all.length, off: !!all[0].disabled }; }, [q, id]);
+    const r = await ev(([q, id]) => { const all = window.__find(q); all[0].dataset.e2e = id; if (all[0].closest(".s6-body")) all[0].scrollIntoView({ block: "nearest" }); /* 아래 탭 밑에 있으면 손님처럼 밀어 올린다 */ return { n: all.length, off: !!all[0].disabled }; }, [q, id]);
     if (r.n !== 1) throw new Error(`${q.role} '${q.name}'이(가) ${r.n}개예요`);
     return { sel: `[data-e2e="${id}"]`, off: r.off };
   };

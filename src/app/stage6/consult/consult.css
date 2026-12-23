@@ -64,6 +64,58 @@
   padding: var(--s6-px-10) 0 var(--s6-px-2);
 }
 
+/* 지난 질문 목록 — 사용자 결정(2026-12-23). 사이 금은 원문 모양(:61883) */
+.s6-consult-qa + .s6-consult-qa {
+  margin-top: var(--s6-px-6);
+  padding: 4px 0 0;
+  box-shadow: 0 -1px 0 var(--color-line);
+}
+
+.s6-consult-past {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 0;
+  text-align: left;
+}
+
+.s6-consult-past > .s6-consult-q {
+  flex: 1;
+}
+
+/* 접힘 · 펼침 표시 */
+.s6-consult-past > i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border: solid var(--color-text-muted);
+  border-width: 0 1px 1px 0;
+  transform: translateY(-25%) rotate(45deg);
+}
+
+.s6-consult-past[aria-expanded="true"] > i {
+  transform: translateY(25%) rotate(225deg);
+}
+
+/* 펼치면 질문도 끝까지 */
+.s6-consult-past[aria-expanded="true"] > .s6-consult-q {
+  white-space: normal;
+}
+
+.s6-consult-past + div {
+  padding-bottom: 8px;
+}
+
+.s6-consult-past + div > .s6-consult-answer {
+  margin-top: 0;
+}
+
+.s6-consult-more {
+  min-height: 44px;
+}
+
 .s6-consult-q {
   min-width: 0;
   overflow: hidden;

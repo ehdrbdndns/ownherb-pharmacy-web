@@ -68,20 +68,17 @@ describe("상담 · 내 경과 · 내 정보", () => {
     expect(screen.getByText("받으실 때 드린 복약 안내서를 확인해 주세요")).toBeInTheDocument();
   });
 
-  it("가장 최근 질문 하나: 답변 대기 → 답이 오면 답변 완료 · 답한 때", async () => {
+  it("질문은 새것부터 목록으로. 지난 질문의 답이 먼저 와도 볼 수 있다", async () => {
     const mock = received();
     await mock.api.course.ask({ cat: "how", text: "먼저 한 질문" });
     await mock.api.course.ask({ cat: "life", text: "커피 마셔도 되나요?" });
-    renderApp({ mock, path: "/consult" });
-    expect(await screen.findByText("커피 마셔도 되나요?")).toBeInTheDocument();
-    expect(screen.queryByText("먼저 한 질문")).toBeNull();
-    expect(screen.getByText("답변 대기")).toBeInTheDocument();
-    act(() => {
-      mock.demo.answerQuestion();
-      mock.demo.answerQuestion();
-    });
-    expect(await screen.findByText("답변 완료")).toBeInTheDocument();
+    const { user } = renderApp({ mock, path: "/consult" });
+    const rows = async () => within(await screen.findByRole("list", { name: "나의 문의" })).getAllByRole("listitem");
+    expect((await rows()).map((x) => x.textContent)).toEqual([expect.stringMatching(/^커피 마셔도 되나요\?답변 대기/), expect.stringMatching(/^먼저 한 질문답변 대기/)]);
+    act(() => void mock.demo.answerQuestion()); // 오래된 질문부터 답한다
+    await user.click(await screen.findByRole("button", { name: /^먼저 한 질문답변 완료/ }));
     expect(screen.getByText("박 한약사 · 12/14 14:00")).toBeInTheDocument();
+    expect((await rows())[0]).toHaveTextContent("답변 대기");
   });
 
   it("첫 상담 날은 약을 받게 된 그 상담 예약의 날", async () => {

@@ -106,10 +106,11 @@ const shortTime = (iso: string) => `${shortDate(kstDate(iso))} ${kstTime(iso)}`;
 function ConsultTab({ data: { course, questions } }: TabProps) {
   const go = useNavigate();
   const now = useNow();
-  const [q] = questions;
   const { hours } = course.store;
-  const due = q && askReceipt(q.askedAt, q.cat, hours);
-  const dueText = due && (due.late ? `${shortDate(due.nextDay ?? kstDate(q.askedAt))} ${due.answerBy}까지` : `${due.within}에`);
+  const dueText = (q: (typeof questions)[number]) => {
+    const due = askReceipt(q.askedAt, q.cat, hours);
+    return due.late ? `${shortDate(due.nextDay ?? kstDate(q.askedAt))} ${due.answerBy}까지` : `${due.within}에`;
+  };
   return (
     <ConsultView
       prescription={course.prescription}
@@ -117,7 +118,7 @@ function ConsultTab({ data: { course, questions } }: TabProps) {
       dose={tangDose(course)}
       pharmacist={course.pharmacist}
       store={course.store}
-      question={q ? { text: q.text, due: dueText, answer: q.answer && { by: q.answer.by, text: q.answer.text, at: shortTime(q.answer.answeredAt) } } : null}
+      questions={questions.map((q) => ({ id: q.id, text: q.text, due: dueText(q), answer: q.answer && { by: q.answer.by, text: q.answer.text, at: shortTime(q.answer.answeredAt) } }))}
       askLate={askReceipt(now.toISOString(), "how", hours).late}
       onAsk={() => go("/consult/ask")}
     />
