@@ -6,7 +6,7 @@ import { Navigate, useLocation, useNavigate } from "react-router";
 import { useApi, useNow } from "../../api/context";
 import { errorMessage } from "../../api/errors";
 import type { ConsentChanges, CourseAnswer, PharmacyApi, Question } from "../../api/types";
-import { homeStage } from "../../rules/booking";
+import { hasVisited, homeStage } from "../../rules/booking";
 import { pregAsk } from "../../rules/check/goals";
 import { dayNumber } from "../../rules/course/schedule";
 import { kstDate, kstTime } from "../../rules/date";
@@ -89,8 +89,8 @@ function HomeTab({ data }: TabProps) {
         {...useCourseValues(data)}
         name={data.course.name}
         storeName={data.course.store.name}
-        // 약을 받은 뒤의 예약은 늘 다시 오는 상담이다 (원문의 다른 이름 '첫 방문'은 약을 받기 전에만 쓴다)
-        booking={booking && { date: booking.date, time: booking.time, kind: "재방문" }}
+        // 엄마가 약을 드시는 중에 아이가 처음 오면 '첫 방문'이다 (원문 예약 이름 '첫 방문' · '재방문' 그대로 · 사용자가 맡겨 정함(2026-12-23))
+        booking={booking && { date: booking.date, time: booking.time, kind: hasVisited(booking, data.bookings, data.course) ? "재방문" : "첫 방문" }}
         check={check}
         onStartCheck={() => go(CHECK_PATH)}
         onAnswer={(t) => go(t.kind === "check-in" ? "/check-in" : "/condition")}
@@ -109,7 +109,7 @@ function ConsultTab({ data: { course, questions } }: TabProps) {
   const [q] = questions;
   const { hours } = course.store;
   const due = q && askReceipt(q.askedAt, q.cat, hours);
-  const dueAt = due?.late ? `${shortDate(due.nextDay ?? kstDate(q.askedAt))} ${due.answerBy}` : undefined;
+  const dueText = due && (due.late ? `${shortDate(due.nextDay ?? kstDate(q.askedAt))} ${due.answerBy}까지` : `${due.within}에`);
   return (
     <ConsultView
       prescription={course.prescription}
@@ -117,7 +117,7 @@ function ConsultTab({ data: { course, questions } }: TabProps) {
       dose={tangDose(course)}
       pharmacist={course.pharmacist}
       store={course.store}
-      question={q ? { text: q.text, dueAt, answer: q.answer && { by: q.answer.by, text: q.answer.text, at: shortTime(q.answer.answeredAt) } } : null}
+      question={q ? { text: q.text, due: dueText, answer: q.answer && { by: q.answer.by, text: q.answer.text, at: shortTime(q.answer.answeredAt) } } : null}
       askLate={askReceipt(now.toISOString(), "how", hours).late}
       onAsk={() => go("/consult/ask")}
     />

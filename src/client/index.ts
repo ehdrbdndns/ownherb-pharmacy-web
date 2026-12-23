@@ -3,9 +3,9 @@
 //   이어서 하기 답 · 앱 동의 · 보호자 동의 · 연결 상태는 이 휴대폰 저장소에 두고, 체크를 보낼 때 함께 보낸다.
 //   예약 · 보낸 체크는 서버 것을 쓴다: 연결한 이름 · 번호로 connect를 다시 불러 최신을 받는다.
 // 6단계(복약 중) course는 서버 CourseApi를 그대로 넘긴다.
-// 저장 키: link.status(연결한 이름 · 번호) · link.consent(앱 동의) · check.drafts(예약 id → 이어서 하기 답) · check.guardian(예약 id → 보호자 동의) · link.course(동의 내역 — courseConsent.ts)
+// 저장 키: link.status(연결한 이름 · 번호) · link.consent(앱 동의) · link.consentDue(그 동의가 아직 서버에 안 갔나) · check.drafts(예약 id → 이어서 하기 답) · check.guardian(예약 id → 보호자 동의) · link.course(동의 내역 — courseConsent.ts)
 import { ApiError } from "../api/errors";
-import type { Server, ServerCheck } from "../api/server";
+import type { Server, ServerCheck, SubmitCheckInput } from "../api/server";
 import type { AppConsent, Booking, CheckAnswers, CheckApi, CheckStatus, CheckTarget, ExtraId, GuardianConsent, LinkStatus, PharmacyApi } from "../api/types";
 import { nextBookings } from "../rules/booking";
 import { birthState } from "../rules/check/basic";
@@ -66,6 +66,26 @@ export function createClient({ server, course }: Server, store: KeyStore, now: (
     return c;
   };
 
+  /** 체크를 보낸다. 앱 동의가 함께 가므로 따로 보낼 것이 없어진다 */
+  const submitCheck = async (input: SubmitCheckInput) => {
+    await server.submitCheck(input);
+    store.set("link.consentDue", null);
+  };
+  /**
+   * 체크를 보내지 않고 약을 받은 손님의 선택 동의는 서버에 간 적이 없다 → 약을 받은 뒤 앱을 처음 열 때 한 번 보낸다 (사용자가 맡겨 정함(2026-12-23)).
+   * 못 보냈으면 화면은 그대로 열고 다음에 열 때 다시 보낸다
+   */
+  const sendDueConsent = async () => {
+    const c = consentOf();
+    if (!c || !store.get<boolean>("link.consentDue")) return;
+    try {
+      await course.setConsents(c.opt);
+      store.set("link.consentDue", null);
+    } catch {
+      // 다음에 열 때 다시
+    }
+  };
+
   const saveDraft = async (answers: CheckAnswers) => {
     const { b, checks } = await mustBooking();
     mustConsent();
@@ -102,7 +122,7 @@ export function createClient({ server, course }: Server, store: KeyStore, now: (
       const b = await saveDraft(answers);
       const { ret: _r, ...sentAnswers } = answers;
       const g = guardianOf(b.id);
-      await server.submitCheck({ bookingId: b.id, answers: sentAnswers, consent: mustConsent(), partial: true, ...(g.state === "agreed" ? { guardian: g } : {}) });
+      await submitCheck({ bookingId: b.id, answers: sentAnswers, consent: mustConsent(), partial: true, ...(g.state === "agreed" ? { guardian: g } : {}) });
     },
     submit: async (answers) => {
       const { b } = await mustBooking();
@@ -123,7 +143,7 @@ export function createClient({ server, course }: Server, store: KeyStore, now: (
       const err = submitError({ answers: final, consented, today, guardianOk: g.state === "agreed", guardian: g });
       if (err) throw new ApiError("invalid-input", err);
       const need = needsGuardian(final, today);
-      await server.submitCheck({ bookingId: b.id, answers: final, consent, ...(need ? { guardian: g } : {}) });
+      await submitCheck({ bookingId: b.id, answers: final, consent, ...(need ? { guardian: g } : {}) });
       dropKey("check.drafts", b.id);
     },
     guardian: async () => guardianOf((await mustBooking()).b.id),
@@ -177,6 +197,7 @@ export function createClient({ server, course }: Server, store: KeyStore, now: (
           updatedAt: at,
         };
         store.set("link.consent", c);
+        store.set("link.consentDue", true);
         return c;
       },
       updateOptional: async (opt) => {
@@ -189,6 +210,7 @@ export function createClient({ server, course }: Server, store: KeyStore, now: (
         return c;
       },
       courseConsents: async ({ name, forChild, age }) => {
+        await sendDueConsent();
         if (!forChild || age === null || age >= GUARDIAN_AGE) return courseConsent.read(undefined);
         // 그 아이의 예약에 받아 둔 보호자 동의 — 이 휴대폰의 것, 또는 다른 기기에서 체크와 함께 보낸 것
         const { bookings, checks } = await sync();

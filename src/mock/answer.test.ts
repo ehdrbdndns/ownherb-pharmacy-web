@@ -137,6 +137,29 @@ describe("선택 동의 바꾸기", () => {
     expect(send).toHaveBeenCalledTimes(1);
   });
 
+  it("체크를 보내지 않고 약을 받았으면 약을 받은 뒤 처음 열 때 한 번 간다. 실패하면 다음에 다시", async () => {
+    const mock = bookedMock({ now: NOW, consent: false });
+    await mock.api.link.saveConsent({ req: { age: true, basic: true, sens: true }, opt: { noti: true, track: false, hq: false, mkt: true, wear: false } });
+    mock.demo.completePickup({ preset: "tang-2", days: 14, receivedOn: "2026-12-14" });
+    const { course } = (await mock.api.course.info())!;
+    const send = vi.spyOn(mock.api.course, "setConsents").mockRejectedValueOnce(new Error("끊김"));
+    expect((await mock.api.link.courseConsents(course)).consents.noti).toBe(true); // 화면은 열린다
+    expect(server(mock) ?? null).toBeNull();
+    await mock.api.link.courseConsents(course);
+    await mock.api.link.courseConsents(course);
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(server(mock)).toEqual({ noti: true, track: false, hq: false, mkt: true, wear: false });
+  });
+
+  it("체크와 함께 갔으면 다시 보내지 않는다", async () => {
+    const mock = bookedMock({ now: NOW, consent: false });
+    await mock.api.link.saveConsent({ req: { age: true, basic: true, sens: true }, opt: { noti: true, track: false, hq: false, mkt: false, wear: false } });
+    await mock.api.check.sendPartial(part);
+    mock.demo.completePickup({ preset: "tang-2", days: 14, receivedOn: "2026-12-14" });
+    await mock.api.link.courseConsents((await mock.api.course.info())!.course);
+    expect(server(mock) ?? null).toBeNull();
+  });
+
   it("연결 전이면 not-linked", async () => {
     await expect(createMemoryMock({ now: NOW }).api.course.setConsents({ noti: true })).rejects.toMatchObject({ code: "not-linked" });
   });

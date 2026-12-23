@@ -65,7 +65,7 @@ it("문의 없음", () => {
 });
 
 it("영업시간 때문에 2시간 안에 못 답하면 답할 때를 알린다", () => {
-  const { unmount } = show({ question: { text: "데워서 먹어야 하나요?", dueAt: "9/25 12:30" } });
+  const { unmount } = show({ question: { text: "데워서 먹어야 하나요?", due: "9/25 12:30까지" } });
   expect(screen.getByText("9/25 12:30까지 답해 드려요")).toBeInTheDocument();
   unmount();
   show({ question: null, askLate: true });

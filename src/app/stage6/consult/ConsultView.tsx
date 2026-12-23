@@ -8,8 +8,8 @@ import "./consult.css";
 
 export interface ConsultQuestion {
   text: string;
-  /** 답변 대기인데 영업시간 때문에 2시간 안에 답하지 못할 때: 언제까지 '9/25 12:30' */
-  dueAt?: string;
+  /** 답변 대기일 때 언제 답하나: '30분 안에' · '9/25 12:30까지'. 없으면 원문 글 '2시간 안에' */
+  due?: string;
   /** 없으면 답변 대기. at = 화면에 쓰는 글 '9/20 16:12' */
   answer?: { by: string; at: string; text: string };
 }
@@ -121,7 +121,7 @@ function DoseCard({ tang, dose, branch, tel }: { tang: boolean } & Pick<ConsultV
   );
 }
 
-/** 가장 최근 문의 하나 (:61799). 답할 때는 영업시간을 따른다 — 사용자 결정(2026-12-23) */
+/** 가장 최근 문의 하나 (:61799). 답할 때는 접수 화면과 같게 — 불편·부작용은 30분, 영업시간을 따른다 (사용자가 맡겨 정함(2026-12-23). 원문은 늘 '2시간 안') */
 const LatestQuestion = ({ q }: { q: ConsultQuestion }) => (
   <div className="s6-consult-qa">
     <CardRow>
@@ -131,6 +131,6 @@ const LatestQuestion = ({ q }: { q: ConsultQuestion }) => (
       </span>
     </CardRow>
     {q.answer && <p className="s6-consult-answer">{q.answer.text}</p>}
-    <p className="s6-consult-by">{q.answer ? `${q.answer.by} · ${q.answer.at}` : `${q.dueAt ? `${q.dueAt}까지` : "2시간 안에"} 답해 드려요`}</p>
+    <p className="s6-consult-by">{q.answer ? `${q.answer.by} · ${q.answer.at}` : `${q.due ?? "2시간 안에"} 답해 드려요`}</p>
   </div>
 );

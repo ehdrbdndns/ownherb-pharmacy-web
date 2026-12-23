@@ -1222,8 +1222,11 @@ html:has(.check-foot) {
   border-radius: var(--radius-md);
 }
 
+/* 사용자가 맡겨 정함(2026-12-23): 1px 색만 바뀌면 약해서 2px로 (안 여백을 1px 줄여 글은 움직이지 않는다) */
 .check-region .check-search:focus-within {
+  padding: 0 calc(var(--space-3) - var(--border-width));
   border-color: var(--color-focus);
+  border-width: var(--border-width-strong);
 }
 
 .check-region .check-search-input,
@@ -1232,10 +1235,7 @@ html:has(.check-foot) {
   border: 0;
 }
 
-/* '증상 전체 보기 ›' · '+ 목록에 없는 증상 적기' — 같은 꼴의 목록 줄 */
-.check-region .check-groups {
-  gap: 0;
-}
+/* '증상 전체 보기 ›' · '+ 목록에 없는 증상 적기' — 같은 꼴의 목록 줄. 묶음 줄 사이는 8px (.check-groups) — 붙어 있으면 옆 줄을 잘못 누른다 (사용자가 맡겨 정함(2026-12-23)) */
 
 .check-row-btn {
   display: flex;
@@ -2099,6 +2099,12 @@ html:has(.check-foot) {
   gap: var(--space-2);
 }
 
+/* 글자 크게에서 '이전'이 '이 / 전'으로 갈라지지 않게 (2026-12-23) */
+.check-strip > :first-child {
+  padding-inline: var(--space-2);
+  white-space: nowrap;
+}
+
 html:has(.check--strip) {
   scroll-padding-bottom: calc(var(--tap-min) + var(--space-12) * 2 + env(safe-area-inset-bottom));
 }
@@ -2381,17 +2387,17 @@ html:has(.check--strip) {
 }
 
 /* 불편한 시점 (원문 g3-time :35331-35339): 식사 전후 막대 위 점 셋 + 따로 떨어진 점선 칸 '일정하지 않음' */
+/* 사용자가 맡겨 정함(2026-12-23): 누르는 곳 사이를 8px 띄운다. 원문은 0이지만 칸에 테두리가 없어 모양은 같고, 막대는 점의 가운데를 따라간다 */
 .check-gq--time .check-gq-seg {
   position: relative;
-  gap: 0;
 }
 
 .check-gq--time .check-gq-seg::before {
   content: "";
   position: absolute;
   top: calc(var(--space-2) + var(--check-size) / 2 - var(--border-width-strong));
-  left: 12.5%;
-  width: 50%;
+  left: calc((100% - 3 * var(--space-2)) / 8);
+  width: calc((100% - 3 * var(--space-2)) / 2 + 2 * var(--space-2));
   height: 4px;
   border-radius: var(--radius-pill);
   background: var(--color-line-strong);
@@ -2429,7 +2435,6 @@ html:has(.check--strip) {
 
 .check-gq--time .check-gq-opt:nth-child(4) {
   justify-content: center;
-  margin-left: var(--space-2);
   border: var(--border-width) dashed var(--color-border);
   border-radius: var(--radius-sm);
 }

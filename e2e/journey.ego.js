@@ -653,9 +653,9 @@ async function journey() {
     if (R.appAsked) throw new Error(`앱 동의 ${R.appAsked}줄을 다시 물어요`);
     if (R.who !== "kid" && R.again.includes(CONSENT)) throw new Error(`'${CONSENT}'가 다시 나와요`);
   });
-  // 보호자 동의는 지금 예약마다 따로 받는다 (src/client/index.ts check.guardian = 예약 id별 · #130). 예약을 넘어 이어 쓸지는 사용자가 정할 일이라 여기서는 티켓 글 그대로 잰다
-  if (R.who === "kid") await phase("처음에 한 보호자 동의를 두 번째 체크에서 다시 묻지 않는다", async () => {
-    if (R.again.includes(CONSENT)) throw new Error("같은 아이의 두 번째 예약에서 보호자 동의를 다시 받아요");
+  // 사용자가 맡겨 정함(2026-12-23): 보호자 동의는 예약마다 새로 받는다 (src/client/index.ts check.guardian = 예약 id별 · #130) — 한 번 받은 동의를 다음 예약에 이어 써도 되는지 담당자가 확인하기 전까지
+  if (R.who === "kid") await phase("같은 아이라도 두 번째 예약에서 보호자 동의를 새로 받는다", async () => {
+    if (!R.again.includes(CONSENT)) throw new Error("두 번째 예약에서 보호자 동의를 받지 않았어요");
   });
 }
 

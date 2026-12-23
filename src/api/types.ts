@@ -181,7 +181,7 @@ export interface CourseApi {
   answer(answer: CourseAnswer): Promise<{ contact: boolean }>;
   /**
    * 선택 동의 바꾸기 (#146 · 사용자 결정(2026-12-23)) — 바꾼 항목만 온다: 점검 알림톡 · 점검 기록 저장 · 본사 제공 · 광고 · 건강 앱 · 카카오. 앞서 받은 값(체크와 함께 온 앱 동의)을 바꾼다.
-   * 수령 완료 전에도 받는다. 연결 전이면 ApiError("not-linked"). 화면은 link.updateOptional · link.saveCourseConsents를 부르고, 휴대폰 안 층이 이 함수를 부른다
+   * 수령 완료 전에도 받는다. 체크를 보내지 않고 약을 받은 손님은 앱을 처음 열 때 고른 선택 동의 5개가 한 번에 온다. 연결 전이면 ApiError("not-linked"). 화면은 link.updateOptional · link.saveCourseConsents를 부르고, 휴대폰 안 층이 이 함수를 부른다
    */
   setConsents(changes: OptionalConsents): Promise<void>;
   /** 한약사에게 질문 보내기. 분야를 안 골랐거나 내용이 비었거나 500자가 넘으면 ApiError("invalid-input"), 복약 중이 아니면 ApiError("conflict") */

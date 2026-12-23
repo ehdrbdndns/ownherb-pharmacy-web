@@ -64,7 +64,7 @@ const NOTI_TITLE = CONSENT_ITEMS.find((x) => x.key === "noti")!.title;
 
 /**
  * 점검 알림을 끈 손님: 점검 대신 안내 (원문 :60737). 아래에 이전 · 다음(막힌 모양) 줄이 남는다.
- * 관리 세션 결정(2026-12-22), 사용자 확인 전: 원문의 [다음]은 여기서 아무 일도 하지 않는다. 우리는 모양은 그대로 두고 지금 컨디션으로 보낸다 —
+ * 사용자가 맡겨 정함(2026-12-23): 원문의 [다음]은 여기서 아무 일도 하지 않는다. 우리는 모양은 그대로 두고 지금 컨디션으로 보낸다 —
  * 안 답한 점검이 남아 있는 동안 홈 단추는 늘 이 안내를 열어서, 알림을 끈 손님이 지금 컨디션을 남길 길이 없기 때문이다 (#146).
  */
 export const CheckInAlertsOff = ({ day, stage, onHome, onCondition }: { day: number; stage: CheckInStage; onHome: () => void; onCondition: () => void }) => (

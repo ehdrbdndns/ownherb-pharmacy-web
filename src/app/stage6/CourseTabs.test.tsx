@@ -1,6 +1,7 @@
 // 약을 받은 손님의 네 탭 (티켓 #145) — 가짜 서버를 붙인 앱 전체에서 손님이 보는 것만 본다. 모양은 원문 견주기(e2e compare)가 본다.
+import { hasVisited } from "../../rules/booking";
 import { act, screen, waitFor, within } from "@testing-library/react";
-import type { CourseAnswer } from "../../api/types";
+import type { Booking, CourseAnswer } from "../../api/types";
 import { createMemoryMock, type Mock, type PickupInput } from "../../mock";
 import { fromLink, linkedMock, onboard } from "../../test/onboard";
 import { renderApp } from "../../test/renderApp";
@@ -163,6 +164,30 @@ describe("내 예약 · 상담 전 체크하기", () => {
       mock.notify();
     });
     await waitFor(() => expect(part("내 예약")).toHaveTextContent("12/18 15:00"));
+  });
+
+  it("약을 드시는 분은 '재방문', 처음 오는 아이는 '첫 방문'", async () => {
+    const mock = received();
+    mock.demo.naverBooking({ date: "2026-12-18", time: "15:00" });
+    renderApp({ mock });
+    await home();
+    expect(part("내 예약")).toHaveTextContent("재방문 · ");
+    const kid = (p: object = {}) => act(() => {
+      mock.store.set("booking.list", mock.store.get<object[]>("booking.list")!.map((b) => ({ ...b, target: "아이", name: "김하준" })).concat(p as never));
+      mock.notify();
+    });
+    kid([]);
+    await waitFor(() => expect(part("내 예약")).toHaveTextContent("첫 방문 · "));
+    const [b] = mock.store.get<object[]>("booking.list")!;
+    kid([{ ...b, id: "old", date: "2026-10-01", status: "완료" }]);
+    await waitFor(() => expect(part("내 예약")).toHaveTextContent("재방문 · "));
+  });
+
+  it("다른 분이 약을 드시는 중이면 그분은 '재방문', 처음 오는 본인은 '첫 방문'", () => {
+    const b = (target: Booking["target"], name: string) => ({ id: name, target, name, status: "확정" }) as Booking;
+    const course = { name: "박영희" };
+    expect(hasVisited(b("다른 분", "박영희"), [], course)).toBe(true);
+    expect(hasVisited(b("본인", "김서연"), [], course)).toBe(false);
   });
 
   it("보낸 뒤에는 '상담 전 체크 완료', 다른 분 예약이면 잠김과 까닭", async () => {
@@ -523,6 +548,13 @@ describe("한약사에게 묻기", () => {
     await home();
     await user.click(tab("상담"));
     expect(await screen.findByText("12/15 11:00까지 답해 드려요")).toBeInTheDocument();
+  });
+
+  it("불편·부작용 질문은 답변 대기에서도 접수 화면처럼 30분", async () => {
+    const mock = received();
+    await mock.api.course.ask({ cat: "side", text: "두드러기가 났어요" });
+    renderApp({ mock, path: "/consult" });
+    expect(await screen.findByText("30분 안에 답해 드려요")).toBeInTheDocument();
   });
 
   it("없는 질문의 접수 화면은 상담 탭으로", async () => {

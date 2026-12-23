@@ -1,6 +1,6 @@
 // 예약 규칙 — 화면과 가짜 구현(그리고 실제 서버를 만들 때 맞출 기준)이 같이 쓰는 값 · 함수. 시각은 늘 인자로 받는다(시계는 한 곳).
 // 예약은 네이버 예약으로만 받는다(ADR 0003). 고객 웹은 그 결과를 읽기만 하므로 바꾸기 · 취소 · 승인 규칙은 없다.
-import type { Booking, BookingSlotInput } from "../api/types";
+import type { Booking, BookingSlotInput, Course } from "../api/types";
 import { daysBetween, kstDate } from "./date";
 
 /** 진행 중인 예약 (확정이고 아직 끝나지 않음) */
@@ -25,6 +25,11 @@ export function homeStage(list: Booking[], now: Date): HomeStage {
   const confirmed = list.filter((b) => isOpenBooking(b) && b.date >= today).sort((a, b) => slotMs(a) - slotMs(b))[0];
   return confirmed ? { kind: "confirmed", booking: confirmed } : { kind: "none" };
 }
+
+/** 그 예약의 손님이 전에 온 적 있나 — 끝난(수령 완료) 예약이 있거나, 지금 약을 드시는 사람(course)이다 */
+export const hasVisited = (b: Booking, list: Booking[], course: Pick<Course, "name" | "forChild">) =>
+  (b.name === course.name && (b.target === "아이") === !!course.forChild) ||
+  list.some((x) => x.status === "완료" && x.target === b.target && (b.target === "본인" || x.name === b.name));
 
 /** 상담까지 남은 날 (오늘 = 0) */
 export const daysUntil = (b: Pick<Booking, "date">, now: Date) => daysBetween(kstDate(now), b.date);
