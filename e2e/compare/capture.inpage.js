@@ -28,7 +28,7 @@
       const b = { ...rect, tag, flat: round(here) }; // flat: 그 칸에서 보이는 바탕색 (제 바탕이 없으면 밑의 색)
       let seen = false;
       if (bg[3] > 0 && !near(here, ctx.bg, 1)) { b.bg = round(here); seen = true; }
-      // 둥근 금빛 번짐은 두 화면이 다른 크기 · 다른 칸으로 그려도 보이는 것은 같다 → 상자로 세지 않고 화면 그림으로만 견준다
+      // 둥근 푸른빛 번짐은 두 화면이 다른 크기 · 다른 칸으로 그려도 보이는 것은 같다 → 상자로 세지 않고 화면 그림으로만 견준다
       if (/^radial-gradient/.test(c.backgroundImage)) return ctx.bg;
       if (c.backgroundImage !== "none") { b.img = c.backgroundImage.replace(/url\([^)]{60,}\)/g, "url(…)"); seen = true; }
       const bd = ["Top", "Right", "Bottom", "Left"].map((s) => { const w = parseFloat(c["border" + s + "Width"]) || 0, q = rgba(c["border" + s + "Color"]); return w && c["border" + s + "Style"] !== "none" && q[3] * ctx.op > 0.02 ? r2(w * z) + " " + c["border" + s + "Style"] + " " + round(over(q, q[3] * ctx.op, bg[3] ? here : ctx.bg)).join() : ""; });
@@ -106,7 +106,7 @@
             rg.setStart(n, i); rg.setEnd(n, i + len); const q = rg.getBoundingClientRect();
             const mid = q.y + q.height / 2, half = parseFloat(c.fontSize) * z * 0.36; // 글자 획이 있는 가운데 높이만 본다
             if (q.width > 0 && (q.x < me.clip[0] - 1 || q.right > me.clip[2] + 1 || mid - half < me.clip[1] - 1 || mid + half > me.clip[3] + 1)) lost += ch;
-            if (q.width > 0 && q.height > 0) chars.push({ ch, x: r2(q.x - O.x), y: r2(q.y - O.y), w: r2(q.width), h: r2(q.height), fs: r2(parseFloat(c.fontSize) * z), fw: c.fontWeight === "normal" ? "400" : c.fontWeight, fam, color: col, bg: round(me.bg), deco: c.textDecorationLine === "none" ? "" : c.textDecorationLine });
+            if (q.width > 0 && q.height > 0) chars.push({ ch, x: r2(q.x - O.x), y: r2(q.y - O.y), w: r2(q.width), h: r2(q.height), fs: r2(parseFloat(c.fontSize) * z), fw: c.fontWeight === "normal" ? "400" : c.fontWeight, ls: r2((parseFloat(c.letterSpacing) || 0) * z), fam, color: col, bg: round(me.bg), deco: c.textDecorationLine === "none" ? "" : c.textDecorationLine });
           }
           i += len;
         }

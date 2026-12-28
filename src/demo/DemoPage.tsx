@@ -22,6 +22,14 @@ const SECTIONS: { title: string; testid: string; actions: { label: string; testi
     testid: "demo-ask",
     actions: [{ label: "답 넣기", testid: "demo-answer", run: (c) => c.answerQuestion() }],
   },
+  {
+    title: "복용 시간 알림",
+    testid: "demo-alarm",
+    actions: [
+      { label: "복용 기록 채우기", testid: "demo-intake", run: (c) => c.fillIntake() },
+      { label: "다음 저장 실패", testid: "demo-fail-settings", run: (c) => c.failNextSettings() },
+    ],
+  },
 ];
 
 /**

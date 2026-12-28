@@ -1,0 +1,390 @@
+/* 6단계 복용 시간 알림. 원문 v13.69R F36 :63100-63180, 그려진 값 */
+.s6-alarm {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: var(--s6-px-10);
+}
+
+.s6-alarm .s6-pair {
+  margin-top: var(--s6-px-6);
+}
+
+.s6-alarm .s6-pair[data-low] {
+  margin-top: var(--s6-px-5);
+}
+
+/* 알림 시각 머리 (.f36-ml) */
+.s6-alarm .s6-alarm-basis {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  width: 100%;
+  padding-bottom: 4px;
+  text-align: left;
+}
+
+.s6-alarm-basis span {
+  color: var(--s6-note);
+  font-size: var(--font-size-x14);
+  font-weight: var(--s6-weight-semi);
+}
+
+.s6-alarm-basis small {
+  color: var(--s6-link);
+  font-size: var(--font-size-x14);
+}
+
+.s6-alarm-meals small {
+  margin-left: var(--s6-px-6);
+  font-weight: var(--font-weight-regular);
+}
+
+/* 때마다 한 줄 (.f36-sl) */
+.s6-alarm-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--s6-px-5) 0;
+}
+
+.s6-alarm-row + .s6-alarm-row {
+  border-top: 1px solid var(--s6-slot-line);
+}
+
+.s6-alarm-row[data-off] {
+  opacity: 0.45;
+}
+
+.s6-alarm-row > .s6-stepper {
+  flex: none;
+}
+
+.s6-alarm-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s6-px-2);
+}
+
+.s6-alarm-text b {
+  color: var(--color-text);
+  font-size: var(--font-size-x16);
+  font-weight: var(--s6-weight-semi);
+}
+
+.s6-alarm-text small {
+  margin-top: 4px;
+  color: var(--s6-note);
+  font-size: var(--font-size-x14);
+}
+
+.s6-alarm-text .s6-alarm-moved {
+  color: var(--s6-link);
+}
+
+.s6-alarm-text .s6-alarm-via {
+  margin-left: var(--s6-px-6);
+  padding: var(--s6-px-2) var(--s6-px-7);
+  border-radius: var(--radius-pill);
+  background: var(--s6-kakao);
+  color: var(--s6-kakao-ink);
+  font-size: var(--font-size-x14);
+  font-weight: var(--s6-weight-semi);
+  vertical-align: var(--s6-px-2);
+}
+
+/* '다 됐어요' (.f36-done) */
+.s6-alarm .s6-alarm-done {
+  flex: none;
+  width: 100%;
+  margin-top: 4px;
+  padding: 8px 0;
+  border-radius: var(--s6-radius-chip);
+  background: var(--color-text);
+  color: var(--s6-ink);
+  font-size: var(--font-size-x14);
+}
+
+/* 미리 보기 단추 (.f36-pvb) */
+.s6-alarm .s6-alarm-preview {
+  flex: 1 0 auto;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-evenly;
+  padding: var(--s6-px-14) var(--s6-px-18);
+  border-radius: var(--s6-radius-card);
+  background: var(--s6-card);
+  text-align: left;
+}
+
+.s6-alarm-preview span {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s6-px-2);
+}
+
+.s6-alarm-preview b {
+  color: var(--color-text);
+  font-size: var(--font-size-x16);
+  font-weight: var(--s6-weight-semi);
+}
+
+.s6-alarm-preview small {
+  margin-top: 4px;
+  color: var(--s6-note);
+  font-size: var(--font-size-x14);
+}
+
+.s6-alarm-preview i {
+  color: var(--s6-link);
+  font-size: var(--font-size-x22);
+}
+
+/* 맨 아래 두 줄 (.f36-st) */
+.s6-alarm-record {
+  color: var(--s6-note);
+  font-size: var(--font-size-x14);
+  text-align: center;
+}
+
+.s6-alarm .s6-alarm-record {
+  color: var(--s6-note);
+  font-size: var(--font-size-x14);
+}
+
+.s6-alarm-record b {
+  color: var(--color-text);
+  font-weight: var(--s6-weight-bold);
+}
+
+/* 보호자 등록 — 원문에 없는 칸 (사용자 결정(2026-12-28)). 입력칸 · 네모 · 단추는 있는 부품 그대로 */
+.s6-guardian {
+  display: flex;
+  word-break: keep-all;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.s6-alarm .s6-guardian-agree {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  color: var(--color-text);
+  font-size: var(--font-size-x16);
+  line-height: 1.35;
+  text-align: left;
+}
+
+.s6-alarm .s6-guardian-error {
+  color: var(--color-danger);
+  font-size: var(--font-size-x14);
+}
+
+.s6-guardian-more {
+  display: flex;
+  justify-content: space-evenly;
+}
+
+.s6-alarm .s6-guardian-more button {
+  min-height: 44px;
+  padding: 0 12px;
+  color: var(--s6-link);
+  font-size: var(--font-size-x14);
+}
+
+/* 네모는 동의 관리의 것과 같게 */
+.s6-guardian-box {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid transparent;
+  outline: 2px solid var(--s6-box-ring);
+  outline-offset: -2px;
+  color: transparent;
+}
+
+[aria-checked="true"] > .s6-guardian-box {
+  border-color: var(--s6-gold85);
+  background: var(--s6-gold);
+  color: var(--color-on-accent);
+}
+
+.s6-guardian-box svg {
+  width: var(--s6-px-13);
+  height: var(--s6-px-13);
+}
+
+/* 카카오톡 대화방 (.f36-kk). 원문은 위 상태 줄 밑에서 시작해 우리 틀에서는 4px 위로 나간다 */
+.s6-chat {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  background: var(--s6-chat-bg);
+}
+
+.s6-chat-top {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 8px var(--s6-px-14) 12px;
+}
+
+.s6-chat .s6-chat-top button {
+  position: relative;
+  padding: 0 var(--s6-px-6);
+  color: var(--s6-chat-ink);
+  font-size: var(--font-size-x28);
+  line-height: 1;
+}
+
+/* 보이는 크기는 원문, 누르는 곳은 44 */
+.s6-chat-top button::before {
+  position: absolute;
+  inset: -8px -12px;
+  content: "";
+}
+
+.s6-chat-top b {
+  color: var(--s6-chat-ink);
+  font-size: var(--font-size-x16);
+  font-weight: var(--s6-weight-bold);
+}
+
+.s6-chat-body {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: var(--s6-px-10);
+  max-width: 320px; /* 원문은 화면 폭의 82% — 말풍선 그림자가 여기서 끊기고 날짜는 이 안에서 가운데 */
+  min-height: 0;
+  padding: var(--s6-px-6) 4px 16px 16px;
+  overflow: hidden auto;
+}
+
+.s6-chat-body > small {
+  align-self: center;
+  margin-right: 12px; /* 오른쪽 안 여백이 4px이라 양쪽 16px일 때의 가운데로 */
+  padding: var(--s6-px-3) var(--s6-px-10);
+  border-radius: var(--radius-pill);
+  background: var(--s6-chat-chip);
+  color: var(--s6-chat-chip-ink);
+  font-size: var(--font-size-x14);
+  font-weight: var(--s6-weight-bold);
+}
+
+.s6-chat-bubble {
+  flex: none;
+  width: 300px;
+  max-width: calc(100vw - 32px);
+  overflow: hidden;
+  border-radius: var(--s6-radius-choice);
+  background: var(--s6-white);
+  box-shadow: 0 var(--s6-px-6) 20px var(--s6-chat-shadow);
+  color: var(--s6-chat-ink);
+}
+
+.s6-chat-bubble > div:first-child {
+  padding: 8px 12px;
+  background: var(--s6-kakao);
+  color: var(--s6-kakao-ink);
+  font-size: var(--font-size-x14);
+  font-weight: var(--s6-weight-bold);
+}
+
+.s6-chat-bubble img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.s6-chat .s6-chat-bubble > p {
+  padding: var(--s6-px-10) 12px;
+  font-size: var(--font-size-x14);
+  font-weight: var(--s6-weight-semi);
+  white-space: pre-line;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.s6-chat-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s6-px-6);
+  padding: 0 12px 12px;
+}
+
+.s6-chat .s6-chat-buttons button {
+  padding: var(--s6-px-9) 0;
+  border-radius: var(--s6-px-6);
+  background: var(--s6-chat-button);
+  font-size: var(--font-size-x14);
+  font-weight: var(--s6-weight-semi);
+}
+
+/* 글자 크게 (원문 그려진 값) */
+:root[data-text-size="large"] .s6-alarm {
+  gap: var(--s6-px-7);
+}
+
+:root[data-text-size="large"] .s6-alarm .s6-alarm-preview {
+  padding: var(--s6-px-10) 16px;
+}
+
+:root[data-text-size="large"] .s6-alarm-text b {
+  font-size: var(--font-size-x18);
+}
+
+:root[data-text-size="large"] .s6-alarm .s6-stepper output {
+  font-size: var(--font-size-x26);
+}
+
+:root[data-text-size="large"] :is(.s6-alarm-preview, .s6-alarm-meals) small {
+  display: none;
+}
+
+/* PC: 왼쪽 켜기 · 미리 보기 · 기록, 오른쪽 알림 시각 (내 정보의 두 칸과 같게, 사용자 결정(2026-12-23)) */
+@media (min-width: 1024px) {
+  .s6-shell .s6-alarm {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    gap: 16px;
+  }
+
+  .s6-shell .s6-alarm > .s6-head {
+    grid-column: 1 / -1;
+  }
+
+  .s6-shell .s6-alarm > .s6-card {
+    grid-column: 1;
+    padding-block: 24px;
+  }
+
+  .s6-shell .s6-alarm > .s6-card:nth-child(3) {
+    grid-column: 2;
+    grid-row: 2 / span 3;
+    justify-content: flex-start;
+    gap: 12px;
+  }
+
+  .s6-shell .s6-alarm > .s6-alarm-record {
+    grid-column: 1;
+  }
+
+  .s6-shell .s6-chat {
+    inset: 0 auto auto 50%;
+    width: var(--s6-chat-w);
+    max-height: 100%;
+    padding-bottom: 24px;
+    transform: translateX(-50%);
+    box-shadow: 0 0 0 100vmax var(--s6-shade);
+  }
+}

@@ -28,7 +28,7 @@ describe("1단계 종류 고르기", () => {
 
   it("119 안내 · 함께 가는 불편과 최근 점수 · 종류 여섯, 고르기 전에는 [다음]이 막힌다", () => {
     show();
-    expect(screen.getByText("숨 차거나 입술 · 목이 부으면 질문 말고 바로 119")).toBeInTheDocument();
+    expect(screen.getByText("바로 119").parentElement).toHaveTextContent("숨 차거나 입술 · 목이 부으면 질문 말고 바로 119");
     const carried = screen.getByRole("list", { name: "질문과 함께 가요" });
     expect(within(carried).getAllByRole("listitem").map((x) => x.textContent)).toEqual(["①아침 얼굴 붓기 6", "②식후 더부룩 0"]);
     expect(title()).toHaveTextContent("무엇이 궁금하세요?");

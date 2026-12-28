@@ -62,7 +62,7 @@
   text-align: center;
 }
 
-/* 앱 시작 머리: 바탕 없이 가운데 정렬 · 큰 가는 명조 + 금빛 번짐 (원문 A ap73 머리 N:58065~58078) */
+/* 앱 시작 머리: 바탕 없이 가운데 정렬 · 큰 고딕 제목 + 푸른빛 번짐 (원문 A ap73 머리 N:58065~58078) */
 .start-hero {
   display: grid;
   justify-items: center;
@@ -80,9 +80,11 @@
   font-size: var(--font-size-small);
 }
 
-/* 원문 30px 세 줄 (N:46647) → 32 */
+/* 원문 v13.69R 30px 세 줄 */
 .start-title {
-  font-size: var(--font-size-display);
+  color: var(--color-text-control); /* 원문 v13.69R 그려진 색 #B8C7D3 */
+  font-size: var(--font-size-date);
+  letter-spacing: normal;
   word-break: keep-all;
 }
 
@@ -97,8 +99,9 @@
   font-size: var(--font-size-body);
 }
 
-/* 원문 머리 띠 (.ph-bar :117): 뒤로 ‹ · 제목이 왼쪽에 이어짐 · 아래 줄 */
+/* 원문 머리 띠 (v13.69R): 뒤로 ‹ · 제목은 가운데 · 아래 줄 */
 .onb-bar {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -123,9 +126,15 @@
 }
 
 .onb-bar-title {
-  color: var(--color-text);
-  font-size: var(--font-size-body);
-  font-weight: var(--font-weight-bold);
+  color: var(--color-text-control);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-heavy);
+  letter-spacing: -0.02em;
+  /* 제목은 줄 가운데 (원문 v13.69R) */
+  position: absolute;
+  inset-inline: var(--space-12);
+  text-align: center;
+  pointer-events: none;
 }
 
 .start-foot {
@@ -146,19 +155,70 @@
   font-size: var(--font-size-body);
 }
 
-/* 앱 시작 큰 단추: 원문 A 예외 — 옅은 금 판 + 금 1px + 그림자. 모서리는 원문(14px)과 달리 1 · 2단계의 다른 단추처럼 각지게 (사용자 결정(2026-12-23)) */
+/* 앱 시작 큰 단추: 원문 A 예외 — 옅은 청록 판 + 청록 1px + 그림자. 모서리는 원문(14px)과 달리 1 · 2단계의 다른 단추처럼 각지게 (사용자 결정(2026-12-23)) */
 .start-cta.ui-btn--primary {
   /* 원문 큰 단추는 위 헤어라인보다 양옆이 16 더 들어가 있다 (s2-start-on) */
   width: auto;
   margin-inline: var(--space-4);
-  min-height: calc(var(--control-height) + var(--space-2));
-  background: var(--color-accent-soft);
+  min-height: var(--exact-cta-h);
+  background: color-mix(in srgb, var(--color-accent) 16%, transparent);
   box-shadow: var(--shadow-cta);
+  font-size: var(--font-size-lead);
+  font-weight: var(--font-weight-semi);
+  letter-spacing: -0.01em;
+}
+
+/* 아직 못 누를 때: 판 없이 아래 헤어라인만, 화면 폭 그대로 (원문 v13.69R 동의 화면) */
+.start-cta.ui-btn--primary:disabled {
+  color: var(--color-text-control);
+  font-weight: var(--font-weight-heavy);
+  letter-spacing: -0.01em;
+  width: 100%;
+  margin-inline: 0;
+  min-height: var(--tap-min);
+  border-color: transparent;
+  background: none;
+  box-shadow: var(--shadow-hairline);
+}
+
+/* 연결 · 로그인: 제목 24 · 칸 글자 18 · 큰 단추는 화면 아래 (원문 v13.69R) */
+.start--form h1 {
+  margin-top: calc(var(--exact-cons-title) - var(--space-4));
+  letter-spacing: normal;
+}
+
+.start--link {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - var(--space-4) * 2 - env(safe-area-inset-bottom));
+}
+
+.start--link h1 {
+  margin-top: calc(min(var(--exact-form-title), 10dvh) - var(--space-4));
+  margin-bottom: var(--space-8);
+  font-size: var(--font-size-form);
+  line-height: 1.35;
+}
+
+.start--link .start-connect {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.start--link .ui-field {
+  gap: var(--space-4);
+}
+
+.start--link .ui-field-input {
+  padding-inline: var(--exact-who-at);
+  color: var(--color-text-body);
   font-size: var(--font-size-lead);
 }
 
-.start--form h1 {
-  margin-top: var(--space-4);
+.start--link .start-actions {
+  margin-top: auto;
 }
 
 .start-actions {
@@ -179,7 +239,7 @@
   margin: 0 auto;
 }
 
-/* 머리: 작은 OWNHERB → OOO 님 → 큰 명조 제목 → 아주 큰 시각 → 장소 → 밑줄 링크 (원문 B-8 N:58075~58081) */
+/* 머리: 작은 OWNHERB → OOO 님 → 큰 제목 → 아주 큰 시각 → 장소 → 밑줄 링크 (원문 B-8 N:58075~58081) */
 .stage-hero {
   display: flex;
   flex-direction: column;
@@ -210,34 +270,36 @@
 /* 원문 19px → 20 (N:58076, 위 26) */
 .stage-name {
   margin-top: var(--space-6);
-  color: var(--color-text);
-  font-family: var(--font-family-serif);
+  color: var(--color-text-control);
+  font-family: var(--font-family-title);
   font-size: var(--font-size-h2);
-  font-weight: var(--font-weight-light);
+  font-weight: var(--font-weight-heavy);
 }
 
-/* 원문 38px 명조 (N:58077) */
+/* 원문 38px (N:58077) */
 .stage-hero h1 {
   margin-top: var(--space-2);
   font-size: var(--font-size-headline);
+  letter-spacing: normal;
   line-height: var(--line-height-heading);
   word-break: keep-all;
+  color: var(--color-text-control);
 }
 
-/* 아주 큰 시각: 가는 명조 56px, 색은 제목과 같은 크림 (원문 N:58080은 색을 정하지 않아 물려받음 · s2-home-on 화면 #F2E9D8, 위 18 · 아래 8) */
+/* 아주 큰 시각: 56px (원문 N:58080, 위 18 · 아래 8) */
 .stage-when {
-  margin-top: var(--space-5);
-  color: var(--color-text);
-  font-family: var(--font-family-serif);
+  margin-top: min(var(--exact-home-when), 7dvh);
+  color: var(--color-text-body);
+  font-family: var(--font-family);
   font-size: var(--font-size-clock);
-  font-weight: var(--font-weight-light);
+  font-weight: var(--font-weight-bold);
   line-height: 1.1;
-  letter-spacing: var(--tracking-title);
+  letter-spacing: -0.01em;
 }
 
 /* 원문 15px → 본문 16 (N:58081) */
 .stage-place {
-  margin-top: var(--space-2);
+  margin-top: var(--exact-home-place);
   color: var(--color-text-control);
   font-size: var(--font-size-body);
 }
@@ -247,10 +309,12 @@
   display: inline-flex;
   align-items: center;
   min-height: var(--tap-min);
-  margin-top: var(--space-3);
+  margin-top: var(--exact-home-change);
   padding: 0 var(--space-4);
   color: var(--color-text-control);
   font-size: var(--font-size-small);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--tracking-button);
   text-decoration: none;
   box-shadow: inset 0 calc(var(--border-width) * -1) 0 var(--color-line-strong);
 }
@@ -274,10 +338,12 @@
 }
 
 .stage-safety {
+  color: var(--color-text-control);
+  font-size: var(--font-size-tiny); /* 원문 v13.69R 11px */
   text-align: center;
 }
 
-/* 작은 OWNHERB (로고 링크): 금색 · 넓은 자간 · 높이 44 (원문 N:58071 13px → 14) */
+/* 작은 OWNHERB (로고 링크): 청록색 · 넓은 자간 · 높이 44 (원문 N:58071 13px → 14) */
 .stage-wm {
   justify-self: center;
 }
@@ -307,8 +373,9 @@ html:has(.onb .check-foot) {
 .start-cons .ui-check.start-cons-row {
   align-items: center;
   margin: 0;
-  padding: var(--space-1) 0;
-  min-height: var(--control-height);
+  padding: var(--space-1) var(--exact-who-at);
+  min-height: var(--exact-cons-row);
+  font-weight: var(--font-weight-bold);
 }
 .start-cons-row .ui-check-box {
   order: 2;
@@ -325,19 +392,20 @@ html:has(.onb .check-foot) {
   color: var(--color-text-muted);
 }
 .start-cons-tag--req {
-  color: var(--color-accent);
+  color: var(--color-accent-hover);
 }
 /* <자세히 보기> — 줄(체크 칸 input) 위에 따로 누르는 단추, 누르는 곳 44 */
 .start-cons-more {
   position: relative;
   z-index: 2;
   min-height: var(--tap-min);
-  padding: 0 var(--space-1);
+  padding: 0 0 0 var(--space-1); /* 오른쪽은 체크 칸과 떨어뜨린다 */
   border: 0;
   background: none;
   color: var(--color-text-control);
   font: inherit;
   font-size: var(--font-size-small);
+  font-weight: var(--font-weight-bold);
   text-decoration: underline;
   text-underline-offset: var(--space-1);
   cursor: pointer;
@@ -364,7 +432,7 @@ html:has(.onb .check-foot) {
   font-weight: inherit;
 }
 .start-cons-opt-n {
-  color: var(--color-accent);
+  color: var(--color-accent-hover);
   font-variant-numeric: tabular-nums;
 }
 /* 선택 서랍 — 줄마다 이름 · <자세히 보기> · 스위치 */
@@ -389,7 +457,7 @@ html:has(.onb .check-foot) {
 .start-cons .start-cons-row .ui-check-input {
   inset: auto;
   top: 50%;
-  right: 0;
+  right: var(--space-1);
   width: var(--tap-min);
   height: var(--tap-min);
   transform: translateY(-50%);
@@ -406,4 +474,16 @@ html:has(.onb .check-foot) {
   z-index: 3;
   padding: var(--space-3) 0 calc(var(--space-3) + env(safe-area-inset-bottom));
   background: var(--color-bg);
+}
+
+/* 전체 동의 줄은 59 (원문 v13.69R) · 체크 칸 테두리는 옅게 */
+.start-cons-all .ui-check.start-cons-row {
+  min-height: calc(var(--space-12) + var(--space-3));
+}
+.start-cons .start-cons-row .ui-check-input:not(:checked) + .ui-check-box {
+  border-color: var(--color-line-strong);
+}
+.start-cons,
+.start-cons-all {
+  gap: 0;
 }

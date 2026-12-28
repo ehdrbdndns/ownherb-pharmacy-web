@@ -1,4 +1,4 @@
-// 6단계 리포트 부품 (티켓 #138): 목각인형 · 상담 전/상담 후 · 점 그래프. 기대 값은 원문에서 떠 둔 그림
+// 6단계 리포트 부품 (티켓 #138): 목각인형 · 상담 전/상담 날 · 점 그래프. 기대 값은 원문에서 떠 둔 그림
 import { render, screen, within } from "@testing-library/react";
 import type { ReportDiscomfort } from "../../api/stage6";
 import type { ProgressMapData } from "../../rules/stage6/progress";
@@ -35,16 +35,16 @@ describe("목각인형", () => {
   });
 });
 
-describe("상담 전 · 상담 후", () => {
+describe("상담 전 · 상담 날", () => {
   it("불편 하나 9 → 8", () => {
     render(<ReportHero discomforts={[{ ...face, consult: 8 }]} />);
     expect(within(screen.getByTestId("hero-before")).getByText("9")).toBeInTheDocument();
-    expect(screen.getByTestId("hero-after")).toHaveTextContent("상담 후아침 얼굴 붓기8/109 → 8");
+    expect(screen.getByTestId("hero-after")).toHaveTextContent("상담 날아침 얼굴 붓기8/109 → 8");
     expect(screen.queryByText("더한 불편")).not.toBeInTheDocument();
   });
   it("둘: 점수가 같으면 '전과 같음', 둘째는 '더한 불편'", () => {
     render(<ReportHero discomforts={[face, belly]} />);
-    expect(screen.getByTestId("hero-after")).toHaveTextContent("상담 후아침 얼굴 붓기9/10전과 같음더한 불편식후 더부룩3/10");
+    expect(screen.getByTestId("hero-after")).toHaveTextContent("상담 날아침 얼굴 붓기9/10전과 같음더한 불편식후 더부룩3/10");
   });
   it("넷: '더한 불편' 한 번, 나머지는 짧은 줄", () => {
     render(<ReportHero discomforts={[face, belly, legs, sleep]} />);

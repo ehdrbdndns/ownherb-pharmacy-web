@@ -14,8 +14,8 @@ const at = (path: string) =>
     </MemoryRouter>,
   );
 
-it("화면 여덟이 저마다 제 파일로 올라와 있다", () => {
-  expect(SCREENS.map(([id]) => id).sort()).toEqual(["ask", "checkin", "condition", "consents", "consult", "home", "me", "parts", "progress"]);
+it("화면 아홉이 저마다 제 파일로 올라와 있다", () => {
+  expect(SCREENS.map(([id]) => id).sort()).toEqual(["alarm", "ask", "checkin", "condition", "consents", "consult", "home", "me", "parts", "progress"]);
   const ids = SCREENS.flatMap(([s, x]) => x.states.map((st) => `${s}/${st.id}`));
   expect(new Set(ids).size).toBe(ids.length);
 });

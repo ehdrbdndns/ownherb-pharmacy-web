@@ -40,7 +40,7 @@
 
 .me-row-name {
   flex: 1;
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-bold);
 }
 
 .me-row-status {

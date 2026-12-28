@@ -76,7 +76,7 @@ export function AskView({ discomforts, hours, sideLate = false, onBack, onSend, 
       <StepProgress step={step} total={2} section={step === 1 ? "무엇을 물어볼까요" : "질문 쓰기"} />
       <p className="s6-ask-warn">
         <Icon>{ALERT}</Icon>
-        <span>숨 차거나 입술 · 목이 부으면 질문 말고 바로 119</span>
+        <span>숨 차거나 입술 · 목이 부으면 질문 말고 <b>바로 119</b></span>
       </p>
       {discomforts.length > 0 && <Carried discomforts={discomforts} />}
       {step === 1 ? (

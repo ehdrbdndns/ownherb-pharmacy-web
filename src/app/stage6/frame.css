@@ -6,8 +6,30 @@
   width: 100%;
   height: 100%;
   overflow: hidden;
+  /* 겹친 고리와 아래 물결 (원문 v13.69R .cv, 그림 파일 그대로 — scripts/original-images.py). 원문 기준은 위 상태 줄 44px까지라 40 → -4 */
+  background:
+    var(--s6-art-rings) right -96px top -4px / 420px 280px no-repeat,
+    var(--s6-art-wave) left bottom var(--s6-px-74) / 100% 140px no-repeat,
+    var(--color-bg);
+}
+
+/* 한 단계씩 답하는 화면 · 보낸 뒤 화면은 본문이 무늬를 덮는다 — 위 줄과 아래 줄에만 보인다 (원문 #kq .ph-main) */
+.s6-body:is([data-pad="step"], [data-pad="done"], [data-pad="sent"]) {
   background: var(--color-bg);
 }
+
+/* 네 탭의 첫 칸 안 고리 (.h37 > .h37-c 첫째) — 내 정보만 오른쪽 위로, 내 경과의 빈 칸에는 원문도 없다 */
+.s6-body:is([data-pad="home"], [data-pad="tab"], [data-pad="progress"]) .s6-card:not(.s6-card ~ .s6-card, .s6-card ~ * .s6-card, .s6-progress-empty) {
+  background-image: var(--s6-art-card);
+  background-position: right calc(-1 * var(--s6-px-78)) center;
+  background-repeat: no-repeat;
+  background-size: 300px 180px;
+}
+
+.s6-body :is(.s6-me, .s6-alarm) .s6-card:not(.s6-card ~ .s6-card) {
+  background-position: right calc(-1 * var(--s6-px-70)) top calc(-1 * var(--s6-px-46));
+}
+
 
 /* 위 줄: 6px 내려앉아 본문 위로 6px 겹친다 (원문 margin-top 6) */
 .s6-top {
@@ -16,7 +38,7 @@
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) 44px;
   grid-template-rows: auto var(--s6-top-second);
-  align-content: center;
+  align-content: safe center;
   align-items: center;
   justify-items: center;
   gap: 4px 0;
@@ -37,8 +59,9 @@
   flex-direction: column;
   align-items: center;
   gap: 4px;
+  width: var(--s6-logo-w);
   min-height: 0;
-  color: var(--color-text-body);
+  background-position: left center;
   font-family: var(--s6-font);
   font-size: var(--font-size-x16);
   line-height: 1;
@@ -50,7 +73,6 @@
 
 .s6-logo.logo > .logo-sub {
   padding-left: 0.5em;
-  color: var(--color-text-muted);
   font-size: var(--font-size-x14);
   letter-spacing: 0.5em;
 }
@@ -79,7 +101,7 @@
   overflow: hidden;
   color: var(--color-text-muted);
   font-size: var(--font-size-x14);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--s6-weight-heavy);
   letter-spacing: -0.02em;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -174,7 +196,7 @@
   padding: var(--s6-px-5) 0 var(--s6-px-6);
   box-shadow: inset 0 -1px 0 var(--color-line);
   font-size: var(--font-size-x14);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--s6-weight-semi);
   line-height: 1.2;
 }
 
@@ -192,6 +214,7 @@
 .s6-tabs .s6-tab[aria-current="page"] {
   box-shadow: inset 0 -1px 0 var(--color-accent);
   color: var(--color-accent-hover);
+  font-weight: var(--s6-weight-heavy);
 }
 
 .s6-tab[aria-current="page"] svg {
@@ -199,7 +222,7 @@
   color: var(--color-accent);
 }
 
-/* 고른 탭 위 짧은 금선: 탭 너비의 52% (원문 97.5에서 50.7) */
+/* 고른 탭 위 짧은 청록 선: 탭 너비의 52% (원문 97.5에서 50.7) */
 .s6-tab[aria-current="page"]::before {
   content: "";
   position: absolute;
@@ -224,13 +247,34 @@
   padding: var(--s6-px-10) 16px 0;
 }
 
+/* 답하기 전: 줄 뒤에서 지름 420 빛이 숨쉰다 (.ph-foot.b8glow::before) */
+.s6-foot-row[data-glow] {
+  position: relative;
+  isolation: isolate;
+}
+
+.s6-foot-row[data-glow]::before {
+  position: absolute;
+  top: calc(var(--s6-foot-h) / 2);
+  left: 0;
+  z-index: -1;
+  width: 100%;
+  height: 420px;
+  transform: translateY(-50%);
+  background: var(--s6-glow-button) center / 420px 420px no-repeat; /* 원이 화면(390)보다 커서 그림 크기로 준다 — 상자가 넘치지 않게 */
+  opacity: var(--s6-glow-still);
+  mix-blend-mode: screen;
+  pointer-events: none;
+  content: "";
+}
+
 .s6-foot-prev,
 .s6-foot-btn {
   height: 44px;
   box-shadow: inset 0 -1px 0 var(--color-line);
-  color: var(--color-text-control);
+  color: var(--color-text-body);
   font-size: var(--font-size-x18);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--s6-weight-heavy);
 }
 
 .s6-foot-btn {
@@ -245,14 +289,24 @@
   cursor: default;
 }
 
+/* '바뀐 것 없어요' */
+.s6-foot > .s6-foot-btn:disabled {
+  color: var(--color-text-control);
+}
+
 /* 이전 · 다음: 늘 단추로 보이게 옅은 테두리, 아직 못 누르면 흐린 글자 (사용자 결정(2026-12-23)).
-   원문은 아래 금 하나에 글자만 떠 있고, 막힌 '다음' 뒤에서 큰 금빛이 번진다 */
+   원문은 아래 선 하나에 글자만 떠 있다. 막힌 '다음' 뒤의 큰 푸른빛은 원문대로 숨쉰다 (사용자 결정(2026-12-28)) */
 .s6-foot-row > button {
   box-shadow: inset 0 0 0 1px var(--s6-line20);
 }
 
 .s6-foot-row > .s6-foot-btn:disabled {
   color: var(--color-text-subtle);
+}
+
+/* 막힌 모양 그대로 눌리는 것 (점검 알림을 끈 안내) */
+.s6-foot-row > .s6-foot-btn:not([data-ready], :disabled) {
+  color: var(--color-text-control);
 }
 
 .s6-foot-row > .s6-foot-btn[data-ready] {
@@ -262,10 +316,10 @@
 .s6-foot-btn[data-ready] {
   box-shadow: inset 0 0 0 1px var(--color-accent);
   color: var(--color-text);
-  letter-spacing: 0.18em;
+  letter-spacing: 0.04em;
 }
 
-/* 준비된 단추 안 금빛 번짐 (:58216) — 숨쉬기는 motion.css.
+/* 준비된 단추 안 푸른빛 번짐 (:58216) — 숨쉬기는 motion.css.
    원문에 screen이라 적혀 있지만 단추 안에 갇혀 그냥 얹은 색으로 그려진다 (#144에서 점으로 확인) */
 .s6-foot-btn[data-ready]::before {
   content: "";
@@ -289,7 +343,7 @@
 /* 위아래 테두리 가운데의 밝은 빛 (:58219 .b8ready::after). 원문에 지나가는 애니메이션(b8sweep)이 적혀 있지만
    같은 규칙의 background !important에 져서, 그려진 화면에서는 가운데에 멈춰 있다 */
 .s6-foot-btn[data-ready]::after {
-  content: "";
+  content: var(--s6-gleam-on); /* 동작 줄이기에서는 아예 없다 (원문 background:none) */
   position: absolute;
   z-index: 1;
   inset: 0;
@@ -329,8 +383,30 @@
 }
 
 .s6-head > span {
-  color: var(--color-text-muted);
+  color: var(--s6-note);
   font-size: var(--font-size-x14);
+}
+
+.s6-head[data-back] {
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--s6-px-6);
+}
+
+.s6-head .s6-head-back {
+  position: relative;
+  width: 36px;
+  padding: 0 var(--s6-px-10) 4px 0;
+  color: var(--color-text);
+  font-size: var(--font-size-x34);
+  line-height: 1.55;
+}
+
+/* 보이는 크기는 원문 36, 누르는 곳은 44 */
+.s6-head-back::before {
+  position: absolute;
+  inset: 0 -4px;
+  content: "";
 }
 
 /* 진행 줄 */
@@ -345,23 +421,23 @@
   display: flex;
   align-items: baseline;
   gap: var(--s6-px-6);
-  color: var(--color-text-body);
-  font-family: var(--s6-font-serif);
+  color: var(--color-text-control);
+  font-family: var(--s6-font);
   font-size: var(--font-size-x16);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--s6-weight-bold);
   letter-spacing: -0.0138em; /* 원문 −.22px */
 }
 
 .s6-prog-row b > span:first-child {
   color: var(--color-text);
   font-size: var(--font-size-x22);
-  font-weight: var(--font-weight-light);
+  font-weight: var(--s6-weight-heavy);
 }
 
 .s6-prog-row > span {
-  color: var(--color-accent);
+  color: var(--color-accent-hover);
   font-size: var(--font-size-x14);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--s6-weight-bold);
   line-height: 1.3;
 }
 
@@ -374,7 +450,7 @@
 .s6-prog-bar i {
   display: block;
   height: 100%;
-  background: var(--color-accent);
+  background: var(--s6-gold);
 }
 
 /* 질문 제목 */
@@ -385,10 +461,10 @@
 
 .s6-q > h1 {
   color: var(--color-text);
-  font-family: var(--s6-font-serif);
+  font-family: var(--s6-font);
   font-size: var(--font-size-x22);
-  font-weight: var(--font-weight-light);
-  letter-spacing: -0.01em;
+  font-weight: var(--s6-weight-heavy);
+  letter-spacing: -0.015em;
   line-height: 1.38;
 }
 
@@ -444,7 +520,7 @@
     align-content: start;
   }
 
-  /* 짧은 화면도 이만큼은 — 단계마다 단추가 오르내리지 않고 금빛도 잘리지 않는다 */
+  /* 짧은 화면도 이만큼은 — 단계마다 단추가 오르내리지 않고 푸른빛도 잘리지 않는다 */
   .s6-shell .s6-body {
     grid-row: 2;
     min-height: min(400px, 60dvh);
@@ -487,7 +563,7 @@
     margin-inline: auto;
   }
 
-  /* 위 줄 아래에서 제목 뒤 금빛이 네모나게 끊기지 않게 — 본문을 위로 24 겹치고 위쪽을 서서히 지운다 */
+  /* 위 줄 아래에서 제목 뒤 푸른빛이 네모나게 끊기지 않게 — 본문을 위로 24 겹치고 위쪽을 서서히 지운다 */
   .s6-shell .s6-top[data-second] + .s6-body {
     margin-top: -24px;
     padding-top: 24px;
@@ -520,12 +596,12 @@
   }
 
   /* 상담: 왼쪽 약 · 복용법, 오른쪽 문의 · 질문 쓰기 */
-  .s6-shell .s6-frame:has(.s6-tabs) [data-pad="tab"] > .s6-pad:not(:has(> .s6-me)) {
+  .s6-shell .s6-frame:has(.s6-tabs) [data-pad="tab"] > .s6-pad:not(:has(> :is(.s6-me, .s6-alarm))) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-rows: auto auto 1fr auto;
   }
 
-  .s6-shell [data-pad="tab"] > .s6-pad:not(:has(> .s6-me)) > :nth-child(3) {
+  .s6-shell [data-pad="tab"] > .s6-pad:not(:has(> :is(.s6-me, .s6-alarm))) > :nth-child(3) {
     grid-column: 1;
     grid-row: 3 / span 2;
   }

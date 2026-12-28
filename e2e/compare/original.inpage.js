@@ -1,4 +1,4 @@
-// 원문 견주기(#144) — 원문(v13.37R)을 6단계의 한 상태로 데려간다. window.__reach(이름): 되돌리기 → 자료 넣기 → 화면 열기 → 진짜 단추 누르기.
+// 원문 견주기(#144) — 원문(v13.69R)을 6단계의 한 상태로 데려간다. window.__reach(이름): 되돌리기 → 자료 넣기 → 화면 열기 → 진짜 단추 누르기.
 // 원문의 함수 · 이름표를 쓰는 곳은 이 파일뿐이다. 원문은 그린 뒤 0.45초에 색을 한 번 더 손보므로 화면을 바꾸는 사이마다 가라앉기를 기다린다.
 (function () {
   const CID = "C-0412"; // 원문 시연 손님 최○○
@@ -15,6 +15,7 @@
     const keep = c().rec; put(c(), Z.c); if (keep) c().rec = keep; put(rec(), Z.rec);
     CUST_DB[CID].visits = clone(Z.visits); S.cs.rp28 = clone(Z.rp28); S.bookings = clone(Z.bookings); S.kqQ = clone(Z.Q);
     if (window.RP29) delete RP29[CID]; if (window.RP31L) delete RP31L[CID];
+    if (ACT.f36Hide) ACT.f36Hide(); // 떠 있는 카톡 모양
     S.kq = clone(Z.kq); if (S.ap20 && S.ap20.big) ACT.ap20Sz();
     document.querySelectorAll("#w-kq .toast.on").forEach((t) => t.classList.remove("on"));
   }
@@ -36,9 +37,18 @@
   const check = async (d) => { ACT.kqDay({ dataset: { d: String(d) } }); await wait(SETTLE); };
   const seven = () => day(8, CK3(), L3);
   const overall = async () => { await check(7); await pick(7); await pick(2); };
-  const safety = async (o) => { await overall(); click(`[data-act="rp29O"][data-v="${o}"]`); await wait(900); };
+  /** v13.59 '정해진 때에 챙겨 드셨나요?' — 답해야 다음(안전 질문)으로 간다. v13.37R에는 없는 물음 */
+  const timing = async (v = "y") => { const has = [...document.querySelectorAll('#kq [data-act="f35Tm"]')].some((x) => x.getClientRects().length); if (has) { click(`[data-act="f35Tm"][data-v="${v}"]`); await wait(900); } };
+  const answerOverall = async (o) => { await overall(); click(`[data-act="rp29O"][data-v="${o}"]`); await wait(900); };
+  const safety = async (o) => { await answerOverall(o); await timing(); };
   const ask = async (cat) => { await tab("h36cs"); S.kq.ask = {}; ACT.kqGo({ dataset: { v: "ask" } }); await wait(SETTLE); if (cat) { click(`[data-act="kqCat"][data-v="${cat}"]`); await wait(900); } };
   const cons = async () => { await tab("h36me"); ACT.kqGo({ dataset: { v: "cons" } }); await wait(SETTLE); };
+  /** 한약사가 정한 복용법을 바꾼다. sl = 때 → 시점 */
+  const guide = (sl, more = {}) => { const v = visit().slice(-1)[0]; v.guide = { times: Object.keys(sl).length, sl, amt: "1팩 (100ml)", how: "가볍게 데워서", __f35: 1, __f36: 1, ...more }; };
+  const taking = () => day(5, CK3());
+  const SAME = "식후 30분", THREE = { am: SAME, noon: SAME, pm: SAME }, FOUR = { am: "식전 1시간", noon: "식사 직전", pm: "식간 (식후 2시간)", bed: "자기 전 30분" };
+  const alarm = async () => { await tab("h36me"); click('[data-act="f36Open"]'); await wait(SETTLE); };
+  const tap = async (sel, n = 1, i = 0) => { for (let k = 0; k < n; k++) { click(sel, i); await wait(60); } await wait(300); };
   const T = {
     "home-default": () => tab("home"),
     "home-no-booking": () => { S.bookings = []; return tab("home"); },
@@ -47,6 +57,7 @@
     "home-missed-check": () => { day(9, CK3()); return tab("home"); },
     "home-no-answer": () => { day(2, {}); return tab("home"); },
     "home-worse": () => { day(8, CK37(), { 7: { s: [9, 4], o: "r", at: 1 } }); return tab("home"); },
+    "home-finished-check-left": () => { day(15, CK37()); return tab("home"); },
     "home-one": () => { rows(POST1); return tab("home"); },
     "home-three": () => { rows(POST4().slice(0, 2)); return tab("home"); },
     "home-four": () => { rows(POST4()); return tab("home"); },
@@ -54,9 +65,15 @@
 
     "consult-default": () => tab("h36cs"),
     "consult-herbs-open": () => { S.kq.h37herb = true; return tab("h36cs"); },
+    "consult-fold-open": async () => { await tab("h36cs"); click("details.h37-fold > summary"); },
+    "consult-taking": () => { taking(); return tab("h36cs"); },
+    "consult-one": () => { taking(); guide({ am: "빈속 (기상 직후)" }, { how: "실온 그대로" }); return tab("h36cs"); },
+    "consult-three": () => { taking(); guide(THREE); return tab("h36cs"); },
+    "consult-four": () => { taking(); guide(FOUR); return tab("h36cs"); },
+    "consult-taking-not-tang": () => { taking(); visit()[0].form = "hwan"; guide(THREE, { amt: "1포", how: "미지근한 물과 함께" }); return tab("h36cs"); },
     "consult-question-waiting": () => { S.kqQ.push({ id: "Q90", cid: CID, name: "최○○", cat: "how", txt: "하루 한 번 빼먹었어요. 두 번 먹어도 되나요?", at: nowMin() - 10, st: "답변 대기", src: "실제" }); return tab("h36cs"); },
     "consult-no-question": () => { S.kqQ = S.kqQ.filter((q) => q.cid !== CID); return tab("h36cs"); },
-    "consult-not-tang": () => { visit()[0].form = "hwan"; return tab("h36cs"); },
+    "consult-not-tang": () => { visit()[0].form = "hwan"; guide(THREE, { amt: "1포", how: "미지근한 물과 함께" }); return tab("h36cs"); },
     // 방문 기록이 비면 밑에 깔린 옛 홈이 오류를 내므로 상담 칸을 그릴 때만 비운다
     "consult-before": () => { window.RP28rows = () => []; S.kqQ = []; H37.cs = () => { const v = CUST_DB[CID].visits; CUST_DB[CID].visits = []; try { return Z.cs0(null); } finally { CUST_DB[CID].visits = v; } }; return tab("h36cs"); },
 
@@ -87,6 +104,8 @@
     "progress-before": () => { window.RP28rows = () => []; return tab("rec"); },
 
     "me-default": () => tab("h36me"),
+    "me-alarm-off": () => { F36.alarmOf(CID).A.on = false; return tab("h36me"); },
+    "me-alarm-four": () => { guide(FOUR); return tab("h36me"); },
     "me-consent-card": () => { c().ev = c().ev.filter((x) => x.type !== "agree"); return tab("h36me"); },
     "me-toggles-flipped": () => { c().cons.noti.on = false; c().cons.wear.on = true; return tab("h36me"); },
 
@@ -97,6 +116,20 @@
     "consents-withdrawn": async () => { await T["consents-withdraw"](); await wait(SETTLE); click('[data-act="kqSheet"][data-v="ok"]'); },
     "consents-detail": async () => { await cons(); click('[data-act="dsOpen"][data-k="health"]'); },
     "consents-history": async () => { await cons(); click('[data-act="dsOpen"][data-v="app8Hist"]'); },
+
+    "alarm-on": () => alarm(),
+    "alarm-off": async () => { await alarm(); await tap('[data-act="f36On"]'); },
+    "alarm-taking": () => { taking(); return alarm(); },
+    "alarm-adjusted": async () => { taking(); await alarm(); await tap('[data-act="f36Adj"][data-k="am"][data-v="10"]', 2); },
+    "alarm-meals": async () => { taking(); await alarm(); await tap('[data-act="f36Meal"]'); },
+    "alarm-meals-four": async () => { taking(); guide(FOUR); await alarm(); await tap('[data-act="f36Meal"]'); },
+    "alarm-meals-moved": async () => { await T["alarm-meals"](); await tap('[data-act="f36MealAdj"][data-k="am"][data-v="-10"]', 3); await tap("button.f36-done"); },
+    "alarm-three": () => { taking(); guide(THREE); return alarm(); },
+    "alarm-four": () => { taking(); guide(FOUR); return alarm(); },
+    "alarm-guard": async () => { taking(); await alarm(); await tap('[data-act="f36To"][data-v="guard"]'); },
+    "alarm-no-guard": () => { taking(); F36.alarmOf(CID); delete c().guard; return alarm(); },
+    "alarm-chat": async () => { taking(); await alarm(); await tap('[data-act="f36Chat"]'); },
+    "alarm-chat-guard": async () => { await T["alarm-guard"](); await tap('[data-act="f36Chat"]'); },
 
     // 점검: 7일째 점검을 8일째에, 지난 3일째는 답함
     "checkin-score-1": () => { seven(); return check(7); },
@@ -109,9 +142,14 @@
     "checkin-after-finish": () => { day(21, CK37(), L37); return check(28); },
     "checkin-missed-fill-1": async () => { day(8, {}); await overall(); },
     "checkin-overall": async () => { seven(); await overall(); },
-    "checkin-overall-picked": async () => { seven(); await safety("g"); await back(); },
-    "checkin-overall-picked-y": async () => { seven(); await safety("y"); await back(); },
-    "checkin-overall-picked-r": async () => { seven(); await safety("r"); await back(); },
+    "checkin-overall-picked": async () => { seven(); await answerOverall("g"); await back(); },
+    "checkin-overall-picked-y": async () => { seven(); await answerOverall("y"); await back(); },
+    "checkin-overall-picked-r": async () => { seven(); await answerOverall("r"); await back(); },
+    "checkin-timing": async () => { seven(); await answerOverall("g"); },
+    "checkin-timing-picked": async () => { seven(); await answerOverall("g"); await timing("g"); await back(); },
+    "checkin-timing-picked-y": async () => { seven(); await answerOverall("g"); await timing("y"); await back(); },
+    "checkin-timing-picked-r": async () => { seven(); await answerOverall("g"); await timing("r"); await back(); },
+    "checkin-timing-four": async () => { guide(FOUR); await T["checkin-timing"](); },
     "checkin-safety": async () => { seven(); await safety("g"); },
     "checkin-safety-age-39": async () => { CUST_DB[CID].year = 1987; CUST_DB[CID].age = 39; c().age = 39; seven(); await safety("g"); },
     "checkin-safety-all-no": async () => { await T["checkin-safety"](); click('[data-act="rp29All"]'); },
@@ -120,7 +158,7 @@
     "checkin-done-same": async () => { seven(); await safety("y"); click('[data-act="rp29All"]'); await wait(300); await next(); },
     "checkin-done-contact": async () => { seven(); await safety("r"); click('[data-act="rp29All"]'); await wait(300); await next(); },
     "checkin-done-safety-yes": async () => { await T["checkin-safety-yes"](); await wait(300); await next(); },
-    "checkin-done-four": async () => { rows(POST4()); day(8, CK3(), { 3: { s: [8, 3, 8, 5], o: "y", at: 1 } }); await check(7); for (const v of [7, 2, 7, 4]) await pick(v); click('[data-act="rp29O"][data-v="g"]'); await wait(900); click('[data-act="rp29All"]'); await wait(300); await next(); },
+    "checkin-done-four": async () => { rows(POST4()); day(8, CK3(), { 3: { s: [8, 3, 8, 5], o: "y", at: 1 } }); await check(7); for (const v of [7, 2, 7, 4]) await pick(v); click('[data-act="rp29O"][data-v="g"]'); await wait(900); await timing(); click('[data-act="rp29All"]'); await wait(300); await next(); },
     "checkin-alerts-off": () => { seven(); c().cons.noti.on = false; return check(7); },
 
     "condition-empty": async () => { await tab("home"); ACT.kqLive({ dataset: {} }); },

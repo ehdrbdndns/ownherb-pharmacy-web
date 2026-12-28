@@ -1,0 +1,14 @@
+/* 복용 시간 알림에만 쓰는 원문 값 (v13.69R F36 :63100-63180) — 카카오톡 노랑 · 대화방 */
+.s6 {
+  --s6-kakao: #FEE500;
+  --s6-kakao-ink: #3A1D1D;
+  --s6-chat-bg: #BACEE0;
+  --s6-chat-ink: #191919;
+  --s6-chat-chip: #0000001F;
+  --s6-chat-chip-ink: #4D4D4D;
+  --s6-chat-button: #F2F2F2;
+  --s6-chat-shadow: #00000033;
+  --s6-chat-w: 390px; /* PC에서 대화방 폭 = 휴대폰 */
+  --s6-slot-line: #DCE8EE14;
+  --font-size-x28: 28px;
+}

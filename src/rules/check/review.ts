@@ -31,7 +31,12 @@ export interface ReviewCell {
 }
 
 export interface ReviewBoard {
+  /** 차례 그대로 — 채움 고리가 쓴다 */
   cells: ReviewCell[];
+  /** 점검판에 보이는 차례: 꼭 채워야 하는 빈 칸이 맨 위 (원문 v13.69R :63866) */
+  board: ReviewCell[];
+  /** '빨간 칸 N개만 채우면 보낼 수 있어요' — 빠진 것이 없으면 null */
+  mustNote: string | null;
   filled: number;
   /** '모두 채웠어요' | '빈 칸 n개' */
   title: string;
@@ -123,12 +128,14 @@ export function reviewBoard(f: Facts): ReviewBoard {
   if (hrt) add("여성호르몬 치료", "doc", /* 용어집: 추가 안전 확인 */ ANS3[extraVal(a, hrt) ?? -1] ?? DASH, "extra:hrt");
 
   const empties = cells.filter((c) => c.empty).length;
-  const mustMiss = cells.some((c) => c.empty && c.must);
+  const red = cells.filter((c) => c.empty && c.must);
   return {
     cells,
+    board: [...red, ...cells.filter((c) => !red.includes(c))],
+    mustNote: red.length ? `빨간 칸 ${red.length}개만 채우면 보낼 수 있어요` : null,
     filled: cells.length - empties,
     title: empties ? `빈 칸 ${empties}개` : "모두 채웠어요",
-    note: empties && !mustMiss ? "빈 칸은 상담 때 한약사가 확인해요" : null,
+    note: empties && !red.length ? "빈 칸은 상담 때 한약사가 확인해요" : null,
   };
 }
 

@@ -5,7 +5,7 @@
 //   → (예약 취소 흉내) 예약 없는 홈('아직 예약이 없어요' · '상담 예약하기' 칸 = 네이버 새 탭 · 주소 /check도 안 열림 · /book → 홈) → 예약 되살림 → 하루 넘김 → '오늘 상담이 있어요'
 //   → 시연 페이지 '수령 완료' → 6단계 탭 넷 · 작은 칸 [다음 상담 · 네이버 예약] = 네이버 새 탭 → 시연 페이지 '네이버 예약 들어옴'(3일 뒤) → '다음 상담까지 3일' + 카드 안 체크 칸 · 읽기만 하는 예약 카드
 //   앱 안 예약(날짜 · 시간 고르기 · 신청 · 승인 대기 · 시간 제안 · 거절 · 만료)은 없다 (ADR 0003)
-//   화면마다: 가장 작은 글자 ≥ 14 · 입력 글자 ≥ 16 · 누르는 곳 ≥ 44 · 누르는 곳 사이 ≥ 8 · 대비 ≥ 4.5 · 가로 넘침 없음
+//   화면마다: 가장 작은 글자 ≥ 11(원문 값, 14 밑은 목록) · 입력 글자 ≥ 16 · 누르는 곳 ≥ 44 · 누르는 곳 사이 ≥ 8 · 대비 ≥ 4.5 · 가로 넘침 없음
 // 실행: e2e/run-e2e.sh onboarding   (스크린샷: SHOTS=/절대/경로 e2e/run-e2e.sh onboarding)
 const CFG = globalThis.E2E || {};
 const APP = CFG.app || "http://127.0.0.1:5211";
@@ -83,11 +83,14 @@ const checkDesign = async (label) => {
   await p.waitForTimeout(300); // 색 바뀜(--motion-duration 150ms)이 끝난 뒤 잰다
   const m = await measure();
   const bad = [];
-  if (m.minFont < 14) bad.push(`글자 ${m.minFont}`);
+  // 사용자 결정(2026-12-28): 원문 v13.69R 값이면 글자 14 · 사이 8 · 대비 4.5에 못 미쳐도 고치지 않고 '옛 기준 밑' 목록으로만 알린다(원문 값인지는 사람이 확인). 글자 11 · 누르는 곳 44 · 사이 4 · 대비 4 밑이면 실패
+  const low = [m.minFont < 14 && `글자 ${m.minFont}`, m.minGap < 8 && `누르는 곳 사이 ${m.minGap}`, m.minContrast < 4.5 && `대비 ${m.minContrast} ${m.worst}`].filter(Boolean);
+  if (low.length) console.log(`  · 옛 기준 밑 — ${label}: ${low.join(" · ")}`);
+  if (m.minFont < 11) bad.push(`글자 ${m.minFont}`);
   if (m.minInputFont !== null && m.minInputFont < 16) bad.push(`입력 글자 ${m.minInputFont}`);
   if (m.minTap < 44) bad.push(`누르는 곳 ${m.minTap} (${m.tapWorst})`);
-  if (m.minGap < 8) bad.push(`누르는 곳 사이 ${m.minGap}`);
-  if (m.minContrast < 4.5) bad.push(`대비 ${m.minContrast} ${m.worst}`);
+  if (m.minGap < 4) bad.push(`누르는 곳 사이 ${m.minGap}`);
+  if (m.minContrast < 4) bad.push(`대비 ${m.minContrast} ${m.worst}`);
   if (m.overflowX) bad.push("가로 넘침");
   if (bad.length) throw new Error(`${label}: ${bad.join(" · ")}`);
   return `글자 ${m.minFont} · 누르는 곳 ${m.minTap} · 사이 ${m.minGap} · 대비 ${m.minContrast}`;
@@ -227,8 +230,8 @@ async function journey(S) {
     await waitH1("아직 예약이 없어요");
     const hero = await textOf(tid("stage-none"));
     if (!hero.includes("김지수 님")) throw new Error(hero);
-    const slot = await ev(() => { const a = document.querySelector('[data-testid="book-slot"]'); return a && { text: a.textContent.trim(), glow: a.classList.contains("glow-box") }; });
-    if (!slot || slot.text !== "상담 예약하기" || !slot.glow || !(await naverLink(tid("book-slot")))) throw new Error("칸 " + JSON.stringify(slot));
+    const slot = await ev(() => { const a = document.querySelector('[data-testid="book-slot"]'); return a && { text: a.textContent.trim(), glow: getComputedStyle(a, "::before").content !== "none" }; });
+    if (!slot || slot.text !== "상담 예약하기" || slot.glow || !(await naverLink(tid("book-slot")))) throw new Error("칸 " + JSON.stringify(slot));
     if ((await tabState()).names.join(",") !== FOUR) throw new Error("탭 넷이 아님");
     const l = await logos();
     if (l.links !== 1 || l.head) throw new Error("로고 " + JSON.stringify(l));

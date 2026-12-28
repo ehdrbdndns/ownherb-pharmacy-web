@@ -1,10 +1,11 @@
-// 점검 (티켓 #143): 리포트 불편 0~10 → (놓친 앞 점검도) → 전반 답 → 안전 확인 → 보낸 뒤.
+// 점검 (티켓 #143): 리포트 불편 0~10 → (놓친 앞 점검도) → 전반 답 → 정한 때에 드셨나 → 안전 확인 → 보낸 뒤.
 // 원문 v13.37R: 문항 :60669-60680 · 안전 :60681-60687 · 다 답했나 :60691 · 단계 틀(이전/다음) :47520-47556 · 저절로 넘김 :47676-47692
 import { useState, type MouseEvent } from "react";
 import { errorMessage } from "../../../api/errors";
-import type { CheckInStage, Overall, ReportDiscomfort, SafetyKey } from "../../../api/stage6";
+import type { CheckInStage, Dosing, OnTime, Overall, ReportDiscomfort, SafetyKey } from "../../../api/stage6";
 import type { CheckInAnswer, CheckInContext } from "../../../rules/stage6/checkin";
-import { AllNoButton, NUM, OverallPicker, S6Frame, S6Toast, ScorePicker, StepFoot, StepProgress, StepQuestion, useSteps, useToast, YesNoPicker } from "..";
+import { dosingSummary } from "../../../rules/stage6/dosing";
+import { AllNoButton, NUM, OnTimePicker, OverallPicker, S6Frame, S6Toast, ScorePicker, StepFoot, StepProgress, StepQuestion, useSteps, useToast, YesNoPicker } from "..";
 import { CheckInDone, checkInTitle } from "./CheckInDone";
 import "./checkin.css";
 
@@ -17,11 +18,14 @@ const SAFETY: [key: SafetyKey, label: string, note?: string][] = [
   ["pg", "생리 예정일이 지났거나 임신 가능성이 생겼나요?", "'예'라면 바로 복용을 멈춰 주세요. 한약사에게 연락이 가요"],
 ];
 
+const ON_TIME = "정해진 때에 챙겨 드셨나요?";
+
 /** 답하는 중인 값. 아직 안 고른 칸은 비어 있다 */
 export interface CheckInDraft {
   scores: (number | null)[];
   missed: (number | null)[];
   overall: Overall | null;
+  onTime: OnTime | null;
   safety: Partial<Record<SafetyKey, boolean>>;
 }
 
@@ -30,6 +34,8 @@ export interface CheckInProps extends CheckInContext {
   day: number;
   stage: CheckInStage;
   discomforts: ReportDiscomfort[];
+  /** 한약사가 정한 복용법. 없으면 '정한 때' 줄 없이 묻는다 */
+  dosing: Dosing | null;
   /** 임신 가능성을 묻는 손님인가 */
   askPregnancy: boolean;
   /** 답 보내기. 연락 필요는 서버가 정해 돌려준다. 실패하면 던진다 — 답은 그대로 남고 글이 뜬다 */
@@ -43,23 +49,25 @@ export interface CheckInProps extends CheckInContext {
 const full = (xs: (number | null)[], n: number): xs is number[] => Array.from({ length: n }, (_, i) => xs[i]).every((x) => x != null);
 const put = (xs: (number | null)[], i: number, v: number) => Object.assign([...xs], { [i]: v });
 
-export function CheckIn({ day, stage, discomforts, last, missed, askPregnancy, onSend, onHome, start }: CheckInProps) {
+export function CheckIn({ day, stage, discomforts, last, missed, dosing, askPregnancy, onSend, onHome, start }: CheckInProps) {
   const n = discomforts.length;
   const empty = discomforts.map(() => null);
   const { step, go, goSoon, head } = useSteps<HTMLDivElement>(start?.step ?? 0);
-  const [draft, setDraft] = useState<CheckInDraft>({ scores: empty, missed: empty, overall: null, safety: {}, ...start?.draft });
+  const [draft, setDraft] = useState<CheckInDraft>({ scores: empty, missed: empty, overall: null, onTime: null, safety: {}, ...start?.draft });
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState<{ contact: boolean } | null>(null);
   const [error, setError] = useToast();
 
   const overallAt = missed == null ? n : 2 * n;
-  const safetyAt = overallAt + 1;
+  const onTimeAt = overallAt + 1;
+  const safetyAt = onTimeAt + 1;
   const safety = SAFETY.filter(([k]) => k !== "pg" || askPregnancy);
 
   const answered =
     step < n ? draft.scores[step] != null
     : step < overallAt ? draft.missed[step - n] != null
     : step === overallAt ? draft.overall != null
+    : step === onTimeAt ? draft.onTime != null
     : safety.every(([k]) => draft.safety[k] != null);
 
   /** 처음 고르면 0.42초 뒤 저절로 다음. 고친 답과 안전 확인은 넘어가지 않는다. 화살표로 고르는 중에는 click이 없어 넘어가지 않는다 */
@@ -69,9 +77,9 @@ export function CheckIn({ day, stage, discomforts, last, missed, askPregnancy, o
   };
 
   const send = async () => {
-    const { scores, missed: past, overall, safety: s } = draft;
-    if (sending || !full(scores, n) || overall == null || !safety.every(([k]) => s[k] != null)) return;
-    const answer: CheckInAnswer = { kind: "check-in", day, scores, overall, safety: Object.fromEntries(safety.map(([k]) => [k, s[k]])) };
+    const { scores, missed: past, overall, onTime, safety: s } = draft;
+    if (sending || !full(scores, n) || overall == null || onTime == null || !safety.every(([k]) => s[k] != null)) return;
+    const answer: CheckInAnswer = { kind: "check-in", day, scores, overall, onTime, safety: Object.fromEntries(safety.map(([k]) => [k, s[k]])) };
     if (missed != null) {
       if (!full(past, n)) return;
       answer.missed = { day: missed, scores: past };
@@ -97,9 +105,9 @@ export function CheckIn({ day, stage, discomforts, last, missed, askPregnancy, o
       pad="step"
       title={checkInTitle(day, stage)}
       onBack={onHome}
-      foot={<StepFoot onPrev={() => (step === 0 ? onHome() : go(step - 1))} nextLabel={atSafety ? "보내기" : "다음"} ready={answered && !sending} onNext={atSafety ? send : () => go(step + 1)} />}
+      foot={<StepFoot onPrev={() => (step === 0 ? onHome() : go(step - 1))} nextLabel={atSafety ? "보내기" : "다음"} ready={answered && !sending} glow={!atSafety && !answered} onNext={atSafety ? send : () => go(step + 1)} />}
     >
-      <StepProgress step={step + 1} total={safetyAt + 1} section={step < overallAt ? "상담 때 정한 불편" : atSafety ? undefined : "전체 느낌"} />
+      <StepProgress step={step + 1} total={safetyAt + 1} section={step < overallAt ? "상담 때 정한 불편" : step === overallAt ? "전체 느낌" : atSafety ? undefined : "복용"} />
       <div key={step} ref={head} tabIndex={-1} className="s6-checkin-step" onClick={autoNext}>
         {step < n && (
           <>
@@ -117,6 +125,12 @@ export function CheckIn({ day, stage, discomforts, last, missed, askPregnancy, o
           <>
             <StepQuestion note="한약사가 이 답을 보고 경과를 살펴봐요">{`${since} 전체적으로 어떠세요?`}</StepQuestion>
             <OverallPicker label={`${since} 전체적으로 어떠세요?`} value={draft.overall} onChange={(overall) => setDraft((d) => ({ ...d, overall }))} />
+          </>
+        )}
+        {step === onTimeAt && (
+          <>
+            <StepQuestion note={dosing && `정한 때 · ${dosingSummary(dosing)}`}>{ON_TIME}</StepQuestion>
+            <OnTimePicker label={ON_TIME} value={draft.onTime} onChange={(onTime) => setDraft((d) => ({ ...d, onTime }))} />
           </>
         )}
         {atSafety && (

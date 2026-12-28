@@ -91,7 +91,7 @@ function DayStrip() {
         ))}
       </ol>
       <p className="mk-muted">
-        높은 금색 칸 = 오늘 · 테두리 칸 = 점검 날({CHECK_DAYS.map((d) => `${d}일째`).join(" · ")}) · 다 드신 뒤 점검 {AFTER_CHECK.date}
+        높은 청록색 칸 = 오늘 · 테두리 칸 = 점검 날({CHECK_DAYS.map((d) => `${d}일째`).join(" · ")}) · 다 드신 뒤 점검 {AFTER_CHECK.date}
       </p>
     </div>
   );

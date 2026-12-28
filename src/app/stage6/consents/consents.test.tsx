@@ -33,13 +33,14 @@ it("항목 여덟이 원문 차례로, 필수 둘은 켜진 채 눌리지 않는
   expect(screen.getAllByRole("listitem").map((x) => x.textContent)).toEqual([
     "필수 · 개인정보 수집·이용자세히",
     "필수 · 건강정보(민감정보) 수집·이용민감정보자세히",
-    "선택 · 카카오 계정 정보 제공새로 생김자세히",
+    "새로 생긴 항목 선택 · 카카오 계정 정보 제공자세히",
     "선택 · 복약 점검 알림톡 받기자세히",
-    "선택 · 점검 응답·질문 기록 저장새로 생김민감정보자세히",
-    "선택 · 건강 앱 측정값 연동새로 생김민감정보자세히",
-    "선택 · 광고성 정보 받기 (카카오톡·문자)새로 생김자세히",
-    "선택 · 본사 제공·공동 이용새로 생김민감정보이름 · 체크 · 처방 기록을 본사와 오너브 지점이 함께 봐요자세히",
+    "새로 생긴 항목 선택 · 점검 응답·질문 기록 저장민감정보자세히",
+    "새로 생긴 항목 선택 · 건강 앱 측정값 연동민감정보자세히",
+    "새로 생긴 항목 선택 · 광고성 정보 받기 (카카오톡·문자)자세히",
+    "새로 생긴 항목 선택 · 본사 제공·공동 이용민감정보이름 · 체크 · 처방 기록을 본사와 오너브 지점이 함께 봐요자세히",
   ]);
+  expect(screen.getByText("새로 생긴 항목 5개 · 앞에 점이 있어요")).toBeInTheDocument();
   for (const n of [/필수 · 개인정보/, /필수 · 건강정보/]) {
     expect(row(n)).toBeDisabled();
     expect(row(n)).toHaveAttribute("aria-pressed", "true");
@@ -53,13 +54,13 @@ it("켜기는 바로, 저장을 눌러야 반영된다 → 알림 글 · 기록 
   try {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const { onSave } = show();
-    expect(screen.getByRole("button", { name: "변경 0개 저장" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "바뀐 것 없어요" })).toBeDisabled();
     await user.click(row(HQ));
     expect(row(HQ)).toHaveAttribute("aria-pressed", "true");
     expect(onSave).not.toHaveBeenCalled();
-    await user.click(screen.getByRole("button", { name: "변경 1개 저장" }));
+    await user.click(screen.getByRole("button", { name: "바꾼 1개 저장" }));
     expect(onSave).toHaveBeenCalledWith({ hq: true });
-    expect(screen.getByRole("button", { name: "변경 0개 저장" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "바뀐 것 없어요" })).toBeDisabled();
     expect(row(HQ)).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "바뀐 기록 2건 보기" })).toBeInTheDocument();
     expect(await screen.findByRole("status")).toHaveTextContent("저장했어요 · 통계·알림에 바로 반영돼요");
@@ -74,15 +75,15 @@ it("저장에 실패하면 '저장했어요' 대신 까닭을 알리고, 바꾼 
   const onSave = vi.fn<() => Promise<void>>().mockRejectedValueOnce(new Error("x")).mockResolvedValue();
   render(<MemoryRouter><ConsentsView consents={saved} history={[first]} onSave={onSave} onBack={() => {}} /></MemoryRouter>);
   await userEvent.click(row(HQ));
-  await userEvent.click(screen.getByRole("button", { name: "변경 1개 저장" }));
+  await userEvent.click(screen.getByRole("button", { name: "바꾼 1개 저장" }));
   expect(await screen.findByRole("status")).toHaveTextContent("잠시 문제가 생겼어요. 다시 눌러 주세요");
   expect(row(HQ)).toHaveAttribute("aria-pressed", "true");
-  await userEvent.click(screen.getByRole("button", { name: "변경 1개 저장" }));
+  await userEvent.click(screen.getByRole("button", { name: "바꾼 1개 저장" }));
   expect(await screen.findByText(/저장했어요/)).toBeInTheDocument();
   expect(onSave).toHaveBeenCalledTimes(2);
 });
 
-it("켜진 것을 끄려면 철회 창: 유지할게요는 그대로, 철회하기는 저장 전 변경 1개, 다시 켜면 0개", async () => {
+it("켜진 것을 끄려면 철회 창: 유지할게요는 그대로, 철회하기는 저장 전 바꾼 1개, 다시 켜면 없음", async () => {
   const { onSave } = show();
   await userEvent.click(row(NOTI));
   const sheet = screen.getByRole("dialog", { name: "복약 점검 알림톡 받기 철회" });
@@ -96,10 +97,10 @@ it("켜진 것을 끄려면 철회 창: 유지할게요는 그대로, 철회하�
   await userEvent.click(screen.getByRole("button", { name: "철회하기" }));
   expect(row(NOTI)).toHaveAttribute("aria-pressed", "false");
   expect(row(NOTI)).toHaveFocus();
-  expect(screen.getByRole("button", { name: "변경 1개 저장" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "바꾼 1개 저장" })).toBeEnabled();
   expect(onSave).not.toHaveBeenCalled();
   await userEvent.click(row(NOTI));
-  expect(screen.getByRole("button", { name: "변경 0개 저장" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "바뀐 것 없어요" })).toBeDisabled();
 });
 
 it("철회 창이 떠 있는 동안에만 안내 두 줄이 보인다 (원문 그대로)", async () => {

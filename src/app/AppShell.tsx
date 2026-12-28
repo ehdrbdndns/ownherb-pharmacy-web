@@ -4,15 +4,17 @@ import type { ReactNode } from "react";
 import { NavLink, Outlet } from "react-router";
 import { TABS } from "./tabs";
 import { Logo } from "./Logo";
+import { tapGlow } from "./tapGlow";
 
 /** 탭 아이콘 — 원문 A 아래 탭의 선 아이콘 그대로 (N:18578~18582 집 · 달력 · 막대 · 사람). 글자와 함께라 읽기 프로그램에는 숨긴다 */
 export const TAB_ICONS: Record<string, ReactNode> = {
   "/": <path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z" />,
   "/consult": (
-    <>
-      <rect x="4" y="5.5" width="16" height="14.5" rx="2.5" />
-      <path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" />
-    </>
+    // 달력이 아니라 말풍선 (원문 v13.69R :63826, 선 굵기 1.8)
+    <g strokeWidth="1.8">
+      <path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H11l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" />
+      <path d="M8 10h8M8 13h5" />
+    </g>
   ),
   "/progress": <path d="M5 19.5V13M10 19.5V8.5M15 19.5v-8M20 19.5V5" />,
   "/me": (
@@ -52,6 +54,9 @@ export function MainNav() {
   );
 }
 
+/** 원문은 휴대폰 안의 단추 모두 — 단추 모양 링크도 같이 */
+const tap = tapGlow("button, a.ui-btn, a.home-check");
+
 /**
  * 틀 하나로 두 모양을 그린다: tabs = 탭 틀(아래 탭 · 왼쪽 메뉴), 아니면 탭 없는 온보딩 틀(Frame.tsx).
  * 두 모양이 같은 나무(div > header? · main > Outlet · nav?)라서 틀이 바뀌어도 본문(Outlet)이 다시 그려지지 않는다
@@ -60,7 +65,7 @@ export function MainNav() {
  */
 export function AppShell({ tabs = true, logo = true }: { tabs?: boolean; logo?: boolean }) {
   return (
-    <div className={tabs ? "shell" : "onb"} data-testid={tabs ? undefined : "onboarding-frame"}>
+    <div className={tabs ? "shell" : "onb"} data-testid={tabs ? undefined : "onboarding-frame"} onPointerDown={tap}>
       {logo && (
         <header className={tabs ? "shell-top" : "onb-head"}>
           <Logo />

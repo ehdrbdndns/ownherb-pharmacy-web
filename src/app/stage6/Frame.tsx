@@ -1,11 +1,12 @@
 // 6단계 틀 (티켓 #138): 위 줄(로고 · ‹ · 제목) + 스크롤하는 본문 + 아래(탭 넷 또는 단추 줄). 모양 값은 frame.css.
 // 휴대폰 상태 줄(14:32 · 신호)과 기기 테두리는 시연용 그림이라 없다 → 우리 y = 원문 y − 44.
 // 앱에 끼우는 곳은 app/Frame.tsx → CourseTabs.tsx. 여기서는 부모 높이를 채우기만 한다.
-import type { ButtonHTMLAttributes, PointerEvent, ReactNode } from "react";
+import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { Link } from "react-router";
 import { MainNav, TAB_ICONS } from "../AppShell";
 import { Logo } from "../Logo";
 import { TABS } from "../tabs";
+import { tapGlow } from "../tapGlow";
 import { usePcWindow, WideContext } from "./hooks";
 import "./fonts";
 import "./tokens.css";
@@ -31,17 +32,10 @@ export interface S6FrameProps {
   children: ReactNode;
 }
 
-/** 누른 단추에서 금빛이 퍼진다 (원문 :59465-59470). 원문은 모든 단추에 걸지만 누르면 화면을 새로 그려 대부분 바로 사라진다 —
- * 끝까지 보이는 것(이전 · 예약하기 · 자세히 · 바뀐 기록)에만 건다. 모양은 motion.css의 [data-tap] */
-const WASH = ".s6-foot-prev, .s6-sm, .s6-consents-more, .s6-consents-history";
-function wash(e: PointerEvent) {
-  const b = (e.target as Element).closest<HTMLElement>(WASH);
-  if (!b || b.matches(":disabled")) return;
-  delete b.dataset.tap;
-  void b.offsetWidth; // 다시 누르면 처음부터
-  b.dataset.tap = "";
-  b.addEventListener("animationend", () => delete b.dataset.tap, { once: true });
-}
+/** 누른 단추에서 푸른빛이 퍼진다 (원문 :59465-59470). 원문은 모든 단추에 걸지만 누르면 화면을 새로 그려 대부분 바로 사라진다 —
+ * 끝까지 보이는 것(이전 · 예약하기 · 자세히 · 바뀐 기록 · 카카오톡 모양 보기)에만 건다. 모양은 motion.css의 [data-tap] */
+const WASH = ".s6-foot-prev, .s6-sm, .s6-consents-more, .s6-consents-history, .s6-alarm-preview";
+const wash = tapGlow(WASH);
 
 export function S6Frame({ pad, tab, title, onBack, foot, children }: S6FrameProps) {
   return (
@@ -95,9 +89,14 @@ export function S6Shell({ children }: { children: ReactNode }) {
   );
 }
 
-/** 탭 화면 머리 — 왼쪽 제목 20/700 · 오른쪽 작은 글 (원문 .h36-hd). size small = 지금 컨디션 머리 18/700 */
-export const TabHead = ({ title, side, size }: { title: string; side?: string; size?: "small" }) => (
-  <div className="s6-head s6-glow" data-size={size}>
+/** 탭 화면 머리 — 왼쪽 제목 20/700 · 오른쪽 작은 글 (원문 .h36-hd). size small = 지금 컨디션 머리 18/700. onBack = 왼쪽 ‹ (복용 시간 알림 .f36-bk) */
+export const TabHead = ({ title, side, size, onBack }: { title: string; side?: string; size?: "small"; onBack?: () => void }) => (
+  <div className="s6-head s6-glow" data-size={size} data-back={onBack ? "" : undefined}>
+    {onBack && (
+      <button type="button" className="s6-head-back" aria-label="뒤로" onClick={onBack}>
+        ‹
+      </button>
+    )}
     <h1>{title}</h1>
     {side && <span>{side}</span>}
   </div>
@@ -105,7 +104,7 @@ export const TabHead = ({ title, side, size }: { title: string; side?: string; s
 
 type FootBtn = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "type" | "disabled">;
 
-/** 아래 줄에 하나만 있는 단추 ('홈으로' · '변경 1개 저장'). ready = 금 테두리로 켜짐, 아니면 막힘. pressable = 막힌 모양 그대로 눌린다 */
+/** 아래 줄에 하나만 있는 단추 ('홈으로' · '바꾼 1개 저장'). ready = 청록 테두리로 켜짐, 아니면 막힘. pressable = 막힌 모양 그대로 눌린다 */
 export const FootButton = ({ ready, pressable, children, ...p }: FootBtn & { ready: boolean; pressable?: boolean }) => (
   <button type="button" className="s6-foot-btn" data-ready={ready || undefined} disabled={!ready && !pressable} {...p}>
     <span>{children}</span>
@@ -113,9 +112,10 @@ export const FootButton = ({ ready, pressable, children, ...p }: FootBtn & { rea
 );
 
 /** 단계 화면 아래 줄: 이전 + 다음(보내기). ready가 아니면 다음이 막힌다.
- * pressable = 금 테두리 없이 눌린다 (점검 알림을 끈 안내의 다음). */
-export const StepFoot = ({ onPrev, prevLabel = "이전", nextLabel, ready, pressable, onNext }: { onPrev: () => void; prevLabel?: string; nextLabel: string; ready: boolean; pressable?: boolean; onNext: () => void }) => (
-  <div className="s6-foot-row">
+ * pressable = 테두리 없이 눌린다 (점검 알림을 끈 안내의 다음).
+ * glow = 답하기 전 줄 전체 뒤에서 숨쉬는 빛 (원문 .ph-foot.b8glow — 점검의 0~10 · 전반 답 단계) */
+export const StepFoot = ({ onPrev, prevLabel = "이전", nextLabel, ready, pressable, glow, onNext }: { onPrev: () => void; prevLabel?: string; nextLabel: string; ready: boolean; pressable?: boolean; glow?: boolean; onNext: () => void }) => (
+  <div className="s6-foot-row" data-glow={(glow && !ready) || undefined}>
     <button type="button" className="s6-foot-prev" onClick={onPrev}>
       {prevLabel}
     </button>

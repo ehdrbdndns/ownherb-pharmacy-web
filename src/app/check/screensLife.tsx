@@ -41,7 +41,7 @@ import {
   type LifeScreenKey,
 } from "../../rules/check/life";
 import { urgentOf } from "../../rules/check/symptoms";
-import type { ScreenProps } from "./screens";
+import { labelLen, type ScreenProps } from "./screens";
 
 const ctxOf = ({ facts, answers }: Pick<ScreenProps, "facts" | "answers">): LifeCtx => ({ answers, age: facts.age, sex: facts.sex, target: facts.target });
 
@@ -303,6 +303,8 @@ const OPT_FIG: Record<string, { kind: "fig" | "lv"; draw: (i: number) => React.R
   con3: { kind: "fig", draw: cup },
   ex: { kind: "lv", draw: (i) => level(i + 1) },
   stress5: { kind: "lv", draw: (i) => level(i + 1) },
+  alc: { kind: "lv", draw: (i) => level(i + 1) },
+  caf: { kind: "lv", draw: (i) => level(i + 1) },
 };
 const labelsOf = (q: LifeQ, v: number | number[]) => (Array.isArray(v) ? v : [v]).map((x) => lifeOpt(q.k, x)).join(" · ");
 
@@ -330,7 +332,7 @@ function LifeRow({ q, c, onChange }: { q: LifeQ; c: LifeCtx; onChange: (a: Scree
         {title}
         {q.multi && <span className="check-q-multi"> · 여러 개</span>}
       </legend>
-      <div className={fig ? "check-chips check-chips--fig" : "check-chips"}>
+      <div className={`check-chips check-chips--${fig ? "fig" : q.o.some(([, t]) => labelLen(t) > 6) ? "c2" : "c3"}`}>
         {q.o.map(([v, t], i) => (
           <Chip key={v} selected={on(v)} className={fig ? `check-chip-${fig.kind}` : undefined} onChange={() => onChange(setLife(c.answers, q.k, v, c))}>
             {fig?.draw(i)}
@@ -367,7 +369,7 @@ export function LifeScreen({ screen, facts, answers, onChange, onGo }: ScreenPro
             <span className="check-hab-sub">술 거의 안 마심 · 담배 아니요 · 커피 안 마심 · 바뀐 것 없음 (아직 안 고른 {left.length}줄만 채워요)</span>
           </Button>
         ) : (
-          <p className="check-note" aria-live="polite">
+          <p className="check-note check-note--done" aria-live="polite">
             모두 답했어요 · 바꾸려면 아래 줄을 눌러 주세요
           </p>
         ))}
@@ -390,7 +392,7 @@ export function DxScreen({ answers, onChange }: ScreenProps) {
     <div className="check-body">
       <fieldset className="check-q">
         <legend className="ui-visually-hidden">진단받은 질환</legend>
-        <div className="check-rows">
+        <div className="check-dx-grid">
           {DX.map((t) => (
             <Chip key={t} selected={dx.includes(t)} onChange={() => onChange(setDx(answers, t))} className="check-choice">
               {t}
@@ -423,11 +425,11 @@ export function SafetyScreen({ facts, answers, onChange }: ScreenProps) {
     <div className="check-body">
       {left > 0 ? (
         // 원문 allBtn :36203 — 하나도 안 답했으면 '아래 n개', 답한 게 있으면 '남은 n개'
-        <Button variant="secondary" block onClick={() => onChange(setAllNo(c))}>
+        <Button variant="secondary" block className="check-all-no" onClick={() => onChange(setAllNo(c))}>
           {left === list.length ? `아래 ${list.length}개 모두 아니요` : `남은 ${left}개 모두 아니요`}
         </Button>
       ) : (
-        <p className="check-note" aria-live="polite">
+        <p className="check-note check-note--done" aria-live="polite">
           모두 답했어요 · 바꾸려면 줄을 눌러 주세요
         </p>
       )}
@@ -436,18 +438,23 @@ export function SafetyScreen({ facts, answers, onChange }: ScreenProps) {
         const fold = safetyFold(c, q.k);
         return (
           <fieldset key={q.k} className="check-q">
-            <legend className="check-q-legend check-q-legend--text">{safetyText(c, q)}</legend>
-            {fold && (
-              <p className="check-fold-text">
-                <b>앞에서 고름</b> · {fold.src} → ‘예’로 채웠어요 · 아니면 고쳐 주세요
+            <legend className="ui-visually-hidden">{safetyText(c, q)}</legend>
+            <div className="check-safe-row">
+              <p className="check-safe-q" aria-hidden="true">
+                {safetyText(c, q)}
               </p>
-            )}
-            <div className="check-seg">
-              {ANS3.map((t, v) => (
-                <Chip key={t} selected={val === v} onChange={() => onChange(setSafety(answers, q.k, v))}>
-                  {t}
-                </Chip>
-              ))}
+              <div className="check-seg">
+                {ANS3.map((t, v) => (
+                  <Chip key={t} selected={val === v} onChange={() => onChange(setSafety(answers, q.k, v))}>
+                    {t}
+                  </Chip>
+                ))}
+              </div>
+              {fold && (
+                <p className="check-fold-text">
+                  <b>앞에서 고름</b> · {fold.src} → ‘예’로 채웠어요 · 아니면 고쳐 주세요
+                </p>
+              )}
             </div>
           </fieldset>
         );

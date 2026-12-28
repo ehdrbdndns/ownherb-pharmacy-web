@@ -13,7 +13,7 @@ const INPAGE = `(() => {
   const clean = (t) => (t || "").replace(/\\s+/g, " ").trim();
   window.__name = (el) => clean(el.getAttribute("aria-label") || (el.getAttribute("aria-labelledby") || "").split(" ").map((i) => i && document.getElementById(i)?.textContent).join(" ") || [...(el.labels || [])].map((l) => l.textContent).join(" ") || el.textContent);
   const shown = (el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden"; };
-  const CSS = { button: "button:not([role])", link: "a[href]", radio: "[role=radio]", switch: "[role=switch]", radiogroup: "[role=radiogroup]", textbox: "textarea, input:not([type=checkbox])", checkbox: "input[type=checkbox]" };
+  const CSS = { button: "button:not([role])", link: "a[href]", radio: "[role=radio]", switch: "[role=switch]", radiogroup: "[role=radiogroup]", textbox: "textarea, input:not([type=checkbox])", checkbox: "input[type=checkbox], [role=checkbox]" };
   window.__find = ({ role, name, starts, group, scope }) => {
     let root = [...document.querySelectorAll(scope || "main")].find(shown) || document;
     if (group) root = [...root.querySelectorAll(CSS.radiogroup)].find((g) => shown(g) && __name(g) === group);
@@ -116,8 +116,9 @@ export async function makeKit({ task, CFG, prefix }) {
   /** 지금 화면을 재고 찍는다. 본문이 스크롤되면 맨 아래도 찍는다 */
   K.seen = async (name) => {
     await ev(() => document.fonts.ready.then(() => 1));
-    // 한 번 도는 움직임은 끝으로 보낸다 — 다 그려진 화면을 재고 찍는다 (끝없이 숨 쉬는 금빛 번짐은 그대로)
+    // 한 번 도는 움직임은 끝으로 보낸다 — 다 그려진 화면을 재고 찍는다 (끝없이 숨 쉬는 푸른빛 번짐은 그대로)
     await ev(() => document.getAnimations().forEach((a) => { if (a.effect.getComputedTiming().iterations !== Infinity) a.finish(); }));
+    await ev(() => document.querySelectorAll("[data-tap]").forEach((e) => delete e.dataset.tap)); // 누른 자리의 번지는 빛 — 앱도 끝나면 지운다
     await ev(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(1)))));
     const m = await ev((known) => {
       const f = document.querySelector(".s6-frame");
@@ -235,6 +236,8 @@ export async function makeKit({ task, CFG, prefix }) {
     const t = await find({ role: "textbox", name });
     if (!K.R.kb) return void (await p.fill(t.sel, value));
     await tabTo(t.sel);
+    await key("End");
+    await key("Backspace", await ev((sel) => document.querySelector(sel).value.length, t.sel)); // 앞에 쓴 것은 지우고 다시
     await p.keyboard.type(value);
   };
   K.isOn = (name) => ev((name) => window.__find({ role: "switch", name })[0]?.getAttribute("aria-checked") === "true", name);
@@ -256,9 +259,10 @@ export async function makeKit({ task, CFG, prefix }) {
     K.day = n;
   };
   /** 수령 완료 (오늘 = 1일째). 14일치면 점검 날은 3 · 7 · 21일째 */
-  K.pickup = async ({ preset = "tang-2", child = "" } = {}) => {
+  K.pickup = async ({ preset = "tang-2", child = "", noDosing = false } = {}) => {
     await d.selectOption('[data-testid="demo-pickup-preset"]', { value: preset });
     await d.fill('[data-testid="demo-pickup-child"]', child);
+    await d.selectOption('[data-testid="demo-pickup-dosing"]', { value: noDosing ? "none" : "set" });
     const r = await demo("demo-pickup-done");
     if (!r.includes("수령 ·")) throw new Error(r);
     K.day = 1;
@@ -284,7 +288,7 @@ export async function makeKit({ task, CFG, prefix }) {
   K.choose = async (group, v, n, total) => {
     await K.progressAt(n, total);
     await K.pick(group, v);
-    if (K.R.kb && v !== 0 && v !== "편해졌어요") await tap("다음");
+    if (K.R.kb && v !== 0 && v !== "편해졌어요" && v !== "대체로 그랬어요") await tap("다음");
     await K.progressAt(n + 1, total);
   };
   /** 앞말은 첫 점검이면 '약을 드신 뒤로', 아니면 '지난 점검 뒤로' */
@@ -293,10 +297,16 @@ export async function makeKit({ task, CFG, prefix }) {
     await h1(K.OVERALL);
     await K.choose(await ev(() => document.querySelector("main h1").textContent), v, n, total);
   };
+  K.ON_TIME = "정해진 때에 챙겨 드셨나요?";
+  K.chooseOnTime = async (v, n, total) => {
+    await h1(K.ON_TIME);
+    await K.choose(K.ON_TIME, v, n, total);
+  };
   K.SAFETY = { new: "새로 생긴 이상 증상이 있었나요?", dia: "하루 3번 이상 묽은 변을 본 날이 있었나요?", med: "새로 먹기 시작한 약 · 건강기능식품이 있나요?", pg: "생리 예정일이 지났거나 임신 가능성이 생겼나요?" };
-  /** 전반 답 → 안전 확인([모두 아니요] 뒤 yes만 예)까지. 보내기는 누르지 않는다 */
-  K.toSafety = async (overall, yes = []) => {
-    await K.chooseOverall(overall, 3, 4);
+  /** 전반 답 → 정한 때 → 안전 확인([모두 아니요] 뒤 yes만 예)까지. 보내기는 누르지 않는다 */
+  K.toSafety = async (overall, yes = [], onTime = "대체로 그랬어요") => {
+    await K.chooseOverall(overall, 3, 5);
+    await K.chooseOnTime(onTime, 4, 5);
     await K.off("보내기");
     await tap("모두 아니요");
     for (const k of yes) await K.pick(K.SAFETY[k], "예");

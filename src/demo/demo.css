@@ -20,7 +20,7 @@
 
 .demo-kicker {
   margin: 0;
-  color: var(--color-accent-muted);
+  color: var(--color-text-muted);
   letter-spacing: var(--tracking-label);
 }
 

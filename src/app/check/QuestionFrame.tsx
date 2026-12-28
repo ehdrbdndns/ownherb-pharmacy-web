@@ -81,7 +81,7 @@ export function QuestionFrame(p: QuestionFrameProps) {
             {track}
           </>
         )}
-        {/* 질문 뒤 금빛 번짐 (원문 A 체크 질문 머리) */}
+        {/* 질문 뒤 푸른빛 번짐 (원문 A 체크 질문 머리) */}
         <div className="check-q-head glow-host">
           {p.chip && (
             <p className="check-chip">
@@ -99,7 +99,11 @@ export function QuestionFrame(p: QuestionFrameProps) {
       <footer className="check-foot">
         {p.hint && (
           <p className="check-hint" id={p.hintId}>
-            {p.hint}
+            {/* 원문 아래 띠 안내 줄의 자물쇠 (.fik-why) */}
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M6 11h12v10H6zM8 11V8a4 4 0 1 1 8 0v3" />
+            </svg>
+            <span>{p.hint}</span>
           </p>
         )}
         {p.status && (
@@ -118,7 +122,7 @@ export function QuestionFrame(p: QuestionFrameProps) {
             {p.footTop}
             <div className="check-strip">
               {prev}
-              <Button disabled={p.nextDisabled} aria-describedby={p.hint ? p.hintId : undefined} onClick={p.onNext}>
+              <Button block disabled={p.nextDisabled} aria-describedby={p.hint ? p.hintId : undefined} onClick={p.onNext}>
                 {p.nextLabel}
               </Button>
             </div>

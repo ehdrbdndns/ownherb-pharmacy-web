@@ -3,7 +3,7 @@ import type { CourseAnswer } from "../../api/stage6";
 import { checkInContext, needsContact } from "./checkin";
 
 type CheckIn = Extract<CourseAnswer, { kind: "check-in" }>;
-const answer = (day: number, scores: number[], more: Partial<CheckIn> = {}): CheckIn => ({ kind: "check-in", day, scores, overall: "same", safety: { new: false, dia: false, med: false }, ...more });
+const answer = (day: number, scores: number[], more: Partial<CheckIn> = {}): CheckIn => ({ kind: "check-in", day, scores, overall: "same", onTime: "mostly", safety: { new: false, dia: false, med: false }, ...more });
 const checkDays = [3, 7, 21];
 
 describe("점검을 열 때 함께 보일 것", () => {

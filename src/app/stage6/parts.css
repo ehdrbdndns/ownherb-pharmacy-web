@@ -33,7 +33,7 @@
 }
 
 .s6-label {
-  color: var(--color-text-muted);
+  color: var(--s6-note);
   font-size: var(--font-size-x14);
   font-weight: var(--s6-weight-semi);
 }
@@ -56,7 +56,7 @@
 }
 
 .s6-note {
-  color: var(--color-text-muted);
+  color: var(--s6-note);
   font-size: var(--font-size-x14);
   line-height: 1.4;
 }
@@ -68,7 +68,7 @@
   gap: 8px;
 }
 
-/* 제목 뒤 금빛 번짐 (:58045-58053) — 화면 첫 큰 글 하나. 멈춘 그림 */
+/* 제목 뒤 푸른빛 번짐 (:58045-58053) — 화면 첫 큰 글 하나. 멈춘 그림 */
 .s6-glow {
   position: relative;
 }
@@ -105,7 +105,7 @@
 }
 
 .s6-strip span {
-  color: var(--color-text-muted);
+  color: var(--s6-note);
   font-size: var(--font-size-x14);
 }
 
@@ -125,9 +125,9 @@
   min-height: 56px;
   padding: var(--s6-px-1) var(--s6-px-6);
   border-radius: var(--s6-radius-cta);
-  background: var(--s6-gold);
+  background: var(--s6-art-go) center bottom / 100% 100% no-repeat var(--s6-gold);
   box-shadow: 0 0 var(--s6-px-18) var(--s6-gold-glow);
-  color: var(--color-bg);
+  color: var(--s6-gold-ink);
   font-size: var(--font-size-x18);
   font-weight: var(--s6-weight-heavy);
 }
@@ -153,7 +153,7 @@
 
 .s6-sm[data-gold] {
   background: var(--s6-gold);
-  color: var(--color-bg);
+  color: var(--s6-gold-ink);
 }
 
 /* 지금 컨디션 알약 단추 (.h31-btn :61200 언저리) */
@@ -203,7 +203,7 @@
 }
 
 .s6-call small {
-  color: var(--color-text-muted);
+  color: var(--s6-note);
   font-size: var(--font-size-x14);
 }
 
@@ -212,7 +212,7 @@
   align-self: flex-start;
   flex: none;
   padding-top: var(--s6-px-6);
-  color: var(--color-text-muted);
+  color: var(--s6-note);
   font-size: var(--font-size-x14);
 }
 
@@ -322,6 +322,10 @@
   min-height: var(--s6-px-54);
 }
 
+.s6-switch-row:has(> .s6-open) {
+  gap: 0;
+}
+
 .s6-switch-row[data-compact] {
   min-height: var(--s6-px-38);
 }
@@ -336,11 +340,11 @@
 .s6-switch-text b {
   color: var(--color-text);
   font-size: var(--font-size-x16);
-  font-weight: var(--font-weight-medium);
+  font-weight: 500;
 }
 
 .s6-switch-text small {
-  color: var(--color-text-muted);
+  color: var(--s6-note);
   font-size: var(--font-size-x14);
 }
 
@@ -360,7 +364,14 @@
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: var(--color-text-muted);
+  background: var(--s6-note);
+}
+
+/* '켜짐 ›' (.f36-go) */
+.s6-open {
+  flex: none;
+  color: var(--s6-link);
+  font-size: var(--font-size-x14);
 }
 
 /* 사용자 결정(2026-12-22): '글자 크게 보기'도 켜면 이 모양 */
@@ -407,7 +418,7 @@
 .s6-done[data-kind="ask"] {
   width: 72px;
   height: 72px;
-  background: var(--color-accent);
+  background: var(--s6-gold);
   color: var(--color-on-accent);
 }
 
@@ -432,6 +443,148 @@
   line-height: 1.4;
   text-align: center;
   pointer-events: none;
+}
+
+/* 접는 칸 (원문 v13.69R details.h37-fold) */
+.s6-fold,
+.s6-field {
+  width: 100%;
+}
+
+.s6-fold-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--s6-fold-line);
+  border-radius: var(--s6-radius-choice);
+  color: var(--color-text);
+  font-size: var(--font-size-x14);
+  font-weight: var(--s6-weight-bold);
+  text-align: left;
+}
+
+.s6-fold-head span {
+  font-weight: var(--s6-weight-semi);
+  opacity: 0.8;
+}
+
+/* 둘 중 고르기 (.f36-ch · .f36-to) */
+.s6-pair {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s6-px-6);
+}
+
+.s6-pair button {
+  padding: var(--s6-px-9) 0;
+  border: 1px solid var(--s6-pair-line);
+  border-radius: var(--s6-radius-chip);
+  color: var(--s6-note);
+  font-size: var(--font-size-x14);
+  font-weight: var(--s6-weight-semi);
+  line-height: 1.55;
+}
+
+.s6-pair[data-low] button {
+  padding: var(--s6-px-7) 0;
+}
+
+.s6-pair button[aria-pressed="true"] {
+  border-color: var(--color-text);
+  background: var(--color-text);
+  color: var(--s6-ink);
+}
+
+/* 시각 − / + (.f36-pm) */
+.s6-stepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.s6-stepper button {
+  position: relative;
+  width: var(--s6-px-34);
+  height: var(--s6-px-34);
+  border: 1px solid var(--s6-step-line);
+  border-radius: 50%;
+  background: var(--s6-step-bg);
+  color: var(--color-text);
+  font-size: var(--font-size-x16);
+}
+
+/* 보이는 크기는 원문 34, 누르는 곳은 44 */
+.s6-stepper button::before {
+  position: absolute;
+  inset: calc(-1 * var(--s6-px-6));
+  content: "";
+}
+
+.s6-stepper output {
+  min-width: 68px;
+  color: var(--color-text);
+  font-size: var(--font-size-x24);
+  font-weight: var(--s6-weight-semi);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.55;
+  text-align: center;
+}
+
+/* 막힘은 원문의 쉬는 줄(.f36-sl.off)과 같은 옅기 */
+:is(.s6-pair, .s6-stepper) button:disabled {
+  opacity: 0.45;
+}
+
+/* 한 줄 입력칸 */
+.s6-field label {
+  color: var(--s6-note);
+  font-size: var(--font-size-x14);
+  font-weight: var(--s6-weight-semi);
+}
+
+.s6-field input {
+  width: 100%;
+  min-height: 52px;
+  padding: 12px var(--s6-px-14);
+  border: 0;
+  border-bottom: 1px solid var(--s6-bar-line);
+  background: none;
+  color: var(--color-text-body);
+  font-size: var(--font-size-x18);
+}
+
+.s6-field input::placeholder {
+  color: var(--s6-placeholder);
+  opacity: 1;
+}
+
+.s6-field input:disabled {
+  opacity: 0.45;
+}
+
+.s6-field input[aria-invalid] {
+  border-bottom-color: var(--color-danger);
+}
+
+.s6-field p {
+  margin-top: 4px;
+  color: var(--color-danger);
+  font-size: var(--font-size-x14);
+}
+
+/* 새 항목 점 (.f49n b::before) */
+.s6-newdot {
+  display: inline-block;
+  width: var(--s6-px-7);
+  height: var(--s6-px-7);
+  margin-right: var(--s6-px-6);
+  border-radius: 50%;
+  background: var(--s6-raised);
+  vertical-align: middle;
 }
 
 /* 글자 크게 — 원문처럼 칸 안 글만 1.14배, 큰 단추 1.18배 (:61919-61945 · :61720). 배율은 요소마다라 줄은 폭 안에서 바뀐다 */

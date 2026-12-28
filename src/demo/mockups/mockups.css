@@ -25,7 +25,7 @@
 
 .mk-display {
   margin: 0;
-  font-family: var(--font-family-serif);
+  font-family: var(--font-family-title);
   font-size: var(--font-size-display);
   line-height: var(--line-height-heading);
 }
@@ -92,7 +92,7 @@
 }
 
 .mk-dose-time {
-  font-family: var(--font-family-serif);
+  font-family: var(--font-family-title);
   font-size: var(--font-size-h3);
 }
 
@@ -180,7 +180,7 @@
 }
 
 .mk-q-legend--big {
-  font-family: var(--font-family-serif);
+  font-family: var(--font-family-title);
   font-size: var(--font-size-h2);
   font-weight: var(--font-weight-regular);
 }
@@ -405,7 +405,7 @@
 
 .mk-tile-big {
   margin: 0 0 var(--space-1);
-  font-family: var(--font-family-serif);
+  font-family: var(--font-family-title);
   font-size: var(--font-size-h1);
 }
 
@@ -513,7 +513,7 @@
 }
 
 .mk-bar-value {
-  font-family: var(--font-family-serif);
+  font-family: var(--font-family-title);
   font-size: var(--font-size-h3);
   text-align: right;
 }
@@ -566,7 +566,7 @@
 }
 
 .mk-cal-day[aria-pressed="true"] {
-  background: var(--color-accent);
+  background: var(--color-accent-fill);
   color: var(--color-on-accent);
   font-weight: var(--font-weight-bold);
 }

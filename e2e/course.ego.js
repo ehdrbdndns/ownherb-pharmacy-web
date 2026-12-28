@@ -57,24 +57,24 @@ async function journey(R) {
     await see("상담 날에는 10점 중 9점이었어요");
     await off("다음");
     await seen("점검 불편");
-    await choose(D[0], 6, 1, 4);
+    await choose(D[0], 6, 1, 5);
     if (R.key === "mobile") {
       // 점검 도중 새로 고침: 답은 남지 않고 처음 문항부터다 (화면이 깨지거나 반만 보내지지 않는다)
       await p.reload({ timeout: 30000 });
-      await K.progressAt(1, 4);
+      await K.progressAt(1, 5);
       equal("새로 고친 뒤 고른 점수", await K.picked(D[0]), null);
       equal("보낸 답", await K.stored("course.answers"), null);
-      await choose(D[0], 6, 1, 4);
+      await choose(D[0], 6, 1, 5);
     } else {
       // [이전]으로 돌아가면 고른 답이 남아 있다
       await tap("이전");
-      await K.progressAt(1, 4);
+      await K.progressAt(1, 5);
       equal("돌아간 문항의 답", await K.picked(D[0]), "6");
       await tap("다음");
     }
     await h1(`${D[1]}, 오늘은 얼마나 불편했나요?`);
     await see("상담 날에는 10점 중 3점이었어요");
-    await choose(D[1], 0, 2, 4);
+    await choose(D[1], 0, 2, 5);
     await h1(K.OVERALL);
     await seen("점검 전체 느낌");
     await K.toSafety("편해졌어요");
@@ -110,7 +110,7 @@ async function journey(R) {
   });
   await phase("질문 보내기 → 접수 → 답변 대기 → 답이 오면 새로 고침 없이 답변 완료", async () => {
     await tab("상담");
-    await see(["맞춤 한약 탕", `${K.dateOf(1)} 조제 · 14일치`, "하루 2번", "아침 · 저녁 식후 30분", `아직 문의가 없어요 · ${answersInTime(120) ? "2시간 안에" : "10:30~20:00에"} 답해 드려요`]);
+    await see(["맞춤 한약 탕", `${K.dateOf(1)} 조제 · 14일치`, "하루 2번 · 한 번에 1팩", "아침식전 30분저녁식후 30분", `아직 문의가 없어요 · ${answersInTime(120) ? "2시간 안에" : "10:30~20:00에"} 답해 드려요`]);
     await tap("약재 6가지 보기 ›");
     await see("당귀 ↑");
     await seen("상담 약재 펼침");
@@ -154,7 +154,7 @@ async function journey(R) {
   });
   await phase("점검 알림 끄기 → 점검 대신 안내 · [다음] = 지금 컨디션 → 다시 켜면 점검이 열린다", async () => {
     await tab("내 정보");
-    await see(["김지수· 5678 · 52세", "현대백화점 판교점 지하 1층 · 박○○ 한약사 · 첫 상담"]);
+    await see(["김지수휴대폰 끝 5678 · 52세", "현대백화점 판교점 지하 1층 · 박○○ 한약사 · 첫 상담"]);
     await gone("한 번만 확인해 주세요"); // 앱을 시작할 때 동의했다
     await K.flip("점검 알림 받기", false);
     await survives();
@@ -175,21 +175,70 @@ async function journey(R) {
     await tab("홈");
     await K.openAnswer();
     await see("7일째 · 중간 점검", ".s6-top");
-    await K.progressAt(1, 4);
+    await K.progressAt(1, 5);
     await tap("뒤로");
+  });
+  await phase("복용 시간 알림: 처음에 꺼짐 → 켜기 → 시각 · 식사 시각 → 보호자 → 새로 고쳐도 그대로", async () => {
+    await h1("님 · ");
+    await tab("내 정보");
+    await see(["복용 시간 알림꺼짐"]);
+    await tap("복용 시간 알림", { starts: true });
+    await h1("복용 시간 알림");
+    equal("처음", await K.isOn("알림 받기"), false);
+    await see("켜면 ");
+    await seen("알림 꺼짐");
+    await K.flip("알림 받기", true);
+    await tap("아침 10분 늦추기");
+    await tap("아침 10분 늦추기");
+    await see(["07:50", "직접 바꿈 · 정한 때 07:30"]);
+    await tap("알림 시각", { starts: true });
+    await tap("아침 식사 10분 앞당기기");
+    await tap("저녁 식사 10분 늦추기");
+    await seen("알림 식사 시각");
+    await tap("다 됐어요");
+    await see(["07:50", "정한 때 07:20", "19:40", "남은 5일"]);
+    await tap("앱 알림");
+    await see("앱 알림은 아직 준비하고 있어요", ".s6-toast");
+    await tap("보호자 등록");
+    await K.write("이름", "김○○");
+    await K.write("관계", "딸");
+    await K.write("휴대폰 번호", "0101234");
+    await tap("등록하기");
+    await see(["휴대폰 번호를 확인해 주세요", "동의를 체크해야 등록할 수 있어요"]);
+    await seen("알림 보호자 오류");
+    await K.write("휴대폰 번호", "01000007710");
+    await tap("보호자께 제 복용 시간을 알리는 데 동의해요", { role: "checkbox" });
+    await tap("등록하기");
+    await see(["보호자 · 김○○ (딸)", "보호자께 · 아침 07:50 알림"]);
+    await gone("7710");
+    await tap("카카오톡으로 오는 모양 보기", { starts: true });
+    await see(["오너브 현대백화점 판교점", "김○○님, 보호자로 신청하신 가족분의 복용 시간 알림이에요.", "아침 복용 시간 (07:50)"], '[role="dialog"]');
+    await seen("알림 카카오톡");
+    await tap("먹었어요 기록하기");
+    await see("미리 보기라 기록되지 않아요", ".s6-toast");
+    equal("기록", await K.stored("course.intake"), null);
+    await survives();
+    await see(["07:50", "19:40", "보호자께 · 아침 07:50 알림"]);
+    equal("새로 고친 뒤", await K.isOn("알림 받기"), true);
+    await seen("알림 켜짐");
+    await tap("뒤로");
+    await h1("내 정보");
+    await see("카카오톡 · 아침 07:50 · 저녁 19:40");
+    await tab("홈");
   });
   await phase("21일째(다 드신 지 7일째): 놓친 7일째부터 열린다 · 안전 확인 '예' → 직접 연락", async () => {
     await h1("님 · ");
     await K.toDay(21);
     await h1("다 드신 지 7일째");
-    await see(["남은 약다 드셨어요", "다음 점검없어요", "이어 드실지 상담"]);
+    await see(["이어 드실지 상담"]);
+    await gone(["남은 약", "다음 점검"]); // 원문 v13.69R: 빈 소식은 칸을 두지 않는다
     await seen("홈 다 드신 뒤");
     await K.openAnswer();
     await see("7일째 · 중간 점검", ".s6-top");
     await h1(`${D[0]}, 오늘은 얼마나 불편했나요?`);
     await see("3일째에는 10점 중 6점이었어요");
-    await choose(D[0], 4, 1, 4);
-    await choose(D[1], 1, 2, 4); // 넷 가운데 셋째가 바로 전체 느낌 — '그때 무렵' 문항은 끼지 않는다
+    await choose(D[0], 4, 1, 5);
+    await choose(D[1], 1, 2, 5); // 다섯 가운데 셋째가 바로 전체 느낌 — '그때 무렵' 문항은 끼지 않는다
     await h1(K.OVERALL);
     await K.toSafety("비슷해요", ["dia"]);
     await seen("점검 안전 확인 예");
@@ -206,8 +255,8 @@ async function journey(R) {
     await see("21일째 · 다 드신 뒤", ".s6-top");
     await h1(`${D[0]}, 오늘은 얼마나 불편했나요?`);
     await see("7일째에는 10점 중 4점이었어요");
-    await choose(D[0], 7, 1, 4);
-    await choose(D[1], 10, 2, 4);
+    await choose(D[0], 7, 1, 5);
+    await choose(D[1], 10, 2, 5);
     await K.toSafety("불편해졌어요");
     await tap("보내기");
     await h1("답변 고마워요");
@@ -232,6 +281,15 @@ async function journey(R) {
     await gone(["좋아졌", "나빠졌", "호전", "악화"]);
     await seen("내 경과 모두 답함");
     await survives();
+  });
+  await phase("복용 기록: 먹었어요 · 답 없음 횟수, 다 드신 뒤에는 쉰다", async () => {
+    await K.demo("demo-intake");
+    await tab("내 정보");
+    await tap("복용 시간 알림", { starts: true });
+    await see(["14일 기록 · 먹었어요 26 / 28번 · 답 없음 2번", "약을 다 드셔서 지금은 쉬어요"]);
+    await seen("알림 다 드신 뒤");
+    await tap("뒤로");
+    await h1("내 정보");
   });
   await phase("내 정보: 건강 앱 · 글자 크게 켜기 → 새로 고쳐도 켜진 채 · 끄면 돌아온다", async () => {
     await tab("내 정보");

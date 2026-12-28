@@ -7,7 +7,7 @@ import { bookedMock } from "../test/onboard";
 // 2026-12-14 (월) 14:00 KST
 const NOW = new Date("2026-12-14T05:00:00Z");
 type CheckIn = Extract<CourseAnswer, { kind: "check-in" }>;
-const checkIn = (day: number, p: Partial<CheckIn> = {}): CheckIn => ({ kind: "check-in", day, scores: [6, 2], overall: "same", safety: { new: false, dia: false, med: false }, ...p });
+const checkIn = (day: number, p: Partial<CheckIn> = {}): CheckIn => ({ kind: "check-in", day, scores: [6, 2], overall: "same", onTime: "mostly", safety: { new: false, dia: false, med: false }, ...p });
 
 /** 14일치 → 점검 3 · 7 · 21일째. today = 오늘이 며칠째 */
 function onDay(today: number, mock = createMemoryMock({ now: NOW })) {
@@ -40,7 +40,7 @@ describe("점검", () => {
     expect(await api.course.answer(sent)).toEqual({ contact: true });
     // 키 순서는 상관없다
     expect(await api.course.answer({ ...sent, safety: { med: false, dia: true, new: false } })).toEqual({ contact: true });
-    for (const p of [{ scores: [6, 3] }, { overall: "worse" }, { safety: { new: false, dia: false, med: false } }, { missed: { day: 3, scores: [5, 6] } }, { missed: undefined }] as Partial<CheckIn>[])
+    for (const p of [{ scores: [6, 3] }, { overall: "worse" }, { onTime: "often-off" }, { safety: { new: false, dia: false, med: false } }, { missed: { day: 3, scores: [5, 6] } }, { missed: undefined }] as Partial<CheckIn>[])
       await expect(api.course.answer({ ...sent, ...p })).rejects.toMatchObject({ code: "conflict" });
     expect(await answers()).toEqual([sent]);
   });
@@ -59,6 +59,8 @@ describe("점검", () => {
     ["11점", { scores: [11, 2] }],
     ["소수", { scores: [6.5, 2] }],
     ["전반 답 없음", { overall: undefined as never }],
+    ["정한 때 답 없음", { onTime: undefined as never }],
+    ["정한 때 답이 셋에 없음", { onTime: "never" as never }],
     ["안전 확인 하나 빠짐", { safety: { new: false, dia: false } }],
   ] as [string, Partial<CheckIn>][])("덜 답했거나 범위 밖이면 invalid-input: %s", async (_, p) => {
     const { api, answers } = onDay(3);
@@ -101,7 +103,7 @@ it("약을 받기 전에는 답을 받지 않는다", async () => {
 });
 
 // 사용자 결정(2026-12-23): 점검 알림만이 아니라 선택 동의를 모두 서버에 알린다. 약을 받기 전에 바꾼 것도 알린다
-describe("선택 동의 바꾸기", () => {
+describe("설정 바꾸기 — 선택 동의", () => {
   const server = (mock: ReturnType<typeof createMemoryMock>) => mock.store.get("course.consents");
   const part = { ...newAnswers(), at: "basic" };
 
@@ -122,16 +124,16 @@ describe("선택 동의 바꾸기", () => {
   it("서버가 받지 못하면 휴대폰에도 바꾸지 않는다", async () => {
     const mock = bookedMock({ now: NOW });
     await mock.api.check.sendPartial(part);
-    vi.spyOn(mock.api.course, "setConsents").mockRejectedValueOnce(new Error("끊김"));
+    vi.spyOn(mock.api.course, "changeSettings").mockRejectedValueOnce(new Error("끊김"));
     await expect(mock.api.link.updateOptional({ noti: true })).rejects.toThrow("끊김");
     expect((await mock.api.link.consent())?.opt.noti).toBe(false);
   });
 
   it("약을 받은 뒤에는 본사 제공 · 광고 · 카카오도 한 번에 간다. 필수는 보내지 않는다", async () => {
     const mock = onDay(1, bookedMock({ now: NOW }));
-    const send = vi.spyOn(mock.api.course, "setConsents");
+    const send = vi.spyOn(mock.api.course, "changeSettings");
     await mock.api.link.saveCourseConsents({ hq: false, mkt: true, kakao: true, pi: false }, "list");
-    expect(send.mock.calls).toEqual([[{ hq: false, mkt: true, kakao: true }]]);
+    expect(send.mock.calls).toEqual([[{ consents: { hq: false, mkt: true, kakao: true } }]]);
     expect(server(mock)).toEqual({ hq: false, mkt: true, kakao: true });
     await mock.api.link.saveCourseConsents({ pi: false }, "list");
     expect(send).toHaveBeenCalledTimes(1);
@@ -142,7 +144,7 @@ describe("선택 동의 바꾸기", () => {
     await mock.api.link.saveConsent({ req: { age: true, basic: true, sens: true }, opt: { noti: true, track: false, hq: false, mkt: true, wear: false } });
     mock.demo.completePickup({ preset: "tang-2", days: 14, receivedOn: "2026-12-14" });
     const { course } = (await mock.api.course.info())!;
-    const send = vi.spyOn(mock.api.course, "setConsents").mockRejectedValueOnce(new Error("끊김"));
+    const send = vi.spyOn(mock.api.course, "changeSettings").mockRejectedValueOnce(new Error("끊김"));
     expect((await mock.api.link.courseConsents(course)).consents.noti).toBe(true); // 화면은 열린다
     expect(server(mock) ?? null).toBeNull();
     await mock.api.link.courseConsents(course);
@@ -161,6 +163,6 @@ describe("선택 동의 바꾸기", () => {
   });
 
   it("연결 전이면 not-linked", async () => {
-    await expect(createMemoryMock({ now: NOW }).api.course.setConsents({ noti: true })).rejects.toMatchObject({ code: "not-linked" });
+    await expect(createMemoryMock({ now: NOW }).api.course.changeSettings({ consents: { noti: true } })).rejects.toMatchObject({ code: "not-linked" });
   });
 });

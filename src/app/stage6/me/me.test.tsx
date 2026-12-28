@@ -8,14 +8,15 @@ import { MeView, type MeViewProps } from "./MeView";
 const noop = () => {};
 const base: MeViewProps = {
   name: "최○○", phoneLast4: "3333", age: 52, store: { name: "현대백화점 판교점 지하 1층", branch: "판교점", hours: "10:30~20:00", tel: "0317000000" }, pharmacist: "박○○", firstVisit: "2026-08-27",
+  alarm: { on: true, note: "카카오톡 · 아침 07:30 · 저녁 19:30" }, onOpenAlarm: noop,
   alerts: true, bigText: false, healthApp: false, onAlerts: noop, onBigText: noop, onHealthApp: noop, onOpenConsents: noop,
 };
 const show = (p: Partial<MeViewProps> = {}) => render(<MemoryRouter><MeView {...base} {...p} /></MemoryRouter>);
 
-it("켜기 셋 · 전화 · 내 정보 두 줄 · 동의 내역이 원문 차례로 보인다", () => {
+it("알림 줄 · 켜기 셋 · 전화 · 내 정보 두 줄 · 동의 내역이 원문 차례로 보인다", () => {
   const { container } = show();
   const text = container.querySelector(".s6-body")!.textContent!;
-  const order = ["내 정보", "점검 알림 받기", "점검 날 저녁 알림톡", "글자 크게 보기", "건강 앱 연결", "연결 안 함", "판교점에 전화하기", "10:30~20:00 · 한약사가 받아요", "최○○· 3333 · 52세", "현대백화점 판교점 지하 1층 · 박○○ 한약사 · 첫 상담 8/27", "동의 내역"];
+  const order = ["내 정보", "복용 시간 알림", "카카오톡 · 아침 07:30 · 저녁 19:30", "켜짐 ›", "점검 알림 받기", "점검 날 저녁 알림톡", "글자 크게 보기", "건강 앱 연결", "연결 안 함", "판교점에 전화하기", "10:30~20:00 · 한약사가 받아요", "최○○휴대폰 끝 3333 · 52세", "현대백화점 판교점 지하 1층 · 박○○ 한약사 · 첫 상담 8/27", "동의 내역"];
   const at = order.map((t) => text.indexOf(t));
   expect(at).not.toContain(-1);
   expect(at).toEqual([...at].sort((a, b) => a - b));
@@ -24,7 +25,16 @@ it("켜기 셋 · 전화 · 내 정보 두 줄 · 동의 내역이 원문 차례
 
 it("나이를 모르면 전화 끝자리만 보인다", () => {
   const { container } = show({ age: null });
-  expect(container).toHaveTextContent("최○○· 3333현대백화점");
+  expect(container).toHaveTextContent("최○○휴대폰 끝 3333현대백화점");
+});
+
+it("복용 시간 알림 줄: 꺼져 있으면 꺼짐, 누르면 알림 화면으로", async () => {
+  const open = vi.fn();
+  show({ alarm: { on: false, note: "꺼짐" }, onOpenAlarm: open });
+  const row = screen.getByRole("button", { name: /복용 시간 알림/ });
+  expect(row).toHaveTextContent("꺼짐 ›");
+  await userEvent.click(row);
+  expect(open).toHaveBeenCalledTimes(1);
 });
 
 it("켜기는 누르는 즉시 바뀐다 (키보드 포함), 건강 앱은 켜면 설명이 바뀐다", async () => {

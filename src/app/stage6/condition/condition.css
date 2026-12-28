@@ -7,9 +7,9 @@
 
 .s6-condition-done > h1 {
   margin: 8px 0 var(--s6-px-10);
-  font-family: var(--s6-font-serif);
+  font-family: var(--s6-font);
   font-size: var(--font-size-x20);
-  letter-spacing: -0.01em;
+  font-weight: var(--s6-weight-bold);
 }
 
 /* 불편 한 줄 (.h31-lr) */
@@ -29,7 +29,7 @@
 
 .s6-condition-result em {
   margin-right: var(--s6-px-3);
-  color: var(--s6-gold);
+  color: var(--color-accent);
 }
 
 .s6-condition-result > b {
@@ -44,7 +44,7 @@
 
 .s6-condition-note {
   margin-top: 8px;
-  color: var(--color-text-muted);
+  color: var(--s6-note);
   font-size: var(--font-size-x14);
   text-align: center;
 }

@@ -11,6 +11,9 @@ export type Overall = "better" | "same" | "worse";
 /** 안전 확인: 새로 생긴 이상 · 묽은 변 · 새 약 · 임신 가능성(대상만) */
 export type SafetyKey = "new" | "dia" | "med" | "pg";
 
+/** 정해진 때에 챙겨 드셨나: 대체로 그랬어요 · 가끔 달랐어요 · 자주 달랐어요. 연락 필요를 정하는 데는 쓰지 않는다 */
+export type OnTime = "mostly" | "sometimes-off" | "often-off";
+
 /** 답 하나 (점검 또는 지금 컨디션). scores는 리포트 불편 순서대로 0~10 */
 export type CourseAnswer =
   | {
@@ -18,6 +21,8 @@ export type CourseAnswer =
       day: number;
       scores: number[];
       overall: Overall;
+      /** 정한 때에 먹었나 — 점검마다 꼭 묻는다 (놓친 점검 채우기에서는 묻지 않는다) */
+      onTime: OnTime;
       /** 물은 것은 모두 있어야 한다 */
       safety: Partial<Record<SafetyKey, boolean>>;
       /** 바로 앞 점검을 놓쳤을 때만 — 점수만 있고 전반 답은 없다 */
@@ -45,6 +50,59 @@ export interface Prescription {
   herbs: { name: string; raised?: boolean }[];
 }
 
+/** 약을 먹는 때 */
+export type DoseSlot = "아침" | "점심" | "저녁" | "자기 전";
+/** 한약사가 고르는 복용 시점 10가지 */
+export type DoseTiming = "식전 1시간" | "식전 30분" | "식사 직전" | "빈속 (기상 직후)" | "식후 바로" | "식후 30분" | "식후 1시간" | "식간 (식후 2시간)" | "자기 전 30분" | "시간 상관없음";
+
+/** 복용법 — 상담에서 한약사가 정한다. 고객 웹은 읽기만 한다 */
+export interface Dosing {
+  /** 때마다 정한 시점, 하루 1~4번 */
+  slots: { slot: DoseSlot; timing: DoseTiming }[];
+  /** 한 번 양 ('1팩 (100ml)' · '1포') */
+  amount: string;
+  /** 먹는 법 ('가볍게 데워서') */
+  how: string;
+}
+
+/** 식사 · 잠 시각 'HH:MM' — 알림 시각을 셈하는 바탕 */
+export type AlarmMeal = "wake" | "breakfast" | "lunch" | "dinner" | "bed";
+/** 복용 시간 알림을 대신 받는 보호자. 손님이 직접 등록하고 동의한다 (문자 인증 없음) */
+export interface AlarmGuardian {
+  name: string;
+  /** 관계 ('딸') */
+  relation: string;
+  /** 숫자만 (01012345678). 화면에는 이름과 관계만 보인다 */
+  phone: string;
+  /** '보호자께 제 복용 시간을 알리는 데 동의해요'를 체크하고 등록한 때 (ISO) */
+  agreedAt: string;
+}
+/** 복용 시간 알림 설정. 알림톡은 앱이 닫혀 있을 때 서버가 보낸다 */
+export interface AlarmSettings {
+  on: boolean;
+  /** 받는 곳. 웹에서는 카카오톡만 고를 수 있다 — app은 설치하는 앱이 생기면 쓴다 */
+  channel: "kakao" | "app";
+  /** 받는 사람. guardian은 보호자를 등록했을 때만 */
+  to: "self" | "guardian";
+  meals: Record<AlarmMeal, string>;
+  /** 손님이 직접 바꾼 시각 'HH:MM' — 바꾼 때만. 나머지는 식사 · 잠 시각과 복용 시점으로 셈한다 (src/rules/stage6/alarm.ts) */
+  manual: Partial<Record<DoseSlot, string>>;
+  guardian: AlarmGuardian | null;
+}
+/** 복용 기록 하나. no-answer = 그날 밤 12시까지 답이 없음. 아직 기다리는 때는 담지 않는다 */
+export interface IntakeRecord {
+  /** 며칠째 (수령일 = 1) */
+  day: number;
+  slot: DoseSlot;
+  result: "taken" | "no-answer";
+}
+
+/** '설정 바꾸기'가 받는 것 — 바꾼 것만 */
+export interface SettingsChanges {
+  consents?: OptionalConsents;
+  alarm?: Partial<AlarmSettings>;
+}
+
 /** 약을 받은 지점 */
 export interface CourseStore {
   /** 찾아오는 곳 ('현대백화점 판교점 지하 1층') */
@@ -62,6 +120,8 @@ export interface Stage6CourseInfo {
   /** 1~4개, 순서 있음 */
   discomforts: ReportDiscomfort[];
   prescription: Prescription;
+  /** 복용법. 아직 정하지 않았으면 null — 상담 탭은 복약 안내서와 전화를 안내한다 */
+  dosing: Dosing | null;
   /** 담당 한약사 이름 */
   pharmacist: string;
   /** 첫 상담 날 'YYYY-MM-DD' */
@@ -82,6 +142,10 @@ export interface CourseInfo {
   answers: CourseAnswer[];
   /** 한약사에게 한 질문과 답, 새것부터 */
   questions: Question[];
+  /** 복용 시간 알림 설정. 아직 바꾼 적이 없으면 null — 꺼진 채로 시작한다 */
+  alarm: AlarmSettings | null;
+  /** 지금 약의 복용 기록 (알림톡의 '먹었어요'와 답 없음) */
+  intake: IntakeRecord[];
 }
 
 /** 동의 내역의 항목. guard = 보호자(법정대리인) 동의 */

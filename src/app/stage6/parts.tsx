@@ -1,6 +1,6 @@
 // 6단계 공용 부품 — 칸 · 단추 · 꼬리표 · 막대 · 스위치 (티켓 #138). 모양 값은 parts.css에 원문 줄 번호와 함께 있다.
 // 화면은 이 부품을 놓기만 한다. 쓰는 법은 각 부품의 설명, 모든 상태는 /stage6 (src/demo/stage6).
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from "react";
 import type { Overall } from "../../api/stage6";
 import "./tokens.css";
 import "./base.css";
@@ -27,7 +27,7 @@ export function S6Card({ grow, tone, gap, justify, className, children, ...rest 
 
 /** 칸 안 작은 이름표 14/600 (.h37-l) */
 export const CardLabel = ({ children }: { children: ReactNode }) => <p className="s6-label">{children}</p>;
-/** 칸 안 큰 글 (.h37-big). size xl = 24 (내 예약 시각) · dim = 16 옅게 ('잡힌 예약이 없어요') · glow = 화면 첫 큰 글 뒤 금빛 번짐 */
+/** 칸 안 큰 글 (.h37-big). size xl = 24 (내 예약 시각) · dim = 16 옅게 ('잡힌 예약이 없어요') · glow = 화면 첫 큰 글 뒤 푸른빛 번짐 */
 export const CardTitle = ({ size, glow, children }: { size?: "xl" | "dim"; glow?: boolean; children: ReactNode }) => (
   <p className={cx("s6-big", glow && "s6-glow")} data-size={size}>
     {children}
@@ -109,6 +109,19 @@ export const ScoreBar = ({ value, kind }: { value: number | null; kind: "home" |
  * 켜기 줄 — 줄 전체가 누르는 곳 (.h37-tg). compact = 동의 확인 칸이 있을 때 낮은 줄(38).
  * 켬 · 끔 모양은 하나뿐이다 — 사용자 결정(2026-12-22): 원문은 '글자 크게 보기'가 켜도 꺼진 모양이었다. 점검 알림 스위치의 켬 모양으로 맞춤
  */
+/** 켜기 줄과 같은 모양에 스위치 대신 '켜짐 ›' — 누르면 그 설정 화면으로 간다 (.f36-row) */
+export function OpenRow({ label, note, state, compact, onClick }: { label: string; note: string; state: string; compact?: boolean; onClick: () => void }) {
+  return (
+    <button type="button" className="s6-switch-row" data-compact={compact || undefined} onClick={onClick}>
+      <span className="s6-switch-text">
+        <b>{label}</b>
+        <small>{note}</small>
+      </span>
+      <span className="s6-open">{state} ›</span>
+    </button>
+  );
+}
+
 export function SwitchRow({ label, note, checked, onChange, compact, disabled }: { label: string; note?: string; checked: boolean; onChange: (next: boolean) => void; compact?: boolean; disabled?: boolean }) {
   return (
     <button type="button" role="switch" aria-checked={checked} aria-label={label} className="s6-switch-row" data-compact={compact || undefined} disabled={disabled} onClick={() => onChange(!checked)}>
@@ -122,6 +135,76 @@ export function SwitchRow({ label, note, checked, onChange, compact, disabled }:
     </button>
   );
 }
+
+// ── 접는 칸 · 고르기 · 시각 · 입력 (원문 v13.69R) ──
+
+/** 접는 칸 — 높이 44 테두리 줄을 누르면 아래에 내용이 펼쳐진다. 오른쪽 글은 '펼치기 ›' ↔ '접기' (details.h37-fold) */
+export function Fold({ label, open, onToggle, children }: { label: string; open: boolean; onToggle: (next: boolean) => void; children: ReactNode }) {
+  const id = useId();
+  return (
+    <div className="s6-fold">
+      <button type="button" className="s6-fold-head" aria-expanded={open} aria-controls={id} onClick={() => onToggle(!open)}>
+        {label}
+        <span aria-hidden="true">{open ? "접기" : "펼치기 ›"}</span>
+      </button>
+      <div id={id} hidden={!open}>
+        {open && children}
+      </div>
+    </div>
+  );
+}
+
+/** 둘 중 고르기 (.f36-ch). low = 받는 사람 줄의 낮은 단추 (.f36-to) */
+export function ChoicePair<T extends string>({ label, options, value, onChange, low, disabled }: { label: string; options: readonly { value: T; label: string }[]; value: T; onChange: (v: T) => void; low?: boolean; disabled?: boolean }) {
+  return (
+    <div className="s6-pair" role="group" aria-label={label} data-low={low || undefined}>
+      {options.map((o) => (
+        <button key={o.value} type="button" aria-pressed={o.value === value} disabled={disabled} onClick={() => onChange(o.value)}>
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** 시각 − / + 단추 (.f36-pm) — 한 번에 10분. 넘길 수 없는 쪽(canEarlier · canLater)은 막힌다 */
+export function TimeStepper({ label, time, onStep, canEarlier = true, canLater = true, disabled }: { label: string; time: string; onStep: (minutes: -10 | 10) => void; canEarlier?: boolean; canLater?: boolean; disabled?: boolean }) {
+  return (
+    <span className="s6-stepper" role="group" aria-label={`${label} 시각`}>
+      <button type="button" aria-label={`${label} 10분 앞당기기`} disabled={disabled || !canEarlier} onClick={() => onStep(-10)}>
+        −
+      </button>
+      <output>{time}</output>
+      <button type="button" aria-label={`${label} 10분 늦추기`} disabled={disabled || !canLater} onClick={() => onStep(10)}>
+        +
+      </button>
+    </span>
+  );
+}
+
+/** 한 줄 입력칸 — 원문에 없는 칸(보호자 등록)이라 원문 질문 칸(#kq textarea)의 글자 · 여백 · 밑줄을 그대로 쓴다. 사용자 결정(2026-12-28) */
+export function S6Field({ label, error, ...input }: { label: string; error?: string } & Omit<InputHTMLAttributes<HTMLInputElement>, "id" | "className">) {
+  const id = useId();
+  return (
+    <div className="s6-field">
+      <label htmlFor={id}>{label}</label>
+      <input id={id} aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-e` : undefined} {...input} />
+      {error && (
+        <p id={`${id}-e`} role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** 새로 생긴 항목 앞의 점 (.f49n b::before) */
+export const NewDot = () => (
+  <>
+    <i className="s6-newdot" aria-hidden="true" />
+    <span className="ui-visually-hidden">새로 생긴 항목 </span>
+  </>
+);
 
 // ── 끝 · 알림 ──
 

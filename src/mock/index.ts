@@ -11,6 +11,7 @@ import { createBookingMock, type BookingDemo } from "./booking";
 import { createCheckMock } from "./check";
 import type { MockContext } from "./context";
 import { createCourseMock, type CourseDemo } from "./course";
+import { createSettingsMock, type SettingsDemo } from "./settings";
 import { browserStore, memoryStore, type MockStore } from "./store";
 
 export { DEMO_PICKUP_PRESETS, type PickupInput } from "./course";
@@ -21,7 +22,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * 시연 페이지가 쓰는 상담실 흉내 동작. 영역 파일이 자기 동작 묶음(예: BookingDemo)을 만들고 여기에 & 로 잇는다.
  * 데이터를 바꾸는 동작은 화면에 보일 결과 글을 돌려주고, 끝에 ctx.notify()로 화면을 다시 불러오게 한다.
  */
-export interface DemoControls extends BookingDemo, CourseDemo, AskDemo {
+export interface DemoControls extends BookingDemo, CourseDemo, AskDemo, SettingsDemo {
   /** 저장된 데이터를 모두 지우고 시계도 처음으로 */
   reset(): void;
   /** 시계를 days일 앞으로 */
@@ -68,6 +69,7 @@ export function createMock(store: MockStore, base: () => Date): Mock {
   const bookingMock = createBookingMock(ctx);
   const courseMock = createCourseMock(ctx);
   const askMock = createAskMock(ctx);
+  const settingsMock = createSettingsMock(ctx, courseMock.document);
   const checkMock = createCheckMock(ctx, { bookings: bookingMock.mine });
 
   const server: ServerApi = {
@@ -78,7 +80,7 @@ export function createMock(store: MockStore, base: () => Date): Mock {
     submitCheck: checkMock.submitCheck,
     changeTarget: bookingMock.changeTarget,
   };
-  const course: CourseApi = { ...courseMock.api.course, ...createAnswerMock(ctx, courseMock.document), ...askMock.api };
+  const course: CourseApi = { ...courseMock.api.course, ...createAnswerMock(ctx, courseMock.document), ...askMock.api, ...settingsMock.api };
   // 휴대폰 안 층도 같은 저장소를 쓴다 (키가 겹치지 않는다 — 시연 '처음으로'가 둘 다 지운다). 전달 뒤에는 휴대폰 안 층만 자기 저장소를 쓴다
   const api = createClient({ server, course }, store, clock.now);
 
@@ -86,6 +88,7 @@ export function createMock(store: MockStore, base: () => Date): Mock {
     ...bookingMock.demo,
     ...courseMock.demo,
     ...askMock.demo,
+    ...settingsMock.demo,
     reset: () => {
       store.clear();
       notify();

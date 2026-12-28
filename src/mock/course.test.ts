@@ -58,7 +58,7 @@ describe("복약 문서 (course.info)", () => {
     expect(Object.keys(info!.course.prescription).sort()).toEqual(["date", "form", "herbs"]);
     for (const h of info!.course.prescription.herbs) expect(Object.keys(h).every((k) => k === "name" || k === "raised")).toBe(true);
     expect(Object.keys(info!.course).sort()).toEqual(
-      ["age", "checks", "days", "discomforts", "doses", "firstVisit", "form", "id", "name", "pharmacist", "prescription", "sex", "startDate", "store", "timing"],
+      ["age", "checks", "days", "discomforts", "doses", "dosing", "firstVisit", "form", "id", "name", "pharmacist", "prescription", "sex", "startDate", "store", "timing"],
     );
     // '…산 · …탕 · …환' 꼴의 처방 이름 (제형 '탕' 한 글자 · '탕약'은 아니다)
     expect(JSON.stringify(info)).not.toMatch(/[가-힣]{2,}(산|탕|환|음)"/);
@@ -118,7 +118,7 @@ describe("수령 완료 → 그 상담 예약은 '완료'", () => {
 describe("새로 수령하면 앞 복약의 기록을 넘기지 않는다", () => {
   it("앞 복약의 3일째 답이 비고, 새 복약의 3일째 점검을 보낼 수 있다", async () => {
     const { api, demo } = createMemoryMock({ now: MON });
-    const day3 = { kind: "check-in", day: 3, scores: [5, 5], overall: "same", safety: { new: false, dia: false, med: false } } as const;
+    const day3 = { kind: "check-in", day: 3, scores: [5, 5], overall: "same", onTime: "mostly", safety: { new: false, dia: false, med: false } } as const;
     demo.completePickup({ preset: "tang-2", days: 14, receivedOn: "2026-11-24" });
     await api.course.answer({ ...day3, scores: [5, 5] });
     demo.completePickup({ preset: "tang-2", days: 14, receivedOn: "2026-12-12" }); // 오늘 3일째

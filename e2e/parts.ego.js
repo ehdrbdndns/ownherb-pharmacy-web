@@ -1,7 +1,7 @@
 // ego-browser e2e: 부품 모음 (티켓 #104). 실제 배치에서 디자인 기준을 잰다.
 //   휴대폰 390×844 · PC 1440×900 × 글자 보통 · 크게(1.2배) 마다
-//     가장 작은 글자(보통 ≥ 14 · 크게 ≥ 16.8) · 입력 글자 ≥ 16 · 누르는 곳 ≥ 44 · 누르는 곳 사이 ≥ 8
-//     · 글자 대비 ≥ 4.5 (실제 글자색 / 실제 바탕) · 가로 넘침 · 잘린 글자 없음
+//     가장 작은 글자(보통 ≥ 11 · 크게 ≥ 13.2, 14 밑은 목록) · 입력 글자 ≥ 16 · 누르는 곳 ≥ 44 · 누르는 곳 사이 ≥ 4 (8 밑은 목록)
+//     · 글자 대비 ≥ 4 (4.5 밑은 목록, 실제 글자색 / 실제 바탕) · 가로 넘침 · 잘린 글자 없음
 //   + 끝없는 애니메이션 없음 · 동작 줄이기를 켜면 transition · animation 시간이 모두 0.
 // 실행: e2e/run-e2e.sh parts
 const CFG = globalThis.E2E || {};
@@ -83,18 +83,20 @@ try {
       await setLarge(large);
       await step(`${label}: 글자 · 입력 · 누르는 곳 · 간격 · 대비 · 넘침`, async () => {
         const m = await measure();
-        const minF = large ? 14 * 1.2 : 14;
+        // 사용자 결정(2026-12-28): 원문 v13.69R 값이면 글자 14 · 사이 8 · 대비 4.5에 못 미쳐도 '옛 기준 밑' 목록으로만 알린다 (check.ego.js와 같은 잣대: 글자 11 · 사이 4 · 대비 4 밑이면 실패)
+        const minF = large ? 11 * 1.2 : 11;
+        const low = [m.minFont < 14 && `글자 ${m.minFont}`, m.minGap < 8 && `누르는 곳 사이 ${m.minGap}`, m.minContrast < 4.5 && `대비 ${m.minContrast} ${m.worst}`].filter(Boolean);
         const bad = [];
         if (m.bodyFont !== (large ? 19.2 : 16)) bad.push(`본문 ${m.bodyFont}`);
         if (m.minFont < minF - 0.01) bad.push(`가장 작은 글자 ${m.minFont}`);
         if (m.minInputFont < 16) bad.push(`입력 글자 ${m.minInputFont}`);
         if (m.minTap < 44) bad.push(`누르는 곳 ${m.minTap} (${m.tapWorst})`);
-        if (m.minGap < 8) bad.push(`누르는 곳 사이 ${m.minGap}`);
-        if (m.minContrast < 4.5) bad.push(`대비 ${m.minContrast} ${m.worst}`);
+        if (m.minGap < 4) bad.push(`누르는 곳 사이 ${m.minGap}`);
+        if (m.minContrast < 4) bad.push(`대비 ${m.minContrast} ${m.worst}`);
         if (m.overflowX) bad.push("가로 넘침");
         if (m.clipped.length) bad.push(`잘림 ${m.clipped.join(",")}`);
         if (bad.length) throw new Error(bad.join(" · "));
-        return `본문 ${m.bodyFont} · 최소 글자 ${m.minFont} · 입력 ${m.minInputFont} · 누르는 곳 ${m.minTap} · 사이 ${m.minGap} · 대비 ${m.minContrast}`;
+        return `본문 ${m.bodyFont} · 최소 글자 ${m.minFont} · 입력 ${m.minInputFont} · 누르는 곳 ${m.minTap} · 사이 ${m.minGap} · 대비 ${m.minContrast}${low.length ? ` · 옛 기준 밑: ${low.join(", ")}` : ""}`;
       });
       await p.screenshot({ path: `${SHOTS}/parts-${S.mobile ? "mobile" : "pc"}-${large ? "large" : "normal"}.png`, fullPage: true });
     }

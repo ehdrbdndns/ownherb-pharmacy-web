@@ -1,7 +1,8 @@
-// 6단계 상담 탭 (티켓 #140) — 원문 v13.37R H37.cs :61781-61804 · CSS :61853-61889 · :61951-61958. 모양 값은 consult.css.
+// 6단계 상담 탭 (티켓 #140) — 원문 v13.69R H37.cs :62028-62056 · 다 드신 뒤 접기 :63790-63826. 모양 값은 consult.css.
 // 자료와 동작은 모두 밖에서 받는다 (앱에 잇는 곳은 ../CourseTabs.tsx). 처방 이름은 자료에도 화면에도 없다 — 늘 '맞춤 한약'.
 import { useId, useState } from "react";
-import type { CourseStore, Prescription } from "../../../api/stage6";
+import type { CourseStore, Dosing, Prescription } from "../../../api/stage6";
+import { dosingLines, dosingRows } from "../../../rules/stage6/dosing";
 import { shortDate } from "../../../rules/stage6/home";
 import { CardLabel, CardNote, CardRow, CardTitle, GoldButton, S6Card, S6Frame, SmallButton, TabHead, TextButton } from "..";
 import "./consult.css";
@@ -21,8 +22,10 @@ export interface ConsultViewProps {
   /** 아직 받은 처방이 없으면 null */
   prescription: Prescription | null;
   supplyDays: number;
-  /** 탕약 복용법 (rules/stage6/consult.ts tangDose) */
-  dose: { times: string; when: string };
+  /** 한약사가 정한 복용법. 아직 없으면 null */
+  dosing: Dosing | null;
+  /** 약을 다 드셨나 — 맨 위에 안내가 나오고 복용법은 접힌다 */
+  finished: boolean;
   /** 담당 한약사 이름 ('박○○') */
   pharmacist: string;
   /** 가장 최근 문의 하나 */
@@ -39,19 +42,29 @@ export interface ConsultViewProps {
   onAsk: () => void;
   /** 약재를 펼친 채 시작 */
   defaultHerbsOpen?: boolean;
+  /** 다 드신 뒤의 복용법을 펼친 채 시작 */
+  defaultDoseOpen?: boolean;
 }
 
-export function ConsultView({ prescription, supplyDays, dose, pharmacist, question, pastCount = 0, pastNew = false, onPast, store, askLate = false, onAsk, defaultHerbsOpen = false }: ConsultViewProps) {
+export function ConsultView({ prescription, supplyDays, dosing, finished, pharmacist, question, pastCount = 0, pastNew = false, onPast, store, askLate = false, onAsk, defaultHerbsOpen = false, defaultDoseOpen = false }: ConsultViewProps) {
+  const dose = prescription && <DoseCard form={prescription.form} dosing={dosing} {...store} />;
+  const done = finished && !!prescription;
   return (
     <S6Frame pad="tab" tab="/consult">
       <TabHead title="상담" side={prescription ? `${pharmacist} 한약사` : undefined} />
+      {done && (
+        <S6Card className="s6-consult-fin">
+          <CardLabel>다 드셨어요</CardLabel>
+          <CardNote>이어 드실지 한약사와 상담해요 · 궁금한 점은 아래에 남겨 주세요</CardNote>
+        </S6Card>
+      )}
       {prescription ? <PrescriptionCard rx={prescription} supplyDays={supplyDays} pharmacist={pharmacist} defaultOpen={defaultHerbsOpen} /> : (
         <S6Card>
           <CardLabel>내 약처방</CardLabel>
           <CardTitle size="dim">아직 받은 처방이 없어요</CardTitle>
         </S6Card>
       )}
-      {prescription && <DoseCard tang={prescription.form === "탕"} dose={dose} {...store} />}
+      {!done && dose}
       <S6Card grow>
         <CardLabel>나의 문의 · 한약사 답변</CardLabel>
         {question ? <LatestQuestion q={question} /> : <CardNote>아직 문의가 없어요 · {askLate ? `${store.hours}에` : "2시간 안에"} 답해 드려요</CardNote>}
@@ -64,6 +77,12 @@ export function ConsultView({ prescription, supplyDays, dose, pharmacist, questi
           </button>
         )}
       </S6Card>
+      {done && (
+        <details className="s6-fold" open={defaultDoseOpen}>
+          <summary>복용법 · 주의사항 다시 보기</summary>
+          {dose}
+        </details>
+      )}
       <GoldButton onClick={onAsk}>질문 쓰기</GoldButton>
     </S6Frame>
   );
@@ -100,9 +119,9 @@ function PrescriptionCard({ rx, supplyDays, pharmacist, defaultOpen }: { rx: Pre
   );
 }
 
-/** 복용법 · 주의사항 (:61794-61796) — 탕이 아니면 복약 안내서 안내와 전화만 */
-function DoseCard({ tang, dose, branch, tel }: { tang: boolean } & Pick<ConsultViewProps, "dose"> & ConsultViewProps["store"]) {
-  if (!tang)
+/** 복용법 · 주의사항 — 한약사가 정한 값 (원문 v13.69R :62044). 정한 복용법이 없으면 복약 안내서 안내와 전화만 */
+function DoseCard({ form, dosing, branch, tel }: { form: Prescription["form"]; dosing: Dosing | null } & ConsultViewProps["store"]) {
+  if (!dosing)
     return (
       <S6Card>
         <CardLabel>복용법 · 주의사항</CardLabel>
@@ -112,8 +131,8 @@ function DoseCard({ tang, dose, branch, tel }: { tang: boolean } & Pick<ConsultV
         </SmallButton>
       </S6Card>
     );
-  // 하루 세 번부터의 글은 원문에 없는 우리 글이라 '식후 30분'을 한 줄에 붙여 둔다 ('분'만 다음 줄로 떨어지지 않게). 원문 글인 하루 두 번은 그대로
-  const keep = dose.when.split(" · ").length > 2;
+  const { times, how } = dosingLines(dosing, form);
+  const rows = dosingRows(dosing);
   return (
     <S6Card>
       <CardRow>
@@ -122,16 +141,18 @@ function DoseCard({ tang, dose, branch, tel }: { tang: boolean } & Pick<ConsultV
           전화하기
         </SmallButton>
       </CardRow>
-      <div className="s6-consult-dose">
-        <div>
-          <b>{dose.times}</b>
-          <span data-keep={keep || undefined}>{keep ? dose.when.replace(/ (?=\d+분)/g, "\u00a0") : dose.when}</span>
-        </div>
-        <div>
-          <b>1팩 100ml</b>
-          <span>냉장 보관 · 데워 드세요</span>
-        </div>
-      </div>
+      <p className="s6-consult-times">
+        <b>{times}</b>
+        <span>{how}</span>
+      </p>
+      <ul className="s6-consult-dose" data-count={rows.length} aria-label="드시는 때">
+        {rows.map((r) => (
+          <li key={r.slot}>
+            <b>{r.label}</b>
+            <span>{r.when}</span>
+          </li>
+        ))}
+      </ul>
       <ul className="s6-consult-warn">
         <li>설사 · 발진 · 속쓰림이 생기면 멈추고 연락 주세요</li>
         <li>다른 약과는 1~2시간 띄워 드세요</li>

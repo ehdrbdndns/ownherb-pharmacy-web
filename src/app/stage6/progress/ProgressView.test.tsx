@@ -7,7 +7,7 @@ import { ProgressView, type ProgressViewProps } from "./ProgressView";
 
 const face: ReportDiscomfort = { name: "아침 얼굴 붓기", pre: 9, consult: 9, bodyId: "0.7.0" };
 const belly: ReportDiscomfort = { name: "식후 더부룩", pre: null, consult: 3, bodyId: "2.3.0" };
-const check = (day: number, scores: number[], overall: "better" | "same" | "worse", missed?: { day: number; scores: number[] }): CourseAnswer => ({ kind: "check-in", day, scores, overall, safety: { new: false, dia: false, med: false }, ...(missed ? { missed } : {}) });
+const check = (day: number, scores: number[], overall: "better" | "same" | "worse", missed?: { day: number; scores: number[] }): CourseAnswer => ({ kind: "check-in", day, scores, overall, onTime: "mostly", safety: { new: false, dia: false, med: false }, ...(missed ? { missed } : {}) });
 const all = [check(3, [8, 2], "same"), check(7, [7, 1], "better"), check(21, [6, 0], "better")];
 
 const show = (p: Partial<ProgressViewProps> = {}) =>
@@ -28,7 +28,7 @@ it("맨 위: 점검마다 고른 전반 답 · 날 · 한마디", () => {
 it("점검에 답한 적이 없으면 '아직 점검 답이 없어요' — 리포트와 지도는 그대로 보이고, 첫 점검이 다음 점검이다", () => {
   show({ answers: [], today: 2 });
   expect(answers().getByText("아직 점검 답이 없어요")).toBeInTheDocument();
-  expect(screen.getByTestId("hero-after")).toHaveTextContent("상담 후아침 얼굴 붓기9/10전과 같음");
+  expect(screen.getByTestId("hero-after")).toHaveTextContent("상담 날아침 얼굴 붓기9/10전과 같음");
   for (const name of ["3일째 다음 점검", "7일째 아직", "뒤 7일 아직", "① 아침 얼굴 붓기: 상담 전 9, 상담 날 9"]) expect(screen.getByRole("img", { name })).toBeInTheDocument();
 });
 
@@ -72,7 +72,7 @@ it("불편 넷: 줄마다 점수를 화면 읽기로 들을 수 있고, 상담�
 it("첫 불편을 상담에서 새로 정했으면 상담 전 쪽은 비고 '전과 같음'도 없다", () => {
   show({ discomforts: [belly], answers: [], today: 2 });
   expect(screen.getByTestId("hero-before")).toBeEmptyDOMElement();
-  expect(screen.getByTestId("hero-after")).toHaveTextContent(/^상담 후식후 더부룩3\/10$/);
+  expect(screen.getByTestId("hero-after")).toHaveTextContent(/^상담 날식후 더부룩3\/10$/);
 });
 
 it("점수가 오르든 내리든 좋아졌다 · 나빠졌다는 판정이 없다", () => {

@@ -6,7 +6,7 @@ const D: ReportDiscomfort[] = [
   { name: "아침 얼굴 붓기", pre: 9, consult: 9, bodyId: "0.7.0" },
   { name: "식후 더부룩", pre: null, consult: 3, bodyId: "2.3.0" },
 ];
-const check = (day: number, scores: number[], overall: "better" | "same" | "worse" = "same", missed?: { day: number; scores: number[] }): CourseAnswer => ({ kind: "check-in", day, scores, overall, safety: { new: false, dia: false, med: false }, ...(missed ? { missed } : {}) });
+const check = (day: number, scores: number[], overall: "better" | "same" | "worse" = "same", missed?: { day: number; scores: number[] }): CourseAnswer => ({ kind: "check-in", day, scores, overall, onTime: "mostly", safety: { new: false, dia: false, med: false }, ...(missed ? { missed } : {}) });
 const map = (answers: CourseAnswer[], today: number) => progressMap({ discomforts: D, answers, checkDays: [3, 7, 21], supplyDays: 14, today });
 
 it("다 답한 손님: 상담 전 · 상담 날 · 3일째 · 7일째 · 뒤 7일, 줄마다 값 다섯", () => {

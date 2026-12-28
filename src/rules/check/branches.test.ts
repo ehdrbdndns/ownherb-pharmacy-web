@@ -31,6 +31,21 @@ describe("두 갈래 — 고민 분야로 시작", () => {
     inOrder(list, ["start", "goal", "goal-check", "deep:2.3.0", "body", "review"]); // 고른 증상 자세히는 한 화면 (사용자 결정 2026-12-21)
   });
 
+  it("물을 것이 없는 '고른 증상 자세히'는 앞으로도 뒤로도 지나간다 — 체크만 하는 칸 · 몸 그림에서 이미 답한 증상 (원문 v13.69R :63860)", () => {
+    const around = (a: CheckAnswers) => {
+      const list = ids({ answers: a, consented: true, today: TODAY });
+      const i = list.indexOf("goal-check");
+      return [list[i + 1], list[list.indexOf("body") - 1]]; // [다음]이 갈 곳 · 몸 그림에서 [이전]이 갈 곳
+    };
+    const none = withCell("dg.bloat");
+    none.body = { ...none.body, picks: {} };
+    expect(around(none)).toEqual(["body", "goal-check"]);
+    // 몸 그림에서 먼저 고르고 답한 증상을 분야 체크가 함께 켠 경우
+    const answered: CheckAnswers = { ...newAnswers(), ...WOMAN, start: "goal", goal: "소화" };
+    answered.body = { ...answered.body, regions: [2], picks: { "2.3.0": { since: 1, days: 2, intensity: 5 } } };
+    expect(around(answered)).toEqual(["body", "goal-check"]);
+  });
+
   it("분야를 고르기 전에는 분야 체크가 없다 (분야 카드에서 하나를 골라야 다음)", () => {
     const c = ctx({ ...WOMAN, start: "goal" });
     expect(ids(c)).toContain("goal");

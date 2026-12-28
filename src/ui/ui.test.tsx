@@ -70,9 +70,9 @@ describe("Chip 칩 (골라 켜고 끄기)", () => {
   it("켜지면 색 말고 표시(✓)도 보인다", async () => {
     render(<Pick />);
     const chip = screen.getByRole("button", { name: "소화" });
-    expect(chip).not.toHaveTextContent("✓");
+    expect(chip.querySelector(".ui-chip-mark svg")).toBeNull();
     await userEvent.click(chip);
-    expect(chip).toHaveTextContent("✓");
+    expect(chip.querySelector(".ui-chip-mark svg")).not.toBeNull();
   });
 });
 

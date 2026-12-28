@@ -3,7 +3,7 @@
 import { Fragment, useState, type ReactNode } from "react";
 import type { Overall } from "../../api/stage6";
 import {
-  AllNoButton, AnswerRow, CallButton, CardLabel, CardNote, CardRow, CardTitle, ConditionScore, DoneMark, FootButton, GoldButton, NUM, OverallChip, OverallPicker, PillButton, ProgressMap, ReportHero, ReportPaper, S6Card, S6Frame, S6Shell, S6Strip, S6Toast, ScoreBar, ScorePicker, SmallButton, StepFoot, StepProgress, StepQuestion, SwitchRow, TabHead, TextButton, YesNoPicker,
+  AllNoButton, AnswerRow, CallButton, CardLabel, CardNote, CardRow, CardTitle, ChoicePair, ConditionScore, DoneMark, Fold, FootButton, GoldButton, NewDot, NUM, OverallChip, OverallPicker, PillButton, ProgressMap, ReportHero, ReportPaper, S6Card, S6Field, S6Frame, S6Shell, S6Strip, S6Toast, ScoreBar, ScorePicker, SmallButton, StepFoot, StepProgress, StepQuestion, SwitchRow, TabHead, TextButton, TimeStepper, YesNoPicker,
 } from "../../app/stage6";
 import { answeredChecks, checkDayLabel, progressMap } from "../../rules/stage6/progress";
 import { demoCustomer, variants, type Stage6Fixture } from "./fixtures";
@@ -42,6 +42,45 @@ export function PartsBoard() {
           <PillButton>기록하기</PillButton>
           <PillButton disabled>기록하기</PillButton>
           <PillButton quiet>홈으로</PillButton>
+        </Cell>
+        <Cell name="접는 칸: 접음 · 펼침">
+          {[false, true].map((start) => (
+            <Pick key={String(start)} start={start}>
+              {(open, set) => (
+                <Fold label="복용법 · 주의사항 다시 보기" open={open} onToggle={set}>
+                  <S6Card>
+                    <CardNote>데워서 · 냉장 보관</CardNote>
+                  </S6Card>
+                </Fold>
+              )}
+            </Pick>
+          ))}
+        </Cell>
+        <Cell name="둘 중 고르기: 고름 · 안 고름 · 막힘">
+          {[false, true].map((off) => (
+            <Pick key={String(off)} start="kakao">
+              {(v, set) => <ChoicePair label="받는 방법" options={[{ value: "kakao", label: "카카오톡 알림톡" }, { value: "app", label: "앱 알림" }]} value={v} onChange={set} disabled={off} />}
+            </Pick>
+          ))}
+          <Pick start="me">{(v, set) => <ChoicePair low label="받는 사람" options={[{ value: "me", label: "본인" }, { value: "guard", label: "보호자" }]} value={v} onChange={set} />}</Pick>
+        </Cell>
+        <Cell name="시각 −/+: 보통 · 끝에 닿음 · 막힘">
+          <TimeStepper label="아침" time="07:30" onStep={none} />
+          <TimeStepper label="아침" time="05:00" canEarlier={false} onStep={none} />
+          <TimeStepper label="아침" time="07:30" disabled onStep={none} />
+        </Cell>
+        <Cell name="입력칸: 빈칸 · 적음 · 틀림 · 막힘">
+          <S6Field label="이름" placeholder="예: 김지수" />
+          <S6Field label="이름" defaultValue="김지수" />
+          <S6Field label="휴대폰 번호" defaultValue="010" error="휴대폰 번호를 끝까지 넣어 주세요" />
+          <S6Field label="이름" defaultValue="김지수" disabled />
+        </Cell>
+        <Cell name="새 항목 점: 있음 · 없음">
+          <p>
+            <NewDot />
+            선택 · 카카오 계정 정보 제공
+          </p>
+          <p>선택 · 복약 점검 알림톡 받기</p>
         </Cell>
         <Cell name="전화 단추">
           <CallButton href="tel:0317000000" note="10:30~20:00 · 한약사가 받아요">

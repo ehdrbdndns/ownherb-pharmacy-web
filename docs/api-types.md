@@ -220,13 +220,13 @@ type QuestionCategory = "how" | "side" | "drug" | "life" | "order" | "etc";
 
 ### `CourseApi`
 
-6단계 복약 중 — 서버 함수 넷 (#137): 복약 정보 받기 · 답 보내기 · 질문 보내기 · 선택 동의 바꾸기
+6단계 복약 중 — 서버 함수 넷 (#137): 복약 정보 받기 · 답 보내기 · 질문 보내기 · 설정 바꾸기
 
 | 함수 | 입력 | 출력 | 설명 |
 |---|---|---|---|
-| `info` | 없음 | `CourseInfo \| null` | 복약 정보 받기 (#145): 복약 문서 · 점검과 지금 컨디션 기록 · 질문과 답을 한 번에. 수령 완료 전이면 null. 처방 이름은 담지 않는다 |
+| `info` | 없음 | `CourseInfo \| null` | 복약 정보 받기 (#145): 복약 문서(복용법 포함) · 점검과 지금 컨디션 기록 · 질문과 답 · 복용 시간 알림 설정 · 복용 기록을 한 번에. 수령 완료 전이면 null. 처방 이름은 담지 않는다 |
 | `answer` | `answer: CourseAnswer` | `{ contact: boolean }` | 답 보내기 (#146): 점검 또는 지금 컨디션. contact = 연락 필요(안전 확인에 '예'가 있거나 전반 답이 '불편해졌어요') — 서버가 정한다. 지금 컨디션은 늘 false. 덜 답했거나 점수가 0~10을 벗어나거나 없는 점검 날이면 ApiError("invalid-input"), 이미 답했거나 아직 오지 않은 점검 · 수령 완료 전이면 ApiError("conflict"). 단, 이미 받은 것과 똑같은 점검 답을 다시 보내면(저장됐는데 응답을 못 받음) 오류 대신 처음과 같은 결과를 주고, 또 남기지 않는다 |
-| `setConsents` | `changes: OptionalConsents` | `void` | 선택 동의 바꾸기 (#146 · 사용자 결정(2026-12-23)) — 바꾼 항목만 온다: 점검 알림톡 · 점검 기록 저장 · 본사 제공 · 광고 · 건강 앱 · 카카오. 앞서 받은 값(체크와 함께 온 앱 동의)을 바꾼다. 수령 완료 전에도 받는다. 체크를 보내지 않고 약을 받은 손님은 앱을 처음 열 때 고른 선택 동의 5개가 한 번에 온다. 연결 전이면 ApiError("not-linked"). 화면은 link.updateOptional · link.saveCourseConsents를 부르고, 휴대폰 안 층이 이 함수를 부른다 |
+| `changeSettings` | `changes: SettingsChanges` | `void` | 설정 바꾸기 (사용자 결정(2026-12-28): 옛 '선택 동의 바꾸기'를 넓혔다) — 선택 동의(consents)와 복용 시간 알림(alarm) 가운데 바꾼 것만 온다. 받지 못하면 화면이 앞 값으로 돌아간다. alarm: 앞 설정에 덮어쓴다(manual · meals · guardian은 통째로). 복용법이 없는데 켜거나, 보호자 없이 받는 사람이 보호자거나, 번호가 휴대폰 꼴이 아니면 ApiError("invalid-input"), 약을 받기 전이면 ApiError("conflict"). 새 약에서 없어진 때의 manual은 서버가 버린다. consents (#146 · 사용자 결정(2026-12-23)): 점검 알림톡 · 점검 기록 저장 · 본사 제공 · 광고 · 건강 앱 · 카카오. 앞서 받은 값(체크와 함께 온 앱 동의)을 바꾼다. 수령 완료 전에도 받는다. 체크를 보내지 않고 약을 받은 손님은 앱을 처음 열 때 고른 선택 동의 5개가 한 번에 온다. 연결 전이면 ApiError("not-linked"). 화면은 link.updateOptional · link.saveCourseConsents를 부르고, 휴대폰 안 층이 이 함수를 부른다 |
 | `ask` | `input: { cat: QuestionCategory; text: string }` | `Question` | 한약사에게 질문 보내기. 분야를 안 골랐거나 내용이 비었거나 500자가 넘으면 ApiError("invalid-input"), 복약 중이 아니면 ApiError("conflict") |
 
 ### `PharmacyApi`
@@ -496,12 +496,20 @@ type Overall = "better" | "same" | "worse";
 type SafetyKey = "new" | "dia" | "med" | "pg";
 ```
 
+### `OnTime`
+
+정해진 때에 챙겨 드셨나: 대체로 그랬어요 · 가끔 달랐어요 · 자주 달랐어요. 연락 필요를 정하는 데는 쓰지 않는다
+
+```ts
+type OnTime = "mostly" | "sometimes-off" | "often-off";
+```
+
 ### `CourseAnswer`
 
 답 하나 (점검 또는 지금 컨디션). scores는 리포트 불편 순서대로 0~10
 
 ```ts
-type CourseAnswer = | { kind: "check-in"; day: number; scores: number[]; overall: Overall; /** 물은 것은 모두 있어야 한다 */ safety: Partial<Record<SafetyKey, boolean>>; /** 바로 앞 점검을 놓쳤을 때만 — 점수만 있고 전반 답은 없다 */ missed?: { day: number; scores: number[] }; } | { kind: "condition"; scores: number[] };
+type CourseAnswer = | { kind: "check-in"; day: number; scores: number[]; overall: Overall; /** 정한 때에 먹었나 — 점검마다 꼭 묻는다 (놓친 점검 채우기에서는 묻지 않는다) */ onTime: OnTime; /** 물은 것은 모두 있어야 한다 */ safety: Partial<Record<SafetyKey, boolean>>; /** 바로 앞 점검을 놓쳤을 때만 — 점수만 있고 전반 답은 없다 */ missed?: { day: number; scores: number[] }; } | { kind: "condition"; scores: number[] };
 ```
 
 ### `ReportDiscomfort`
@@ -525,6 +533,83 @@ type CourseAnswer = | { kind: "check-in"; day: number; scores: number[]; overall
 | `date` | `string` | 예 | 조제일 'YYYY-MM-DD' |
 | `herbs` | `{ name: string; raised?: boolean }[]` | 예 | raised = 늘린 약재 |
 
+### `DoseSlot`
+
+약을 먹는 때
+
+```ts
+type DoseSlot = "아침" | "점심" | "저녁" | "자기 전";
+```
+
+### `DoseTiming`
+
+한약사가 고르는 복용 시점 10가지
+
+```ts
+type DoseTiming = "식전 1시간" | "식전 30분" | "식사 직전" | "빈속 (기상 직후)" | "식후 바로" | "식후 30분" | "식후 1시간" | "식간 (식후 2시간)" | "자기 전 30분" | "시간 상관없음";
+```
+
+### `Dosing`
+
+복용법 — 상담에서 한약사가 정한다. 고객 웹은 읽기만 한다
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `slots` | `{ slot: DoseSlot; timing: DoseTiming }[]` | 예 | 때마다 정한 시점, 하루 1~4번 |
+| `amount` | `string` | 예 | 한 번 양 ('1팩 (100ml)' · '1포') |
+| `how` | `string` | 예 | 먹는 법 ('가볍게 데워서') |
+
+### `AlarmMeal`
+
+식사 · 잠 시각 'HH:MM' — 알림 시각을 셈하는 바탕
+
+```ts
+type AlarmMeal = "wake" | "breakfast" | "lunch" | "dinner" | "bed";
+```
+
+### `AlarmGuardian`
+
+복용 시간 알림을 대신 받는 보호자. 손님이 직접 등록하고 동의한다 (문자 인증 없음)
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `name` | `string` | 예 | — |
+| `relation` | `string` | 예 | 관계 ('딸') |
+| `phone` | `string` | 예 | 숫자만 (01012345678). 화면에는 이름과 관계만 보인다 |
+| `agreedAt` | `string` | 예 | '보호자께 제 복용 시간을 알리는 데 동의해요'를 체크하고 등록한 때 (ISO) |
+
+### `AlarmSettings`
+
+복용 시간 알림 설정. 알림톡은 앱이 닫혀 있을 때 서버가 보낸다
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `on` | `boolean` | 예 | — |
+| `channel` | `"kakao" \| "app"` | 예 | 받는 곳. 웹에서는 카카오톡만 고를 수 있다 — app은 설치하는 앱이 생기면 쓴다 |
+| `to` | `"self" \| "guardian"` | 예 | 받는 사람. guardian은 보호자를 등록했을 때만 |
+| `meals` | `Record<AlarmMeal, string>` | 예 | — |
+| `manual` | `Partial<Record<DoseSlot, string>>` | 예 | 손님이 직접 바꾼 시각 'HH:MM' — 바꾼 때만. 나머지는 식사 · 잠 시각과 복용 시점으로 셈한다 (src/rules/stage6/alarm.ts) |
+| `guardian` | `AlarmGuardian \| null` | 예 | — |
+
+### `IntakeRecord`
+
+복용 기록 하나. no-answer = 그날 밤 12시까지 답이 없음. 아직 기다리는 때는 담지 않는다
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `day` | `number` | 예 | 며칠째 (수령일 = 1) |
+| `slot` | `DoseSlot` | 예 | — |
+| `result` | `"taken" \| "no-answer"` | 예 | — |
+
+### `SettingsChanges`
+
+'설정 바꾸기'가 받는 것 — 바꾼 것만
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `consents` | `OptionalConsents` | 아니오 | — |
+| `alarm` | `Partial<AlarmSettings>` | 아니오 | — |
+
 ### `CourseStore`
 
 약을 받은 지점
@@ -544,6 +629,7 @@ type CourseAnswer = | { kind: "check-in"; day: number; scores: number[]; overall
 |---|---|---|---|
 | `discomforts` | `ReportDiscomfort[]` | 예 | 1~4개, 순서 있음 |
 | `prescription` | `Prescription` | 예 | — |
+| `dosing` | `Dosing \| null` | 예 | 복용법. 아직 정하지 않았으면 null — 상담 탭은 복약 안내서와 전화를 안내한다 |
 | `pharmacist` | `string` | 예 | 담당 한약사 이름 |
 | `firstVisit` | `string` | 예 | 첫 상담 날 'YYYY-MM-DD' |
 | `age` | `number \| null` | 예 | — |
@@ -567,6 +653,8 @@ type CourseDocument = Course & Stage6CourseInfo;
 | `course` | `CourseDocument` | 예 | — |
 | `answers` | `CourseAnswer[]` | 예 | 점검 · 지금 컨디션 기록, 보낸 순서 |
 | `questions` | `Question[]` | 예 | 한약사에게 한 질문과 답, 새것부터 |
+| `alarm` | `AlarmSettings \| null` | 예 | 복용 시간 알림 설정. 아직 바꾼 적이 없으면 null — 꺼진 채로 시작한다 |
+| `intake` | `IntakeRecord[]` | 예 | 지금 약의 복용 기록 (알림톡의 '먹었어요'와 답 없음) |
 
 ### `ConsentKey`
 

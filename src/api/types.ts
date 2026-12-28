@@ -7,7 +7,7 @@
 // 날짜는 한국 날짜 'YYYY-MM-DD', 시간은 'HH:MM' 글자로 주고받는다 (시간대 혼동을 막으려고 Date를 넘기지 않는다).
 import type { AppConsent, AppConsentInput, AppOptKey, CheckAnswers, CheckStatus } from "./check";
 import type { GuardianConsent } from "./guardian";
-import type { ConsentChanges, CheckInStage, CourseAnswer, CourseConsents, CourseDocument, CourseInfo, OptionalConsents } from "./stage6";
+import type { ConsentChanges, CheckInStage, CourseAnswer, CourseConsents, CourseDocument, CourseInfo, SettingsChanges } from "./stage6";
 
 export type * from "./check";
 export type * from "./guardian";
@@ -169,9 +169,9 @@ export interface Question {
   answer?: { text: string; by: string; answeredAt: string };
 }
 
-/** 6단계 복약 중 — 서버 함수 넷 (#137): 복약 정보 받기 · 답 보내기 · 질문 보내기 · 선택 동의 바꾸기 */
+/** 6단계 복약 중 — 서버 함수 넷 (#137): 복약 정보 받기 · 답 보내기 · 질문 보내기 · 설정 바꾸기 */
 export interface CourseApi {
-  /** 복약 정보 받기 (#145): 복약 문서 · 점검과 지금 컨디션 기록 · 질문과 답을 한 번에. 수령 완료 전이면 null. 처방 이름은 담지 않는다 */
+  /** 복약 정보 받기 (#145): 복약 문서(복용법 포함) · 점검과 지금 컨디션 기록 · 질문과 답 · 복용 시간 알림 설정 · 복용 기록을 한 번에. 수령 완료 전이면 null. 처방 이름은 담지 않는다 */
   info(): Promise<CourseInfo | null>;
   /**
    * 답 보내기 (#146): 점검 또는 지금 컨디션. contact = 연락 필요(안전 확인에 '예'가 있거나 전반 답이 '불편해졌어요') — 서버가 정한다. 지금 컨디션은 늘 false.
@@ -180,10 +180,12 @@ export interface CourseApi {
    */
   answer(answer: CourseAnswer): Promise<{ contact: boolean }>;
   /**
-   * 선택 동의 바꾸기 (#146 · 사용자 결정(2026-12-23)) — 바꾼 항목만 온다: 점검 알림톡 · 점검 기록 저장 · 본사 제공 · 광고 · 건강 앱 · 카카오. 앞서 받은 값(체크와 함께 온 앱 동의)을 바꾼다.
+   * 설정 바꾸기 (사용자 결정(2026-12-28): 옛 '선택 동의 바꾸기'를 넓혔다) — 선택 동의(consents)와 복용 시간 알림(alarm) 가운데 바꾼 것만 온다. 받지 못하면 화면이 앞 값으로 돌아간다.
+   * alarm: 앞 설정에 덮어쓴다(manual · meals · guardian은 통째로). 복용법이 없는데 켜거나, 보호자 없이 받는 사람이 보호자거나, 번호가 휴대폰 꼴이 아니면 ApiError("invalid-input"), 약을 받기 전이면 ApiError("conflict"). 새 약에서 없어진 때의 manual은 서버가 버린다.
+   * consents (#146 · 사용자 결정(2026-12-23)): 점검 알림톡 · 점검 기록 저장 · 본사 제공 · 광고 · 건강 앱 · 카카오. 앞서 받은 값(체크와 함께 온 앱 동의)을 바꾼다.
    * 수령 완료 전에도 받는다. 체크를 보내지 않고 약을 받은 손님은 앱을 처음 열 때 고른 선택 동의 5개가 한 번에 온다. 연결 전이면 ApiError("not-linked"). 화면은 link.updateOptional · link.saveCourseConsents를 부르고, 휴대폰 안 층이 이 함수를 부른다
    */
-  setConsents(changes: OptionalConsents): Promise<void>;
+  changeSettings(changes: SettingsChanges): Promise<void>;
   /** 한약사에게 질문 보내기. 분야를 안 골랐거나 내용이 비었거나 500자가 넘으면 ApiError("invalid-input"), 복약 중이 아니면 ApiError("conflict") */
   ask(input: { cat: QuestionCategory; text: string }): Promise<Question>;
 }

@@ -84,16 +84,18 @@ try {
         await setLarge(large);
         await step(`${S.name} ${id} · 글자 ${large ? "크게" : "보통"}: 기준`, async () => {
           const m = await measure();
-          const minF = large ? 14 * 1.2 : 14;
+          // 사용자 결정(2026-12-28): 원문 v13.69R 값이면 글자 14 · 사이 8 · 대비 4.5에 못 미쳐도 '옛 기준 밑' 목록으로만 알린다 (check.ego.js와 같은 잣대: 글자 11 · 사이 4 · 대비 4 밑이면 실패)
+          const minF = large ? 11 * 1.2 : 11;
+          const low = [m.minFont < 14 && `글자 ${m.minFont}`, m.minGap < 8 && `누르는 곳 사이 ${m.minGap}`, m.minContrast < 4.5 && `대비 ${m.minContrast} ${m.worst}`].filter(Boolean);
           const bad = [];
           if (m.minFont < minF - 0.01) bad.push(`가장 작은 글자 ${m.minFont}`);
           if (m.minTap < 44) bad.push(`누르는 곳 ${m.minTap} (${m.tapWorst})`);
-          if (m.minGap < 8) bad.push(`누르는 곳 사이 ${m.minGap}`);
-          if (m.minContrast < 4.5) bad.push(`대비 ${m.minContrast} ${m.worst}`);
+          if (m.minGap < 4) bad.push(`누르는 곳 사이 ${m.minGap}`);
+          if (m.minContrast < 4) bad.push(`대비 ${m.minContrast} ${m.worst}`);
           if (m.overflowX) bad.push("가로 넘침");
           if (m.clipped.length) bad.push(`잘림 ${m.clipped.join(",")}`);
           if (bad.length) throw new Error(bad.join(" · "));
-          return `최소 글자 ${m.minFont} · 누르는 곳 ${m.minTap} · 사이 ${m.minGap} · 대비 ${m.minContrast}`;
+          return `최소 글자 ${m.minFont} · 누르는 곳 ${m.minTap} · 사이 ${m.minGap} · 대비 ${m.minContrast}${low.length ? ` · 옛 기준 밑: ${low.join(", ")}` : ""}`;
         });
         if (!large) {
           // 전체 길이: 화면 높이를 내용 높이로 늘려 찍는다 (아래 고정 탭 · 붙는 '다음' 단추가 중간에 찍히지 않게)

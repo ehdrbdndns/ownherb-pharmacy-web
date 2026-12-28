@@ -2,7 +2,7 @@
 //   large-mobile · large-pc: 글자 크게로 6단계 화면을 하나도 빠짐없이 (리포트 불편 2개 · 4개, 새 예약, 긴 질문과 답, 창 · 서랍 · 알림 글까지)
 //   failure: 보내기 실패 — 휴대폰 저장소가 한 번 거절하게 해서(앱 코드는 그대로) 점검 · 지금 컨디션 · 질문 · 알림 켜기의 까닭 글과 남은 답 · 다시 보내기
 //   child: 아이 손님 — 이름 · 나이 · 동의 내역의 보호자 줄 · 임신 질문 없음    woman: 여성 만 36세 — 임신 가능성 질문 · '예' → 직접 연락
-//   three: 하루 3번 탕약(상담 탭 '하루 3번 · 아침 · 점심 · 저녁') · 정(복약 안내서)
+//   three: 하루 3번 탕약(하루 4번 탕약 · 정 · 정한 복용법이 없는 약(복약 안내서)
 //   화면마다 재는 것은 course와 같다 (course/kit.mjs)
 // 실행: APP=http://127.0.0.1:5210 e2e/run-e2e.sh course-cases      일부만: COURSE_RUNS=large-mobile,child
 const CFG = globalThis.E2E || {};
@@ -40,7 +40,7 @@ const box = '[role="dialog"]';
 
 async function large(R) {
   const names = R.four ? ["① 아침마다 얼굴과 손발이 붓는 느낌", "② 식후 더부룩", "③ 자다가 자주 깨요", "④ 어깨 결림"] : D;
-  const n = names.length, total = n + 2;
+  const n = names.length, total = n + 3;
   await phase("약을 받은 손님 · 새 예약 → 내 정보에서 글자 크게 켜기", async () => {
     await start();
     if (R.four) {
@@ -55,6 +55,26 @@ async function large(R) {
     await K.flip("글자 크게 보기", true);
     await seen("내 정보");
   });
+  await phase("복용 시간 알림 · 식사 시각 · 보호자 칸 · 카카오톡", async () => {
+    await tap("복용 시간 알림", { starts: true });
+    await h1("복용 시간 알림");
+    await K.flip("알림 받기", true);
+    await seen("알림");
+    await tap("알림 시각", { starts: true });
+    await seen("알림 식사 시각");
+    await tap("다 됐어요");
+    await tap("보호자 등록");
+    await tap("등록하기");
+    await see("이름을 넣어 주세요");
+    await seen("알림 보호자 오류");
+    await tap("취소");
+    await tap("카카오톡으로 오는 모양 보기", { starts: true });
+    await see("알림톡 도착", box);
+    await seen("알림 카카오톡");
+    await tap("닫기", { scope: box });
+    await tap("뒤로");
+    await h1("내 정보");
+  });
   await phase("동의 내역 · 자세히 · 바뀐 기록 · 철회 창 · 저장 알림", async () => {
     await tap("동의 내역");
     await see("정보 동의 관리", ".s6-top");
@@ -67,8 +87,8 @@ async function large(R) {
     await see("철회하기", box);
     await seen("동의 철회 창");
     await tap("유지할게요");
-    await tap("선택 · 광고성 정보", { starts: true });
-    await tap("변경 1개 저장");
+    await tap("새로 생긴 항목 선택 · 광고성 정보", { starts: true });
+    await tap("바꾼 1개 저장");
     await see("저장했어요 · 통계·알림에 바로 반영돼요", ".s6-toast");
     await seen("동의 저장 알림");
     await see("바뀐 기록 2건");
@@ -116,6 +136,7 @@ async function large(R) {
     await h1(K.OVERALL);
     await seen("점검 전체 느낌");
     await K.chooseOverall("불편해졌어요", n + 1, total);
+    await K.chooseOnTime("자주 달랐어요", n + 2, total);
     await tap("모두 아니요");
     await seen("점검 안전 확인");
     await tap("보내기");
@@ -182,8 +203,8 @@ async function failure() {
     await start();
     await K.toDay(3);
     await K.openAnswer();
-    await choose(D[0], 8, 1, 4);
-    await choose(D[1], 2, 2, 4);
+    await choose(D[0], 8, 1, 5);
+    await choose(D[1], 2, 2, 5);
     await K.toSafety("비슷해요");
     await failNext("course.answers");
     await tap("보내기");
@@ -226,6 +247,42 @@ async function failure() {
     await survives();
     equal("새로 고친 뒤 점검 알림", await K.isOn("점검 알림 받기"), true);
   });
+  await phase("복용 시간 알림: 저장하지 못하면 앞의 값으로 돌아가고 알린다", async () => {
+    await tap("복용 시간 알림", { starts: true });
+    await h1("복용 시간 알림");
+    await K.demo("demo-fail-settings");
+    await tap("알림 받기", { role: "switch" });
+    await failed("알림 켜기 실패");
+    equal("되돌아간 알림", await K.isOn("알림 받기"), false);
+    await K.flip("알림 받기", true);
+    await survives();
+    equal("새로 고친 뒤", await K.isOn("알림 받기"), true);
+  });
+  await phase("보호자: 등록 → 바꾸기(번호는 비워 두면 그대로) → 지우기 → 받는 사람이 본인으로 돌아온다", async () => {
+    await tap("보호자 등록");
+    await K.write("이름", "이하늘");
+    await K.write("관계", "아들");
+    await K.write("휴대폰 번호", "01000001234");
+    await tap("보호자께 제 복용 시간을 알리는 데 동의해요", { role: "checkbox" });
+    await tap("등록하기");
+    await see("보호자께 · 아침 07:30 알림");
+    await tap("보호자 · 이하늘 (아들)");
+    await K.write("관계", "배우자");
+    await tap("보호자께 제 복용 시간을 알리는 데 동의해요", { role: "checkbox" }); // 바꿀 때도 다시 동의받는다
+    await seen("알림 보호자 바꾸기");
+    await tap("바꾸기");
+    await see("보호자 · 이하늘 (배우자)");
+    equal("저장된 번호", (await K.stored("course.alarm")).guardian.phone, "01000001234");
+    await tap("보호자 · 이하늘 (배우자)");
+    await tap("보호자 지우기");
+    await see("보호자 등록");
+    const a = await K.stored("course.alarm");
+    equal("지운 뒤", [a.to, a.guardian ?? null, a.on], ["self", null, true]);
+    await survives();
+    await gone("보호자께");
+    await tap("뒤로");
+    await h1("내 정보");
+  });
   await phase("긴 답변: 상담 탭에서 보통 글자로도 끝까지 보인다 (사용자 결정(2026-12-23))", async () => {
     const [q] = await K.stored("course.questions");
     const long = "커피는 하루 한 잔까지 괜찮아요. 다만 한약을 드시기 앞뒤 1시간은 피해 주세요. 속이 쓰리거나 잠이 잘 안 오면 며칠 쉬어 보시고, 그래도 그대로면 약 드시는 때를 바꿔 볼게요. 두근거림이 있으면 바로 멈추고 매장으로 전화 주세요.";
@@ -246,15 +303,15 @@ async function child() {
     await seen("홈");
     await K.toDay(3);
     await K.openAnswer();
-    await choose(D[0], 5, 1, 4);
-    await choose(D[1], 1, 2, 4);
+    await choose(D[0], 5, 1, 5);
+    await choose(D[1], 1, 2, 5);
     await K.toSafety("편해졌어요");
     await gone("임신");
     await tap("보내기");
     await see(NO_CONTACT);
     await tap("홈으로");
     await tab("내 정보");
-    await see("김하준· 5678 · 9세");
+    await see("김하준휴대폰 끝 5678 · 9세");
     await seen("내 정보");
   });
   await phase("동의 내역: 건강정보 다음에 받아 둔 '보호자(법정대리인) 동의' 줄 · 새로 고쳐도 그대로", async () => {
@@ -279,9 +336,10 @@ async function woman() {
     await start({ "check.sent": { "b-e2e": { bookingId: "b-e2e", kind: "sent", sentAt: now(), answers: { target: "self", birth, sex: "여" } } } });
     await K.toDay(3);
     await K.openAnswer();
-    await choose(D[0], 7, 1, 4);
-    await choose(D[1], 3, 2, 4);
-    await K.chooseOverall("비슷해요", 3, 4);
+    await choose(D[0], 7, 1, 5);
+    await choose(D[1], 3, 2, 5);
+    await K.chooseOverall("비슷해요", 3, 5);
+    await K.chooseOnTime("대체로 그랬어요", 4, 5);
     await see([K.SAFETY.pg, "'예'라면 바로 복용을 멈춰 주세요. 한약사에게 연락이 가요"]);
     for (const k of ["new", "dia", "med"]) await pick(K.SAFETY[k], "아니요");
     await off("보내기");
@@ -292,25 +350,43 @@ async function woman() {
     await see(CONTACT);
     await tap("홈으로");
     await tab("내 정보");
-    await see(["김지수· 5678 · 3", "세"]);
+    await see(["김지수휴대폰 끝 5678 · 3", "세"]);
   });
 }
 
 async function three() {
-  await phase("탕약 하루 3번: 상담 탭에 '하루 3번 · 아침 · 점심 · 저녁 식후 30분'", async () => {
+  await phase("탕약 하루 3번: 상담 탭에 횟수 · 한 번 양 · 때마다 정한 시점", async () => {
     await start({}, { preset: "tang-3" });
     await tab("상담");
-    await see(["맞춤 한약 탕", "하루 3번", "아침 · 점심 · 저녁 식후 30분"]);
-    await gone("하루 2번");
+    await see(["맞춤 한약 탕", "하루 3번 · 한 번에 1팩", "데워서 · 냉장 보관", "아침식후 30분점심식후 30분저녁식후 30분"]);
     await seen("상담 하루 3번");
-    await K.oneLine("식후 30분");
     await survives();
   });
-  await phase("정을 받은 손님: 탕 복용법 대신 복약 안내서와 전화", async () => {
+  await phase("탕약 하루 4번: 네 칸이 한 줄에", async () => {
+    await K.pickup({ preset: "tang-4" });
+    await see(["하루 4번 · 한 번에 1팩", "아침식전 1시간점심식사 직전저녁식간 (식후 2시간)자기 전잠들기 30분 전"]);
+    await seen("상담 하루 4번");
+    await tab("내 정보");
+    await tap("복용 시간 알림", { starts: true });
+    await see(["07:00", "12:25", "21:00", "22:30"]);
+    await seen("알림 하루 4번");
+    await tap("뒤로");
+    await h1("내 정보");
+    await tab("상담");
+  });
+  await phase("정: 정한 복용법 그대로 · 정한 복용법이 없으면 복약 안내서와 전화", async () => {
     await K.pickup({ preset: "jung-2" });
-    await see(["맞춤 한약 정", "받으실 때 드린 복약 안내서를 확인해 주세요", "판교점에 전화하기"]);
-    await gone(["하루 2번", "1팩 100ml"]);
+    await see(["맞춤 한약 정", "하루 2번 · 한 번에 1포", "미지근한 물과 함께"]);
+    await gone("냉장 보관");
     await seen("상담 정");
+    await K.pickup({ preset: "jung-2", noDosing: true });
+    await see(["받으실 때 드린 복약 안내서를 확인해 주세요", "판교점에 전화하기"]);
+    await gone("하루 2번");
+    await seen("상담 복용법 없음");
+    await tab("내 정보");
+    await tap("복용 시간 알림", { starts: true });
+    await see(["한약사가 복용법을 정하면 켤 수 있어요", "아직 정해진 복용 시간이 없어요"]);
+    await seen("알림 복용법 없음");
   });
 }
 

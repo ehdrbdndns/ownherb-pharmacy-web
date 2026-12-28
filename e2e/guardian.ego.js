@@ -5,7 +5,7 @@
 //          → (앱 동의는 연결 때 받음) '아이: 아이의 기본정보' · 저장된 답 대상 kid
 //   사용자 결정(2026-12-21): 보호자 휴대폰 문자 동의(요청 · 기다림 · 다시 보내기 · 시연 '보호자 동의함')는 뺐다 — 보호자가 곁에서 동의한다.
 //   PC:   본인 예약 → 대상 본인 그대로 → 생년월일이 만 10세 → 생년월일 아래 안내 → 보호자 동의 → [필수] 보호자 동의 체크 → 기본정보(앱 동의는 연결 때 받음) · 가운데 한 칸
-//   화면마다: 가장 작은 글자 ≥ 14 · 입력 글자 ≥ 16 · 누르는 곳 ≥ 44 · 누르는 곳 사이 ≥ 8 · 대비 ≥ 4.5 · 가로 넘침 없음
+//   화면마다: 가장 작은 글자 ≥ 11(원문 값, 14 밑은 목록) · 입력 글자 ≥ 16 · 누르는 곳 ≥ 44 · 누르는 곳 사이 ≥ 8 · 대비 ≥ 4.5 · 가로 넘침 없음
 // 실행: e2e/run-e2e.sh guardian   (다른 포트: APP=http://127.0.0.1:52xx)
 const CFG = globalThis.E2E || {};
 const APP = CFG.app || "http://127.0.0.1:5211";
@@ -108,11 +108,14 @@ const checkDesign = async (label) => {
   await p.waitForTimeout(300);
   const m = await measure();
   const bad = [];
-  if (m.minFont < 14) bad.push(`글자 ${m.minFont}`);
+  // 사용자 결정(2026-12-28): 원문 v13.69R 값이면 글자 14 · 사이 8 · 대비 4.5에 못 미쳐도 고치지 않고 '옛 기준 밑' 목록으로만 알린다(원문 값인지는 사람이 확인). 글자 11 · 누르는 곳 44 · 사이 4 · 대비 4 밑이면 실패
+  const low = [m.minFont < 14 && `글자 ${m.minFont}`, m.minGap < 8 && `누르는 곳 사이 ${m.minGap}`, m.minContrast < 4.5 && `대비 ${m.minContrast} ${m.worst}`].filter(Boolean);
+  if (low.length) console.log(`  · 옛 기준 밑 — ${label}: ${low.join(" · ")}`);
+  if (m.minFont < 11) bad.push(`글자 ${m.minFont}`);
   if (m.minInputFont !== null && m.minInputFont < 16) bad.push(`입력 글자 ${m.minInputFont}`);
   if (m.minTap < 44) bad.push(`누르는 곳 ${m.minTap} (${m.tapWorst})`);
-  if (m.minGap < 8) bad.push(`누르는 곳 사이 ${m.minGap}`);
-  if (m.minContrast < 4.5) bad.push(`대비 ${m.minContrast} ${m.worst}`);
+  if (m.minGap < 4) bad.push(`누르는 곳 사이 ${m.minGap}`);
+  if (m.minContrast < 4) bad.push(`대비 ${m.minContrast} ${m.worst}`);
   if (m.overflowX) bad.push("가로 넘침");
   if (bad.length) throw new Error(`${label}: ${bad.join(" · ")}`);
   return `글자 ${m.minFont} · 누르는 곳 ${m.minTap} · 사이 ${m.minGap} · 대비 ${m.minContrast}`;

@@ -2,52 +2,62 @@
    원문에서 잰 값이다. 지금 토큰(--color-* …)과 값이 같은 것은 새로 만들지 않고 그대로 쓴다. */
 .s6 {
   /* 바탕 · 칸 */
-  --s6-card: #134744;
-  --s6-card-once: #17504A;
-  --s6-chip: #1A5550;
-  --s6-call-bg: #F3EBDA1F;
-  --s6-cell-bg: #F3EBDA0F;
+  --s6-card: #173B67;
+  --s6-card-once: #1C426F;
+  --s6-chip: #1E4574;
+  --s6-call-bg: #EAF2F61F;
+  --s6-cell-bg: #EAF2F60F;
   --s6-tab-pill: #EAF3F5;
-  --s6-drawer: #1E4A47;
+  --s6-drawer: #25456E;
   --s6-shade: #00000099;
-  /* 금 */
-  --s6-gold: #C9A45C;
-  --s6-gold-ink: #0C2E2B;
-  --s6-gold-glow: #C9A45C59;
-  --s6-gold-soft: #C9A45C38;
-  --s6-raised: #E9D3A3;
-  --s6-icon-gold: #E2C489;
-  --s6-gold-tint: #D8B87824;
+  /* 강조(청록) — 이름의 gold는 옛 얼굴 때 이름 그대로 */
+  --s6-gold: #2F7D8B;
+  --s6-gold-ink: #FFFFFF;
+  --s6-gold-glow: #61A4B059;
+  --s6-gold-soft: #61A4B038;
+  --s6-herb-up: #E9D3A3;
+  --s6-raised: #9FCFD8;
+  --s6-gold-tint: #61A4B01A;
   /* 글자 */
   --s6-white: #FFFFFF;
   --s6-dim: #D9E2DE;
-  --s6-back: #9DB5AF;
-  --s6-note: #8FA9A2;
+  --s6-back: #F2F6F8;
+  --s6-note: #97A7B9;
+  --s6-link: #81B6C0;
+  --s6-note-once: #ACB9C7;
   --s6-safety-title: #9DA8B3;
   --s6-safety-sub: #9DA6AF;
+  --s6-safety-note: #8C9DB1;
+  --s6-done-note: #A1A8B0;
   --s6-caution: #F0C9A0;
-  --s6-ok-ink: #486A65;
+  --s6-ok-ink: #556B6F;
   --s6-ok-bg: #E4F6EE;
   /* 선 */
-  --s6-bar-line: #E9DFC91A;
-  --s6-box-line: #E9DFC926;
-  --s6-line12: #F3EBDA1F;
-  --s6-line16: #F3EBDA29;
-  --s6-line20: #F3EBDA33;
-  --s6-line22: #F3EBDA38;
-  --s6-gold35: #D8B87859;
-  --s6-gold42: #D8B8786B;
-  --s6-gold45: #D8B87873;
-  --s6-gold85: #D8B878D9;
+  --s6-bar-line: #DCE8EE1A;
+  --s6-box-line: #DCE8EE26;
+  --s6-line12: #EAF2F61F;
+  --s6-line16: #EAF2F629;
+  --s6-line20: #EAF2F633;
+  --s6-line22: #EAF2F638;
+  --s6-gold35: #61A4B059;
+  --s6-gold42: #61A4B06B;
+  --s6-gold45: #61A4B073;
+  --s6-gold85: #61A4B0D9;
+  --s6-box-ring: #9FCFD899;
+  --s6-fold-line: #9FCFD859;
+  --s6-pair-line: #DCE8EE38;
+  --s6-step-line: #DCE8EE40;
+  --s6-step-bg: #FFFFFF0F;
+  --s6-placeholder: #8293A6;
   --s6-alert-line: #E8A98EBF;
   /* 불편 강도 (주황) */
   --s6-score: #EE7447;
-  --s6-score-ink: #F39E7E;
+  --s6-score-ink: #F1906C;
   --s6-score-strong: #DE4F2C;
-  --s6-score-done: #F0845F;
+  --s6-score-done: #CB9D8E;
   --s6-score-chip: #F08259;
-  --s6-bar-off: #F3EBDA24;
-  --s6-bar-off-done: #F3EBDA26;
+  --s6-bar-off: #EAF2F624;
+  --s6-bar-off-done: #EAF2F626;
   /* 전반 답 */
   --s6-better-ink: #8FDCA6;
   --s6-better-bg: #5DBB7A2E;
@@ -55,16 +65,16 @@
   --s6-same-bg: #E2B84A2E;
   --s6-worse-ink: #F0A08C;
   --s6-worse-bg: #D9694F33;
-  --s6-better-line: #7FD39A;
+  --s6-better-line: #8CA694;
   --s6-better: #3F9A5B;
-  --s6-same-line: #E9C766;
+  --s6-same-line: #ACA285;
   --s6-same: #C19A2B;
-  --s6-worse-line: #E39A88;
+  --s6-worse-line: #B89D97;
   --s6-worse: #9E2A14;
   /* 스위치 · 끝 표시 */
-  --s6-switch-off: #2A5651;
+  --s6-switch-off: #2B4A72;
   --s6-done-checkin: #246979;
-  --s6-done-condition: #2B8A83;
+  --s6-done-condition: #61A4B0;
   /* 종이 (내 경과) */
   --s6-paper: #F5F1E8;
   --s6-paper-line: #E4DCCB;
@@ -81,7 +91,7 @@
   --s6-tag-pre-ink: #4A5B6B;
   --s6-tag-more: #E1EFEE;
   --s6-teal: #1F6F6F;
-  --s6-num: #196E6E;
+  --s6-num: #376770;
   --s6-pre-dot: #9AA7B3;
   --s6-future-dot: #B9B2A2;
 
@@ -107,14 +117,15 @@
   --font-size-x22: 22px;
   --font-size-x24: 24px;
   --font-size-x26: 26px;
+  --font-size-x34: 34px;
   --font-size-x30: 30px;
+  --s6-weight-medium: 500;
   --s6-weight-semi: 600;
   --s6-weight-bold: 700;
   --s6-weight-heavy: 800;
 
   /* 글꼴 (fonts.ts) — 600 이상이 진짜 굵은 파일로 그려지게 6단계만 다른 이름으로 싣는다. 종이(리포트)는 원문처럼 IBM Plex Sans KR */
-  --s6-font: "Noto Sans KR S6", sans-serif;
-  --s6-font-serif: "Noto Serif KR S6", "Nanum Myeongjo", "AppleMyungjo", serif;
+  --s6-font: "Noto Sans KR S6", "Noto Sans CJK KR", Pretendard, sans-serif; /* 뒤의 이름까지 원문 그대로 — ✓ 같은 기호가 같은 글꼴로 그려지게 */
   --s6-font-paper: "IBM Plex Sans KR", system-ui, sans-serif;
 
   /* 4의 배수가 아닌 치수 */
@@ -137,13 +148,16 @@
   --s6-px-31: 31px;
   --s6-px-34: 34px;
   --s6-px-38: 38px;
+  --s6-px-46: 46px;
   --s6-px-50: 50px;
   --s6-px-54: 54px;
   --s6-px-58: 58px;
   --s6-px-59: 59px;
   --s6-px-70: 70px;
+  --s6-px-74: 74px;
   --s6-px-78: 78px;
   --s6-px-110: 110px;
+  --s6-logo-w: 137.04px; /* 원문 137.016 — 1px 자리 반올림이 원문과 같은 쪽으로 가게 */
 
   /* 틀 */
   --s6-bar-h: 78px;
@@ -152,14 +166,21 @@
   /* 위 줄 둘째 줄 높이 — 원문은 숨긴 글 · ‹ 단추 · 제목이 자리를 잡는다 (로고 y 59.75 · 49.5 · 54.33) */
   --s6-top-second: 19.5px;
 
-  /* 금빛 번짐 (원문 :58045-58053 · :58216, 숨쉬기 .55~1의 가장 밝은 때 = 잰 때) */
-  --s6-glow-title: radial-gradient(circle, #D8B87838 0%, #D8B87814 42%, #D8B87800 70%);
-  --s6-glow-button: radial-gradient(circle, #D8B8784D 0%, #D8B8781F 38%, #D8B87800 70%);
+  /* 은은한 빛 (원문 :58045-58053 · :58216, 숨쉬기 .55~1의 가장 밝은 때 = 잰 때) */
+  --s6-glow-title: radial-gradient(circle, #61A4B038 0%, #61A4B014 42%, #61A4B000 70%);
+  --s6-glow-button: radial-gradient(circle, #61A4B04D 0%, #61A4B01F 38%, #61A4B000 70%);
   --s6-glow-size: 350px;
   --s6-glow-button-size: 326px;
   /* 켜진 단추 위아래 테두리의 빛 (:58219) */
+  --s6-gleam-on: "";
   --s6-gleam-size: 38% 1px;
-  --s6-gleam: linear-gradient(90deg, #E9CF9800, #F2DEAEF2, #E9CF9800);
+  --s6-gleam: linear-gradient(90deg, #9FCFD800, #BEE0E7F2, #9FCFD800);
+
+  /* 원문 무늬 그림 (바이트까지 같은 파일, brand.test.ts) */
+  --s6-art-rings: url("../brand/rings.svg");
+  --s6-art-card: url("../brand/card-rings.svg");
+  --s6-art-wave: url("../brand/wave.svg");
+  --s6-art-go: url("../brand/button-wave.svg");
 
   --s6-glow-still: 1;
 
@@ -171,11 +192,11 @@
   --s6-motion-pick: 0.28s cubic-bezier(0.3, 1.5, 0.5, 1);
   --s6-motion-check: 0.32s ease-out;
   --s6-motion-wash: 0.7s ease-out;
-  --s6-wash: radial-gradient(circle, rgba(233, 207, 152, 0.42) 0%, rgba(216, 184, 120, 0.16) 40%, rgba(216, 184, 120, 0) 68%);
+  --s6-wash: radial-gradient(circle, rgba(159, 207, 216, 0.42) 0%, rgba(97, 164, 176, 0.16) 40%, rgba(97, 164, 176, 0) 68%);
 }
 
 .s6 [data-second="back"] {
-  --s6-top-second: 40px;
+  --s6-top-second: 39px;
 }
 
 .s6 [data-second="title"] {
@@ -187,5 +208,17 @@
   .s6 {
     --s6-glow-still: 0.85;
     --s6-gleam: none;
+    --s6-gleam-on: none;
+    --s6-art-rings: url("../brand/rings-still.svg");
+    --s6-art-card: url("../brand/card-rings-still.svg");
+  }
+}
+
+/* 인쇄: 뒤 무늬는 찍지 않는다 */
+@media print {
+  .s6 {
+    --s6-art-rings: none;
+    --s6-art-wave: none;
+    --s6-art-card: none;
   }
 }

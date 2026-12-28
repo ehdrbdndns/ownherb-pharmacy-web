@@ -86,7 +86,7 @@
 }
 
 .s6-cond-head em {
-  color: var(--s6-gold);
+  color: var(--color-accent);
   font-weight: var(--s6-weight-bold);
 }
 
@@ -100,7 +100,7 @@
 .s6-cond-head small {
   flex: none;
   margin-left: auto;
-  color: var(--color-text-muted);
+  color: var(--s6-note);
 }
 
 /* 전반 답 */
@@ -180,7 +180,8 @@
 }
 
 .s6-allno[aria-pressed="true"] {
-  background: var(--color-accent);
+  border-color: var(--color-accent); /* 원문 v13.69R: 눌러도 테두리는 #61A4B0 */
+  background: var(--s6-gold);
   color: var(--color-on-accent);
 }
 
@@ -214,7 +215,7 @@
 
 .s6-yn small {
   display: block;
-  color: var(--s6-note);
+  color: var(--s6-safety-note);
 }
 
 .s6-yn-btns {
@@ -238,8 +239,8 @@
 }
 
 .s6-yn-btns button[aria-checked="true"][data-tone="no"] {
-  border-color: var(--color-accent);
-  background: var(--color-accent);
+  border-color: var(--s6-gold);
+  background: var(--s6-gold);
   color: var(--color-on-accent);
 }
 

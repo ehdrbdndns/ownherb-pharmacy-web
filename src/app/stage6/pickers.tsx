@@ -1,7 +1,7 @@
 // 6단계 고르기 부품 (티켓 #138): 0~10 점수 · 전반 답 · 아니요/예 · 모두 아니요. 모양 값은 pickers.css.
 // 원문은 하나씩 누르는 단추다. 모양은 그대로 두고 키보드만 더한다: Tab 한 번에 들어가 화살표 · Home · End로 고른다 (라디오 묶음).
 import { useRef, type KeyboardEvent, type ReactNode } from "react";
-import type { Overall } from "../../api/stage6";
+import type { OnTime, Overall } from "../../api/stage6";
 import { NUM, OVERALL_LABEL } from "./parts";
 import "./tokens.css";
 import "./base.css";
@@ -80,6 +80,15 @@ const OVERALLS: Opt<Overall>[] = (["better", "same", "worse"] as const).map((v) 
 
 /** 전반 답 셋 가운데 하나 (원문 .rp29o) */
 export const OverallPicker = ({ label, value, onChange }: { label: string; value: Overall | null; onChange: (v: Overall) => void }) => <Choices options={OVERALLS} value={value} onChange={onChange} label={label} className="s6-overall" />;
+
+const ON_TIMES: Opt<OnTime>[] = [
+  { value: "mostly", label: "대체로 그랬어요", tone: "better" },
+  { value: "sometimes-off", label: "가끔 달랐어요", tone: "same" },
+  { value: "often-off", label: "자주 달랐어요", tone: "worse" },
+];
+
+/** 정한 때 답 셋 가운데 하나 — 모양은 전반 답과 같다 (원문 .f35q) */
+export const OnTimePicker = ({ label, value, onChange }: { label: string; value: OnTime | null; onChange: (v: OnTime) => void }) => <Choices options={ON_TIMES} value={value} onChange={onChange} label={label} className="s6-overall" />;
 
 const YES_NO: Opt<boolean>[] = [
   { value: false, label: "아니요", tone: "no" },

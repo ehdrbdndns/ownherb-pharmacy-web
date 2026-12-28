@@ -29,6 +29,11 @@
   animation: s6-breath var(--s6-motion-breath) infinite;
 }
 
+/* 점검: 답하기 전 단추 줄 뒤 */
+.s6-foot-row[data-glow]::before {
+  animation: s6-breath var(--s6-motion-breath) infinite;
+}
+
 .s6-foot-btn[data-ready]::before {
   animation:
     s6-bloom var(--s6-motion-bloom),
@@ -75,7 +80,7 @@
   animation: s6-check var(--s6-motion-check);
 }
 
-/* 누른 자리에서 금빛이 한 번 퍼지고 사라진다 (b8tap :59424-59427). 거는 곳은 틀의 wash() */
+/* 누른 자리에서 푸른빛이 한 번 퍼지고 사라진다 (b8tap :59424-59427). 거는 곳은 틀의 wash() */
 @keyframes s6-wash {
   from {
     opacity: 1;

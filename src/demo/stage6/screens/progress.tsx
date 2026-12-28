@@ -14,7 +14,7 @@ const ten: Stage6Fixture = {
   discomforts: variants.twoPre.discomforts.map((d, i) => (i ? { ...d, consult: 10 } : d)),
   answers: variants.twoPre.answers.map((a, i) => ({ ...a, scores: [a.scores[0], 9 - i] })),
 };
-const filled: CourseAnswer = { kind: "check-in", day: 7, scores: [9, 4], overall: "worse", safety: { new: false, dia: false, med: false }, missed: { day: 3, scores: [8, 2] } };
+const filled: CourseAnswer = { kind: "check-in", day: 7, scores: [9, 4], overall: "worse", onTime: "mostly", safety: { new: false, dia: false, med: false }, missed: { day: 3, scores: [8, 2] } };
 
 export default {
   title: "내 경과",

@@ -83,7 +83,7 @@ describe("tokens.css = 토큰 표", () => {
     expect(declared.sort()).toEqual(Object.keys(exact).map(kebab).sort());
   });
 
-  it("금빛 번짐은 tokens.ts glow 값(가운데 · 가운데 근처 지점 · 70% 0)대로 — 대비 시험이 같은 값으로 잰다", () => {
+  it("은은한 빛은 tokens.ts glow 값(가운데 · 가운데 근처 지점 · 70% 0)대로 — 대비 시험이 같은 값으로 잰다", () => {
     expect(decl(root, "--glow-color")?.toUpperCase()).toBe(glowColor);
     const t = decl(root, "--glow-title") ?? "";
     expect(t).toContain(`var(--glow-color) ${glow.title.peak}%, transparent) 0%`);
@@ -93,7 +93,7 @@ describe("tokens.css = 토큰 표", () => {
     expect(b).toContain(`var(--glow-color) ${glow.button.peak}%, transparent) 0%`);
     expect(b).toContain(`var(--glow-color) ${glow.button.mid}%, transparent) 38%`);
     expect(b).toContain("transparent 70%");
-    expect(Number(decl(root, "--glow-button-opacity"))).toBeCloseTo(glow.button.opacity / 100, 5);
+    expect(Number(decl(root, "--glow-button-opacity"))).toBeCloseTo(glow.button.still / 100, 5); // 동작 줄이기 때 멈춘 밝기
   });
 
   it("모서리 = 표 (원문 A: 0 위주)", () => {
@@ -148,17 +148,44 @@ describe("기본정보 · BMI 막대는 원문 크기 (#133 리뷰 — 키운 �
 });
 
 describe("움직임 · 깜빡임", () => {
-  // 6단계 금빛 번짐만 예외 (원문 디자인, #138) — 규칙은 src/app/stage6/motion.test.ts
-  const STILL_CSS = OTHER_CSS.filter((f) => f.file !== join("app", "stage6", "motion.css"));
+  // 움직임은 두 파일에만: 1 · 2단계 = 여기 motion.css, 6단계 = src/app/stage6/motion.css (규칙은 그 옆 motion.test.ts)
+  const STILL_CSS = OTHER_CSS.filter((f) => f.file !== join("app", "stage6", "motion.css") && f.file !== join("styles", "motion.css"));
+
+  it("원문의 빛 (사용자 결정(2026-12-28)): 숨쉬기 4.2초 .55 ↔ 1, 켜질 때 1.3초 피어남 — 꺼진 단추에는 없다", () => {
+    const M = OTHER_CSS.find((f) => f.file === join("styles", "motion.css"))!.css;
+    expect(decl(block(stripComments(TOKENS_CSS), ":root {"), "--motion-breath")).toBe("4.2s cubic-bezier(0.45, 0, 0.55, 1)");
+    expect(M).toMatch(/@keyframes glow-breath \{\s*0%,\s*100% \{\s*opacity: 0\.55;\s*\}\s*50% \{\s*opacity: 1;/);
+    const endless = [...M.matchAll(/([^{}]+)\{([^{}]*infinite[^{}]*)\}/g)].map((m) => m[1].trim());
+    expect(endless).toEqual([
+      ".check .ui-btn--primary.ui-btn--block:not(:disabled)::before",
+      '.fig-part[role="button"]:not(.is-on, .is-hot) path',
+      '.fig-part[role="button"].is-on path',
+    ]);
+  });
+
+  it("원문의 누름 · 고름 · 체크 · 누른 자리 빛 · 진행 막대 · 몸 그림: 시간과 곡선이 원문 값", () => {
+    const root = block(stripComments(TOKENS_CSS), ":root {");
+    const want = {
+      "--motion-press": "0.1s var(--motion-ease)",
+      "--motion-ease": "cubic-bezier(0.22, 0.61, 0.36, 1)",
+      "--motion-pick": "0.28s cubic-bezier(0.3, 1.5, 0.5, 1)",
+      "--motion-check": "0.32s ease-out",
+      "--motion-tap": "0.7s ease-out",
+      "--motion-bar": "0.3s var(--motion-ease)",
+      "--motion-part": "4.2s ease-in-out",
+      "--motion-part-on": "2.4s ease-in-out",
+    };
+    for (const [k, v] of Object.entries(want)) expect(decl(root, k), k).toBe(v);
+  });
 
   it.each(STILL_CSS)("$file: 끝없이 도는 애니메이션이 없다", ({ css }) => {
     expect(css).not.toMatch(/infinite/);
   });
 
-  it.each(STILL_CSS)("$file: transition · animation 시간은 --motion-duration만", ({ css }) => {
+  it.each(STILL_CSS)("$file: transition · animation 시간은 --motion-* 토큰만", ({ css }) => {
     const bad = [...css.matchAll(/(transition|animation)(-duration)?\s*:\s*([^;]+);/g)]
       .map((m) => m[3].trim())
-      .filter((v) => !/^none\b/.test(v) && !/var\(--motion-duration\)/.test(v));
+      .filter((v) => !/^none\b/.test(v) && !/var\(--motion-[a-z-]+\)/.test(v));
     expect(bad).toEqual([]);
   });
 
@@ -191,7 +218,11 @@ describe("부품 누르는 영역 · 입력 글자 (ui.css)", () => {
   const UI = stripComments(readFileSync(join(__dirname, "ui.css"), "utf8"));
   const TAP = /^var\(--(tap-min|control-height)\)$/;
 
-  it.each([".ui-btn {", ".ui-chip {", ".ui-field-input {", ".ui-check {"])("%s 최소 높이 ≥ 44 (--tap-min · --control-height)", (sel) => {
+  it("칩 최소 높이 52 (원문 v13.69R 고르는 칸)", () => {
+    expect(decl(block(UI, ".ui-chip {"), "min-height")).toBe("calc(var(--space-12) + var(--space-1))");
+  });
+
+  it.each([".ui-btn {", ".ui-field-input {", ".ui-check {"])("%s 최소 높이 ≥ 44 (--tap-min · --control-height)", (sel) => {
     expect(decl(block(UI, sel), "min-height"), sel).toMatch(TAP);
   });
 
@@ -273,6 +304,12 @@ describe("누른 뒤 테두리가 남지 않는다 (#135 — 터치 화면은 :h
 
 describe("잠깐 알림은 떠 있는 칸 — 나타나고 사라질 때 화면이 밀리지 않는다 (원문 .toast :103 position absolute · bottom 110)", () => {
   const CHECK = stripComments(readFileSync(join(SRC, "app/check/check.css"), "utf8"));
+  it("원문 v13.69R에 뜬 모습 그대로: 판 없이 뒤가 흐려지고 아래 청록 선 (밝은 판에 흰 글씨가 되어 안 읽히던 버그)", () => {
+    const b = block(CHECK, ".check-status {");
+    expect(b).not.toMatch(/background:/);
+    expect(b).toContain("backdrop-filter: blur(8px)");
+    expect(b).toContain("inset 0 -2px 0 var(--color-accent)");
+  });
   it(".check-status는 고정 위치 · 누를 수 없음", () => {
     const b = block(CHECK, ".check-status {");
     expect(b).toMatch(/position:\s*fixed/);

@@ -33,7 +33,7 @@ describe("홈", () => {
 
 /** 손님이 전에 남긴 답 — 화면으로 답하지 않고 저장된 기록을 바로 넣는다 */
 const answer = (mock: Mock, ...answers: CourseAnswer[]) => mock.store.set("course.answers", answers);
-const checkIn = (day: number, scores: number[], overall: "better" | "same" | "worse" = "better"): CourseAnswer => ({ kind: "check-in", day, scores, overall, safety: { new: false, dia: false, med: false } });
+const checkIn = (day: number, scores: number[], overall: "better" | "same" | "worse" = "better"): CourseAnswer => ({ kind: "check-in", day, scores, overall, onTime: "mostly", safety: { new: false, dia: false, med: false } });
 const tab = (name: string) => within(screen.getByRole("navigation", { name: "아래 메뉴" })).getByRole("link", { name });
 const row = (name: RegExp) => screen.getByRole("button", { name });
 const h1 = (name: string) => screen.findByRole("heading", { level: 1, name });
@@ -57,13 +57,14 @@ describe("상담 · 내 경과 · 내 정보", () => {
 
     await user.click(tab("내 정보"));
     await h1("내 정보");
-    expect(container).toHaveTextContent("김지수· 5678 · 52세");
+    expect(container).toHaveTextContent("복용 시간 알림꺼짐꺼짐 ›점검 알림 받기"); // 처음에는 꺼져 있다
+    expect(container).toHaveTextContent("김지수휴대폰 끝 5678 · 52세");
     expect(container).toHaveTextContent("현대백화점 판교점 지하 1층 · 박○○ 한약사 · 첫 상담 12/14");
     expect(screen.getByRole("link", { name: /판교점에 전화하기/ })).toHaveTextContent("10:30~20:00 · 한약사가 받아요");
   });
 
   it("탕이 아닌 약이면 복약 안내서 안내", async () => {
-    renderApp({ mock: received({ preset: "jung-2" }), path: "/consult" });
+    renderApp({ mock: received({ preset: "jung-2", noDosing: true }), path: "/consult" });
     expect(await screen.findByText("맞춤 한약 정")).toBeInTheDocument();
     expect(screen.getByText("받으실 때 드린 복약 안내서를 확인해 주세요")).toBeInTheDocument();
   });
@@ -143,8 +144,8 @@ describe("날짜를 넘기면", () => {
     await user.click(tab("홈"));
     await home();
     await to(22, "다 드신 지 8일째");
-    expect(container).toHaveTextContent("남은 약다 드셨어요");
-    expect(container).toHaveTextContent("다음 점검없어요");
+    expect(screen.queryByText("남은 약")).not.toBeInTheDocument();
+    expect(screen.queryByText("다음 점검")).not.toBeInTheDocument();
     expect(part("다음 예약")).toHaveTextContent("이어 드실지 상담");
   });
 
@@ -304,6 +305,8 @@ async function sendCheckIn(user: User, scores: number[], overall: string, yes: R
   await score(user, "② 식후 더부룩", scores[1]);
   await user.click(await screen.findByRole("radio", { name: overall }));
   await user.click(button("다음"));
+  await user.click(await screen.findByRole("radio", { name: "대체로 그랬어요" }));
+  await user.click(button("다음"));
   await user.click(await screen.findByRole("button", { name: "모두 아니요" }));
   for (const q of yes) await user.click(within(screen.getByRole("radiogroup", { name: q })).getByRole("radio", { name: "예" }));
   await user.click(button("보내기"));
@@ -314,7 +317,7 @@ const openAnswer = async (user: User) => {
   await user.click(button("오늘 상태 답하기"));
 };
 /** 보내는 함수가 한 번 실패한다 */
-const failOnce = (mock: Mock, fn: "answer" | "ask" | "setConsents") => vi.spyOn(mock.api.course, fn).mockRejectedValueOnce(new Error("끊김"));
+const failOnce = (mock: Mock, fn: "answer" | "ask" | "changeSettings") => vi.spyOn(mock.api.course, fn).mockRejectedValueOnce(new Error("끊김"));
 const FAILED = "잠시 문제가 생겼어요. 다시 눌러 주세요";
 
 describe("점검 보내기", () => {
@@ -588,13 +591,24 @@ describe("한약사에게 묻기", () => {
 
 describe("복용법", () => {
   it.each([
-    ["tang-2", "하루 2번", "아침 · 저녁 식후 30분"],
-    ["tang-3", "하루 3번", "아침 · 점심 · 저녁 식후 30분"],
-    ["tang-jung", "하루 2번", "아침 · 저녁 식후 30분"],
-  ])("%s: 복약 문서의 시간표대로 '%s · %s'", async (preset, times, when) => {
+    ["tang-2", "하루 2번 · 한 번에 1팩", ["아침식전 30분", "저녁식후 30분"]],
+    ["tang-3", "하루 3번 · 한 번에 1팩", ["아침식후 30분", "점심식후 30분", "저녁식후 30분"]],
+    ["jung-2", "하루 2번 · 한 번에 1포", ["아침식후 30분", "저녁식후 30분"]],
+  ])("%s: 한약사가 정한 값대로 '%s'", async (preset, line, rows) => {
     renderApp({ mock: received({ preset }), path: "/consult" });
-    expect(await screen.findByText(times)).toBeInTheDocument();
-    expect(screen.getByText(when)).toBeInTheDocument();
+    expect(await screen.findByText(line)).toBeInTheDocument();
+    expect(within(screen.getByRole("list", { name: "드시는 때" })).getAllByRole("listitem").map((x) => x.textContent)).toEqual(rows);
+  });
+
+  it("아직 정하지 않았으면 복약 안내서와 전화, 다 드시면 접힌다", async () => {
+    const none = renderApp({ mock: received({ noDosing: true }), path: "/consult" });
+    expect(await screen.findByText("받으실 때 드린 복약 안내서를 확인해 주세요")).toBeInTheDocument();
+    none.unmount();
+    const mock = received();
+    mock.demo.advanceDays(13);
+    renderApp({ mock, path: "/consult" });
+    expect(await screen.findByText("다 드셨어요")).toBeInTheDocument();
+    expect(screen.getByText("하루 2번 · 한 번에 1팩")).not.toBeVisible();
   });
 });
 
@@ -673,7 +687,7 @@ describe("점검 알림을 끈 손님", () => {
 
   it("서버에 알리지 못하면 켜기가 되돌아가고 까닭이 뜬다 — 휴대폰에만 켜진 채 남지 않는다", async () => {
     const mock = received();
-    failOnce(mock, "setConsents");
+    failOnce(mock, "changeSettings");
     const { user } = renderApp({ mock, path: "/me" });
     await h1("내 정보");
     await user.click(screen.getByRole("switch", { name: "점검 알림 받기" }));
@@ -688,7 +702,7 @@ describe("점검 알림을 끈 손님", () => {
     const mock = received();
     const { user } = renderApp({ mock, path: "/me/consent" });
     await user.click(await screen.findByRole("button", { name: /선택 · 복약 점검 알림톡/ }));
-    await user.click(button("변경 1개 저장"));
+    await user.click(button("바꾼 1개 저장"));
     expect(await screen.findByText(/저장했어요/)).toBeInTheDocument();
     expect(mock.store.get("course.consents")).toEqual({ noti: true });
   });
@@ -703,7 +717,7 @@ describe("약을 받기 전", () => {
     expect(screen.queryByRole("link", { name: "내 경과" })).not.toBeInTheDocument();
   });
 
-  it.each(["/check-in", "/condition", "/consult/ask", "/consult/questions", "/consult/asked/q1"])("%s 를 열면 앱 시작으로", async (path) => {
+  it.each(["/me/alarm", "/check-in", "/condition", "/consult/ask", "/consult/questions", "/consult/asked/q1"])("%s 를 열면 앱 시작으로", async (path) => {
     renderApp({ path, now: NOW });
     expect(await screen.findByTestId("start")).toBeInTheDocument();
   });
@@ -758,7 +772,7 @@ describe("내 정보의 켜기 · 동의 내역", () => {
     expect(row(/바뀐 기록/)).toHaveTextContent("1건");
     await first.user.click(row(/선택 · 카카오 계정/));
     await first.user.click(row(/선택 · 본사 제공/));
-    await first.user.click(row(/변경 2개 저장/));
+    await first.user.click(row(/바꾼 2개 저장/));
     expect(await screen.findByText("저장했어요 · 통계·알림에 바로 반영돼요")).toBeInTheDocument();
     await waitFor(() => expect(row(/바뀐 기록/)).toHaveTextContent("3건"));
     expect((await mock.api.link.consent())?.opt.hq).toBe(true);

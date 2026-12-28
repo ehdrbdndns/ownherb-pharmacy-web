@@ -5,7 +5,7 @@
 import zlib from "node:zlib";
 
 /** 같다고 보는 폭. 자리 · 크기 1px (원문의 소수점 자리 반올림), 색 채널마다 3, 글자 크기 0.2, 모서리 0.6 */
-export const TOL = { pos: 1, color: 3, font: 0.2, radius: 0.6 };
+export const TOL = { pos: 1, color: 3, font: 0.2, spacing: 0.05, radius: 0.6 };
 const n1 = (v) => Math.round(v * 10) / 10;
 const hex = (c) => (Array.isArray(c) ? c : String(c).split(",").map(Number)).map((v) => Math.round(v).toString(16).padStart(2, "0").toUpperCase()).join("");
 const col = (c) => (c === "url" ? "그라데이션" : c === "" || c == null ? "없음" : "#" + hex(c));
@@ -83,6 +83,7 @@ export function compare(orig, ours, { loose = false } = {}) {
     const d = [];
     if (Math.abs(a.fs - b.fs) > TOL.font) d.push(["글자", "크기", a.fs, b.fs]);
     if (a.fw !== b.fw) d.push(["글자", "굵기", a.fw, b.fw]);
+    if (Math.abs(a.ls - b.ls) > TOL.spacing) d.push(["글자", "자간", a.ls, b.ls]);
     if (a.fam !== b.fam) d.push(["글자", "글꼴", a.fam, b.fam]);
     if (a.deco !== b.deco) d.push(["글자", "줄", a.deco || "없음", b.deco || "없음"]);
     if (colorOff(a.color, b.color)) d.push(["색", "글자색", col(a.color), col(b.color)]);
@@ -90,7 +91,7 @@ export function compare(orig, ours, { loose = false } = {}) {
     if (!loose && (Math.abs(dx) > TOL.pos || Math.abs(dy) > TOL.pos)) d.push(["자리", "자리", "", `${n1(dx) > 0 ? "+" : ""}${n1(dx)},${n1(dy) > 0 ? "+" : ""}${n1(dy)}`]);
     return d;
   });
-  for (const key of ["크기", "굵기", "글꼴", "줄", "글자색", "자리"]) {
+  for (const key of ["크기", "굵기", "자간", "글꼴", "줄", "글자색", "자리"]) {
     let cur = null;
     const flush = () => { if (cur) push(cur.k, `'${cur.text}' ${key}`, String(cur.a), String(cur.b), cur); cur = null; };
     pairs.forEach(([a, b], i) => {
@@ -190,6 +191,20 @@ export function decodePng(buf) {
     }
   }
   return { w, h, ch, px };
+}
+/** 겹쳐 보기: 원문을 흐리게 깔고, 색이 limit보다 다른 점을 빨갛게 칠한 그림. 돌려주는 것 = { png, share: 다른 점의 비율(%) } */
+export function redOverlay(A, B, limit = 24) {
+  const w = Math.min(A.w, B.w), h = Math.min(A.h, B.h), raw = Buffer.alloc((w * 3 + 1) * h);
+  let n = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * A.w + x) * A.ch, j = (y * B.w + x) * B.ch, o = y * (w * 3 + 1) + 1 + x * 3;
+    const hot = Math.max(...[0, 1, 2].map((k) => Math.abs(A.px[i + k] - B.px[j + k]))) > limit;
+    if (hot) n++;
+    for (let k = 0; k < 3; k++) raw[o + k] = hot ? (k ? 30 : 255) : A.px[i + k] * 0.55;
+  }
+  const chunk = (type, d) => { const b = Buffer.alloc(12 + d.length); b.writeUInt32BE(d.length, 0); b.write(type, 4, "ascii"); d.copy(b, 8); b.writeUInt32BE(zlib.crc32(b.subarray(4, 8 + d.length)), 8 + d.length); return b; };
+  const head = Buffer.alloc(13); head.writeUInt32BE(w, 0); head.writeUInt32BE(h, 4); head[8] = 8; head[9] = 2;
+  return { png: Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", head), chunk("IDAT", zlib.deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]), share: Math.round((n / (w * h)) * 10000) / 100 };
 }
 const CELL = 8;
 /** 8×8px 칸의 평균 색이 `limit`보다 다른 칸 → Map(칸 번호 → 차이). down: 원문을 그만큼 내려서 견준다 (다시 그린 원문은 위 줄이 2px 높다). 글자 가장자리의 번짐 차이는 평균에서 사라진다.

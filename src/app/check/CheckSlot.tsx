@@ -1,4 +1,4 @@
-// 홈의 '상담 전 체크하기' 칸 (이슈 #123): 금색 테두리 칸 + 금색 안내 한 줄, 칸 전체가 단추 · 글자는 가운데(2026-12-16 사용자, 원문은 왼쪽) (원문 A 2단계 홈 .ap151
+// 홈의 '상담 전 체크하기' 칸 (이슈 #123): 청록색 테두리 칸 + 청록색 안내 한 줄, 칸 전체가 단추 · 글자는 가운데(2026-12-16 사용자, 원문은 왼쪽) (원문 A 2단계 홈 .ap151
 // raw/assignment/v3/ownherb-pharmacy-v13.15R.html:18624 · B-8 모양 :58083~58087 · 안내 글은 원문이 덮어쓰기 전 문구 :18624를 해요체로 — #124 C1).
 // 2단계 홈(상담까지 n일)과 6단계 '다음 상담' 카드(확정 뒤)가 같은 칸을 쓴다. 메뉴의 '상담 전 체크' 탭은 없다.
 // 잠김('다른 분' 예약 · 상담 시각 지남): 칸은 보이되 단추가 아니다 — 까닭을 글로 보이고, 눌러도 체크가 열리지 않는다.
@@ -111,7 +111,7 @@ export function CheckSlotView({ state }: { state: CheckSlotState }) {
       // 칸 전체가 단추 — 단추 글은 제목만. 이어서 하기 칸은 원문의 '중간 저장한 곳부터 이어서 해요' 설명 줄을 뺀다 (사용자 결정 2026-12-18).
       // 처음 칸의 안내 문장은 원문처럼 단추 안이 아니라 단추 바로 아래에 둔다 (사용자 결정 2026-12-21). 화면 읽기는 단추 설명으로 읽는다
       <>
-        <Link to={CHECK_PATH} className="home-check home-check--center glow-box" data-testid="check-card" data-state="open" aria-labelledby={titleId} aria-describedby={state.going ? undefined : descId}>
+        <Link to={CHECK_PATH} className="home-check home-check--center" data-testid="check-card" data-state="open" aria-labelledby={titleId} aria-describedby={state.going ? undefined : descId}>
           <span id={titleId} className="home-check-title">
             {state.going ? "상담 전 체크 이어서 하기" : "상담 전 체크하기"}
           </span>

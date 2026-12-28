@@ -2,7 +2,7 @@
 // 목록 :6394-6399 · :6423 · 저장 · 철회 규칙 :6433-6438 · 자세히 / 바뀐 기록 서랍 :48285-48322 · 철회 창 :48325-48334
 // 저장된 동의와 기록은 밖에서 받고, 저장 전 바꾼 것만 화면이 들고 있다. 저장이 끝난 동의 · 기록을 다시 넘겨주는 일은 부르는 쪽 몫.
 import { useState, type ReactNode } from "react";
-import { FootButton, S6Frame, S6Toast, useInFrame, useToast } from "..";
+import { FootButton, NewDot, S6Frame, S6Toast, useInFrame, useToast } from "..";
 import { changeConsent, consentItemsFor, CONSENT_ITEMS, type ConsentChanges, type ConsentItem, type ConsentKey, type Consents } from "../../../rules/stage6/consents";
 import { errorMessage } from "../../../api/errors";
 import type { ConsentRecord } from "../../../api/stage6";
@@ -36,6 +36,8 @@ export function ConsentsView({ consents, history, onSave, onBack, start }: Conse
   const { findFrame, inFrame } = useInFrame();
 
   const now = { ...consents, ...changes };
+  const items = consentItemsFor(consents);
+  const fresh = items.filter((x) => x.isNew).length;
   const count = Object.keys(changes).length;
   const records = history.slice(0, 6);
   const withdrawing = open?.kind === "withdraw";
@@ -64,7 +66,7 @@ export function ConsentsView({ consents, history, onSave, onBack, start }: Conse
       onBack={onBack}
       foot={
         <FootButton ready={count > 0 && !saving} onClick={save}>
-          변경 {count}개 저장
+          {count ? `바꾼 ${count}개 저장` : "바뀐 것 없어요"}
         </FootButton>
       }
     >
@@ -78,8 +80,9 @@ export function ConsentsView({ consents, history, onSave, onBack, start }: Conse
             </p>
           </>
         )}
+        {fresh > 0 && <p className="s6-consents-new">새로 생긴 항목 {fresh}개 · 앞에 점이 있어요</p>}
         <ul>
-          {consentItemsFor(consents).map((item) => (
+          {items.map((item) => (
             <Row key={item.key} item={item} on={!!now[item.key]} onFlip={() => flip(item.key)} onMore={() => setOpen({ kind: "detail", key: item.key })} />
           ))}
         </ul>
@@ -130,9 +133,9 @@ function Row({ item, on, onFlip, onMore }: { item: ConsentItem; on: boolean; onF
         </span>
         <span className="s6-consents-text">
           <b>
+            {item.isNew && <NewDot />}
             {item.required ? "필수" : "선택"} · {item.title}
           </b>
-          {item.isNew && <em>새로 생김</em>}
           {item.sensitive && <em>민감정보</em>}
           {item.summary && <small>{item.summary}</small>}
         </span>

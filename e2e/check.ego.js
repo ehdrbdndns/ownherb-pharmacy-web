@@ -8,7 +8,7 @@
 //   고민 분야로 시작(#111) 휴대폰(연결 때 필수 동의): 여자 만 36세 · 소화 — 분야 카드 6칸 → 분야 체크(칸 · '어느 쪽') → 증상마다 한 화면 → 그 밖에 불편한 곳(분야 체크 증상 표시) → 1순위 → (#110 하루 시계 · 생활 · 건강 · 안전) → 생리 양 → 임신 5문항 → 확인 → 보내기
 //                         PC(앱 동의 건너뜀 → 체크 안에서): 여자 만 36세 · 다이어트 — 분야 카드 → 분야 체크 → 자세히 → 그 밖에 → (#110 하루 시계 · 생활 · 건강 · 안전) → 추가 안전 확인(먹고 토함) → 생리 · 임신 → 보내기
 //   (#109 길은 남자로 간다: 여자 만 15~55세는 확인 앞에 생리 · 임신 화면이 붙어서)
-//   화면마다: 가장 작은 글자 ≥ 14 · 입력 글자 ≥ 16 · 누르는 곳 ≥ 44 · 누르는 곳 사이 ≥ 8 · 대비 ≥ 4.5 · 가로 넘침 없음
+//   화면마다: 가장 작은 글자 ≥ 11(원문 값, 14 밑은 목록) · 입력 글자 ≥ 16 · 누르는 곳 ≥ 44 · 누르는 곳 사이 ≥ 8 · 대비 ≥ 4.5 · 가로 넘침 없음
 // 실행: e2e/run-e2e.sh check   일부만: CHECK_RUNS=mobile,goal-pc   (다른 포트: APP=http://127.0.0.1:52xx)
 const CFG = globalThis.E2E || {};
 const APP = CFG.app || "http://127.0.0.1:5211";
@@ -17,7 +17,7 @@ const SHOTS = CFG.shots || "/tmp";
 const only = (CFG.checkRuns || "").split(",").map((x) => x.trim()).filter(Boolean);
 const run = (key) => !only.length || only.includes(key);
 
-const task = await taskSpace(`pharmacy-web e2e check ${Date.now()}`);
+const task = await taskSpace(`pharmacy-web e2e check ${APP.split(":").pop()} ${Date.now()}`);
 const p = (await task.pages())[0] ?? (await task.newPage());
 // 시연 조정 페이지 — 같은 작업 공간의 두 번째 탭. 고객 화면 위에는 시연 판이 없다 (2026-12-15). 여기서 누르면 고객 탭(p)이 새로 고침 없이 바뀐다
 const d = await task.newPage();
@@ -25,6 +25,7 @@ await d.goto(APP + "/demo", { timeout: 30000 });
 const log = [];
 let failed = false;
 const step = async (name, fn) => {
+  if (failed && CFG.stop) { log.push("건너뜀 " + name); return; } // STOP=1 — 첫 실패에서 멈춘다 (뒤 단계가 15초씩 헛돌지 않게)
   try { const r = await fn(); log.push("OK   " + name + (r ? " :: " + r : "")); }
   catch (e) { failed = true; log.push("FAIL " + name + " :: " + String(e.message || e).split("\n")[0]); }
 };
@@ -49,7 +50,7 @@ const press = async (text, { exact = true, kind = "button" } = {}) => {
   const id = `e2e-${++mark}`;
   const ok = await ev(([text, exact, kind, id]) => {
     const els = [...document.querySelectorAll(`main ${kind === "link" ? "a" : "button"}`)];
-    const el = els.find((e) => { const t = e.textContent.replace("✓", "").replace(/\s+/g, " ").trim(); return exact ? t === text : t.startsWith(text); });
+    const el = els.find((e) => { const t = (e.getAttribute("aria-label") === text ? text : e.textContent).replace("✓", "").replace(/\s+/g, " ").trim(); return exact ? t === text : t.startsWith(text); });
     if (!el) return false;
     el.setAttribute("data-e2e", id);
     el.scrollIntoView({ block: "center" }); // 사람처럼: 아래 [다음] 띠에 반쯤 가린 단추는 올려서 누른다
@@ -115,11 +116,14 @@ const checkDesign = async (label) => {
   await p.waitForTimeout(300);
   const m = await measure();
   const bad = [];
-  if (m.minFont < 14) bad.push(`글자 ${m.minFont}`);
+  // 사용자 결정(2026-12-28): 원문 v13.69R 값이면 글자 14 · 사이 8 · 대비 4.5에 못 미쳐도 고치지 않고 '옛 기준 밑' 목록으로만 알린다(원문 값인지는 사람이 확인). 글자 11 · 누르는 곳 44 · 사이 4 · 대비 4 밑이면 실패
+  const low = [m.minFont < 14 && `글자 ${m.minFont}`, m.minGap < 8 && `누르는 곳 사이 ${m.minGap}`, m.minContrast < 4.5 && `대비 ${m.minContrast} ${m.worst}`].filter(Boolean);
+  if (low.length) console.log(`  · 옛 기준 밑 — ${label}: ${low.join(" · ")}`);
+  if (m.minFont < 11) bad.push(`글자 ${m.minFont}`);
   if (m.minInputFont !== null && m.minInputFont < 16) bad.push(`입력 글자 ${m.minInputFont}`);
   if (m.minTap < 44) bad.push(`누르는 곳 ${m.minTap} (${m.tapWorst})`);
-  if (m.minGap < 8) bad.push(`누르는 곳 사이 ${m.minGap} (${m.gapPair})`);
-  if (m.minContrast < 4.5) bad.push(`대비 ${m.minContrast} ${m.worst}`);
+  if (m.minGap < 4) bad.push(`누르는 곳 사이 ${m.minGap} (${m.gapPair})`);
+  if (m.minContrast < 4) bad.push(`대비 ${m.minContrast} ${m.worst}`);
   if (m.overflowX) bad.push("가로 넘침");
   if (bad.length) {
     // 기준 위반은 실패로 적고(스크린샷과 함께) 여정은 이어 간다 — 던지면 뒤 단계가 줄줄이 실패해 진짜 까닭이 묻힌다
@@ -186,8 +190,10 @@ async function basics(S, { consent, sex = "남자", start = "어디가 아프신
     await waitH1("누가 상담받으세요?");
     const cards = await ev(() => [...document.querySelectorAll("main .who-card")].map((b) => `${b.querySelector(".check-choice-title")?.textContent}${b.getAttribute("aria-pressed") === "true" ? "*" : ""}`).join(","));
     if (cards !== "본인*,휴대폰 없는 아이예요,다른 분이 방문할 거예요") throw new Error("카드 " + cards);
-    // v13.13R(원문 :60155-60164): 제목 · 카드를 화면 가운데로 · 제목 가운데 정렬 · 도움말 위 12 · 제목과 카드 사이 28 · 카드 위아래 20 · 카드 높이 ≥ 104(:34877)
+    // v13.13R(원문 :60155-60164): 제목 · 카드를 화면 가운데로 · 제목 가운데 정렬 · 도움말 위 4 · 머리와 카드 사이 32 · 카드 위아래 12 · 카드 높이 ≥ 104 (v13.69R에서 잼)
     const lay = await ev(() => {
+      // 화면이 나타나는 움직임(0.96배 → 1배)이 끝난 자리를 잰다
+      for (const x of document.getAnimations()) if (x.effect?.getComputedTiming().endTime !== Infinity) x.finish();
       const q = document.querySelector("main .check-q-head"), h = q.querySelector("h1"), lead = q.querySelector(".check-lead");
       const cs = [...document.querySelectorAll("main .who-card")], track = document.querySelector("main .check-track"), foot = document.querySelector("main .check-foot");
       const R = (e) => e.getBoundingClientRect();
@@ -201,9 +207,9 @@ async function basics(S, { consent, sex = "남자", start = "어디가 아프신
         bottom: Math.round(R(foot).top - R(cs[2]).bottom),
       };
     });
-    if (lay.align !== "center" || lay.leadGap !== 12 || lay.cardGap !== 28 || lay.minH < 104 || lay.padT !== "20px") throw new Error("배치 " + JSON.stringify(lay));
-    // 위아래 빈 곳을 똑같이 — 진행 막대 아래 ~ 제목, 마지막 카드 ~ 아래 띠 '이전 / 다음' (#135 띠는 화면 바닥에 붙는다)
-    if (Math.abs(lay.top - lay.bottom) > 2) throw new Error("가운데 아님 " + JSON.stringify(lay));
+    if (lay.align !== "center" || lay.leadGap !== 4 || Math.abs(lay.cardGap - 32) > 1 || lay.minH < 104 || lay.padT !== "12px") throw new Error("배치 " + JSON.stringify(lay));
+    // 위아래 빈 곳 — 진행 막대 아래 ~ 제목, 마지막 카드 ~ 아래 띠. 아래가 띠 여백 12만큼 더 넓다 (원문 v13.69R도 아래가 16 넓다)
+    if (Math.abs(lay.bottom - lay.top - 12) > 4) throw new Error("가운데 아님 " + JSON.stringify(lay));
     const footBottom = await ev(() => Math.round(document.querySelector("main .check-foot").getBoundingClientRect().bottom - innerHeight));
     if (Math.abs(footBottom) > 1) throw new Error("아래 띠가 화면 바닥에 없음 " + footBottom);
     const dw = await checkDesign("누가 상담받으세요");
@@ -482,16 +488,20 @@ try {
       await p.waitForFunction(() => document.querySelector('main svg.fig [data-part="head"]')?.getAttribute("aria-pressed") === "false", null, { timeout: 5000 });
       await p.press('main svg.fig [data-part="face"]', "Enter");
       await p.waitForFunction(() => document.querySelector('main svg.fig [data-part="head"]')?.getAttribute("aria-pressed") === "true", null, { timeout: 5000 });
-      // 고른 조각: 옅은 금 #C9B98F · 금 선 2.4 (원문 B-8 테마 :58176-58177의 #1E4A47은 몸 색과 같아 바꿈 · 사용자 결정 2026-12-21)
-      const on = await ev(() => { const s = getComputedStyle(document.querySelector('main svg.fig [data-part="head"] path')); return `${s.fill}|${s.stroke}|${s.strokeWidth}`; });
-      if (on !== "rgb(201, 185, 143)|rgb(216, 184, 120)|2.4px") throw new Error("고른 조각 색: " + on);
-      // 키보드 초점: 그 조각만 밝게 칠한다 (그림 전체 테 없음)
-      const focusFill = await ev(() => getComputedStyle(document.querySelector('main svg.fig [data-part="face"] path')).fill);
-      const otherFill = await ev(() => getComputedStyle(document.querySelector('main svg.fig [data-part="chest"] path')).fill);
-      if (focusFill !== "rgb(243, 235, 218)" || otherFill === focusFill) throw new Error(`초점 조각 색: ${focusFill} / 다른 조각 ${otherFill}`);
+      // 고른 조각: 고른 색(--fig-picked) · 청록 선 2.4 (사용자 결정 2026-12-21 '고른 색이 보이게') · 키보드 초점: 그 조각만 밝게. 색은 토큰 값과 견준다
+      await p.waitForTimeout(400); // 색 바뀜(--motion-duration)이 끝난 뒤
+      const c = await ev(() => {
+        const fig = document.querySelector("main svg.fig"), t = document.createElement("i"); fig.parentElement.append(t);
+        const raw = getComputedStyle(fig), tok = (n) => { t.style.color = raw.getPropertyValue(n).trim(); return getComputedStyle(t).color; };
+        const of = (k) => { const s = getComputedStyle(fig.querySelector(`[data-part="${k}"] path`)); return [s.fill, s.stroke, s.strokeWidth]; };
+        const o = { head: of("head"), face: of("face"), chest: of("chest"), picked: tok("--fig-picked"), accent: tok("--color-accent"), focus: tok("--color-focus"), bg: tok("--color-bg") };
+        t.remove(); return o;
+      });
+      if (c.head.join("|") !== `${c.picked}|${c.accent}|2.4px` || c.picked === c.bg) throw new Error("고른 조각 색: " + JSON.stringify(c));
+      if (c.face[0] !== c.focus || c.chest[0] === c.focus) throw new Error("초점 조각 색: " + JSON.stringify(c));
       await p.screenshot({ path: `${SHOTS}/check-${S.key}-4a-focus.png` });
       await press("마음", { exact: false });
-      const pressed = await ev(() => [...document.querySelectorAll("main .check-fig-row[aria-pressed=true]")].map((e) => e.querySelector(".ui-chip-mark")?.textContent).join(""));
+      const pressed = await ev(() => [...document.querySelectorAll("main .check-fig-row[aria-pressed=true]")].map((e) => (e.querySelector(".ui-chip-mark svg") ? "✓" : "없음")).join(""));
       if (pressed !== "✓✓") throw new Error("고른 표시(✓)가 없어요: " + pressed);
       const foot = (await nextBtn()).text;
       if (foot !== "2곳 고름 · 증상 고르기") throw new Error("아래 단추: " + foot);

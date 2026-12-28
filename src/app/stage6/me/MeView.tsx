@@ -2,7 +2,7 @@
 // 값과 동작은 밖에서 받는다. 켜기 셋은 누르면 바로 바뀐다 (저장 단추 · 확인 창 없음). 전화는 전화 링크로 바로 (설계서 #137).
 import type { CourseStore } from "../../../api/stage6";
 import { shortDate } from "../../../rules/stage6/home";
-import { CallButton, CardNote, CardTitle, S6Card, S6Frame, SmallButton, SwitchRow, TabHead, TextButton } from "..";
+import { CallButton, CardNote, CardTitle, S6Card, S6Frame, OpenRow, SmallButton, SwitchRow, TabHead, TextButton } from "..";
 import "./me.css";
 
 export interface MeViewProps {
@@ -14,18 +14,21 @@ export interface MeViewProps {
   pharmacist: string;
   /** 첫 상담 날 'YYYY-MM-DD' */
   firstVisit: string;
+  /** 복용 시간 알림 줄: 켜졌나 · '카카오톡 · 아침 07:30 …' (rules/stage6/alarm.ts alarmSummary) */
+  alarm: { on: boolean; note: string };
   alerts: boolean;
   bigText: boolean;
   healthApp: boolean;
   onAlerts: (on: boolean) => void;
   onBigText: (on: boolean) => void;
   onHealthApp: (on: boolean) => void;
+  onOpenAlarm: () => void;
   onOpenConsents: () => void;
   /** 주면 맨 위에 동의 확인 칸이 뜬다 — 동의 기록이 없고 아직 '확인했어요'를 누르지 않은 손님에게만 준다 */
   onConfirmConsents?: () => void;
 }
 
-export function MeView({ name, phoneLast4, age, store, pharmacist, firstVisit, alerts, bigText, healthApp, onAlerts, onBigText, onHealthApp, onOpenConsents, onConfirmConsents }: MeViewProps) {
+export function MeView({ name, phoneLast4, age, store, pharmacist, firstVisit, alarm, alerts, bigText, healthApp, onAlerts, onBigText, onHealthApp, onOpenAlarm, onOpenConsents, onConfirmConsents }: MeViewProps) {
   const tight = !!onConfirmConsents;
   return (
     <S6Frame pad="tab" tab="/me">
@@ -44,6 +47,7 @@ export function MeView({ name, phoneLast4, age, store, pharmacist, firstVisit, a
           </S6Card>
         )}
         <S6Card grow justify="evenly">
+          <OpenRow compact={tight} label="복용 시간 알림" note={alarm.note} state={alarm.on ? "켜짐" : "꺼짐"} onClick={onOpenAlarm} />
           <SwitchRow compact={tight} label="점검 알림 받기" note="점검 날 저녁 알림톡" checked={alerts} onChange={onAlerts} />
           <SwitchRow compact={tight} label="글자 크게 보기" checked={bigText} onChange={onBigText} />
           <SwitchRow compact={tight} label="건강 앱 연결" note={healthApp ? "걸음 · 수면 기록 가져오기" : "연결 안 함"} checked={healthApp} onChange={onHealthApp} />
@@ -54,7 +58,7 @@ export function MeView({ name, phoneLast4, age, store, pharmacist, firstVisit, a
         <S6Card>
           <p className="s6-me-info">
             <b>{name}</b>
-            <span>{["", phoneLast4, age === null ? null : `${age}세`].filter((x) => x !== null).join(" · ").trim()}</span>
+            <span>{[phoneLast4 && `휴대폰 끝 ${phoneLast4}`, age !== null && `${age}세`].filter(Boolean).join(" · ")}</span>
           </p>
           <p className="s6-me-info">
             <span>{`${store.name} · ${pharmacist} 한약사 · 첫 상담 ${shortDate(firstVisit)}`}</span>

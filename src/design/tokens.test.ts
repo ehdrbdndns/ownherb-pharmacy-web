@@ -1,66 +1,37 @@
-// 디자인 토큰 규칙 (설계서 #102 '디자인 기준'): 대비 AA · 글자 16/14 · 12 이하 금지 · 입력 16 · 간격 4의 배수 · 누르는 영역 44.
+// 디자인 토큰 규칙 (설계서 #102 '디자인 기준'): 원문 색 그대로 · 글자 16/14 · 12 이하 금지 · 입력 16 · 간격 4의 배수 · 누르는 영역 44.
 import { AA, contrastRatio, luminance, overlay } from "./contrast";
-import { brandColors, color, contrastRules, fontSize, glowColor, glowPeakAlpha, size, space } from "./tokens";
+import { color, contrastKnown, contrastRules, fontSize, glowColor, glowPeakAlpha, size, space } from "./tokens";
 
 const fmt = (n: number) => n.toFixed(2);
 
-/** 금빛 번짐의 가장 밝은 곳 = 화면 바탕 위에 번짐 색(원문 screen 섞기) 제목 22% · 단추 30%×77.5% 중 밝은 쪽 (원문 radial-gradient의 가운데) */
+/** 은은한 빛의 가장 밝은 곳 = 화면 바탕 위에 빛 색(원문 screen 섞기) 제목 22% · 단추 30%(숨쉬기 가장 밝은 때) 중 밝은 쪽 */
 const glowPeak = [glowPeakAlpha.title, glowPeakAlpha.button]
   .map((a) => overlay(glowColor, color.bg, a))
   .sort((x, y) => luminance(y) - luminance(x))[0];
 
-describe("색 표 — 모든 조합이 AA를 넘는다", () => {
+describe("색 표 — 원문 색 그대로 (사용자 결정(2026-12-28)), 읽기 어려운 조합은 목록으로 보고", () => {
   const { surfaces, textOn, bands, textOnBand, textOnGlow, linesOn, fills, decor } = contrastRules;
-  it.each(surfaces.flatMap((bg) => textOn.map((fg) => [fg, bg] as const)))("글자 · 아이콘 %s / 바탕 %s ≥ 4.5", (fg, bg) => {
-    const r = contrastRatio(color[fg], color[bg]);
-    expect(r, `${color[fg]} / ${color[bg]} = ${fmt(r)}`).toBeGreaterThanOrEqual(AA.text);
+  it("원문 v13.69R에서 잰 값", () => {
+    expect(color).toMatchObject({ bg: "#12335C", surface: "#0A2642", surfaceSunken: "#0E2C52", text: "#F2F6F8", textBody: "#F0F5F7", textMuted: "#B8C7D3", accent: "#61A4B0", accentFill: "#2F7D8B", accentHover: "#9FCFD8", onAccent: "#FFFFFF", danger: "#E8A98E" });
   });
 
-  it.each(bands.flatMap((bg) => textOnBand.map((fg) => [fg, bg] as const)))("띠 바탕 위 글자 %s / %s ≥ 4.5", (fg, bg) => {
-    const r = contrastRatio(color[fg], color[bg]);
-    expect(r, `${color[fg]} / ${color[bg]} = ${fmt(r)}`).toBeGreaterThanOrEqual(AA.text);
-  });
-
-  it.each(textOnGlow)("금빛 번짐 가장 밝은 곳 위 글자 %s ≥ 4.5", (fg) => {
-    const r = contrastRatio(color[fg], glowPeak);
-    expect(r, `${color[fg]} / ${glowPeak} = ${fmt(r)}`).toBeGreaterThanOrEqual(AA.text);
-  });
-
-  it.each(surfaces.flatMap((bg) => linesOn.map((fg) => [fg, bg] as const)))("테두리 %s / 바탕 %s ≥ 3", (fg, bg) => {
-    const r = contrastRatio(color[fg], color[bg]);
-    expect(r, `${color[fg]} / ${color[bg]} = ${fmt(r)}`).toBeGreaterThanOrEqual(AA.nonText);
-  });
-
-  it.each(fills)("채운 바탕 위 글자 %s / %s ≥ 4.5", (fg, bg) => {
-    const r = contrastRatio(color[fg], color[bg]);
-    expect(r, `${color[fg]} / ${color[bg]} = ${fmt(r)}`).toBeGreaterThanOrEqual(AA.text);
+  it("기준(글자 4.5 · 선 3)에 못 미치는 조합 = contrastKnown 그대로 — 새로 생기거나 없어지면 목록과 docs/style-colors.md를 고친다", () => {
+    const all: [string, string, string, number][] = [
+      ...surfaces.flatMap((bg) => textOn.map((fg) => [fg, bg, color[bg], AA.text] as [string, string, string, number])),
+      ...bands.flatMap((bg) => textOnBand.map((fg) => [fg, bg, color[bg], AA.text] as [string, string, string, number])),
+      ...textOnGlow.map((fg) => [fg, "glow", glowPeak, AA.text] as [string, string, string, number]),
+      ...surfaces.flatMap((bg) => linesOn.map((fg) => [fg, bg, color[bg], AA.nonText] as [string, string, string, number])),
+      ...fills.map(([fg, bg]) => [fg, bg, color[bg], AA.text] as [string, string, string, number]),
+    ];
+    const low = all.map(([fg, bg, hex, min]) => ({ at: `${fg}/${bg}`, r: contrastRatio(color[fg as keyof typeof color], hex), min })).filter((x) => x.r < x.min);
+    expect(low.map((x) => `${x.at} ${fmt(x.r)}`).sort()).toEqual([...contrastKnown].sort());
   });
 
   it("검사에서 빠진 색은 장식용(뼈대 덩어리 · 나눔 헤어라인)뿐이다", () => {
     const checked = new Set<string>([...surfaces, ...textOn, ...bands, ...textOnBand, ...linesOn, ...fills.flat()]);
     const unchecked = Object.keys(color).filter((k) => !checked.has(k));
     expect(unchecked.sort()).toEqual([...decor].sort());
-    expect(decor).toEqual(["skeleton", "line", "lineStrong"]);
-  });
-});
-
-describe("브랜드 색 — 유지하고 모자란 곳만 진하기를 조정", () => {
-  it("유지한 브랜드 색은 원본 값 그대로 쓴다", () => {
-    for (const b of brandColors.filter((b) => b.kept)) {
-      expect(color[b.token], `${b.name}`).toBe(b.original);
-    }
-  });
-
-  it("조정한 색은 원본이 기준에 모자랐고, 조정값은 넘는다", () => {
-    const adjusted = brandColors.filter((b) => !b.kept);
-    expect(adjusted.length).toBeGreaterThan(0);
-    for (const b of adjusted) {
-      // glow: 평평한 바탕은 원본도 통과하지만 번짐 가장 밝은 곳 위에서 모자란 색
-      const worst = (hex: string) => Math.min(...contrastRules.surfaces.map((s) => contrastRatio(hex, color[s])), ...(b.glow ? [contrastRatio(hex, glowPeak)] : []));
-      expect(worst(b.original), `${b.name} 원본 ${b.original}`).toBeLessThan(AA.text);
-      expect(color[b.token], `${b.name}`).not.toBe(b.original);
-      expect(worst(color[b.token]), `${b.name} 조정 ${color[b.token]}`).toBeGreaterThanOrEqual(AA.text);
-    }
+    expect(decor).toEqual(["skeleton", "line", "lineStrong", "tabPill", "ringEmpty", "ringIn"]);
   });
 });
 
@@ -70,8 +41,9 @@ describe("글자 단계", () => {
     expect(fontSize.small).toBe(14);
     expect(fontSize.input).toBe(16);
   });
-  it("12px 이하 단계가 없다 (가장 작은 단계 = 보조 14)", () => {
-    expect(Math.min(...Object.values(fontSize))).toBe(14);
+  // 사용자 결정(2026-12-28): 2단계 글자도 원문 v13.69R 크기 그대로 — 14보다 작은 것은 원문이 그렇게 그린 세 단계뿐
+  it("14보다 작은 단계는 원문의 11 · 12 · 13뿐이다", () => {
+    expect(Object.values(fontSize).filter((v) => v < 14)).toEqual([11, 12, 13]);
   });
 });
 

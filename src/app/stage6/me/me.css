@@ -23,6 +23,10 @@
   font-size: var(--font-size-x16);
 }
 
+.s6-me .s6-card[data-tone="once"] .s6-note {
+  color: var(--s6-note-once);
+}
+
 /* .h37-row2 */
 .s6-me-once {
   display: flex;
@@ -46,7 +50,7 @@
 }
 
 .s6-me-info span {
-  color: var(--color-text-muted);
+  color: var(--s6-note);
   font-size: var(--font-size-x14);
 }
 

@@ -17,14 +17,39 @@
 
 .s6-consult-herbs li[data-raised] {
   background: var(--s6-gold-soft);
-  color: var(--s6-raised);
+  color: var(--s6-herb-up);
   font-weight: var(--s6-weight-bold);
 }
 
-/* 복용법 두 칸 (:61952-61955) */
+/* 다 드신 뒤의 맨 위 안내 */
+.s6-consult-fin .s6-label {
+  font-size: var(--font-size-x16);
+  font-weight: var(--s6-weight-heavy);
+}
+
+/* 하루 몇 번 · 한 번 양 · 먹는 법 */
+.s6-consult-times {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s6-px-6);
+  margin: 4px 0 var(--s6-px-6);
+}
+
+.s6-consult-times b {
+  font-size: var(--font-size-x16);
+  font-weight: var(--s6-weight-heavy);
+}
+
+.s6-consult-times span {
+  font-size: var(--font-size-x14);
+  opacity: 0.85;
+}
+
+/* 때마다 한 칸 — 하루 한 번이면 한 칸, 네 번이면 네 칸 */
 .s6-consult-dose {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
   gap: 8px;
   margin-top: var(--s6-px-6);
 }
@@ -35,15 +60,49 @@
   font-weight: var(--s6-weight-bold);
 }
 
-.s6-consult-dose span {
-  display: block;
-  margin-top: var(--s6-px-6);
-  color: var(--color-text-muted);
+.s6-consult-dose[data-count="4"] b {
   font-size: var(--font-size-x14);
 }
 
-.s6-consult-dose [data-keep] {
-  word-break: keep-all;
+.s6-consult-dose span {
+  display: block;
+  margin-top: var(--s6-px-6);
+  color: var(--s6-note);
+  font-size: var(--font-size-x14);
+}
+
+/* 다 드신 뒤 접어 둔 복용법 (:63790) */
+.s6-fold {
+  flex: none;
+  border-radius: var(--s6-radius-cell);
+}
+
+.s6-fold > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--s6-fold-line);
+  border-radius: var(--s6-radius-choice);
+  font-size: var(--font-size-x14);
+  font-weight: var(--s6-weight-bold);
+  list-style: none;
+  cursor: pointer;
+}
+
+.s6-fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.s6-fold > summary::after {
+  content: "펼치기 ›";
+  font-weight: var(--s6-weight-semi);
+  opacity: 0.8;
+}
+
+.s6-fold[open] > summary::after {
+  content: "접기";
 }
 
 /* 주의 두 줄 (:61956-61957) */
@@ -113,7 +172,7 @@
 .s6-questions-when {
   display: flex;
   justify-content: space-between;
-  color: var(--color-text-muted);
+  color: var(--s6-note);
   font-size: var(--font-size-x14);
 }
 
@@ -176,7 +235,7 @@
 
 .s6-consult-by {
   margin-top: 4px;
-  color: var(--color-text-muted);
+  color: var(--s6-note);
   font-size: var(--font-size-x14);
 }
 

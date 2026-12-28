@@ -106,8 +106,7 @@ export function BirthScreen({ facts, answers, onChange, onEnter }: ScreenProps &
   );
 }
 
-/** 만 나이 칸 (원문 G-ik2 ageSync :35057-35078): 큰 숫자 · 나이대 · 0 / 만 14세 / 90세 눈금 · 손잡이 · 본인 동의 여부. 나이 전에는 점선 안내 */
-const AGE_MAX = 90;
+/** 만 나이 칸 (원문 G-ik2 ageSync :35057-35078): 큰 숫자 · 나이대 · 본인 동의 여부 (나이 눈금은 원문 v13.69R에서 없어졌다). 나이 전에는 점선 안내 */
 /** guarded = 보호자가 이미 동의함 — 만 14세 미만이어도 '보호자 동의가 먼저 필요해요'를 뺀다 (버그 고침, 원문은 동의 뒤에도 보임) */
 function BirthAge({ text, age, guarded = false }: { text: string; age: number | null; guarded?: boolean }) {
   if (age == null)
@@ -120,8 +119,6 @@ function BirthAge({ text, age, guarded = false }: { text: string; age: number | 
       </div>
     );
   const under = age < GUARDIAN_AGE;
-  const pos = Math.max(0, Math.min(100, (age / AGE_MAX) * 100));
-  const thr = (GUARDIAN_AGE / AGE_MAX) * 100;
   return (
     <div className={under ? "check-age is-under" : "check-age"}>
       <p className="ui-visually-hidden" aria-live="polite">
@@ -132,18 +129,6 @@ function BirthAge({ text, age, guarded = false }: { text: string; age: number | 
         <b>{age}</b>
         <span>세</span>
         <em>{ageBand(age)}</em>
-      </div>
-      <div className="check-bmi-z">
-        <div className="check-bmi-track" role="img" aria-label={`만 ${age}세 · 만 ${GUARDIAN_AGE}세 기준 눈금`}>
-          <i className="check-age-seg is-u" style={{ flexBasis: `${thr}%` }} />
-          <i className="check-age-seg is-a" />
-        </div>
-        <span className="check-bmi-knob" style={{ left: `${pos}%` }} />
-        <div className="check-bmi-ticks check-age-ticks">
-          <em style={{ left: 0 }}>0</em>
-          <em style={{ left: `${thr}%` }}>만 {GUARDIAN_AGE}세</em>
-          <em style={{ right: 0, left: "auto" }}>{AGE_MAX}세</em>
-        </div>
       </div>
       {!(under && guarded) && (
         <p className="check-age-s">
@@ -517,7 +502,7 @@ export function GoalScreen({ facts, answers, onChange, onBody }: ScreenProps & {
 }
 
 /** 원문 칸 수 셈 (:25621 lenOf): 한글 1 · 숫자 · 영문 0.6 · 띄어쓰기 · 가운뎃점 · 괄호 0.5 */
-const labelLen = (t: string) => [...t].reduce((n, c) => n + (/[ ·\-~()]/.test(c) ? 0.5 : /[0-9a-zA-Z]/.test(c) ? 0.6 : 1), 0);
+export const labelLen = (t: string) => [...t].reduce((n, c) => n + (/[ ·\-~()]/.test(c) ? 0.5 : /[0-9a-zA-Z]/.test(c) ? 0.6 : 1), 0);
 /** 두 칸 줄에서 한 줄 가득 쓸 칸 — 휴대폰 폭에서 반 칸에 안 들어가는 긴 글 (원문 :25633 span) */
 const GCHK_WIDE = 10;
 
@@ -708,11 +693,11 @@ function GoalQField({ n, x, answers, onChange }: { n: number; x: GoalQ; answers:
 }
 
 /** 보기 가운데 하나 — 질문은 제목에 있으니 묶음 이름만 숨김 글로 */
-function Answer({ legend, options, value, onPick }: { legend: string; options: [string, number][]; value: number | null | undefined; onPick: (v: number) => void }) {
+function Answer({ legend, options, value, onPick, row }: { row?: boolean; legend: string; options: [string, number][]; value: number | null | undefined; onPick: (v: number) => void }) {
   return (
     <fieldset className="check-q">
       <legend className="ui-visually-hidden">{legend}</legend>
-      <div className="check-rows">
+      <div className={row ? "check-rows check-rows--four" : "check-rows"}>
         {options.map(([t, v]) => (
           <Choice key={v} title={t} selected={value === v} onPick={() => onPick(v)} />
         ))}
@@ -736,6 +721,7 @@ export function MensScreen({ facts, answers, onChange, onGo }: ScreenProps & { o
   return (
     <div className="check-body">
       <Answer
+        row
         legend="생리 양 · 지난 생리 기준"
         options={MENS_OPTIONS.map((t, i) => [t, i])}
         value={answers.mens}
@@ -885,12 +871,12 @@ export function BodyScreen({ facts, answers, onChange, onOpen, onNone }: ScreenP
       ) : (
         <>
         <div className="check-none">
-          <Chip selected={answers.body.none} onChange={() => onChange(setNone(answers))} className="check-none-btn" aria-describedby={hintId}>
-            {noneLabel}
+          <Chip selected={answers.body.none} onChange={() => onChange(setNone(answers))} className="check-none-btn" aria-label={noneLabel} aria-describedby={hintId}>
+            <span className="check-none-t">{noneLabel}</span>
+            <span id={hintId} className="check-q-sub">
+              {noneHint}
+            </span>
           </Chip>
-          <p id={hintId} className="check-q-sub">
-            {noneHint}
-          </p>
         </div>
         <OkChecks answers={answers} onChange={onChange} ok1={false} />
         </>
@@ -1334,8 +1320,9 @@ export function ReviewScreen({ facts, answers, onEdit, booking }: Omit<ScreenPro
           {b.note && <span className="check-rv-note">{b.note}</span>}
         </div>
       </section>
+      {b.mustNote && <p className="check-rv-must">{b.mustNote}</p>}
       <div className="check-rv-board" role="group" aria-label="마지막 확인 점검판">
-        {b.cells.map((c) => (
+        {b.board.map((c) => (
           <button
             key={c.label}
             type="button"

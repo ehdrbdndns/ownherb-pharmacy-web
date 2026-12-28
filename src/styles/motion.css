@@ -1,0 +1,159 @@
+/* 1 · 2단계 움직임 — 원문 v13.69R의 빛 (b8breath · b8bloom). 시간 · 곡선은 tokens.css. 6단계는 src/app/stage6/motion.css.
+   사용자 결정(2026-12-28): 효과까지 원문과 100% 같게 — 옛 '끝없는 움직임 없음'(#121) 대신. 동작 줄이기: app.css가 animation을 끄고 멈춘 밝기 .85만 남는다 */
+@keyframes glow-breath {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes glow-bloom {
+  from {
+    opacity: 0;
+    transform: scale(0.25);
+  }
+
+  to {
+    opacity: 0.807;
+    transform: scale(0.977);
+  }
+}
+
+.check .ui-btn--primary.ui-btn--block:not(:disabled)::before {
+  animation:
+    glow-bloom var(--motion-bloom),
+    glow-breath var(--motion-breath) var(--motion-bloom-time) infinite;
+}
+
+/* 위아래 테두리 가운데의 밝은 빛. 원문 코드에는 지나가는 움직임(b8sweep)이 있지만 같은 규칙의 background !important에 져서 화면에서는 멈춰 있다 (시간별 실측) */
+.check .ui-btn--primary.ui-btn--block:not(:disabled)::after {
+  position: absolute;
+  inset: 0;
+  background-image: var(--gleam), var(--gleam);
+  background-position:
+    top,
+    bottom;
+  background-repeat: no-repeat;
+  background-size: var(--gleam-size);
+  pointer-events: none;
+  content: "";
+}
+
+/* 누르면 1px 내려앉고(원문 button:active), 홈 체크 칸은 .99로 줄어든다 (.ap151:active) */
+:is(button, a.ui-btn, [role="button"]):not(:disabled):active {
+  transform: translateY(var(--border-width));
+}
+
+.home-check:active {
+  transform: scale(0.99);
+}
+
+/* 고른 칸이 .28초에 톡 튄다 (pickPop) · 켠 네모의 체크가 .32초에 왼쪽부터 드러난다 (ckdraw) */
+@keyframes pick-pop {
+  0% {
+    transform: scale(0.96);
+  }
+
+  60% {
+    transform: scale(1.02);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes check-draw {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
+}
+
+.onb-main button[aria-pressed="true"] {
+  animation: pick-pop var(--motion-pick);
+}
+
+.ui-check-input:checked ~ .ui-check-box::after {
+  animation: check-draw var(--motion-check);
+}
+
+/* 누른 자리의 빛 (b8tap). 거는 곳은 AppShell의 tapGlow */
+@keyframes tap-wash {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.35);
+  }
+
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+/* 빛(단추 너비의 2.4배)이 퍼지는 동안 화면 높이가 늘어나 밀리지 않게 화면 끝에서 자른다 */
+:is(.onb, .shell):has([data-tap]) {
+  overflow: clip;
+}
+
+:is(.onb, .shell) [data-tap] {
+  position: relative;
+  isolation: isolate;
+}
+
+:is(.onb, .shell) [data-tap][data-tap]::after {
+  position: absolute;
+  inset: auto;
+  top: 50%;
+  left: 50%;
+  z-index: -1;
+  width: 240%;
+  height: auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--tap-wash);
+  mix-blend-mode: screen;
+  opacity: 0;
+  pointer-events: none;
+  content: "";
+  animation: tap-wash var(--motion-tap);
+}
+
+/* 몸 그림: 아직 고르지 않은 조각 둘레가 부위 차례로(.55초씩 늦게) 빛나고, 고른 조각은 2.4초마다 숨쉰다 (b81glow · b81on). 채움은 그대로 */
+@keyframes part-glow {
+  0%,
+  38%,
+  100% {
+    filter: none;
+  }
+
+  14% {
+    filter: var(--part-glow);
+  }
+}
+
+@keyframes part-on {
+  0%,
+  100% {
+    filter: none;
+  }
+
+  50% {
+    filter: var(--part-glow-on);
+  }
+}
+
+.fig-part[role="button"]:not(.is-on, .is-hot) path {
+  animation: part-glow var(--motion-part) calc(var(--i) * 0.55s) infinite;
+}
+
+.fig-part[role="button"].is-on path {
+  animation: part-on var(--motion-part-on) infinite;
+}

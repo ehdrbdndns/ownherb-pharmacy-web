@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes } from "react";
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  /** primary = 금색 채움(다음 · 보내기, 화면에 하나) · secondary = 금색 선 · quiet = 글자만(건너뛰기 · 이전) */
+  /** primary = 청록색 채움(다음 · 보내기, 화면에 하나) · secondary = 청록색 선 · quiet = 글자만(건너뛰기 · 이전) */
   variant?: "primary" | "secondary" | "quiet";
   /** 줄 너비 가득 */
   block?: boolean;

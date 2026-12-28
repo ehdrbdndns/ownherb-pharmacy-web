@@ -5,7 +5,7 @@
 //   색 · 모서리 · 글꼴: 수령 전과 상담 전 체크는 지금 디자인(각진 모서리), 6단계 화면은 원문 v13.37R(둥근 모서리)만 쓰는지 화면마다 실제 값으로 잰다 (styleOf)
 //   6단계 화면의 자세한 여정은 course · course-cases, 원문 견주기는 compare. 여기서는 이어짐 · 디자인 경계 · 동의를 다시 묻지 않는 것을 본다
 //   실행 5번: 휴대폰 · PC × 글자 보통, 휴대폰 · PC × 글자 크게(앱 연결 뒤 내 정보 '글자 크게 보기' — 앱 시작 · 연결 · 동의는 보통 크기로 잼), PC 키보드만(Tab · Shift+Tab · Enter · Space · 글자 입력)
-//   6단계 전의 화면(다시 연 상담 전 체크 포함)은 바뀔 때마다 고객 탭을 잰다: 가장 작은 글자 ≥ 14 · 입력 글자 ≥ 16 · 대비 ≥ 4.5 · 누르는 곳 ≥ 44 · 누르는 곳 사이 ≥ 8 · 가로 넘침 없음 · 끝없이 도는 애니메이션 0
+//   6단계 전의 화면(다시 연 상담 전 체크 포함)은 바뀔 때마다 고객 탭을 잰다: 가장 작은 글자 ≥ 11(원문 값, 14 밑은 목록) · 입력 글자 ≥ 16 · 대비 ≥ 4.5 · 누르는 곳 ≥ 44 · 누르는 곳 사이 ≥ 8 · 가로 넘침 없음 · 끝없이 도는 애니메이션 0
 //     (6단계 화면은 원문 값이라 course/kit.mjs의 잣대 — 넘침 · 잘림은 실패, 글자 · 대비 · 누르는 곳은 보고)
 //   키보드 실행은 멈춘 곳마다 포커스 표시(외곽선 · 초점 색 밑줄 · 시계 칸 테 — 실제로 그려진 두께 2px 이상)와 고정 띠(아래 탭 · [다음] 띠)에 가리지 않는지도 잰다.
 // 실행: e2e/run-e2e.sh journey   (다른 포트: APP=http://127.0.0.1:52xx)
@@ -86,7 +86,9 @@ async function kbFocus(id) {
       const a = document.activeElement;
       if (!t) return { gone: true };
       // 외곽선이 없으면 실제로 그려진 다른 표시를 잰다: 초점 색(--color-focus)이고 2px 이상이며, 초점이 없을 때(같은 자리에 잠깐 넣은 복제본)와 달라야 한다
-      const FOCUS = "rgb(243, 235, 218)";
+      // 색이 바뀌는 짧은 움직임은 끝난 모습으로 잰다
+      for (const x of document.getAnimations()) if (x.effect?.getComputedTiming().endTime !== Infinity) x.finish();
+      const FOCUS = (() => { const t = document.createElement("i"); t.style.color = "var(--color-focus)"; document.body.append(t); const v = getComputedStyle(t).color; t.remove(); return v; })();
       const rest = (e, get) => { const c = e.cloneNode(true); e.after(c); const v = get(getComputedStyle(c)); c.remove(); return v; };
       const drawn = (a) => {
         // 밑줄 — 입력 칸 자신(.ui-field-input), 또는 그 줄(.check-hw) (사용자 결정 2026-12-18)
@@ -103,7 +105,7 @@ async function kbFocus(id) {
         const ring = (s) => s.outlineStyle !== "none" && parseFloat(s.outlineWidth) >= 2;
         let visible = (a.matches(":focus-visible") || a.matches('input[type="date"]')) && (ring(st) || st.boxShadow !== "none");
         // 몸 그림 조각(#132)은 테 대신 그 조각을 밝게 칠한다 — 칠이 초점 색인지 본다
-        if (!visible && a.matches(".fig-part:focus-visible")) visible = getComputedStyle(a.querySelector("path")).fill === "rgb(243, 235, 218)";
+        if (!visible && a.matches(".fig-part:focus-visible")) visible = getComputedStyle(a.querySelector("path")).fill === FOCUS;
         // 투명 체크 칸(.ui-check-input)은 옆 상자가 포커스를 보인다
         if (!visible && a.matches(".ui-check-input") && a.nextElementSibling) { const b = getComputedStyle(a.nextElementSibling); visible = ring(b) || b.boxShadow !== "none"; }
         const r = a.getBoundingClientRect();
@@ -237,7 +239,7 @@ const onlyNow = Object.entries(NOW).filter(([, v]) => !shared.has(v) && !Object.
 // 6단계 스타일의 border-radius가 부르는 값
 if (!onlyNow.length || !onlyS6.length) throw new Error("한쪽에만 있는 색이 없어요 — 토큰 파일을 못 읽음");
 const S6_RADII = new Set([...s6Css.matchAll(/border-radius:\s*var\((--s6-[\w-]+)\)/g)].map((m) => css.s6.match(new RegExp(`${m[1]}:\\s*([^;]+);`))?.[1]));
-const NOW_FONTS = new Set(["Noto Sans KR", "Noto Serif KR"]), S6_FONTS = new Set(["Noto Sans KR S6", "Noto Serif KR S6", "IBM Plex Sans KR"]); // IBM Plex = 내 경과의 종이 (원문)
+const NOW_FONTS = new Set(["Noto Sans KR", "Gothic A1"]), S6_FONTS = new Set(["Noto Sans KR S6", "IBM Plex Sans KR"]); // IBM Plex = 내 경과의 종이 (원문)
 const NOW_RADII = new Set(["0px", "16px", "999px", "50%"]); // tokens.css --radius-sm · md · lg = 0, cta 16, 알약 999 + 동그라미
 /** 화면에 실제로 그려진 색 · 모서리 · 글꼴. PC의 왼쪽 메뉴는 6단계에서도 지금 디자인이라(설계서 #137) 따로 잰다 */
 const styleOf = (scope) => ev((scope) => {
@@ -310,13 +312,16 @@ async function checkDesign(label) {
   if (m.minContrast < S.minContrast) { S.minContrast = m.minContrast; S.contrastAt = `${label} · ${m.worst}`; }
   S.infinite = Math.max(S.infinite, m.infinite);
   const bad = [];
-  if (m.minFont < 14) bad.push(`글자 ${m.minFont} ${m.fontWorst}`);
+  // 사용자 결정(2026-12-28): 원문 v13.69R 값이면 글자 14 · 사이 8 · 대비 4.5에 못 미쳐도 고치지 않고 '옛 기준 밑' 목록으로만 알린다(원문 값인지는 사람이 확인). 글자 11 · 누르는 곳 44 · 사이 4 · 대비 4 밑이면 실패
+  const low = [m.minFont < 14 && `글자 ${m.minFont}`, m.minGap < 8 && `누르는 곳 사이 ${m.minGap}`, m.minContrast < 4.5 && `대비 ${m.minContrast} ${m.worst}`].filter(Boolean);
+  if (low.length) console.log(`  · 옛 기준 밑 — ${label}: ${low.join(" · ")}`);
+  if (m.minFont < 11) bad.push(`글자 ${m.minFont} ${m.fontWorst}`);
   if (m.minInputFont !== null && m.minInputFont < 16) bad.push(`입력 글자 ${m.minInputFont} ${m.inputWorst}`);
   if (m.minTap < 44) bad.push(`누르는 곳 ${m.minTap} (${m.tapWorst})`);
-  if (m.minGap < 8) bad.push(`누르는 곳 사이 ${m.minGap} (${m.gapPair})`);
-  if (m.minContrast < 4.5) bad.push(`대비 ${m.minContrast} ${m.worst}`);
+  if (m.minGap < 4) bad.push(`누르는 곳 사이 ${m.minGap} (${m.gapPair})`);
+  if (m.minContrast < 4) bad.push(`대비 ${m.minContrast} ${m.worst}`);
   if (m.overflowX) bad.push("가로 넘침");
-  if (m.infinite) bad.push(`끝없는 애니메이션 ${m.infinite}`);
+  // 끝없는 움직임은 원문 그대로 둔다(사용자 결정 2026-12-28) — 실행 요약에 수만 적는다. '동작 줄이기'에서 멈추는지는 motion.ego.js가 본다
   // 글자 크게 보기는 내 정보에 있어 앱 연결 뒤에야 켤 수 있다 (탭 없는 틀 머리는 로고 한 줄, 2026-12-15) — 크게 실행은 켠 뒤부터 잰다 (R.preLarge 동안은 보통 크기)
   if (!!R.large && !R.preLarge !== m.large) bad.push(`글자 크게 ${m.large ? "켜짐" : "꺼짐"}`);
   await nowDesign(label);
@@ -611,8 +616,8 @@ async function journey() {
     await K.openAnswer();
     await K.h1(K.D[0]);
     await s6Design("점검 불편");
-    await K.choose(K.D[0], 6, 1, 4);
-    await K.choose(K.D[1], 2, 2, 4);
+    await K.choose(K.D[0], 6, 1, 5);
+    await K.choose(K.D[1], 2, 2, 5);
     await K.toSafety("편해졌어요");
     await s6Design("점검 안전 확인");
     await K.tap("보내기");

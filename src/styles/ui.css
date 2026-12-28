@@ -36,16 +36,16 @@
   border-radius: var(--radius-sm);
   font-family: var(--font-family);
   font-size: var(--font-size-body);
-  font-weight: var(--font-weight-regular);
+  font-weight: var(--font-weight-bold);
   letter-spacing: var(--tracking-label);
   line-height: var(--line-height-heading);
   text-align: center;
   text-decoration: none; /* 링크(<a class="ui-btn">)로 써도 단추 모양 */
   cursor: pointer;
-  transition: background-color var(--motion-duration) ease, border-color var(--motion-duration) ease;
+  transition: background-color var(--motion-duration) var(--motion-ease), border-color var(--motion-duration) var(--motion-ease), color var(--motion-duration) var(--motion-ease), transform var(--motion-press);
 }
 
-/* 주 단추: 금색 1px 윤곽 · 각진 모서리 · 넓은 자간 · 뒤에 은은한 금빛 (원문 A N:58248~58251, 번짐은 멈춘 그림) */
+/* 주 단추: 청록 1px 윤곽 · 각진 모서리 · 뒤에 은은한 빛 (원문 v13.69R) */
 .ui-btn--primary {
   background: transparent;
   border-color: var(--color-accent);
@@ -91,13 +91,12 @@
   }
 }
 
-/* 꺼짐: 채움을 빼고 점선 — 흐린 색만으로 알리지 않는다 */
+/* 꺼짐: 빛과 청록 윤곽을 빼고 옅은 실선 · 흐린 글자 · 넓은 자간 (원문 v13.69R '다음' 꺼짐). 까닭은 늘 곁의 안내 글로 알린다 */
 .ui-btn:disabled {
   background: transparent;
-  border-color: var(--color-border);
-  border-style: dashed;
+  border-color: var(--color-line-strong);
   color: var(--color-text-subtle);
-  letter-spacing: var(--tracking-label);
+  letter-spacing: var(--tracking-off);
   cursor: not-allowed;
 }
 
@@ -111,36 +110,56 @@
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: var(--tap-min);
+  min-height: calc(var(--space-12) + var(--space-1));
   min-width: var(--tap-min);
-  padding: var(--space-2) var(--space-4);
-  border: var(--border-width) solid var(--color-line-strong);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid transparent;
   border-radius: var(--radius-sm);
   background: transparent;
-  color: var(--color-text-control);
+  color: var(--color-text-body);
   font-size: var(--font-size-body);
-  line-height: var(--line-height-heading);
+  line-height: 1.3;
   cursor: pointer;
-  transition: background-color var(--motion-duration) ease, border-color var(--motion-duration) ease;
+  transition: background-color var(--motion-duration) var(--motion-ease), border-color var(--motion-duration) var(--motion-ease), color var(--motion-duration) var(--motion-ease), transform var(--motion-press);
+  position: relative;
+  justify-content: center;
+  box-shadow: var(--shadow-hairline);
+  font-weight: var(--font-weight-bold);
+  text-align: center;
 }
 
 @media (hover: hover) {
   .ui-chip:hover:not(:disabled) {
-    border-color: var(--color-border);
+    box-shadow: inset 0 calc(-1 * var(--border-width)) 0 var(--color-accent);
   }
 }
 
-/* 고름: 금색 윤곽(2px — 색 말고 두께로도) + 옅은 금 판 + 선택됨 글자색 + ✓ (원문 A N:58261) */
+/* 고름: 아래 선이 청록 + 오른쪽 위 동그라미 ✓ — 바탕 · 네모 테두리 없음 (원문 v13.69R, 사용자 결정(2026-12-28)) */
 .ui-chip[aria-pressed="true"] {
-  background: var(--color-accent-soft);
-  border-color: var(--color-accent);
-  box-shadow: inset 0 0 0 var(--border-width) var(--color-accent);
-  color: var(--color-accent-hover);
-  font-weight: var(--font-weight-medium);
+  background: transparent;
+  border-color: transparent;
+  box-shadow: inset 0 calc(-1 * var(--border-width)) 0 var(--color-accent);
+  color: var(--color-text-body);
+  font-weight: var(--font-weight-bold);
 }
 
 .ui-chip-mark {
-  font-weight: var(--font-weight-bold);
+  position: absolute;
+  top: var(--exact-dot-at);
+  right: var(--exact-dot-at);
+  display: grid;
+  place-items: center;
+  width: var(--space-4);
+  height: var(--space-4);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.ui-chip-mark svg {
+  display: block;
+  width: var(--exact-dot-check);
+  height: var(--exact-dot-check);
 }
 
 /* ── 입력 칸 ── */
@@ -152,7 +171,8 @@
 .ui-field-label {
   color: var(--color-text-body);
   font-size: var(--font-size-body);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-bold);
+  line-height: var(--line-height-heading);
 }
 
 /* 입력칸: 바탕 없음 · 아래 선 하나 (원문 A 입력은 투명 · 테두리 없음 — 경계가 보이게 아래 선은 --color-border 3:1) */
@@ -184,7 +204,7 @@
 }
 
 .ui-field-input::placeholder {
-  color: var(--color-text-subtle);
+  color: var(--color-placeholder);
   opacity: 1;
 }
 
@@ -208,7 +228,7 @@
   align-items: flex-start;
   gap: var(--space-2);
   color: var(--color-danger);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-bold);
 }
 
 .ui-field-error-mark {
@@ -270,7 +290,7 @@
 }
 
 .ui-check-input:checked + .ui-check-box {
-  background: var(--color-accent);
+  background: var(--color-accent-fill);
   border-color: var(--color-accent);
   color: var(--color-on-accent);
 }
@@ -332,7 +352,7 @@
   border: var(--border-width-strong) solid var(--color-border);
   border-radius: var(--radius-pill);
   background: transparent;
-  transition: background-color var(--motion-duration) ease, border-color var(--motion-duration) ease;
+  transition: background-color var(--motion-duration) var(--motion-ease), border-color var(--motion-duration) var(--motion-ease), color var(--motion-duration) var(--motion-ease), transform var(--motion-press);
 }
 
 .ui-switch-thumb {
@@ -349,14 +369,14 @@
   transition: transform var(--motion-duration) ease, background-color var(--motion-duration) ease;
 }
 
-/* 켬: 금색 채움 + 동그라미가 오른쪽으로 + ✓ (색만으로 전하지 않는다) */
+/* 켬: 청록색 채움 + 동그라미가 오른쪽으로 + ✓ (색만으로 전하지 않는다) */
 .ui-switch[aria-checked="true"] .ui-switch-track {
   background: var(--color-accent-soft);
   border-color: var(--color-accent);
 }
 
 .ui-switch[aria-checked="true"] .ui-switch-thumb {
-  background: var(--color-accent);
+  background: var(--color-accent-fill);
   transform: translateX(var(--space-4));
 }
 

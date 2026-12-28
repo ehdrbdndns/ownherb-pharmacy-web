@@ -144,10 +144,10 @@ function ConnectScreen() {
   };
 
   return (
-    <section className="start start--form">
+    <section className="start start--form start--link glow-host">
       {/* 원문 :18594 title '연결 · 로그인' · back → start (화면 글 그대로) */}
       <OnbBar title="연결 · 로그인" back={START_PATH} />
-      <h1>
+      <h1 className="glow">
         예약하신 이름과 <br />
         전화번호를 넣어 주세요
       </h1>
@@ -167,7 +167,7 @@ function ConnectScreen() {
           </p>
         )}
         <div className="start-actions">
-          <Button type="submit" block disabled={!ok || busy}>
+          <Button type="submit" block className="start-cta" disabled={!ok || busy}>
             확인하고 시작
           </Button>
         </div>
@@ -214,12 +214,12 @@ export function ConsentStep({ next }: { next: string }) {
   };
 
   return (
-    <section className="start start--form">
+    <section className="start start--form glow-host">
       {/* 원문 :18603 title '동의 설정' · back → 필수 셋을 켰으면 home, 아니면 login */}
       {/* [동의하고 시작]으로 저장하기 전에는 뒤로 = 이름 · 번호 화면. 체크만 켜고 뒤로 가서 동의 없이 홈에 들어가던 버그 (2026-12-18 사용자 발견) */}
       <OnbBar title="동의 설정" back={START_LINK_PATH} />
       {/* 원문 :18604 — 가린 이름(maskName) · '님,' 뒤에서 줄 바꿈 */}
-      <h1>
+      <h1 className="glow">
         {maskName(data.link.name)} 님, <br />
         동의 설정을 해 주세요
       </h1>
@@ -236,7 +236,7 @@ export function ConsentStep({ next }: { next: string }) {
       )}
       {/* 사용자 결정(2026-12-18): 본문이 길어 스크롤돼도 [동의하고 시작]은 화면 아래에 붙어 있다 */}
       <div className="start-actions start-actions--sticky">
-        <Button block disabled={!ok || busy} aria-describedby={ok ? undefined : "start-consent-hint"} onClick={save}>
+        <Button block className="start-cta" disabled={!ok || busy} aria-describedby={ok ? undefined : "start-consent-hint"} onClick={save}>
           동의하고 시작
         </Button>
       </div>

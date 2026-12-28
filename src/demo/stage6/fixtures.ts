@@ -1,7 +1,7 @@
 // 6단계 고정 자료 (티켓 #138) — 원문 v13.37R 시연 손님과 같은 값. 모양은 src/api/stage6.ts(설계서 #137).
 // 다섯 화면이 같이 쓴다. 화면 안에서는 가져오지 않고(손님 화면 코드는 src/demo를 못 쓴다) 모음 파일(screens/*.tsx)과 테스트가 넣어 준다.
 // 처방 이름은 원문 시연 자료에 있지만 고객에게 가는 자료에는 담지 않는다 → 여기에도 없다.
-import type { CourseAnswer, Overall, Prescription, ReportDiscomfort, Stage6CourseInfo } from "../../api/stage6";
+import type { CourseAnswer, Dosing, Overall, Prescription, ReportDiscomfort, Stage6CourseInfo } from "../../api/stage6";
 import type { QuestionCategory } from "../../api/types";
 
 export interface Stage6Fixture extends Stage6CourseInfo {
@@ -40,9 +40,20 @@ const prescription: Prescription = {
   herbs: [{ name: "당귀", raised: true }, { name: "천궁" }, { name: "백작약" }, { name: "복령" }, { name: "백출" }, { name: "택사" }],
 };
 
+/** 복용법: 원문 시연 손님(하루 두 번)과 하루 한 번 · 세 번 · 네 번 · 탕이 아닌 약 */
+const TANG = { amount: "1팩 (100ml)", how: "가볍게 데워서" };
+const three: Dosing["slots"] = [{ slot: "아침", timing: "식후 30분" }, { slot: "점심", timing: "식후 30분" }, { slot: "저녁", timing: "식후 30분" }];
+export const dosings = {
+  two: { slots: [{ slot: "아침", timing: "식전 30분" }, { slot: "저녁", timing: "식후 30분" }], ...TANG },
+  one: { slots: [{ slot: "아침", timing: "빈속 (기상 직후)" }], amount: "1팩 (100ml)", how: "실온 그대로" },
+  three: { slots: three, ...TANG },
+  four: { slots: [{ slot: "아침", timing: "식전 1시간" }, { slot: "점심", timing: "식사 직전" }, { slot: "저녁", timing: "식간 (식후 2시간)" }, { slot: "자기 전", timing: "자기 전 30분" }], ...TANG },
+  hwan: { slots: three, amount: "1포", how: "미지근한 물과 함께" },
+} satisfies Record<string, Dosing>;
+
 /** 원문이 지어낸 점검 점수: 상담 날 − (몇 번째 + 1), 0보다 작으면 0 */
 const answersFor = (discomforts: ReportDiscomfort[], checks: [day: number, overall: Overall][]): CourseAnswer[] =>
-  checks.map(([day, overall], i) => ({ kind: "check-in", day, scores: discomforts.map((d) => Math.max(0, d.consult - (i + 1))), overall, safety: { new: false, dia: false, med: false } }));
+  checks.map(([day, overall], i) => ({ kind: "check-in", day, scores: discomforts.map((d) => Math.max(0, d.consult - (i + 1))), overall, onTime: "mostly", safety: { new: false, dia: false, med: false } }));
 
 const ALL: [number, Overall][] = [
   [3, "same"],
@@ -65,6 +76,7 @@ export const demoCustomer: Stage6Fixture = {
   checkDays: [3, 7, 21],
   discomforts: [face, belly],
   prescription,
+  dosing: dosings.two,
   answers: answersFor([face, belly], ALL),
   notes: { 3: "아직 잘 모르겠어요", 7: "잠이 조금 얕아졌어요", 21: "생리통은 확실히 덜해요" },
   booking: { date: "2026-09-24", time: "15:00", kind: "재방문" },
@@ -101,4 +113,6 @@ export const variants = {
   noAnswer: { ...demoCustomer, today: 2, answers: [] },
   /** 예약 없음 */
   noBooking: { ...demoCustomer, booking: null },
+  /** 다 드신 다음 날 · 마지막 점검이 남음 */
+  finishedCheckLeft: { ...demoCustomer, today: 15, answers: demoCustomer.answers.slice(0, 2) },
 } satisfies Record<string, Stage6Fixture>;

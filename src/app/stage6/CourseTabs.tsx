@@ -5,15 +5,16 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router";
 import { useApi, useNow } from "../../api/context";
 import { errorMessage } from "../../api/errors";
-import type { ConsentChanges, CourseAnswer, PharmacyApi, Question } from "../../api/types";
+import type { AlarmSettings, ConsentChanges, CourseAnswer, PharmacyApi, Question } from "../../api/types";
 import { hasVisited, homeStage } from "../../rules/booking";
 import { pregAsk } from "../../rules/check/goals";
 import { dayNumber } from "../../rules/course/schedule";
 import { kstDate, kstTime } from "../../rules/date";
 import { checkInContext } from "../../rules/stage6/checkin";
 import { askReceipt } from "../../rules/stage6/ask";
-import { tangDose } from "../../rules/stage6/consult";
-import { answerTarget, shortDate } from "../../rules/stage6/home";
+import { alarmSummary, DEFAULT_ALARM } from "../../rules/stage6/alarm";
+import { usableDosing } from "../../rules/stage6/dosing";
+import { answerTarget, shortDate, supplyFinished } from "../../rules/stage6/home";
 import { currentScores } from "../../rules/stage6/progress";
 import { CHECK_PATH, checkSlotState, type CheckFlashState } from "../check/CheckSlot";
 import { loadTextSize, saveTextSize } from "../me/textSizePref";
@@ -27,6 +28,7 @@ import { QuestionsView } from "./consult/QuestionsView";
 import { hasNewAnswer, markAnswersSeen } from "./consult/seenAnswers";
 import { S6Shell, S6Toast, TOAST_MS, useInFrame, useToast } from ".";
 import { HomeView } from "./home/HomeView";
+import { AlarmView } from "./alarm/AlarmView";
 import { MeView } from "./me/MeView";
 import { ProgressView } from "./progress/ProgressView";
 
@@ -119,7 +121,8 @@ function questionText(q: Question, hours: string): ConsultQuestion {
   };
 }
 
-function ConsultTab({ data: { course, questions } }: TabProps) {
+function ConsultTab({ data }: TabProps) {
+  const { course, questions } = data;
   const go = useNavigate();
   const now = useNow();
   const { hours } = course.store;
@@ -129,7 +132,8 @@ function ConsultTab({ data: { course, questions } }: TabProps) {
     <ConsultView
       prescription={course.prescription}
       supplyDays={course.days}
-      dose={tangDose(course)}
+      dosing={usableDosing(course.dosing)}
+      finished={supplyFinished(useCourseValues(data))}
       pharmacist={course.pharmacist}
       store={course.store}
       question={questions[0] ? questionText(questions[0], hours) : null}
@@ -172,7 +176,7 @@ function CheckInScreen({ data, reload }: TabProps) {
   const home = () => void go("/");
   if (!open) return <Navigate to="/" replace />;
   if (consents.alertsOff) return <CheckInAlertsOff day={open.day} stage={open.stage} onHome={home} onCondition={() => go("/condition")} />;
-  return <CheckIn {...open} discomforts={course.discomforts} askPregnancy={pregAsk(course.age, course.sex)} onSend={send} onHome={home} />;
+  return <CheckIn {...open} discomforts={course.discomforts} dosing={usableDosing(course.dosing)} askPregnancy={pregAsk(course.age, course.sex)} onSend={send} onHome={home} />;
 }
 
 function ConditionScreen({ data, reload }: TabProps) {
@@ -241,6 +245,8 @@ function useConsents({ data, reload }: TabProps, from: "list" | "switch") {
 
 function MeTab(p: TabProps) {
   const { course, phone } = p.data;
+  const alarm = p.data.alarm ?? DEFAULT_ALARM;
+  const dosing = usableDosing(course.dosing);
   const go = useNavigate();
   const { link } = useApi();
   const { consents, ask, save } = useConsents(p, "switch");
@@ -256,6 +262,8 @@ function MeTab(p: TabProps) {
         store={course.store}
         pharmacist={course.pharmacist}
         firstVisit={course.firstVisit}
+        alarm={{ on: alarm.on && !!dosing, note: alarmSummary(dosing, alarm) }}
+        onOpenAlarm={() => go("/me/alarm")}
         alerts={consents.noti}
         healthApp={consents.wear}
         bigText={size === "large"}
@@ -280,7 +288,47 @@ function ConsentsTab(p: TabProps) {
   return <ConsentsView consents={consents} history={history} onSave={save} onBack={() => go("/me")} />;
 }
 
-const COURSE_TABS: Record<string, (p: TabProps) => ReactNode> = { "/": HomeTab, "/consult": ConsultTab, "/progress": ProgressTab, "/me": MeTab, "/me/consent": ConsentsTab, "/check-in": CheckInScreen, "/condition": ConditionScreen, "/consult/ask": AskScreen, [QUESTIONS]: QuestionsScreen };
+/** 알림 설정: 누르면 바로 바뀌고, 누른 순서대로 하나씩 저장한다. 저장하지 못하면 저장된 값으로 되돌리고 까닭을 알린다 */
+function AlarmTab({ data, reload }: TabProps) {
+  const { course: api } = useApi();
+  const { course } = data;
+  const go = useNavigate();
+  const now = useNow();
+  const [error, setError] = useToast();
+  const saved = data.alarm ?? DEFAULT_ALARM;
+  const [waiting, setWaiting] = useState<Partial<AlarmSettings>[]>([]);
+  const last = useRef<Promise<unknown>>(Promise.resolve());
+  const change = (c: Partial<AlarmSettings>) => {
+    setWaiting((w) => [...w, c]);
+    last.current = last.current
+      .then(async () => {
+        await api.changeSettings({ alarm: c });
+        await reload().catch(() => {});
+      })
+      .catch((e) => setError(errorMessage(e)))
+      .finally(() => setWaiting((w) => w.filter((x) => x !== c)));
+  };
+  return (
+    <>
+      <AlarmView
+        name={course.name}
+        store={course.store}
+        dosing={usableDosing(course.dosing)}
+        alarm={Object.assign({}, saved, ...waiting)}
+        intake={data.intake}
+        startDate={course.startDate}
+        supplyDays={course.days}
+        today={dayNumber(course.startDate, kstDate(now))}
+        now={now}
+        onChange={change}
+        onBack={() => go("/me")}
+      />
+      <FrameToast>{error}</FrameToast>
+    </>
+  );
+}
+
+const COURSE_TABS: Record<string, (p: TabProps) => ReactNode> = { "/": HomeTab, "/consult": ConsultTab, "/progress": ProgressTab, "/me": MeTab, "/me/alarm": AlarmTab, "/me/consent": ConsentsTab, "/check-in": CheckInScreen, "/condition": ConditionScreen, "/consult/ask": AskScreen, [QUESTIONS]: QuestionsScreen };
 /** 주소 끝의 '/'는 떼고 본다 (/me/ 도 /me) */
 const tabOf = (pathname: string) => (pathname.startsWith(ASKED) ? AskedScreen : COURSE_TABS[pathname.replace(/\/+$/, "") || "/"]);
 export const isCourseTab = (pathname: string) => !!tabOf(pathname);

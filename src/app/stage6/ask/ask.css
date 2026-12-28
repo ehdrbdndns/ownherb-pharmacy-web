@@ -10,7 +10,7 @@
   box-shadow: inset 0 0 0 1px var(--s6-alert-line);
   color: var(--color-text-body);
   font-size: var(--font-size-x16);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--s6-weight-semi);
   line-height: 1.45;
 }
 
@@ -33,7 +33,7 @@
 }
 
 .s6-ask-carried > p {
-  color: var(--color-text-muted);
+  color: var(--s6-note);
 }
 
 .s6-ask-carried ul {
@@ -51,7 +51,7 @@
 
 .s6-ask-carried em {
   margin-right: var(--s6-px-3);
-  color: var(--s6-gold);
+  color: var(--color-accent);
 }
 
 .s6-ask-carried b {
@@ -89,8 +89,8 @@
 .s6-ask-examples button {
   border: 1px solid transparent;
   box-shadow: inset 0 -1px 0 var(--color-line);
-  color: var(--color-text-control);
-  font-weight: var(--font-weight-medium);
+  color: var(--color-text-body);
+  font-weight: var(--s6-weight-semi);
   line-height: 1.3;
 }
 
@@ -105,7 +105,7 @@
   font-size: var(--font-size-x18);
 }
 
-/* 아직 고르지 않았을 때 첫 칸 안의 금빛 번짐 240 (markGlow :58546 · :58216). 고르면 '다음' 단추로 옮겨 간다.
+/* 아직 고르지 않았을 때 첫 칸 안의 푸른빛 번짐 240 (markGlow :58546 · :58216). 고르면 '다음' 단추로 옮겨 간다.
    screen은 단추 안에 갇혀(isolation) 바탕에는 그냥 얹히고 그림 · 글만 밝힌다. 숨쉬기는 motion.css */
 .s6-ask-cats:not(:has([aria-pressed="true"])) button:first-child {
   position: relative;
@@ -131,7 +131,7 @@
 .s6-ask-cats svg {
   width: var(--s6-px-22);
   height: var(--s6-px-22);
-  color: var(--s6-icon-gold);
+  color: var(--color-accent);
 }
 
 .s6-ask-cats button[aria-pressed="true"],
@@ -143,7 +143,7 @@
 .s6-ask-cats button[aria-pressed="true"]::before,
 .s6-ask-examples button[aria-pressed="true"]::before {
   content: "✓ ";
-  color: var(--color-accent);
+  color: var(--color-accent-hover);
   font-weight: var(--s6-weight-heavy);
 }
 
@@ -152,7 +152,7 @@
   margin-bottom: 8px;
   color: var(--color-text-body);
   font-size: var(--font-size-x18);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--s6-weight-heavy);
   letter-spacing: -0.015em;
   line-height: 1.38;
 }
@@ -170,7 +170,7 @@
   margin: var(--s6-px-14) 0 8px;
   color: var(--color-text-body);
   font-size: var(--font-size-x18);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--s6-weight-heavy);
 }
 
 .s6-ask-text {
@@ -212,10 +212,10 @@
 /* 접수 (:47623-47633) */
 .s6-ask-done {
   margin-top: var(--s6-px-14);
-  font-family: var(--s6-font-serif);
+  font-family: var(--s6-font);
   font-size: var(--font-size-x26);
-  font-weight: var(--font-weight-light);
-  letter-spacing: -0.01em;
+  font-weight: var(--s6-weight-heavy);
+  letter-spacing: -0.02em;
   text-align: center;
 }
 
@@ -233,26 +233,26 @@
   display: block;
   color: var(--color-text-muted);
   font-size: var(--font-size-x14);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--s6-weight-bold);
 }
 
 .s6-ask-eta b {
   display: block;
   margin-top: 4px;
-  color: var(--color-accent);
-  font-family: var(--s6-font-serif);
+  color: var(--color-text-body);
+  font-family: var(--s6-font);
   font-size: var(--font-size-x44);
   font-variant-numeric: tabular-nums;
-  font-weight: var(--font-weight-light);
-  letter-spacing: -0.01em;
+  font-weight: var(--s6-weight-heavy);
+  letter-spacing: -0.02em;
   line-height: 1.15;
 }
 
 .s6-ask-eta p {
   margin-top: var(--s6-px-6);
-  color: var(--color-text-body);
+  color: var(--color-text-muted);
   font-size: var(--font-size-x16);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--s6-weight-bold);
   line-height: 1.5;
 }
 
@@ -279,7 +279,7 @@
   padding: 0 var(--s6-px-2);
   color: var(--color-text-muted);
   font-size: var(--font-size-x14);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--s6-weight-bold);
   line-height: 1.35;
 }
 
@@ -304,7 +304,7 @@
 
 .s6-ask-flow li[data-at="done"] i {
   border-color: var(--s6-gold85);
-  background: var(--color-accent);
+  background: var(--s6-gold);
 }
 
 .s6-ask-flow li[data-at="done"] i::after {
@@ -323,4 +323,12 @@
   display: block;
   color: var(--color-text-muted);
   font-variant-numeric: tabular-nums;
+}
+
+.s6-ask-cats button {
+  font-weight: var(--s6-weight-bold);
+}
+
+.s6-ask-warn b {
+  font-weight: var(--s6-weight-heavy);
 }

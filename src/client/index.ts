@@ -79,7 +79,7 @@ export function createClient({ server, course }: Server, store: KeyStore, now: (
     const c = consentOf();
     if (!c || !store.get<boolean>("link.consentDue")) return;
     try {
-      await course.setConsents(c.opt);
+      await course.changeSettings({ consents: c.opt });
       store.set("link.consentDue", null);
     } catch {
       // 다음에 열 때 다시
@@ -204,7 +204,7 @@ export function createClient({ server, course }: Server, store: KeyStore, now: (
         const old = consentOf();
         if (!old) throw new ApiError("not-found", "아직 앱 동의를 하지 않았어요");
         // 사용자 결정(2026-12-23): 이미 체크를 보냈으면 그때 함께 간 동의가 낡으므로 서버에 먼저 알린다. 아직이면 체크와 함께 간다
-        if ((await sync()).checks.length) await course.setConsents(opt);
+        if ((await sync()).checks.length) await course.changeSettings({ consents: opt });
         const c: AppConsent = { ...old, opt: { ...old.opt, ...opt }, updatedAt: now().toISOString() };
         store.set("link.consent", c);
         return c;
@@ -221,7 +221,7 @@ export function createClient({ server, course }: Server, store: KeyStore, now: (
         // 서버에 먼저 알린다. 실패하면 휴대폰에도 남기지 않는다 — 화면과 실제(알림톡 · 본사 제공 · 광고)가 어긋나지 않게 (#146)
         // 사용자 결정(2026-12-23): 점검 알림만이 아니라 선택 동의를 모두 알린다
         const optional = optionalOf(changes);
-        if (Object.keys(optional).length) await course.setConsents(optional);
+        if (Object.keys(optional).length) await course.changeSettings({ consents: optional });
         courseConsent.save(changes, from);
       },
       confirmConsents: async () => courseConsent.confirm(),

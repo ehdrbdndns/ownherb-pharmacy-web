@@ -32,16 +32,15 @@
 
 /* 진행 막대: 가늘고 각진 금 막대 (원문 A 체크 위 6px · 바탕 CARD2) */
 .check-track {
-  height: var(--space-1);
-  border-radius: var(--radius-sm);
+  height: var(--track-h);
   background: var(--color-surface-sunken);
-  box-shadow: inset 0 0 0 var(--border-width) var(--color-line);
   overflow: hidden;
 }
 
 .check-fill {
   height: 100%;
-  background: var(--color-accent);
+  background: var(--color-accent-fill);
+  transition: width var(--motion-bar);
 }
 
 .check-eyebrow {
@@ -66,19 +65,22 @@
   font-size: var(--font-size-display);
 }
 
-/* 질문 머리 뒤 금빛 번짐 — 안의 보조 글은 번짐 위 대비를 넘는 단추 글자색 (tokens.ts textOnGlow) */
+/* 질문 머리 뒤 푸른빛 번짐 — 안의 보조 글은 번짐 위 대비를 넘는 단추 글자색 (tokens.ts textOnGlow) */
 .check-q-head {
   display: grid;
-  gap: var(--space-2);
-  padding: var(--space-4) 0;
+  gap: var(--space-1);
+  padding: var(--exact-head-top) 0 var(--space-3);
 }
 
 .check-q-head > * {
   margin: 0;
 }
 
-.check-q-head .check-lead,
-/* 대상 칩 '아이 기준' (원문 .pl.g :3111 — 금색 글자 · 어두운 바탕 작은 칸) */
+.check-q-head .check-lead {
+  color: var(--color-text-control);
+}
+
+/* 대상 칩 '아이 기준' (원문 .pl.g :3111 — 청록색 글자 · 어두운 바탕 작은 칸) */
 .check-chip {
   margin: 0;
 }
@@ -89,7 +91,7 @@
   background: var(--color-accent-soft);
   color: var(--color-accent-hover);
   font-size: var(--font-size-small);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-bold);
 }
 
 .check-q-head .check-eyebrow {
@@ -98,6 +100,8 @@
 
 .check-lead {
   color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  line-height: 1.45;
 }
 
 .check-body {
@@ -112,6 +116,27 @@
 .check-note {
   margin: 0;
   color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+}
+
+/* '아래 n개 모두 아니요': 테두리 없이 아래 선만 (원문 v13.69R .g6-all) */
+.check-all-no.ui-btn {
+  min-height: var(--space-12);
+  border-color: transparent;
+  box-shadow: var(--shadow-hairline);
+  color: var(--color-text-control);
+  font-size: var(--font-size-small);
+  letter-spacing: 0;
+}
+
+/* 안전 확인을 모두 답한 뒤 '모두 답했어요 · …' (원문 v13.69R .g6-all.done) */
+.check-note--done {
+  display: grid;
+  place-items: center;
+  min-height: var(--space-12);
+  box-shadow: var(--shadow-hairline);
+  font-weight: var(--font-weight-bold);
+  text-align: center;
 }
 
 .check-note:empty {
@@ -127,11 +152,12 @@
 }
 
 .check-q-legend {
-  margin: 0 0 var(--space-3);
+  margin: 0 0 var(--space-2);
   padding: 0;
-  font-family: var(--font-family-serif);
-  font-size: var(--font-size-h2);
+  font-family: var(--font-family);
+  font-size: var(--font-size-h3);
   line-height: var(--line-height-heading);
+  font-weight: var(--font-weight-bold);
 }
 
 .check-q-sub {
@@ -150,7 +176,7 @@
   gap: var(--space-2);
 }
 
-/* 큰 줄 단추 (보기 하나 · 부위 하나): 칸 없이 아래 헤어라인, 고르면 금색 윤곽 칸 (원문 A 체크 '누가' · '분야') */
+/* 큰 줄 단추 (보기 하나 · 부위 하나): 칸 없이 아래 헤어라인, 고르면 청록색 윤곽 칸 (원문 A 체크 '누가' · '분야') */
 .check-choice.ui-chip {
   justify-content: flex-start;
   width: 100%;
@@ -160,20 +186,18 @@
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-hairline);
   color: var(--color-text-body);
-  font-size: var(--font-size-lead);
+  font-size: var(--font-size-body);
   text-align: left;
 }
 
 @media (hover: hover) {
   .check-choice.ui-chip:hover:not(:disabled) {
-    border-color: var(--color-line-strong);
+    box-shadow: inset 0 calc(-1 * var(--border-width)) 0 var(--color-accent);
   }
 }
 
 .check-choice.ui-chip[aria-pressed="true"] {
-  border-color: var(--color-accent);
-  box-shadow: inset 0 0 0 var(--border-width) var(--color-accent);
-  color: var(--color-accent-hover);
+  box-shadow: inset 0 calc(-1 * var(--border-width)) 0 var(--color-accent);
 }
 
 /* 분야 카드의 대표 증상 3개 · '어느 쪽이에요?' 칸 */
@@ -201,8 +225,9 @@
 
 .check-choice-desc {
   font-size: var(--font-size-small);
-  font-weight: var(--font-weight-regular);
-  color: var(--color-text-muted);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-control);
+  line-height: 1.4;
 }
 
 .check-choice[aria-pressed="true"] .check-choice-desc {
@@ -232,7 +257,7 @@
   font-size: var(--font-size-small);
 }
 
-/* '불편한 곳 없어요' — 원문 최종(#132): 칸 없이 ○ + 명조 20 · 아래 금빛 안내 */
+/* '불편한 곳 없어요' — 원문 최종(#132): 칸 없이 ○ + 글자 20 · 아래 푸른빛 안내 */
 .check-none-btn.ui-chip {
   justify-content: center;
   width: 100%;
@@ -240,29 +265,68 @@
   border-color: transparent;
   background: transparent;
   color: var(--color-text);
-  font-family: var(--font-family-serif);
+  font-family: var(--font-family);
   font-size: var(--font-size-h2);
-  font-weight: var(--font-weight-regular);
+  font-weight: var(--font-weight-heavy);
 }
 
 /* ○ (원문) — 그림 글자라 읽지 않음 */
-.check-none-btn.ui-chip:not([aria-pressed="true"])::before {
-  content: "○" / "";
+.check-none-btn.ui-chip:not([aria-pressed="true"]) .check-none-t::before {
+  content: "○ " / "";
 }
 
 .check-none-btn.ui-chip[aria-pressed="true"] {
   background: transparent;
   border-color: transparent;
-  box-shadow: none;
   color: var(--color-accent-hover);
 }
 
 .check-none .check-q-sub {
   margin: 0;
-  color: var(--color-accent);
+  color: var(--color-accent-hover);
   font-size: var(--font-size-small);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-bold);
   text-align: center;
+}
+
+/* 이름 + 안내가 한 단추, 선은 맨 아래에만 (원문 v13.69R .b81-rb.nn159) */
+.check-none-btn.ui-chip {
+  display: grid;
+  justify-items: center;
+  gap: var(--exact-foot-hint);
+  padding: var(--exact-who-at) var(--space-4);
+  box-shadow: var(--shadow-hairline);
+  line-height: 1.15;
+}
+
+.check-none-btn .check-q-sub {
+  line-height: 1.3;
+}
+
+/* 확인 줄: 둥근 칸 22 · 굵은 글자 · 아래 선 (원문 v13.69R .b81-c.ck) */
+.check-ok .ui-check {
+  align-items: center;
+  gap: var(--exact-rv-pad);
+  min-height: var(--space-12);
+  padding: var(--exact-rv-pad) var(--exact-who-at);
+  box-shadow: var(--shadow-hairline);
+}
+
+.check-ok .ui-check-box {
+  width: var(--exact-rv-mark);
+  height: var(--exact-rv-mark);
+  border-color: var(--color-accent);
+  border-radius: var(--exact-foot-hint);
+  background: var(--color-bg);
+}
+
+.check-ok .ui-check-input:checked + .ui-check-box {
+  background: var(--color-accent-fill);
+}
+
+.check-ok .ui-check-label {
+  color: var(--color-text-soft);
+  font-weight: var(--font-weight-bold);
 }
 
 /* 부위 안 증상 찾기 (원문 :22180 ⌕ + 입력 칸) — 글자 16 · 높이 56 */
@@ -369,7 +433,7 @@
 }
 .check-sub-dots i.is-on {
   border-color: var(--color-accent);
-  background: var(--color-accent);
+  background: var(--color-accent-fill);
 }
 
 /* 'n / N 동의' (원문 화면 ik-consent) */
@@ -437,7 +501,7 @@
 }
 
 /* 기본정보 한 화면 (#133) — 원문 G-ik3 :35230-35257 (B-8 얼굴로 칠한 값). 칸 사이 24 · 이름표 15/500 보조색.
-   크기는 원문 그대로 (4의 배수가 아닌 값은 --exact-*), 키운 것은 접근성 때문만: 위 줄 값 15 → 16 · 작은 글 13 → 14 */
+   크기는 원문 그대로 (4의 배수가 아닌 값은 --exact-*), 키운 것은 접근성 때문만: 작은 글 13 → 14 */
 .check-basic {
   gap: var(--space-6);
 }
@@ -452,7 +516,7 @@
   padding: 0;
   color: var(--color-text-muted);
   font-size: var(--font-size-label);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-bold);
 }
 
 /* 작성 · 생년월일 · 나이 줄 (원문 .g3-who 1.5fr 1.3fr .8fr · 위 작은 글 · 아래 값) */
@@ -470,19 +534,20 @@
   min-width: 0;
 }
 
-/* 제목 뒤 금빛 번짐 안이라 원문 #7F9C95(약한 글자)는 번짐 위 3.7 — 명도만 올려 보조색(번짐 위 5.2 실측).
+/* 제목 뒤 푸른빛 번짐 안이라 원문 #7F9C95(약한 글자)는 번짐 위 3.7 — 명도만 올려 보조색(번짐 위 5.2 실측).
    이름 · 값은 크기로 가른다(원문 14 · 15 → 14 · 16) */
 .check-basic-who dt {
   color: var(--color-text-muted);
   font-size: var(--font-size-small);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-semi);
 }
 
 .check-basic-who dd {
   margin: 0;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-body);
-  font-weight: var(--font-weight-medium);
+  color: var(--color-text-body);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-heavy);
+  line-height: 1.3;
 }
 
 /* 성별 두 칸 나란히 (원문 .cg.c2) */
@@ -506,7 +571,7 @@
   gap: var(--exact-hw-gap);
   min-height: calc(var(--space-12) + var(--space-6));
   padding: 0 var(--space-4);
-  border-bottom: var(--border-width) solid var(--color-border);
+  border-bottom: var(--border-width) solid var(--color-line);
 }
 
 @media (hover: hover) {
@@ -530,13 +595,16 @@
   color: var(--color-text);
   font: inherit;
   font-size: var(--font-size-display);
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-heavy);
   font-variant-numeric: tabular-nums;
 }
 
+/* 예시 숫자는 작고 옅게 (원문 v13.69R .hw54 input::placeholder 절반 크기) */
 .check-hw-input::placeholder {
-  color: var(--color-text-subtle);
-  opacity: 1;
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-semi);
+  color: var(--color-placeholder);
+  opacity: 0.8;
 }
 
 /* 키 · 몸무게 칸: 네모 테두리 없이 줄(.check-hw) 밑줄을 두껍고 밝게 (사용자 결정 2026-12-18) */
@@ -550,17 +618,18 @@
 }
 
 .check-hw-unit {
-  color: var(--color-text-body);
+  color: var(--color-text-control);
   font-size: var(--font-size-body);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-bold);
 }
 
-/* 키·몸무게 지수 (원문 .g3-bmi :35247-35257): 헤어라인 칸 · 큰 금색 명조 숫자 · 네 칸 막대 · 손잡이 · 경계 글자 */
+/* 키·몸무게 지수 (원문 .g3-bmi :35247-35257): 헤어라인 칸 · 큰 숫자 · 네 칸 막대 · 손잡이 · 경계 글자 */
 .check-bmi {
   display: grid;
   gap: var(--exact-bmi-gap);
   padding: var(--space-4);
-  border: var(--border-width) solid var(--color-line);
+  border: var(--border-width) solid transparent;
+  border-bottom-color: var(--color-line);
 }
 
 .check-bmi-h {
@@ -573,15 +642,15 @@
 .check-bmi-h span {
   color: var(--color-text-muted);
   font-size: var(--font-size-label);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-bold);
 }
 
-/* 큰 숫자: 원문 G-ik3 CSS는 남색 800이지만 화면에 그려지는 B-8 얼굴은 금색 명조 300(실측) — docs/style-colors.md '큰 숫자 금색 명조 300' */
+/* 큰 숫자: 원문 v13.69R 화면에 그려진 값 (docs/style-colors.md) */
 .check-bmi-h b {
-  color: var(--color-accent);
-  font-family: var(--font-family-serif);
+  color: var(--color-text-body);
+  font-family: var(--font-family);
   font-size: var(--font-size-bmi);
-  font-weight: var(--font-weight-light);
+  font-weight: var(--font-weight-heavy);
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
@@ -609,7 +678,7 @@
 }
 
 .check-bmi-seg.is-on {
-  background: var(--color-accent);
+  background: var(--color-accent-fill);
 }
 
 /* 손잡이: 바탕색 원 + 굵은 테 (원문 26px · 테 4 · 가운데 -13 · 위 -6) */
@@ -638,7 +707,7 @@
   color: var(--color-text-muted);
   font-size: var(--font-size-small);
   font-style: normal;
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-semi);
   font-variant-numeric: tabular-nums;
 }
 
@@ -652,7 +721,7 @@
   border: var(--border-width) solid var(--color-line);
   color: var(--color-text-muted);
   font-size: var(--font-size-label);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-bold);
 }
 
 .check-kidbmi i {
@@ -671,13 +740,16 @@
 
 /* 확인 — 원문 점검판 (G-ik7 :36561-36593 · 빈 칸 :53454-53460 · 불편한 곳 두 칸 :54237-54239). 색은 원문 A 얼굴 값(금 · 회색 · 경고) */
 .check-rv {
-  gap: var(--space-4);
+  display:flex;
+  flex-direction:column;
+  gap: var(--exact-rv-gap);
 }
 
 .check-rv-hd {
   display: flex;
   align-items: center;
   gap: var(--space-4);
+  padding: var(--exact-head-top) var(--exact-head-top) 0;
 }
 
 .check-rv-ring {
@@ -692,22 +764,20 @@
   display: block;
 }
 
-.check-rv-ring .is-on,
-.check-rv-ring .is-empty > path,
-.check-rv-ring .is-must > path {
+.check-rv-ring .is-on {
   stroke: var(--color-accent);
 }
 
 .check-rv-ring .is-empty > path:first-child {
-  stroke: var(--color-text-subtle);
+  stroke: var(--color-ring-empty);
 }
 
 .check-rv-ring .is-must > path:first-child {
-  stroke: var(--color-warn);
+  stroke: var(--color-alert-fill);
 }
 
 .check-rv-ring .check-rv-ring-in {
-  stroke: var(--color-bg);
+  stroke: var(--color-ring-in);
 }
 
 .check-rv-ring-count {
@@ -716,20 +786,21 @@
   display: flex;
   align-items: baseline;
   justify-content: center;
-  padding-top: var(--space-6);
-  color: var(--color-accent);
+  padding-top: var(--exact-rv-count-top);
+  color: var(--color-text-body);
 }
 
 .check-rv-ring-count b {
-  font-family: var(--font-family-serif);
+  font-family: var(--font-family);
   font-size: var(--font-size-display);
-  font-weight: var(--font-weight-regular);
+  font-weight: var(--font-weight-heavy);
   line-height: 1;
 }
 
 .check-rv-ring-count small {
-  color: var(--color-text-muted);
+  color: var(--color-text-control);
   font-size: var(--font-size-small);
+  font-weight: var(--font-weight-bold);
 }
 
 .check-rv-head {
@@ -742,19 +813,18 @@
 .check-rv-big {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  color: var(--color-text);
-  font-family: var(--font-family-serif);
-  font-size: var(--font-size-h2);
-  font-weight: var(--font-weight-regular);
-  line-height: var(--line-height-heading);
+  gap: var(--exact-rv-line);
+  color: var(--color-text-body);
+  font-size: var(--font-size-h1);
+  font-weight: var(--font-weight-heavy);
+  line-height: 1.2;
 }
 
 .check-rv-big > i {
   display: inline-grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: var(--exact-rv-mark);
+  height: var(--exact-rv-mark);
   border-radius: var(--radius-pill);
   background: var(--color-surface-sunken);
   color: var(--color-text);
@@ -764,15 +834,24 @@
 }
 
 .check-rv-big.is-ok > i {
-  background: var(--color-accent);
+  background: var(--color-accent-fill);
   color: var(--color-on-accent);
 }
 
 .check-rv-bk,
 .check-rv-note {
-  color: var(--color-text-body);
-  font-size: var(--font-size-small);
+  color: var(--color-text-control);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-semi);
   line-height: var(--line-height-heading);
+}
+
+/* '빨간 칸 N개만 채우면 보낼 수 있어요' (원문 v13.69R .f49msg) */
+.check-rv > .check-rv-must {
+  margin: 0 0 var(--space-2);
+  color: var(--color-danger);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-bold);
 }
 
 .check-rv-board {
@@ -787,10 +866,9 @@
   grid-template-columns: auto 1fr auto;
   grid-template-areas: "ci . mk" "cl cl cl" "cv cv cv";
   align-content: start;
-  gap: 0 var(--space-2);
-  min-height: 92px;
-  padding: var(--space-3) var(--space-2);
-  border: 0;
+  gap: 0 var(--exact-rv-line);
+  padding: var(--exact-rv-pad);
+  border: var(--border-width) solid transparent;
   border-radius: 0;
   box-shadow: var(--shadow-hairline);
   background: transparent;
@@ -808,10 +886,10 @@
   grid-area: ci;
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  border: var(--border-width) solid var(--color-line-strong);
-  color: var(--color-text-muted);
+  width: var(--exact-rv-icon);
+  height: var(--exact-rv-icon);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-hover);
 }
 
 .check-rv-mark {
@@ -819,13 +897,14 @@
   justify-self: end;
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: var(--exact-rv-mark);
+  height: var(--exact-rv-mark);
   border-radius: var(--radius-pill);
-  background: var(--color-accent);
+  background: var(--color-accent-fill);
   color: var(--color-on-accent);
   font-size: var(--font-size-small);
   font-style: normal;
+  font-weight: var(--font-weight-heavy);
 }
 
 .check-rv-c.is-empty:not(.is-must) .check-rv-mark {
@@ -835,15 +914,30 @@
 
 .check-rv-c.is-must.is-empty .check-rv-mark,
 .check-rv-c.is-warn .check-rv-mark {
-  background: var(--color-warn);
+  background: var(--color-alert-fill);
+}
+
+/* 꼭 채워야 하는 빈 칸: 살구색 네 변 · 그림도 살구색 (원문 v13.69R .g7-c.m) */
+.check-rv-c.is-must.is-empty {
+  box-shadow: inset 0 0 0 var(--border-width) color-mix(in srgb, var(--color-danger) 75%, transparent);
+}
+
+.check-rv-c.is-must.is-empty .check-rv-ci {
+  background: transparent;
+  color: var(--color-danger);
+}
+
+.check-rv-c.is-empty:not(.is-must) .check-rv-ci {
+  background: transparent;
 }
 
 .check-rv-label {
   grid-area: cl;
-  margin-top: var(--space-2);
+  margin-top: var(--exact-rv-line);
   font-size: var(--font-size-label);
-  font-weight: var(--font-weight-bold);
-  line-height: var(--line-height-heading);
+  color: var(--color-text-body);
+  font-weight: var(--font-weight-heavy);
+  line-height: 1.25;
   word-break: keep-all;
 }
 
@@ -851,21 +945,23 @@
   grid-area: cv;
   display: flex;
   flex-direction: column;
-  margin-top: var(--space-1);
-  color: var(--color-text-body);
+  margin-top: var(--exact-rv-line);
+  color: var(--color-text-control);
+  font-weight: var(--font-weight-semi);
   font-size: var(--font-size-small);
-  line-height: var(--line-height-heading);
+  line-height: 1.3;
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
 
 .check-rv-c.is-empty .check-rv-value {
-  color: var(--color-text-muted);
+  color: var(--color-text-control);
+  font-weight: var(--font-weight-bold);
 }
 
 .check-rv-c.is-warn .check-rv-value,
 .check-rv-c.is-must.is-empty .check-rv-value {
-  color: var(--color-warn);
+  color: var(--color-danger);
 }
 
 @media (hover: hover) {
@@ -883,7 +979,6 @@
   gap: var(--space-2);
   padding: var(--space-3) 0;
   background: var(--color-bg);
-  box-shadow: inset 0 var(--border-width) 0 var(--color-line);
   text-align: center;
 }
 
@@ -891,8 +986,27 @@
   margin: 0;
 }
 
+.check--strip .check-foot {
+  gap: var(--exact-foot-hint);
+}
+
 .check-hint {
-  color: var(--color-text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--exact-foot-hint);
+  min-height: var(--space-5);
+  color: var(--color-text-control);
+  font-size: var(--font-size-note);
+  font-weight: var(--font-weight-semi);
+  line-height: 1.35;
+  text-align: right;
+}
+
+/* 원문 .fik-why 자물쇠 14 */
+.check-hint svg {
+  flex: none;
+  color: var(--color-ring-empty);
 }
 
 /* 키보드 이동 · 자동 스크롤이 [다음] 띠(와 아래 탭)에 가리지 않게 (WCAG 2.4.11 초점 가리지 않기) */
@@ -910,15 +1024,16 @@ html:has(.check-foot) {
   }
 }
 
-/* 홈 '상담 전 체크하기' 칸 (#123): 금색 1px 테두리 · 넓은 자간 제목 · 금빛 안내 한 줄, 칸 전체가 단추
-   (원문 A 2단계 홈 .ap151 N:58083~58087: 높이 76 · 안 16 22 · 제목 18 자간 .14em · 안내 13 → 14) */
+/* 홈 '상담 전 체크하기' 칸 (#123): 아래 헤어라인만 있는 칸 전체가 단추, 넓은 자간 제목
+   (원문 v13.69R 2단계 홈 .ap151 그려진 값: 테두리와 빛이 없어졌다. 잠긴 칸만 점선 테두리 — 우리만의 상태) */
 .home-check {
   display: grid;
   gap: var(--space-2);
   align-content: center;
   min-height: calc(var(--tap-min) + var(--space-8));
   padding: var(--space-4) var(--space-5);
-  border: var(--border-width) solid var(--color-accent);
+  border: var(--border-width) solid transparent;
+  box-shadow: var(--shadow-hairline);
   color: var(--color-text);
   text-align: left;
   text-decoration: none;
@@ -959,20 +1074,20 @@ html:has(.check-foot) {
 .home-check-title {
   font-size: var(--font-size-h3);
   font-weight: var(--font-weight-regular);
-  letter-spacing: var(--tracking-label);
+  letter-spacing: var(--tracking-home);
   line-height: var(--line-height-heading);
 }
 
 .home-check-desc {
-  color: var(--color-warn);
+  color: var(--color-text-control);
   font-size: var(--font-size-small);
   line-height: var(--line-height-body);
 }
 
-/* 단추 아래 안내 한 줄 (사용자 결정 2026-12-21) — 원문 단추 안 안내와 같은 금빛 작은 글, 가운데 · 단추와 8 띄움 */
+/* 단추 아래 안내 한 줄 (사용자 결정 2026-12-21) — 원문 v13.69R 단추 안 안내와 같은 작은 글, 가운데 · 단추와 8 띄움 */
 .home-check-lead {
   margin: var(--space-2) 0 0;
-  color: var(--color-warn);
+  color: var(--color-text-control);
   font-size: var(--font-size-small);
   line-height: var(--line-height-body);
   text-align: center;
@@ -987,6 +1102,7 @@ html:has(.check-foot) {
 
 /* 잠김: 단추가 아님 — 채움 없이 점선 테두리 + 자물쇠 + 까닭 글 (꺼짐은 흐린 색만으로 알리지 않는다) */
 .home-check[data-state="locked"] {
+  box-shadow: none;
   border-style: dashed;
   border-color: var(--color-border);
 }
@@ -1118,9 +1234,10 @@ html:has(.check-foot) {
 
 /* 생활 · 건강 · 안전 */
 .check-q-multi {
-  color: var(--color-text-muted);
+  color: var(--color-text-control);
   font-family: var(--font-family-sans);
   font-size: var(--font-size-small);
+  font-weight: var(--font-weight-medium);
 }
 
 .check-q-legend--text {
@@ -1136,12 +1253,64 @@ html:has(.check-foot) {
 
 .check-seg {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-2);
+  grid-template-columns: repeat(3, var(--exact-safe-btn));
+  gap: var(--space-1);
 }
 
 .check-seg .ui-chip {
+  min-width: 0;
+  padding: 0;
+  color: var(--color-text-control);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-heavy);
+}
+
+.check-seg .ui-chip[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 var(--border-width) var(--color-accent);
+  color: var(--color-text);
+}
+
+.check-seg .ui-chip-mark {
+  display: none;
+}
+
+/* 한 줄: 질문 + 단추 셋. legend는 grid 칸이 되지 않아 fieldset 안에 줄을 하나 둔다 */
+.check-safe-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--exact-head-top) 0;
+  border-bottom: var(--border-width) solid var(--color-line);
+}
+
+.check-safe-q {
+  margin: 0;
+  color: var(--color-text-body);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-semi);
+  line-height: 1.35;
+  text-align: right;
+  word-break: keep-all;
+}
+
+.check-safe-row > .check-fold-text {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: var(--font-size-small);
+}
+
+/* 진단받은 질환: 두 칸씩 · 글자 14 (원문 v13.69R g6-dx) */
+.check-dx-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.check-dx-grid .check-choice.ui-chip {
   justify-content: center;
+  font-size: var(--font-size-small);
+  text-align: center;
 }
 
 .check-fold {
@@ -1162,21 +1331,48 @@ html:has(.check-foot) {
 
 .check-clk {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
   margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border-radius: var(--radius-md);
-  background: var(--color-surface-sunken);
-  color: var(--color-text-muted);
+  padding: var(--exact-rv-pad) var(--exact-rv-gap);
+  color: var(--color-accent-hover);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-bold);
+}
+
+.check-clk .ui-btn {
+  flex: none;
+  padding: var(--space-2) var(--space-3);
+  border-color: transparent;
+  box-shadow: var(--shadow-hairline);
+  color: var(--color-text-control);
+  font-size: var(--font-size-small);
+  letter-spacing: 0;
+}
+
+/* 해당 없으면 한 번에 고르기: 왼쪽 두 줄 · 아래 선만 (원문 v13.69R .ap19-hab) */
+.check-hab.ui-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--exact-foot-hint);
+  padding: var(--exact-rv-pad) var(--space-4);
+  border-color: transparent;
+  box-shadow: var(--shadow-hairline);
+  color: var(--color-accent-hover);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-heavy);
+  letter-spacing: 0;
+  text-align: left;
 }
 
 .check-hab-sub {
   display: block;
+  color: var(--color-text-control);
   font-size: var(--font-size-small);
-  font-weight: var(--font-weight-regular);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.45;
 }
 
 /* 몸 그림 부위 — 바로 진료가 먼저인 증상 (#110) */
@@ -1265,12 +1461,23 @@ html:has(.check-foot) {
   margin: 0;
 }
 
-/* 숫자 입력(생년월일 · 키 · 몸무게): 크게 (원문 A 체크 숫자 입력 32px) */
+/* 숫자 입력(생년월일 · 키 · 몸무게): 크게 (원문 v13.69R 30/800 · 자간 .06em · 높이 64) */
 .check .ui-field-input[inputmode="numeric"] {
-  min-height: calc(var(--control-height) + var(--space-4));
-  font-size: var(--font-size-display);
-  font-weight: var(--font-weight-medium);
-  letter-spacing: var(--tracking-label);
+  min-height: calc(var(--space-12) + var(--space-4));
+  padding-inline: var(--space-4);
+  color: var(--color-text-body);
+  font-size: var(--font-size-date);
+  font-weight: var(--font-weight-heavy);
+  letter-spacing: var(--tracking-date);
+}
+
+/* 밑줄 색은 약하게 걸어 초점 · 오류 밑줄이 이긴다 */
+:where(.check) .ui-field-input:where([inputmode="numeric"]) {
+  border-bottom-color: var(--color-line);
+}
+
+.check-birth .ui-field-label {
+  font-size: var(--font-size-h3);
 }
 
 /* 찾기 결과 줄 — 알림 자리는 늘 있고, 비었을 때는 ui-visually-hidden으로 자리를 차지하지 않는다 (#131) */
@@ -1302,9 +1509,10 @@ html:has(.check-foot) {
 /* 조각: 바탕 · 켜짐(금) · 포커스(밝은 테두리). 답한 조각의 강도 색은 BodyFigure가 칠한다. 반짝임은 멈춘 모양 */
 .fig-part path {
   fill: var(--color-bg);
+  transition: fill var(--motion-duration) ease;
 }
 
-/* 고른 조각: 옅은 금 #C9B98F(--fig-picked, BodyFigure · 원문 B-8 #1E4A47은 몸 색과 같아 바꿈, 사용자 결정 2026-12-21) · 금 선 2.4 (:58176-58177) */
+/* 고른 조각: 밝은 고른 색(--fig-picked, BodyFigure · 원문 B-8 #1E4A47은 몸 색과 같아 바꿈, 사용자 결정 2026-12-21) · 청록 선 2.4 */
 .fig-part.is-on path {
   fill: var(--fig-picked);
   stroke: var(--color-accent);
@@ -1367,7 +1575,7 @@ html:has(.check-foot) {
   flex: 1 1 0;
   flex-direction: column;
   justify-content: center;
-  gap: var(--space-2); /* 원문 5 → 누르는 곳 사이 8 */
+  gap: var(--exact-fig-row-gap);
   min-width: 0;
   margin: 0;
   padding: 0;
@@ -1381,9 +1589,9 @@ html:has(.check-foot) {
   padding: var(--exact-fig-row-pad-y) var(--space-2);
   border-color: transparent;
   box-shadow: var(--shadow-hairline);
-  color: var(--color-text);
+  color: var(--color-text-body);
   font-size: var(--font-size-body);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-bold);
   text-align: center;
 }
 
@@ -1403,11 +1611,15 @@ html:has(.check-foot) {
   background: transparent;
   border-color: transparent;
   box-shadow: inset 0 calc(-1 * var(--border-width)) 0 var(--color-accent);
-  color: var(--color-accent-hover);
+  color: var(--color-text-body);
 }
 
+/* 부위 줄의 ✓는 동그라미 없이 이름 앞에 (원문 v13.69R .b100-rb.on) */
 .check-fig-row .ui-chip-mark {
-  color: var(--color-accent);
+  position: static;
+  flex: none;
+  background: transparent;
+  color: var(--color-accent-hover);
 }
 
 .check-fig-row-text {
@@ -1417,20 +1629,24 @@ html:has(.check-foot) {
 }
 
 .check-fig-row-text b {
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-bold);
 }
 
 .check-fig-row-done {
-  color: var(--color-accent);
+  color: var(--color-accent-hover);
   font-size: var(--font-size-small);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-bold);
 }
 
 /* 고른 뒤 작은 '불편한 곳이 없어요' · 다른 부위의 '없어요 · 몸 그림 확인' */
 .check-fig-none.ui-btn {
   min-height: var(--exact-fig-none-h);
+  border-color: transparent;
+  box-shadow: var(--shadow-hairline);
+  color: var(--color-text-soft);
   font-size: var(--font-size-small);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-semi);
+  letter-spacing: 0;
 }
 
 /* 다른 부위는 어떠세요? (원문 .b81-h b) */
@@ -1439,7 +1655,7 @@ html:has(.check-foot) {
   color: var(--color-text-body);
   font-family: var(--font-family);
   font-size: var(--font-size-lead);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-bold);
 }
 
 /* 자주 놓치는 것 (원문 .b81-miss :35604-35608) — 이름표 글자는 대비 4.5에 맞춰 밝기만 올림 */
@@ -1454,14 +1670,14 @@ html:has(.check-foot) {
   flex: 0 0 var(--exact-miss-label-w);
   color: var(--color-text-subtle);
   font-size: var(--font-size-small);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-bold);
   line-height: var(--line-height-heading);
 }
 
 .check-miss-chips {
   display: flex;
   flex: 1 1 auto;
-  gap: var(--space-2); /* 원문 5 → 누르는 곳 사이 8 */
+  gap: var(--exact-fig-row-gap);
   min-width: 0;
 }
 
@@ -1475,7 +1691,7 @@ html:has(.check-foot) {
   box-shadow: var(--shadow-hairline);
   color: var(--color-text-body);
   font-size: var(--font-size-label);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-bold);
   text-align: center;
 }
 
@@ -1491,7 +1707,7 @@ html:has(.check-foot) {
 .check-pre b {
   width: 100%;
   font-size: var(--font-size-label);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-bold);
 }
 
 .check-pre span {
@@ -1594,14 +1810,14 @@ html:has(.check-foot) {
   min-width: 0;
   color: var(--color-text);
   font-size: var(--font-size-body);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-bold);
   line-height: var(--line-height-heading);
 }
 
 .check-map-row > b small {
   color: var(--color-text-control);
   font-size: var(--font-size-small); /* 원문 13 → 14 */
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-bold);
 }
 
 .check-map-row > span {
@@ -1629,7 +1845,7 @@ html:has(.check-foot) {
   min-width: var(--exact-map-value-w);
   color: var(--color-text-body);
   font-size: var(--font-size-lead);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-bold);
   text-align: right;
 }
 
@@ -1689,9 +1905,9 @@ html:has(.check-foot) {
 
 .check-map-done {
   margin: 0;
-  color: var(--color-accent);
+  color: var(--color-accent-hover);
   font-size: var(--font-size-small);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-bold);
 }
 
 /* 다른 부위 더 고르기 (원문 .b81-f.f123 .b81-b min-height 52 · 16 · 굵게 :35697) */
@@ -1702,22 +1918,19 @@ html:has(.check-foot) {
 /* 생년월일 (원문 birthHTML :28173 · G-ik2 :34895-34915): 이름표 옆 작은 '8자리 · 예' · 큰 점 찍힌 값 · 만 나이 칸 */
 .check-label-sub {
   margin-left: var(--space-1);
-  color: var(--color-text-muted);
+  color: var(--color-text-control);
   font-size: var(--font-size-small);
-  font-weight: var(--font-weight-regular);
+  font-weight: var(--font-weight-medium);
 }
 
 .check-birth-field .ui-field-input {
-  font-size: var(--font-size-display);
-  font-weight: var(--font-weight-bold);
-  letter-spacing: 0.06em;
   font-variant-numeric: tabular-nums;
 }
 
 .check-age {
   display: grid;
-  gap: var(--exact-bmi-gap);
-  padding: var(--space-4) 0;
+  gap: var(--exact-who-at);
+  padding: var(--space-4);
   box-shadow: var(--shadow-hairline);
 }
 
@@ -1736,53 +1949,28 @@ html:has(.check-foot) {
 }
 
 .check-age-n span {
-  color: var(--color-text-body);
+  color: var(--color-text-control);
   font-size: var(--font-size-h3);
   font-weight: var(--font-weight-bold);
 }
 
-/* 큰 숫자는 키·몸무게 지수와 같은 금색 명조 (docs/style-colors.md '큰 숫자 금색 명조 300') */
+/* 큰 숫자는 키·몸무게 지수와 같다 (docs/style-colors.md) */
 .check-age-n b {
-  color: var(--color-accent);
-  font-family: var(--font-family-serif);
+  color: var(--color-text-body);
+  font-family: var(--font-family);
   font-size: var(--font-size-bmi);
-  font-weight: var(--font-weight-light);
+  font-weight: var(--font-weight-heavy);
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
 
 .check-age-n em {
   margin-left: auto;
-  color: var(--color-accent);
+  padding: var(--exact-foot-hint) var(--space-3);
+  color: var(--color-accent-hover);
   font-size: var(--font-size-label);
   font-style: normal;
   font-weight: var(--font-weight-bold);
-}
-
-/* 만 14세 아래 칸은 채움 · 위 칸은 금색 테 (원문 i.u · i.a) */
-.check-age-seg {
-  display: block;
-  height: 100%;
-}
-
-.check-age-seg.is-u {
-  flex: none;
-  background: var(--color-warn-soft);
-  box-shadow: inset 0 0 0 1px var(--color-warn);
-}
-
-.check-age-seg.is-a {
-  flex: 1;
-  border-left: 2px solid var(--color-bg);
-  box-shadow: inset 0 0 0 1px var(--color-accent);
-}
-
-.check-age-ticks em:first-child {
-  transform: none;
-}
-
-.check-age-ticks em:last-child {
-  transform: none;
 }
 
 .check-age-s {
@@ -1790,7 +1978,7 @@ html:has(.check-foot) {
   align-items: center;
   gap: var(--space-2);
   margin: 0;
-  color: var(--color-accent);
+  color: var(--color-accent-hover);
   font-size: var(--font-size-label);
   font-weight: var(--font-weight-bold);
 }
@@ -1799,26 +1987,28 @@ html:has(.check-foot) {
   display: inline-grid;
   flex: none;
   place-items: center;
-  width: var(--space-6);
-  height: var(--space-6);
+  width: var(--exact-rv-mark);
+  height: var(--exact-rv-mark);
   border-radius: var(--radius-pill);
-  background: var(--color-accent);
+  background: var(--color-accent-fill);
   color: var(--color-on-accent);
   font-size: var(--font-size-small);
   font-style: normal;
+  font-weight: var(--font-weight-heavy);
 }
 
 .check-age.is-under .check-age-s {
   color: var(--color-warn);
 }
 
-.check-age.is-under .check-age-s i {
-  background: var(--color-warn);
+/* '!' 동그라미는 어른의 ✓와 같은 진한 청록 바탕 (원문 v13.69R .g2-age-s i) · '소아'만 옅은 칸 */
+.check-age.is-under .check-age-n em {
+  background: var(--color-accent-soft);
 }
 
 .check-age.is-empty .check-age-s {
   color: var(--color-text-muted);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--font-weight-semi);
 }
 
 /* 접근성: 반투명 밝은 바탕 위 흐린 글자는 대비 1.49 — 바탕 명도만 낮추고 테두리로 동그라미 모양 유지 (#135) */
@@ -1833,7 +2023,6 @@ html:has(.check-foot) {
   display: grid;
   gap: 0;
   padding: var(--space-2) var(--space-2) var(--space-4);
-  background: var(--color-accent-soft);
 }
 
 .check-door-tag {
@@ -1841,7 +2030,7 @@ html:has(.check-foot) {
   margin: 0;
   padding: var(--space-1) var(--space-3);
   border-radius: var(--radius-pill);
-  background: var(--color-accent);
+  background: var(--color-accent-fill);
   color: var(--color-on-accent);
   font-size: var(--font-size-small);
   font-weight: var(--font-weight-bold);
@@ -1867,9 +2056,11 @@ html:has(.check-foot) {
 }
 
 .check-door-btn .check-door-t {
-  font-family: var(--font-family-serif);
-  font-size: var(--font-size-h2);
-  font-weight: var(--font-weight-regular);
+  color: var(--color-text-body);
+  font-family: var(--font-family);
+  font-size: var(--font-size-h1);
+  letter-spacing: var(--tracking-h1);
+  font-weight: var(--font-weight-heavy);
 }
 
 .check-door-fields {
@@ -1882,8 +2073,8 @@ html:has(.check-foot) {
 .check-door-fields span {
   padding: var(--space-1) var(--space-4);
   box-shadow: inset 0 -1px 0 var(--color-line-strong);
-  color: var(--color-accent);
-  font-size: var(--font-size-small);
+  color: var(--color-accent-hover);
+  font-size: var(--font-size-label);
 }
 
 .check-door-fig {
@@ -1978,7 +2169,7 @@ html:has(.check-foot) {
   width: var(--space-6);
   height: var(--space-6);
   border-radius: var(--radius-pill);
-  background: var(--color-accent);
+  background: var(--color-accent-fill);
   color: var(--color-on-accent);
   font-weight: var(--font-weight-bold);
 }
@@ -1998,35 +2189,57 @@ html:has(.check-foot) {
   height: 100%;
 }
 
-/* 분야 카드 — 원문 gx15 칸 (compare/19): 늘 보이는 테두리 · 오른쪽 위 동그라미(고르면 채움) · 고르면 금색 굵은 테 + 옅은 바탕 */
+/* 분야 카드 — 원문 gx15 칸 (compare/19): 늘 보이는 테두리 · 오른쪽 위 동그라미(고르면 채움) · 고르면 청록색 굵은 테 + 옅은 바탕 */
 .check-goal-card.ui-chip {
   position: relative;
   align-items: flex-start;
   padding-right: var(--space-10);
-  border: var(--border-width) solid var(--color-border);
-  box-shadow: none;
+  border: var(--border-width) solid transparent;
+  box-shadow: var(--shadow-hairline);
+  padding: var(--space-4) var(--exact-who-at) var(--exact-who-at);
+  justify-content: flex-start;
+  text-align: left;
+  min-height: calc(var(--space-12) * 2 + var(--space-4));
 }
 .check-goal-card.ui-chip::after {
   content: "";
   position: absolute;
   top: var(--space-3);
   right: var(--space-3);
-  width: var(--space-5);
-  height: var(--space-5);
-  border: var(--border-width) solid var(--color-border);
+  width: var(--exact-who-ring);
+  height: var(--exact-who-ring);
+  border: var(--border-width) solid var(--color-line);
   border-radius: var(--radius-pill);
 }
 .check-goal-card.ui-chip[aria-pressed="true"] {
-  border-color: var(--color-accent);
-  box-shadow: inset 0 0 0 var(--border-width) var(--color-accent);
-  background: var(--color-accent-soft);
+  border-color: var(--color-accent-hover);
+  box-shadow: inset 0 0 0 var(--border-width) var(--color-accent-hover);
 }
 .check-goal-card.ui-chip[aria-pressed="true"]::after {
   border-color: var(--color-accent);
-  background: var(--color-accent);
+  background: var(--color-accent-fill);
+  box-shadow: inset 0 0 0 var(--exact-goal-ring) var(--color-accent);
+}
+.check-goal-card .check-choice-title {
+  font-size: var(--font-size-goal);
+  font-weight: var(--font-weight-semi);
+  line-height: 1.25;
+}
+.check-goal-card[aria-pressed="true"] .check-choice-title {
+  text-decoration: underline;
+  text-decoration-thickness: var(--border-width-strong);
+  text-underline-offset: var(--space-1);
+}
+.check-goal-card .check-choice-text {
+  gap: var(--space-3);
+}
+.check-goal-card .check-choice-desc {
+  color: var(--color-text-muted);
+  font-weight: var(--font-weight-regular);
+  line-height: 1.45;
 }
 
-/* 가장 불편한 것 하나 (원문 화면 ik-pri): 몸 그림 확인 막대 줄과 같은 모양 · 고른 줄은 금색 테 · ✓ */
+/* 가장 불편한 것 하나 (원문 화면 ik-pri): 몸 그림 확인 막대 줄과 같은 모양 · 고른 줄은 청록색 테 · ✓ */
 .check-pri .check-map-row::after {
   content: none;
 }
@@ -2040,7 +2253,7 @@ html:has(.check-foot) {
 }
 
 .check-pri .check-map-row[aria-pressed="true"] > b > span {
-  color: var(--color-accent);
+  color: var(--color-accent-hover);
 }
 
 /* 이 단계 건너뛰기 줄 (원문 pro56 · 고-25 :54272-54275) — 글자 단추 하나만 가운데 (사용자 결정 2026-12-21) */
@@ -2055,7 +2268,10 @@ html:has(.check-foot) {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-height: var(--tap-min);
+}
+
+.check--strip .check-head {
+  gap: 0;
 }
 
 .check-top .check-track {
@@ -2086,8 +2302,28 @@ html:has(.check-foot) {
   display: flex;
   flex: 1 0 auto;
   flex-direction: column;
+  gap: 0;
   width: 100%;
   min-height: 0;
+}
+@media (max-width: 1023px) {
+  /* 휴대폰: 로고 줄이 위에 붙고 막대 줄이 64에서 시작한다 (원문 v13.69R .k-top) */
+  .onb:has(.check--strip) > .onb-head,
+  .onb:has(.check-sent) > .onb-head {
+    padding-top: var(--space-2);
+  }
+  .onb:has(.check--strip) > .onb-main {
+    padding-top: var(--space-3);
+  }
+  .onb:has(.check-sent) > .onb-main {
+    padding-top: calc(var(--space-12) + var(--space-1));
+  }
+}
+.check--strip > * + * {
+  margin-top: var(--space-6);
+}
+.check--strip > .check-head + * {
+  margin-top: var(--space-1);
 }
 .check--strip > .check-foot {
   margin-top: auto;
@@ -2096,12 +2332,24 @@ html:has(.check-foot) {
 .check-strip {
   display: grid;
   grid-template-columns: minmax(var(--tap-min), 1fr) 3fr;
-  gap: var(--space-2);
+  gap: var(--foot-gap);
+}
+
+/* 원문 v13.69R .k-foot: 높이 60 · '이전'은 윤곽 없는 굵은 글자 18 · '다음'은 20 */
+.check-strip > .ui-btn {
+  min-height: calc(var(--space-12) + var(--space-3));
+  font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-heavy);
 }
 
 /* 글자 크게에서 '이전'이 '이 / 전'으로 갈라지지 않게 (2026-12-23) */
 .check-strip > :first-child {
   padding-inline: var(--space-2);
+  border-color: transparent;
+  color: var(--color-text-body);
+  font-size: var(--font-size-lead);
+  font-weight: var(--font-weight-bold);
+  letter-spacing: var(--tracking-prev);
   white-space: nowrap;
 }
 
@@ -2110,17 +2358,53 @@ html:has(.check--strip) {
 }
 
 /* 여기까지 보내기 — 위 줄 오른쪽 작은 칩 (원문 sv142 :31189-31193 누르는 칸 52 · 보이는 칩 36 → 44로) */
-.check-send {
+/* 원문 .sv142: 누르는 곳 52 · 보이는 칸 36(둥근 8) · 글자 14 굵게 */
+.check-send.ui-btn {
+  position: relative;
+  z-index: 0;
   flex: none;
-  min-height: var(--tap-min);
-  padding: 0 var(--space-3);
-  font-size: var(--font-size-label);
+  min-height: calc(var(--space-12) + var(--space-1));
+  padding: 0 var(--space-4);
+  border-color: transparent;
+  color: var(--color-text-body);
+  font-size: var(--font-size-small);
+  letter-spacing: 0;
+}
+
+.check-send.ui-btn::before {
+  position: absolute;
+  inset: var(--space-2) var(--border-width-strong);
+  z-index: -1;
+  border: var(--border-width) solid var(--color-line);
+  border-radius: var(--space-2);
+  background: var(--color-bg);
+  content: "";
 }
 
 /* 아이 성장 상담 줄 — 원문 .ch 칸 한 줄 가득 · 위 12 (childBtn :3084) */
 .check-growth.ui-chip {
   width: 100%;
   margin-top: var(--space-3);
+}
+
+.check-growth .check-choice-title {
+  font-size: var(--font-size-label);
+}
+
+/* 생리 양: 한 줄에 네 칸 (원문 v13.69R) */
+.check-rows--four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.check-rows--four .check-choice.ui-chip {
+  justify-content: center;
+  min-height: var(--exact-miss-chip-h);
+  padding: var(--space-1);
+  text-align: center;
+}
+
+.check-rows--four .check-choice-title {
+  font-size: var(--font-size-label);
 }
 
 /* 생리 자세히 줄 — 원문 g6-more (:36362-36366): 한 줄 가득 · 남은 수는 주의 색, 다 하면 완료 색 */
@@ -2169,9 +2453,13 @@ html:has(.check--strip) {
   min-height: var(--control-height);
   justify-content: center;
 }
-/* 분야 카드는 채운 동그라미 · 굵은 테로 고름을 보이므로 ✓ 글자는 숨김 (원문 칸에 ✓ 없음) */
+/* 분야 카드의 ✓: 오른쪽 위 동그라미 위에 바탕 없이 (원문 v13.69R ::after ✓) */
 .check-goal-card .ui-chip-mark {
-  display: none;
+  top: var(--space-3);
+  right: var(--space-2);
+  z-index: 1;
+  background: none;
+  color: var(--color-accent-hover);
 }
 
 /* 잠깐 알림 — 원문 .toast(:103 · 줄바꿈 :27005): 아래 띠 · 탭 위에 떠 있는 칸, 화면을 밀지 않는다 */
@@ -2184,8 +2472,8 @@ html:has(.check--strip) {
   max-width: min(var(--column-max), calc(100% - var(--space-8)));
   margin: 0;
   padding: var(--space-3) var(--space-5);
-  border-radius: var(--radius-cta);
-  background: var(--color-text);
+  box-shadow: inset 0 -2px 0 var(--color-accent);
+  backdrop-filter: blur(8px);
   color: var(--color-on-accent);
   font-size: var(--font-size-body);
   line-height: var(--line-height-heading);
@@ -2254,7 +2542,7 @@ html:has(.check--strip) {
 }
 
 .check-gchk-cell[aria-pressed="true"] .check-gchk-cb {
-  background: var(--color-accent);
+  background: var(--color-accent-fill);
   border-color: var(--color-accent);
   color: var(--color-on-accent);
 }
@@ -2373,7 +2661,7 @@ html:has(.check--strip) {
 .check-gq-opt[aria-pressed="true"] {
   border-color: var(--color-accent);
   box-shadow: inset 0 0 0 1px var(--color-accent);
-  color: var(--color-accent);
+  color: var(--color-accent-hover);
   font-weight: var(--font-weight-bold);
 }
 
@@ -2415,7 +2703,7 @@ html:has(.check--strip) {
 
 .check-gq--time .check-gq-opt[aria-pressed="true"] {
   box-shadow: none;
-  color: var(--color-accent);
+  color: var(--color-accent-hover);
 }
 
 .check-gq--time .check-gq-dot {
@@ -2430,7 +2718,7 @@ html:has(.check--strip) {
 
 .check-gq--time .check-gq-opt[aria-pressed="true"] .check-gq-dot {
   border-color: var(--color-accent);
-  background: var(--color-accent);
+  background: var(--color-accent-fill);
 }
 
 .check-gq--time .check-gq-opt:nth-child(4) {
@@ -2448,6 +2736,20 @@ html:has(.check--strip) {
   border-color: var(--color-accent);
 }
 
+
+/* 생활 보기 칸: 짧으면 세 칸 · 긴 글이 있으면 두 칸 (원문 v13.69R g142) */
+.check-body:has(> .check-q > .check-chips) {
+  gap: var(--exact-rv-pad);
+}
+
+.check-chips--c3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.check-chips--c2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 
 /* 생활 보기 그림 (원문 .g5f · .g5v · .g5i · .g5lv :36088-36097) — 세 칸 같은 너비, 그림 위 · 글자 아래 (사용자 결정 2026-12-21) */
 .check-chips--fig {
@@ -2468,20 +2770,14 @@ html:has(.check--strip) {
 .check-chip-lv {
   min-height: 64px;
 }
-.check-chip-fig .ui-chip-mark,
-.check-chip-lv .ui-chip-mark {
-  position: absolute;
-  top: var(--space-1);
-  right: var(--space-2);
-}
 .check-opt-fig,
 .check-lv {
   display: block;
   flex: none;
 }
 .check-opt-fig-line {
-  fill: var(--color-surface);
-  stroke: var(--color-text-muted);
+  fill: var(--color-bg);
+  stroke: var(--color-accent);
   stroke-width: 2;
   stroke-linejoin: round;
 }
@@ -2495,52 +2791,60 @@ html:has(.check--strip) {
   stroke-linejoin: round;
 }
 .check-opt-fig-water {
-  fill: var(--color-text-muted);
-}
-.ui-chip[aria-pressed="true"] .check-opt-fig-line {
-  stroke: var(--color-accent);
+  fill: var(--color-accent);
 }
 .check-lv rect {
-  fill: var(--color-line-strong);
+  fill: var(--color-skeleton);
 }
 .check-lv rect.is-on {
-  fill: var(--color-text-muted);
-}
-.ui-chip[aria-pressed="true"] .check-lv rect.is-on {
   fill: var(--color-accent);
 }
 
 /* 체크를 보낸 뒤 (원문 .g7-fw · .g7-ol · .g7-ic · .g7-no :36498-36506) */
+.check-sent {
+  display: block;
+}
+.check-sent > :not(.check-sent-next) {
+  margin-left: var(--exact-rv-line);
+}
 .check-sent-mark {
   display: grid;
   place-items: center;
   width: 96px;
   height: 96px;
-  margin-bottom: var(--space-4);
+  margin-bottom: var(--exact-rv-gap);
   border-radius: 50%;
-  background: var(--color-accent);
+  background: var(--color-accent-fill);
   color: var(--color-on-accent);
 }
-/* 원문 제목 30px · 토큰 중 가장 가까운 display(32px) */
+/* 제목의 빛 번짐이 좁은 화면(320px) 밖으로 나가 가로로 밀리지 않게 */
+.onb-main:has(.check-sent) {
+  overflow-x: clip;
+}
 .check-sent-title {
-  margin: 0 0 var(--space-3);
-  font-size: var(--font-size-display);
+  margin: 0 0 var(--exact-rv-gap);
+  font-size: var(--font-size-date);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.25;
+  letter-spacing: 0;
 }
 .check-sent-lead {
-  margin: 0 0 var(--space-6);
+  margin: 0 0 var(--space-4);
   font-size: var(--font-size-lead);
-  color: var(--color-text-body);
+  line-height: 1.45;
+  color: var(--color-text-control);
 }
-.check-sent-next {
+.check-sent-next.ui-card {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--exact-rv-gap);
+  padding: var(--exact-sent-pad-top) var(--exact-rv-gap) var(--exact-rv-gap);
 }
-/* 원문 .g7-fh: 18px · 보통 굵기 */
 .check-sent-h {
   margin: 0;
+  font-family: var(--font-family);
   font-size: var(--font-size-lead);
-  font-weight: var(--font-weight-bold);
+  font-weight: var(--font-weight-heavy);
 }
 .check-sent-ol {
   list-style: none;
@@ -2557,19 +2861,20 @@ html:has(.check--strip) {
   align-items: center;
   text-align: center;
   gap: var(--space-1);
+  padding: 0 var(--exact-head-top);
 }
 /* 단계 사이 점선 (원문 .g7-ol li + li::before) */
 .check-sent-ol li + li::before {
   content: "";
   position: absolute;
-  top: 24px;
-  right: calc(50% + 28px);
-  width: calc(100% - 56px);
+  top: var(--exact-sent-line-top);
+  right: calc(50% + var(--exact-sent-line-at));
+  width: calc(100% - 52px);
   border-top: 2px dashed var(--color-line);
 }
 .check-sent-ol b {
-  font-size: var(--font-size-body);
-  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-label);
+  font-weight: var(--font-weight-heavy);
   line-height: 1.3;
   word-break: keep-all;
 }
@@ -2577,7 +2882,15 @@ html:has(.check--strip) {
   line-height: 1.3;
   word-break: keep-all;
   font-size: var(--font-size-small);
-  color: var(--color-text-muted);
+  color: var(--color-text-control);
+}
+.check-sent-next .ui-btn {
+  border-color: transparent;
+  box-shadow: var(--shadow-hairline);
+  color: var(--color-text-body);
+  font-size: var(--font-size-lead);
+  font-weight: var(--font-weight-heavy);
+  letter-spacing: 0;
 }
 .check-sent-ic {
   position: relative;
@@ -2589,22 +2902,22 @@ html:has(.check--strip) {
   background: var(--color-accent-soft);
   color: var(--color-accent);
 }
+/* 가운데 전화 그림만 옅은 선 (원문 v13.69R .g7-ic.on 그대로 — 읽기 어려워도 원문 색, 사용자 결정 2026-12-28) */
 .check-sent-ic.is-on {
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+  color: var(--color-line);
 }
 .check-sent-no {
   position: absolute;
   top: calc(var(--space-1) * -1);
-  left: calc(50% + var(--space-4));
+  left: var(--space-10);
   display: grid;
   place-items: center;
-  width: var(--space-6);
-  height: var(--space-6);
+  width: var(--exact-rv-mark);
+  height: var(--exact-rv-mark);
   border-radius: 50%;
-  background: var(--color-surface);
+  background: var(--color-bg);
   border: var(--border-width) solid var(--color-line);
   font-size: var(--font-size-small);
-  font-weight: var(--font-weight-bold);
-  color: var(--color-text);
+  font-weight: var(--font-weight-heavy);
+  color: var(--color-text-body);
 }

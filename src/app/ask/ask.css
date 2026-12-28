@@ -34,10 +34,10 @@
 }
 
 .ask-first-when {
-  color: var(--color-accent-hover);
-  font-family: var(--font-family-serif);
+  color: var(--color-text-body);
+  font-family: var(--font-family);
   font-size: var(--font-size-h2);
-  font-weight: var(--font-weight-light);
+  font-weight: var(--font-weight-heavy);
   line-height: var(--line-height-heading);
 }
 

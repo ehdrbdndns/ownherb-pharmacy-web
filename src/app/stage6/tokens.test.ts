@@ -17,8 +17,8 @@ const decl = (name: string) => CSS.match(new RegExp(`${name}\\s*:\\s*([^;]+);`))
 const rules = (css: string) => [...css.replace(/@keyframes[^{]+\{(?:[^{}]*\{[^{}]*\})*\s*\}/g, "").replace(/@media[^{]+\{((?:[^{}]*\{[^{}]*\})*)\s*\}/g, "$1").matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => [m[1].trim(), m[2]] as const);
 
 describe("6단계 토큰", () => {
-  it("원문에서 잰 값 — 칸 #134744 · 금 단추 #C9A45C · 불편 강도 #EE7447 · 종이 #F5F1E8, 모서리 20 · 16 · 28", () => {
-    expect(s6color).toMatchObject({ card: "#134744", gold: "#C9A45C", score: "#EE7447", paper: "#F5F1E8", chip: "#1A5550" });
+  it("원문에서 잰 값 — 칸 #173B67 · 큰 단추 #2F7D8B · 불편 강도 #EE7447 · 종이 #F5F1E8, 모서리 20 · 16 · 28", () => {
+    expect(s6color).toMatchObject({ card: "#173B67", gold: "#2F7D8B", score: "#EE7447", paper: "#F5F1E8", chip: "#1E4574" });
     expect(decl("--s6-radius-card")).toBe("20px");
     expect(decl("--s6-radius-cell")).toBe("16px");
     expect(decl("--s6-radius-cta")).toBe("28px");

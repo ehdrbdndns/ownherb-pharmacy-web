@@ -175,7 +175,7 @@ describe("옛 이어서 하기 (#133 전: 성별 · 키와 몸무게 두 화면)
 });
 
 describe("생년월일 화면 — 원문대로 (birthHTML :28173-28181 · G-ik2 ageSync :35057-35078, #133 인계)", () => {
-  it("도움말 한 줄 · '생년월일 8자리 · 예: 19950612' · 점 찍힌 값 · 빈 칸 안내 → 만 나이 칸(나이대 · 0 / 만 14세 / 90세 · 본인이 직접 동의해요)", async () => {
+  it("도움말 한 줄 · '생년월일 8자리 · 예: 19950612' · 점 찍힌 값 · 빈 칸 안내 → 만 나이 칸(나이대 · 본인이 직접 동의해요). 나이 눈금은 없다 (원문 v13.69R)", async () => {
     const { user } = await at("birth", { birth: "" });
     expect(await h1("생년월일")).toBeInTheDocument();
     expect(screen.getByText("만 나이를 확인해서 보호자 동의가 필요한지 정해요.")).toBeInTheDocument();
@@ -185,8 +185,8 @@ describe("생년월일 화면 — 원문대로 (birthHTML :28173-28181 · G-ik2 
     await user.type(box, "19900612");
     expect(box).toHaveValue("1990.06.12");
     expect(screen.getByText("만 36세 · 30대 중반")).toBeInTheDocument();
-    const bar = screen.getByRole("img", { name: "만 36세 · 만 14세 기준 눈금" });
-    expect(bar.parentElement).toHaveTextContent("0만 14세90세");
+    expect(screen.queryByRole("img", { name: /기준 눈금/ })).toBeNull();
+    expect(screen.queryByText("90세")).toBeNull();
     expect(screen.getByText("본인이 직접 동의해요")).toBeInTheDocument();
   });
 

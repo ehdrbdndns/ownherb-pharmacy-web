@@ -78,7 +78,7 @@ export function BodyFigure({ parts, onPick, className }: BodyFigureProps) {
         const cls = ["fig-part", s.on && "is-on", s.done && "is-done", s.color && "is-hot", s.tint && "is-pre"].filter(Boolean).join(" ");
         const label = `${partLabel(p)}${s.value ? ` · 가장 센 ${s.value}` : ""}`;
         // 강도 색 --z (원문 .hot :58495) · 분야 체크 답 색 --pz (원문 .pre15z :59268) — 칠하는 법은 check.css
-        const vars = { ...(s.color ? { "--z": s.color } : {}), ...(s.tint ? { "--pz": s.tint } : {}) } as CSSProperties;
+        const vars = { "--i": p.ri, ...(s.color ? { "--z": s.color } : {}), ...(s.tint ? { "--pz": s.tint } : {}) } as CSSProperties;
         return (
           <g
             key={p.k}

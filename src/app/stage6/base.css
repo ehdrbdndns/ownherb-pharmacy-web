@@ -41,7 +41,7 @@ html :where(.s6) :is(b, strong, em, i, small) {
   color: inherit;
 }
 
-/* 누르는 것은 모두 제목 뒤 금빛 번짐보다 위에 그려진다 (원문도 단추가 모두 relative) */
+/* 누르는 것은 모두 제목 뒤 푸른빛 번짐보다 위에 그려진다 (원문도 단추가 모두 relative) */
 html :where(.s6) :is(button, a) {
   position: relative;
 }

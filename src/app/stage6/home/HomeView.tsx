@@ -1,5 +1,5 @@
-// 6단계 홈 (티켓 #139) — 원문 v13.37R fix33의 H37.home :61761-61778 (CSS :61851-61877 · :61928-61946).
-// 순서: 인사 → 내 예약 → 남은 약 · 다음 점검 → 내 현재 상태 → 다음 예약 → 금색 [오늘 상태 답하기].
+// 6단계 홈 (티켓 #139) — 원문 v13.69R의 H37.home :62006-62025.
+// 순서: 인사 → 내 예약 → 남은 약 · 다음 점검 → 내 현재 상태 → 다음 예약(예약이 없을 때만) → 청록색 [오늘 상태 답하기].
 // 원문의 '상담 전' 모습은 옮기지 않는다 — 약을 받기 전에는 1 · 2단계 홈이 나온다 (설계서 #137 '범위와 디자인').
 import { useId, type ReactNode } from "react";
 import type { ReportDiscomfort } from "../../../api/stage6";
@@ -32,6 +32,7 @@ export function HomeView(p: HomeViewProps) {
   const scores = currentScores(p.discomforts, p.answers);
   const note = s.last && p.notes?.[s.last.day];
   const wide = useWide();
+  const news = [{ label: "남은 약", value: s.left }, { label: "다음 점검", value: s.next }].filter((x): x is { label: string; value: string } => x.value !== null);
   const answer = <GoldButton onClick={() => p.onAnswer(answerTarget(p))}>오늘 상태 답하기</GoldButton>;
   // 내 현재 상태 :61768-61773
   const state = (
@@ -53,11 +54,12 @@ export function HomeView(p: HomeViewProps) {
           </li>
         ))}
       </ul>
+      <p className="s6-home-scale">0 편해요 · 10 가장 불편해요</p>
       {note && <p className="s6-home-quote">{`“${note}”`}</p>}
     </S6Card>
   );
-  // 다음 예약 :61774
-  const next = (
+  // 다음 예약 :62020 — 이미 예약이 있으면 없다 (:62024)
+  const next = !p.booking && (
     <S6Card key="next" aria-label="다음 예약">
       <CardRow>
         <div className="s6-home-visit">
@@ -77,10 +79,10 @@ export function HomeView(p: HomeViewProps) {
       </h1>
       {/* PC: 오늘 할 일이 맨 위, 그 아래 세 칸, 맨 아래 현재 상태 — 원문에 없는 배치: 사용자 결정(2026-12-23) */}
       {wide && <Today next={s.next}>{answer}</Today>}
-      {wide && <MedicineLeft left={s.left} today={p.today} supplyDays={p.supplyDays} />}
+      {wide && s.left && <MedicineLeft left={s.left} today={p.today} supplyDays={p.supplyDays} />}
       <MyBooking {...p} />
-      {/* 남은 약 · 다음 점검 :61767 */}
-      {!wide && <S6Strip items={[{ label: "남은 약", value: s.left }, { label: "다음 점검", value: s.next }]} />}
+      {/* 남은 약 · 다음 점검 :62011-62012 — 빈 소식은 칸을 두지 않는다 */}
+      {!wide && news.length > 0 && <S6Strip items={news} />}
       {wide ? [next, state] : [state, next]}
       {/* :61775-61776 */}
       {!wide && answer}
@@ -89,15 +91,17 @@ export function HomeView(p: HomeViewProps) {
 }
 
 /** PC 맨 위 칸 */
-const Today = ({ next, children }: { next: string; children: ReactNode }) => (
+const Today = ({ next, children }: { next: string | null; children: ReactNode }) => (
   <S6Card tone="once" className="s6-home-today" aria-label="오늘 할 일">
     <div className="s6-home-visit">
       <CardLabel>오늘 할 일</CardLabel>
       <CardTitle>오늘 상태를 알려 주세요</CardTitle>
-      <p className="s6-home-next">
-        <span>다음 점검</span>
-        <b>{next}</b>
-      </p>
+      {next && (
+        <p className="s6-home-next">
+          <span>다음 점검</span>
+          <b>{next}</b>
+        </p>
+      )}
     </div>
     {children}
   </S6Card>
@@ -121,7 +125,7 @@ const MedicineLeft = ({ left, today, supplyDays }: { left: string; today: number
   </S6Card>
 );
 
-/** 내 예약 :61764-61765. 원문에 없는 것은 [상담 전 체크하기] 하나(설계서 '원문과 다른 곳') — 이름표 · 시각 오른쪽 빈자리에 놓아 다른 글의 자리가 바뀌지 않는다 */
+/** 내 예약 :62008-62009. 원문에 없는 것은 상담 전 체크 줄 하나(설계서 '원문과 다른 곳') — 원문 글 아래에 줄을 더한다 */
 function MyBooking({ booking, todayDate, storeName, check, onStartCheck }: HomeViewProps) {
   const whyId = useId();
   if (!booking)
@@ -132,33 +136,38 @@ function MyBooking({ booking, todayDate, storeName, check, onStartCheck }: HomeV
       </S6Card>
     );
   return (
-    <S6Card aria-label="내 예약">
-      <div className="s6-home-booked s6-glow">
-        <div className="s6-home-visit">
-          <CardLabel>내 예약</CardLabel>
-          <CardTitle size="xl">
-            {booking.date === todayDate ? "오늘" : shortDate(booking.date)} {booking.time}
-          </CardTitle>
-        </div>
-        {check.kind === "open" && <SmallButton onClick={onStartCheck}>{check.going ? "상담 전 체크 이어서 하기" : "상담 전 체크하기"}</SmallButton>}
-        {check.kind === "sent" && (
-          <CardNote>
-            <span aria-hidden="true">✓ </span>상담 전 체크 완료
-          </CardNote>
-        )}
-        {check.kind === "locked" && (
-          <SmallButton className="s6-home-locked" disabled aria-describedby={whyId}>
-            상담 전 체크하기
-          </SmallButton>
-        )}
+    <S6Card aria-label="내 예약" className="s6-home-booked">
+      <CardRow>
+        <CardLabel>내 예약</CardLabel>
+        <NaverLink className="s6-sm">바꾸기</NaverLink>
+      </CardRow>
+      <div className="s6-glow">
+        <CardTitle size="xl">
+          {booking.date === todayDate ? "오늘" : shortDate(booking.date)} {booking.time}
+        </CardTitle>
       </div>
       <CardNote>
         {booking.kind} · {storeName}
       </CardNote>
-      {check.kind === "locked" && (
+      {check.kind === "open" && (
+        <SmallButton className="s6-home-check" onClick={onStartCheck}>
+          {check.going ? "상담 전 체크 이어서 하기" : "상담 전 체크하기"}
+        </SmallButton>
+      )}
+      {check.kind === "sent" && (
         <CardNote>
-          <span id={whyId}>{check.why}</span>
+          <span aria-hidden="true">✓ </span>상담 전 체크 완료
         </CardNote>
+      )}
+      {check.kind === "locked" && (
+        <>
+          <SmallButton className="s6-home-check s6-home-locked" disabled aria-describedby={whyId}>
+            상담 전 체크하기
+          </SmallButton>
+          <CardNote>
+            <span id={whyId}>{check.why}</span>
+          </CardNote>
+        </>
       )}
     </S6Card>
   );

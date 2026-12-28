@@ -119,7 +119,7 @@ describe("예약 없는 홈 (#124)", () => {
     expect(within(hero).getByRole("heading", { level: 1, name: "아직 예약이 없어요" })).toBeInTheDocument();
     const slot = screen.getByRole("link", { name: "상담 예약하기" });
     expectNaver(slot);
-    expect(slot).toHaveClass("home-check", "glow-box");
+    expect(slot).toHaveClass("home-check");
     expect(slot).toHaveTextContent(/^상담 예약하기$/);
     expect(slot).not.toHaveAccessibleDescription();
     // '숨쉬기 어렵거나 가슴이 아프면 바로 119에 연락하세요.'는 홈에서 뺀다 (사용자 결정 2026-12-18)

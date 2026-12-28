@@ -55,7 +55,7 @@ it("네이버 예약 → 링크 → 연결 → 동의 → 체크 → 보내기 �
 
   // 다음 점검 날(9일째)로 → 다 드신 뒤 점검, 묽은 변 '예' → 연락 필요
   expect(demo.toNextCheckIn()).toBe("점검 날(9일째 · 다 드신 뒤)로 넘겼어요");
-  expect(await api.course.answer({ kind: "check-in", day: 9, scores: [4, 1], overall: "better", safety: { new: false, dia: true, med: false } })).toEqual({ contact: true });
+  expect(await api.course.answer({ kind: "check-in", day: 9, scores: [4, 1], overall: "better", onTime: "mostly", safety: { new: false, dia: true, med: false } })).toEqual({ contact: true });
 
   // 지금 컨디션 · 질문 → 상담실 답
   expect(await api.course.answer({ kind: "condition", scores: [3, 0] })).toEqual({ contact: false });

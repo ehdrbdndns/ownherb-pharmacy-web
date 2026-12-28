@@ -29,7 +29,17 @@
   white-space: nowrap;
 }
 
-/* 상담 전 ← 인형 → 상담 후 */
+/* 원문보다 좁은 휴대폰에서는 한마디를 자르지 않고 줄을 바꾼다 */
+@media (max-width: 389px) {
+  .s6-answer > span:last-child:not(.s6-chip) {
+    overflow: visible;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: keep-all;
+  }
+}
+
+/* 상담 전 ← 인형 → 상담 날 */
 .s6-hero {
   display: grid;
   grid-template-columns: var(--s6-px-78) minmax(0, 1fr) 92px;
@@ -99,7 +109,7 @@
   margin-left: var(--s6-px-2);
   color: var(--s6-ink-slash);
   font-size: var(--font-size-x14);
-  font-weight: var(--font-weight-medium);
+  font-weight: var(--s6-weight-medium);
 }
 
 .s6-change {

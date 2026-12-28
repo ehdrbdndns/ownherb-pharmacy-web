@@ -1,4 +1,4 @@
-// 6단계 상담 결과 리포트 부품 (티켓 #138): 종이 · 목각인형 · 상담 전/상담 후 · 점 그래프 · 답변 줄. 모양 값은 report.css.
+// 6단계 상담 결과 리포트 부품 (티켓 #138): 종이 · 목각인형 · 상담 전/상담 날 · 점 그래프 · 답변 줄. 모양 값은 report.css.
 // 근거 (원문 v13.37R): heroHTML :60960-60978 · 그림에 싣는 불편 :60951-60957 · 그래프 :61815-61826 · 인형 높이 맞추기 :61571-61589
 import { useId, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import type { Overall, ReportDiscomfort } from "../../api/stage6";
@@ -27,7 +27,7 @@ export const AnswerRow = ({ overall, day, note }: { overall: Overall; day: strin
 
 const ROD_X = B.ST.rod.split(" ")[0].slice(1);
 
-/** 그림에 싣는 점수: 상담 전 = pre만, 상담 후 = 상담 날. 없거나 0이면 안 그린다 */
+/** 그림에 싣는 점수: 상담 전 = pre만, 상담 날 = consult. 없거나 0이면 안 그린다 */
 const drawn = (list: ReportDiscomfort[], when: "before" | "after") => list.map((d) => ({ id: d.bodyId, v: when === "before" ? d.pre : d.consult })).filter((x): x is { id: string | null; v: number } => x.v != null && x.v > 0);
 
 /**
@@ -40,7 +40,7 @@ export function DiscomfortFigure({ discomforts, when }: { discomforts: ReportDis
   const items = drawn(discomforts, when).map((x) => ({ ...x, parts: x.id ? partsOfSym(x.id).map((p) => p.k) : [] }));
   const whole = Math.max(0, ...items.filter((x) => !x.parts.length).map((x) => x.v));
   return (
-    <svg viewBox="0 0 200 490" role="group" aria-label={when === "before" ? "상담 전 몸 그림" : "상담 후 몸 그림"}>
+    <svg viewBox="0 0 200 490" role="group" aria-label={when === "before" ? "상담 전 몸 그림" : "상담 날 몸 그림"}>
       <defs>
         {Object.entries(B.PC).map(([k, L]) => (
           <clipPath key={k} id={`${u}p${k}`}>
@@ -129,7 +129,7 @@ export function DiscomfortFigure({ discomforts, when }: { discomforts: ReportDis
   );
 }
 
-// ── 상담 전 · 상담 후 ──
+// ── 상담 전 · 상담 날 ──
 
 const FIG_MIN = 70;
 const FIG_MAX = 230;
@@ -138,11 +138,10 @@ const WRAP_LINE = 24;
 const CAPTION = 28.3;
 
 /**
- * 인형 높이 (원문 fitFig :61587, 70~230): 화면에 남는 높이(spare :61569)만큼 늘이거나 줄이기를 세 번까지.
- * 원문은 여러 번 다시 돌며 옆 글 칸보다 커졌다가 마지막 세 번에 줄어든다 → 가장 큰 230에서 시작해 세 번이면 같은 값이 된다.
- * 내용이 몇 px만 넘치면 세 번 줄이다 멈춘다 (불편 둘 = 194 → 169 → 165 → 161). 남는 높이를 원문처럼 반올림한 내용 높이로 재야
+ * 인형 높이 (원문 v13.69R fitFig :61833, 70~230): 화면에 남는 높이(spare :61806)만큼 늘이거나 줄이기를 세 번씩, 탭을 열면 두 차례.
+ * 가장 큰 230에서 시작해 여섯 번이면 원문이 가라앉는 값과 같다 (불편 둘 · 답 셋 = 161로 보였다가 0.3초 뒤 149에서 멈춤, 2026-12-28 잼). 남는 높이를 원문처럼 반올림한 내용 높이로 재야
  * 브라우저를 줄여 봐도(67%) 같은 값이 나온다 — 줄인 배율에서는 1px 테두리가 0.75px로 그려져 소수가 생긴다.
- * 틀(S6Frame) 밖에 두면 CSS의 161 그대로
+ * 틀(S6Frame) 밖에 두면 CSS의 기본값 그대로
  */
 function useFigureHeight(fixed?: number) {
   const ref = useRef<HTMLDivElement>(null);
@@ -168,7 +167,7 @@ function useFigureHeight(fixed?: number) {
       }
       let h = FIG_MAX;
       set(h);
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; i < 6; i++) {
         const next = clamp(h - Math.round(over()));
         if (Math.abs(next - h) <= 2) break;
         h = next;
@@ -208,7 +207,7 @@ const Change = ({ d }: { d: ReportDiscomfort }) =>
     </p>
   );
 
-/** 상담 전 ← 인형 둘 → 상담 후. 불편 1~4개. figureHeight를 주면 그 높이로 고정(부품 모음용), 없으면 화면에 맞춘다 */
+/** 상담 전 ← 인형 둘 → 상담 날. 불편 1~4개. figureHeight를 주면 그 높이로 고정(부품 모음용), 없으면 화면에 맞춘다 */
 export function ReportHero({ discomforts, figureHeight }: { discomforts: ReportDiscomfort[]; figureHeight?: number }) {
   const ref = useFigureHeight(figureHeight);
   const [top, ...more] = discomforts;
@@ -232,11 +231,11 @@ export function ReportHero({ discomforts, figureHeight }: { discomforts: ReportD
         </figure>
         <figure>
           <DiscomfortFigure when="after" discomforts={discomforts} />
-          <figcaption>상담 후</figcaption>
+          <figcaption>상담 날</figcaption>
         </figure>
       </div>
       <div className="s6-hero-side" data-side="after" data-testid="hero-after">
-        <Tag tone="post">상담 후</Tag>
+        <Tag tone="post">상담 날</Tag>
         <b className="s6-hero-name">{top.name}</b>
         <Big value={top.consult} />
         <ScoreBar kind="report" value={top.consult} />

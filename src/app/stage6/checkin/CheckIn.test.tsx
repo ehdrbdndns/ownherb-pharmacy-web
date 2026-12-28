@@ -11,7 +11,7 @@ const setup = (props: Partial<CheckInProps> = {}) => {
   const onHome = vi.fn();
   render(
     <MemoryRouter>
-      <CheckIn day={7} stage="중간 점검" discomforts={demoCustomer.discomforts} last={{ day: 3, scores: [8, 3] }} missed={null} askPregnancy={false} onSend={onSend} onHome={onHome} {...props} />
+      <CheckIn day={7} stage="중간 점검" discomforts={demoCustomer.discomforts} last={{ day: 3, scores: [8, 3] }} missed={null} dosing={demoCustomer.dosing} askPregnancy={false} onSend={onSend} onHome={onHome} {...props} />
     </MemoryRouter>,
   );
   return { onSend: props.onSend ? vi.mocked(props.onSend) : onSend, onHome };
@@ -24,11 +24,17 @@ const score = async (v: number) => {
   await choose(String(v));
   await press("다음");
 };
+/** 전반 답 → 정한 때 답 → 안전 확인 */
+const answerTwo = async (overall: string, onTime = "대체로 그랬어요") => {
+  await choose(overall);
+  await press("다음");
+  await choose(onTime);
+  await press("다음");
+};
 const toSafety = async (overall = "편해졌어요") => {
   await score(7);
   await score(2);
-  await choose(overall);
-  await press("다음");
+  await answerTwo(overall);
 };
 const yesNo = (question: string, name: "예" | "아니요") => userEvent.click(within(screen.getByRole("radiogroup", { name: question })).getByRole("radio", { name }));
 
@@ -37,7 +43,7 @@ it("리포트 불편마다 0~10 → 전반 답 → 안전 확인 → 보내기. 
   expect(screen.getByText("7일째 · 중간 점검")).toBeInTheDocument();
   expect(title()).toBe("① 아침 얼굴 붓기, 오늘은 얼마나 불편했나요?");
   expect(screen.getByText("3일째에는 10점 중 8점이었어요")).toBeInTheDocument();
-  expect(screen.getByRole("progressbar", { name: "상담 때 정한 불편" })).toHaveAttribute("aria-valuetext", "4 가운데 1");
+  expect(screen.getByRole("progressbar", { name: "상담 때 정한 불편" })).toHaveAttribute("aria-valuetext", "5 가운데 1");
   expect(button("다음")).toBeDisabled();
   await score(7);
   expect(title()).toBe("② 식후 더부룩, 오늘은 얼마나 불편했나요?");
@@ -48,12 +54,18 @@ it("리포트 불편마다 0~10 → 전반 답 → 안전 확인 → 보내기. 
   expect(button("다음")).toBeDisabled();
   await choose("편해졌어요");
   await press("다음");
+  expect(title()).toBe("정해진 때에 챙겨 드셨나요?");
+  expect(screen.getByText("정한 때 · 아침 식전 30분 · 저녁 식후 30분")).toBeInTheDocument();
+  expect(screen.getByRole("progressbar", { name: "복용" })).toHaveAttribute("aria-valuetext", "5 가운데 4");
+  expect(button("다음")).toBeDisabled();
+  await choose("가끔 달랐어요");
+  await press("다음");
   expect(title()).toBe("안전 확인");
   expect(screen.getByText("지난 점검 뒤로 해당하는 일이 있으면 '예'를 눌러 주세요")).toBeInTheDocument();
   expect(button("보내기")).toBeDisabled();
   await press("모두 아니요");
   await press("보내기");
-  expect(onSend.mock.calls).toEqual([[{ kind: "check-in", day: 7, scores: [7, 2], overall: "better", safety: { new: false, dia: false, med: false } }]]);
+  expect(onSend.mock.calls).toEqual([[{ kind: "check-in", day: 7, scores: [7, 2], overall: "better", onTime: "sometimes-off", safety: { new: false, dia: false, med: false } }]]);
 
   expect(await screen.findByRole("heading", { name: "답변 고마워요" })).toBeInTheDocument();
   expect(screen.getByText("한약사가 확인하고 경과 리포트에 담아 드려요.")).toBeInTheDocument();
@@ -74,14 +86,13 @@ it("첫 점검: 지난 답 대신 상담 날 점수, 제목은 '첫 점검', '�
   await score(7);
   await score(2);
   expect(title()).toBe("약을 드신 뒤로 전체적으로 어떠세요?");
-  await choose("비슷해요");
-  await press("다음");
+  await answerTwo("비슷해요");
   expect(screen.getByText("약을 드신 뒤로 해당하는 일이 있으면 '예'를 눌러 주세요")).toBeInTheDocument();
 });
 
 it("앞 점검을 놓쳤으면 그때 점수도 불편마다 묻고 함께 보낸다", async () => {
   const { onSend } = setup({ last: null, missed: 3 });
-  expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuetext", "6 가운데 1");
+  expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuetext", "7 가운데 1");
   await score(7);
   await score(2);
   expect(title()).toBe("① 아침 얼굴 붓기, 3일째 무렵에는 얼마나 불편했나요?");
@@ -89,16 +100,25 @@ it("앞 점검을 놓쳤으면 그때 점수도 불편마다 묻고 함께 보�
   expect(button("다음")).toBeDisabled();
   await score(8);
   await score(0);
-  await choose("비슷해요");
-  await press("다음");
+  await answerTwo("비슷해요");
   await press("모두 아니요");
   await press("보내기");
-  expect(onSend).toHaveBeenCalledWith({ kind: "check-in", day: 7, scores: [7, 2], overall: "same", safety: { new: false, dia: false, med: false }, missed: { day: 3, scores: [8, 0] } });
+  expect(onSend).toHaveBeenCalledWith({ kind: "check-in", day: 7, scores: [7, 2], overall: "same", onTime: "mostly", safety: { new: false, dia: false, med: false }, missed: { day: 3, scores: [8, 0] } });
 });
 
-it("불편 하나면 3단계", () => {
+it("불편 하나면 4단계", () => {
   setup({ discomforts: variants.one.discomforts });
-  expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuetext", "3 가운데 1");
+  expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuetext", "4 가운데 1");
+});
+
+it("정한 복용법이 없으면 '정한 때' 줄 없이 묻는다", async () => {
+  setup({ dosing: null });
+  await score(7);
+  await score(2);
+  await choose("편해졌어요");
+  await press("다음");
+  expect(title()).toBe("정해진 때에 챙겨 드셨나요?");
+  expect(screen.queryByText(/정한 때 ·/)).not.toBeInTheDocument();
 });
 
 it("안전 확인: 하나라도 빠지면 못 보낸다. 임신 가능성은 대상에게만 묻는다", async () => {

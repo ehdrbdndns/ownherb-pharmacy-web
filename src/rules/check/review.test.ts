@@ -130,3 +130,24 @@ describe("임신·수유 칸 — 마지막 생리 (원문 :14304)", () => {
     expect(cell({ ...W, mensDetail: { lmp: "2026-11-01" } }).warn).toBe(true);
   });
 });
+
+describe("빨간 칸 위로 (원문 v13.59R :63866 · v13.69R)", () => {
+  it("보내려면 꼭 채워야 하는 빈 칸이 맨 위에 모이고 '빨간 칸 N개만 채우면 보낼 수 있어요'", () => {
+    const b = reviewBoard(f({ start: "goal", goal: "소화" }));
+    expect(b.board.slice(0, 2).map((c) => c.label)).toEqual(["복용·안전", "진단받은 질환"]);
+    // 나머지는 제 순서 그대로 · 고리(cells)는 차례를 바꾸지 않는다
+    expect(b.board.slice(2)).toEqual(b.cells.filter((c) => !(c.must && c.empty)));
+    expect(b.cells[0].label).toBe("대상");
+    expect(b.mustNote).toBe("빨간 칸 2개만 채우면 보낼 수 있어요");
+  });
+
+  it("하나만 비면 1개, 다 채우면 차례 그대로 · 글도 없다", () => {
+    const base: CheckAnswers = { ...newAnswers(), birth: "19900612", sex: "여", height: 162, weight: 56 };
+    const one = reviewBoard(f({ start: "goal", goal: "소화", health: setDx(base, "없음").health }));
+    expect(one.board[0].label).toBe("복용·안전");
+    expect(one.mustNote).toBe("빨간 칸 1개만 채우면 보낼 수 있어요");
+    const all = reviewBoard(f({ start: "goal", goal: "소화", health: healthNo(base) }));
+    expect(all.board).toEqual(all.cells);
+    expect(all.mustNote).toBeNull();
+  });
+});

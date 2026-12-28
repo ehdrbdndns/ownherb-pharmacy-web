@@ -2,66 +2,71 @@
    화면 CSS는 색 · 글자 · 간격 · 크기를 직접 쓰지 말고 아래 변수만 쓴다.
    설계서 #102 기준: 본문 16 · 보조 14 · 12 이하 금지 · 입력 16 · 간격 4의 배수 · 누르는 영역 44 이상 · 대비 AA
    · 동작 줄이기 존중 · 깜빡임 금지 · 글자 크게 보기 1.2배(배율 하나).
-   얼굴: 원문 A 'B-8 밤의 청록' (어두운 청록 바탕 · 금빛 번짐 · 가는 명조 제목 · 카드 없는 헤어라인 · 금색 윤곽 단추 · 각진 모서리).
+   얼굴: 원문 v13.69R 남색 (남색 바탕 · 청록 빛 · 굵은 고딕 제목 · 카드 없는 헤어라인 · 청록 윤곽 단추 · 각진 모서리). 색은 원문 그대로 — 대비가 모자라도 고치지 않는다 (사용자 결정(2026-12-28)).
    원문 → 우리 값 · 대비표는 docs/style-colors.md. */
 :root {
   color-scheme: dark;
 
   /* 색 — 바탕 */
-  --color-bg: #0C3A37;
-  --color-surface: #072B29;
-  --color-surface-sunken: #09322F;
-  /* 색 — 띠 바탕 (금 옅은 판 · 경고 · 주의 · 완료) */
-  --color-accent-soft: #294C40;
+  --color-bg: #12335C;
+  --color-surface: #0A2642;
+  --color-surface-sunken: #0E2C52;
+  /* 색 — 띠 바탕 (강조 옅은 판 · 경고 · 주의 · 완료) */
+  --color-accent-soft: #1A3E64;
   --color-danger-soft: #3A2422;
-  --color-warn-soft: #3A3320;
-  --color-ok-soft: #173A2E;
+  --color-warn-soft: #1B3D63;
+  --color-ok-soft: #14365F;
   /* 색 — 글자 */
-  --color-text: #F3EBDA;
-  --color-text-body: #E6EDEA;
-  --color-text-control: #C6D4D0;
-  --color-text-muted: #A9BDB7;
-  --color-text-subtle: #85A19A;
-  /* 색 — 강조(금색) */
-  --color-accent: #D8B878;
-  --color-accent-hover: #E9CF98;
-  --color-accent-muted: #B7A879;
-  --color-on-accent: #0A2E2B;
+  --color-text: #F2F6F8;
+  --color-text-body: #F0F5F7;
+  --color-text-soft: #DFE6EC; /* 고른 뒤 '불편한 곳이 없어요' */
+  --color-text-control: #B8C7D3;
+  --color-text-muted: #B8C7D3;
+  --color-text-subtle: #8798AB;
+  --color-placeholder: #8293A6;
+  /* 색 — 강조(청록): accent = 선 · 아이콘, fill = 채움, hover = 작은 글자 · 선택됨 */
+  --color-accent: #61A4B0;
+  --color-accent-fill: #2F7D8B; /* 채운 단추 · 켜진 막대 · 고른 체크 칸 */
+  --color-accent-hover: #9FCFD8;
+  --color-on-accent: #FFFFFF;
   /* 색 — 선: border = 입력칸 · 체크칸 경계(≥ 3:1), line · line-strong = 장식 헤어라인 */
-  --color-border: #7F9C95;
-  --color-line: #E9DFC91F;
-  --color-line-strong: #E9DFC947;
-  --color-focus: #F3EBDA;
+  --color-border: #8798AB;
+  --color-line: #DCE8EE1F;
+  --color-line-strong: #DCE8EE47;
+  --color-focus: #F2F6F8;
   /* 색 — 상태 (늘 아이콘 · 글자와 함께) */
-  --color-info: #66A7B3;
-  --color-ok: #9CD6B9;
-  --color-warn: #E3C68C;
+  --color-info: #61A4B0;
+  --color-ok: #8FD1B0;
+  --color-warn: #8CC3CD;
   --color-danger: #E8A98E;
   /* 색 — 장식 (뼈대 화면 덩어리) */
-  --color-skeleton: #1A524C;
+  --color-alert-fill: #C2412D; /* 꼭 채워야 하는 칸의 '!' · 고리 조각 (원문 v13.69R 마지막 확인) */
+  --color-ring-empty: #5B6B7A; /* 고리 빈 조각 · 안내 줄 자물쇠 */
+  --color-ring-in: #DCE8EE2E; /* 고리 빈 조각 안쪽 */
+  --color-skeleton: #25456E;
 
-  /* 금빛 번짐 — 원문 A 값 그대로 (tokens.ts glow, docs/style-colors.md). 멈춘 그림: 숨쉬기 · 쓸어감 없음.
-     --glow-color = 원문이 mix-blend-mode: screen으로 섞는 금색을 바탕(--color-bg)에 미리 섞은 값 (tokens.ts glowColor) */
-  --glow-color: #DAC895;
+  /* 은은한 빛 — 원문 v13.69R 값 그대로 (tokens.ts glow, docs/style-colors.md). 단추 안 빛은 숨쉰다 (motion.css).
+     --glow-color = 원문이 mix-blend-mode: screen으로 섞는 강조색을 바탕(--color-bg)에 미리 섞은 값 (tokens.ts glowColor) */
+  --glow-color: #6CB6CD;
   /* 제목 뒤 원 지름 350 (PC 600, 원문 N:58403) · 가운데 22% · 42% 지점 8% · 70% 지점 0 (원문 N:58053) */
   --glow-size: 350px;
   --glow-title: radial-gradient(circle, color-mix(in srgb, var(--glow-color) 22%, transparent) 0%, color-mix(in srgb, var(--glow-color) 8%, transparent) 42%, transparent 70%);
   /* 주 단추 · 체크 칸 안 원 (원문 N:58046 · N:58373): 반지름 R = 칸 너비 × .62를 120~210(PC 170~320)로 자른 값, 30% · 38% 지점 12% · 70% 지점 0.
      원문 gradient가 정사각형 안 farthest-corner라 끝 반지름 = R × 1.4142. 칸 너비는 칸 자신이 container(cqw)라 칸 크기를 따라가고,
-     번짐 상자는 칸과 같은 크기라 overflow 없이 칸 안에서 잘린다. 투명도 77.5% = 원문 숨쉬기(.55 ↔ 1)의 평균 */
+     번짐 상자는 칸과 같은 크기라 overflow 없이 칸 안에서 잘린다. 투명도는 .55 ↔ 1로 숨쉰다 (motion.css). 동작 줄이기면 .85로 멈춘다 */
   --glow-r-min: 120px;
   --glow-r-max: 210px;
   --glow-pad: 48px; /* 칸 안 좌우 안쪽 여백 + 테두리 (cqw는 안쪽 너비라 더해서 겉 너비로) */
-  --glow-button-opacity: 0.775;
+  --glow-button-opacity: 0.85;
   --glow-button: radial-gradient(circle calc(clamp(var(--glow-r-min), (100cqw + var(--glow-pad)) * 0.62, var(--glow-r-max)) * 1.4142) at 50% 50%, color-mix(in srgb, var(--glow-color) 30%, transparent) 0%, color-mix(in srgb, var(--glow-color) 12%, transparent) 38%, transparent 70%);
 
   /* 그림자 — 원문 A는 안쪽 헤어라인뿐, 바깥 그림자는 앱 시작 큰 단추 하나 */
   --shadow-hairline: inset 0 -1px 0 var(--color-line);
   --shadow-cta: 0 0 0 1px color-mix(in srgb, var(--color-accent) 12%, transparent), 0 6px 18px color-mix(in srgb, black 25%, transparent);
 
-  /* 글꼴 — 셀프 호스팅(@fontsource, main.tsx): 본문 Noto Sans KR 400 · 500, 제목 · 큰 숫자 Noto Serif KR 300 */
-  --font-family: "Noto Sans KR", system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif;
-  --font-family-serif: "Noto Serif KR", "Nanum Myeongjo", "AppleMyungjo", serif;
+  /* 글꼴 — 셀프 호스팅(@fontsource, main.tsx): 본문 · 숫자 Noto Sans KR 400 · 500 · 700, 큰 제목 Gothic A1 700 · 800 (원문 v13.69R — 명조는 없어졌다) */
+  --font-family: "Noto Sans KR", "Noto Sans CJK KR", Pretendard, sans-serif; /* 뒤의 이름까지 원문 그대로 — ✓ 같은 기호가 같은 글꼴로 그려지게 */
+  --font-family-title: "Gothic A1", "Noto Sans KR", "Noto Sans CJK KR", Pretendard, sans-serif;
 
   /* 글자 — 배율 하나로 전체 확대 (글자 크게 보기 = 1.2) */
   --font-scale: 1;
@@ -71,7 +76,16 @@
   --font-size-lead: calc(18px * var(--font-scale));
   --font-size-h3: calc(18px * var(--font-scale));
   --font-size-h2: calc(20px * var(--font-scale));
-  --font-size-h1: calc(24px * var(--font-scale));
+  --font-size-h1: calc(22px * var(--font-scale)); /* 원문 v13.69R 체크 · 동의 제목 (사용자 결정(2026-12-28): 2단계 글자도 원문 크기) */
+  /* 2단계 글자 — 원문 v13.69R 그려진 값 */
+  --font-size-tiny: calc(11px * var(--font-scale)); /* 홈 안내 */
+  --font-size-micro: calc(12px * var(--font-scale)); /* 연결 · 동의 작은 글 */
+  --font-size-note: calc(13px * var(--font-scale)); /* 아래 띠 안내 줄 */
+  --font-size-q: calc(17px * var(--font-scale)); /* 안전 확인 제목 */
+  --font-size-card: calc(19px * var(--font-scale)); /* 대상 카드 이름 */
+  --font-size-goal: calc(21px * var(--font-scale)); /* 분야 카드 이름 */
+  --font-size-form: calc(24px * var(--font-scale)); /* 연결 · 로그인 제목 */
+  --font-size-date: calc(30px * var(--font-scale)); /* 앱 시작 제목 · 생년월일 숫자 */
   --font-size-display: calc(32px * var(--font-scale));
   --font-size-numeral: calc(48px * var(--font-scale));
   /* 2단계 홈 큰 제목 · 큰 시각 (원문 A N:58077 · N:58080) */
@@ -82,17 +96,23 @@
   --font-size-bmi: calc(44px * var(--font-scale));
   --line-height-body: 1.6;
   --line-height-heading: 1.35;
-  /* 원문 A는 굵기 600 이상을 500으로 낮춘다 (N:58276) — bold도 500 */
-  --font-weight-light: 300;
+  /* 원문 v13.69R은 굵기를 낮추지 않는다 (옛 500 상한은 없어짐). 원문의 600 · 700 · 800은 모두 700 파일로 그려진다 */
   --font-weight-regular: 400;
   --font-weight-medium: 500;
-  --font-weight-bold: 500;
+  --font-weight-semi: 600;
+  --font-weight-bold: 700;
+  --font-weight-heavy: 800;
 
   /* 자간 — 제목 · 단추 · 작은 꼬리표 · 로고 (원문 N:58224 · 58248 · 58071) */
-  --tracking-title: -0.01em;
-  --tracking-button: 0.18em;
+  --tracking-title: normal;
+  --tracking-h1: -0.3px; /* 원문 v13.69R 체크 · 동의 제목 */
+  --tracking-home: 0.14em; /* 홈 '상담 전 체크하기' */
+  --tracking-date: 0.06em; /* 생년월일 숫자 */
+  --tracking-button: 0.04em;
   --tracking-label: 0.12em;
   --tracking-logo: 0.42em;
+  --tracking-off: 0.18em; /* 아직 못 누르는 단추 */
+  --tracking-prev: 0.12em; /* 아래 띠 '이전' */
 
   /* 간격 (4의 배수) */
   --space-1: 4px;
@@ -106,6 +126,33 @@
   --space-12: 48px;
 
   /* 원문 그대로 둔 크기 — 4의 배수 예외 (tokens.ts exact, 기본정보 · BMI 막대 #133) */
+  --exact-head-top: 2px; /* 질문 머리 위 (원문 v13.69R k-aside 2 · 16 · 12) */
+  --exact-home-when: 58px; /* 홈: 제목 ↔ 큰 시각 */
+  --exact-home-place: 14px; /* 홈: 큰 시각 ↔ 장소 */
+  --exact-home-change: 17px; /* 홈: 장소 ↔ 예약 바꾸기 */
+  --exact-form-title: 83px; /* 연결: 머리 줄 ↔ 제목 */
+  --exact-cons-title: 11px; /* 동의: 머리 줄 ↔ 제목 */
+  --exact-cons-row: 77px; /* 동의 항목 줄 */
+  --exact-dot-at: 5px; /* 고른 칸 동그라미 자리 */
+  --exact-goal-ring: 5px; /* 고른 분야 동그라미 안쪽 테 */
+  --exact-dot-check: 11px; /* 동그라미 속 ✓ */
+  --exact-who-ring: 22px; /* 대상 카드 동그라미 */
+  --exact-who-ring-on: 7px;
+  --exact-who-at: 14px;
+  --exact-who-line: 3px; /* 대상 카드 이름 ↔ 설명 */
+  --exact-safe-btn: 54px; /* 안전 확인 아니요 · 예 · 모름 */
+  --exact-foot-hint: 6px; /* 안내 줄 ↔ 단추 · 자물쇠 ↔ 글 */
+  --exact-rv-gap: 14px; /* 마지막 확인 · 보냈어요: 덩어리 사이 */
+  --exact-rv-count-top: 30px; /* 고리 속 숫자 자리 */
+  --exact-rv-mark: 22px; /* 칸 오른쪽 위 · '빈 칸' 앞 동그라미 */
+  --exact-rv-icon: 30px;
+  --exact-rv-pad: 10px;
+  --exact-rv-line: 6px; /* 그림 ↔ 이름 ↔ 값 */
+  --exact-sent-pad-top: 18px;
+  --exact-sent-line-top: 26px; /* 단계 사이 점선 */
+  --exact-sent-line-at: 30px;
+  --exact-fig-row-gap: 5px; /* 부위 줄 사이 */
+  --exact-cta-h: 54px;
   --exact-bmi-track: 14px;
   --exact-bmi-knob: 26px;
   --exact-bmi-gap: 10px;
@@ -116,12 +163,12 @@
   --exact-kid-pad-y: 14px;
   --exact-kid-gap: 10px;
   /* 몸 그림 (#132, tokens.ts exact) */
-  --exact-fig-h: 400px;
-  --exact-fig-h-more: 367px;
+  --exact-fig-h: 428px;
+  --exact-fig-h-more: 392px;
   --exact-fig-gap: 10px;
   --exact-fig-row-pad-y: 6px;
-  --exact-fig-row-h: 53px;
-  --exact-fig-row-h-more: 50px;
+  --exact-fig-row-h: 57px;
+  --exact-fig-row-h-more: 54px;
   --exact-fig-none-h: 45px;
   --exact-fig-glow: 3px;
   --exact-fig-glow-wide: 7px;
@@ -142,6 +189,15 @@
   --exact-map-value-w: 22px;
   --exact-map-row-pad-y-many: 3px;
 
+  /* 로고 그림 (원문 실측) */
+  --track-h: 6px; /* 진행 막대 */
+  --foot-gap: 10px; /* 아래 띠 '이전 | 다음' 사이 */
+  --tab-line: 3px; /* 고른 탭 위 짧은 선 */
+  --color-tab-pill: #EAF3F5; /* 고른 탭 아이콘 판 */
+  --logo-w: 126px;
+  --logo-h: 27px;
+  --logo-h-short: 18px;
+
   /* 크기 */
   --tap-min: 44px;
   --control-height: 56px;
@@ -158,16 +214,36 @@
   --column-max: 560px;
   --phone-width: 390px; /* 휴대폰 기준 너비 (e2e · 부품 모음 휴대폰 틀) */
 
-  /* 모서리 — 카드 · 단추 · 칩 0, 원만 둥글게, 잠깐 알림(.check-status)만 16 */
+  /* 모서리 — 카드 · 단추 · 칩 · 잠깐 알림 0, 원만 둥글게 */
   --radius-sm: 0;
   --radius-md: 0;
   --radius-lg: 0;
-  --radius-cta: 16px;
   --radius-pill: 999px;
   --radius: var(--radius-sm);
 
   /* 움직임 */
   --motion-duration: 150ms;
+  /* 준비된 주 단추 (motion.css): 숨쉬기 4.2초 · 켜질 때 피어남(원문 4.2초짜리의 앞 1.3초) (원문 b8breath · b8bloom) */
+  --motion-breath: 4.2s cubic-bezier(0.45, 0, 0.55, 1);
+  --motion-bloom-time: 1.3s;
+  --motion-bloom: 1.3s cubic-bezier(0.47, 0, 0.678, 0.64);
+  /* 원문 무늬 그림 (바이트까지 같은 파일) */
+  --art-rings: url("../app/brand/rings.svg");
+  --art-rings-right: 90px;
+  /* 원문의 나머지 움직임: 누름 · 칸 바탕 · 고름 · 체크 · 누른 자리 빛 · 진행 막대 */
+  --motion-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --motion-press: 0.1s var(--motion-ease);
+  --motion-pick: 0.28s cubic-bezier(0.3, 1.5, 0.5, 1);
+  --motion-check: 0.32s ease-out;
+  --motion-tap: 0.7s ease-out;
+  --motion-bar: 0.3s var(--motion-ease);
+  --motion-part: 4.2s ease-in-out;
+  --motion-part-on: 2.4s ease-in-out;
+  --part-glow: drop-shadow(0 0 5px rgba(36, 105, 121, 0.55));
+  --part-glow-on: drop-shadow(0 0 4px rgba(36, 105, 121, 0.45));
+  --tap-wash: radial-gradient(circle, rgba(159, 207, 216, 0.42) 0%, rgba(97, 164, 176, 0.16) 40%, rgba(97, 164, 176, 0) 68%);
+  --gleam-size: 38% 1px;
+  --gleam: linear-gradient(90deg, #9FCFD800, #BEE0E7F2, #9FCFD800);
 }
 
 /* 글자 크게 보기 — html에 data-text-size="large" (src/design/textSize.ts) */
@@ -188,5 +264,13 @@
 @media (prefers-reduced-motion: reduce) {
   :root {
     --motion-duration: 0ms;
+    --art-rings: url("../app/brand/rings-still.svg");
+  }
+}
+
+/* 인쇄: 뒤 무늬는 찍지 않는다 */
+@media print {
+  :root {
+    --art-rings: none;
   }
 }

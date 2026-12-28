@@ -6,7 +6,7 @@ const TODAY = "2026-09-24";
 const { taking, checkToday, missed, noAnswer } = variants;
 
 it.each([
-  ["다 드신 뒤", demoCustomer, "다 드신 지 15일째", "다 드셨어요", "없어요", "다 드신 뒤 7일 점검 답", "이어 드실지 상담"],
+  ["다 드신 뒤", demoCustomer, "다 드신 지 15일째", null, null, "다 드신 뒤 7일 점검 답", "이어 드실지 상담"],
   ["복용 5일째", taking, "오늘 5일째", "9일치", "9/26 · 7일째", "3일째 점검 답", "점검 뒤 경과 상담"],
   ["오늘이 점검 날 — 다음 점검은 오늘이 아니라 그다음", checkToday, "오늘 7일째", "7일치", "10/8 · 다 드신 뒤 7일", "3일째 점검 답", "점검 뒤 경과 상담"],
   ["놓친 점검이 있음", missed, "오늘 9일째", "5일치", "10/6 · 다 드신 뒤 7일", "3일째 점검 답", "점검 뒤 경과 상담"],
@@ -15,8 +15,13 @@ it.each([
   expect(homeSummary({ ...f, todayDate: TODAY })).toMatchObject({ day, left, next, basis, visit });
 });
 
-it("약의 마지막 날: 인사는 '오늘 14일째', 남은 약은 '다 드셨어요' (원문 그대로)", () => {
-  expect(homeSummary({ ...demoCustomer, today: 14, todayDate: TODAY })).toMatchObject({ day: "오늘 14일째", left: "다 드셨어요" });
+it("약의 마지막 날: 인사는 '오늘 14일째', 남은 약은 이미 없다 (원문 v13.69R)", () => {
+  expect(homeSummary({ ...demoCustomer, today: 14, todayDate: TODAY })).toMatchObject({ day: "오늘 14일째", left: null });
+});
+
+it("다 드셨고 점검이 남음: 남은 약만 없다 / 드시는 중에 남은 점검이 없음: '없어요'", () => {
+  expect(homeSummary({ ...demoCustomer, today: 15, answers: demoCustomer.answers.slice(0, 2), todayDate: TODAY })).toMatchObject({ left: null, next: "9/30 · 다 드신 뒤 7일" });
+  expect(homeSummary({ ...taking, checkDays: [3], todayDate: TODAY })).toMatchObject({ left: "9일치", next: "없어요" });
 });
 
 describe("[오늘 상태 답하기]가 여는 것", () => {
@@ -29,7 +34,7 @@ describe("[오늘 상태 답하기]가 여는 것", () => {
   ] as const)("%s", (_, f, want) => expect(answerTarget({ ...f })).toEqual(want));
 
   it("다음 점검에서 함께 채운 놓친 점검은 다시 묻지 않는다", () => {
-    const answers = [{ kind: "check-in" as const, day: 7, scores: [7, 1], overall: "better" as const, safety: {}, missed: { day: 3, scores: [8, 2] } }];
+    const answers = [{ kind: "check-in" as const, day: 7, scores: [7, 1], overall: "better" as const, onTime: "mostly" as const, safety: {}, missed: { day: 3, scores: [8, 2] } }];
     expect(answerTarget({ ...checkToday, answers })).toEqual({ kind: "condition" });
   });
 });

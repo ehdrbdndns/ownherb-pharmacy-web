@@ -2,11 +2,11 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { useState } from "react";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import {
-  AllNoButton, CallButton, FootButton, GoldButton, OverallChip, OverallPicker, PillButton, S6Frame, S6Shell, ScoreBar, ScorePicker, StepFoot, StepProgress, SwitchRow, TabHead, YesNoPicker,
+  AllNoButton, CallButton, ChoicePair, Fold, FootButton, GoldButton, OverallChip, OverallPicker, PillButton, S6Field, S6Frame, S6Shell, ScoreBar, ScorePicker, StepFoot, StepProgress, SwitchRow, TabHead, TimeStepper, YesNoPicker,
 } from ".";
 
 const css = (f: string) => readFileSync(join(__dirname, f), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
@@ -141,5 +141,41 @@ describe("고르기", () => {
     expect(pick.mock.calls).toEqual([[true], [false]]);
     await userEvent.click(screen.getByRole("button", { name: "모두 아니요" }));
     expect(all).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("v13.69R 새 부품", () => {
+  it("접는 칸: 누르면 펼쳐지고 상태를 알린다", async () => {
+    const onToggle = vi.fn();
+    const { rerender } = render(<Fold label="복용법" open={false} onToggle={onToggle}>내용</Fold>);
+    const b = screen.getByRole("button", { name: "복용법" });
+    expect(b).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText("내용")).toBeNull();
+    fireEvent.click(b);
+    expect(onToggle).toHaveBeenCalledWith(true);
+    rerender(<Fold label="복용법" open onToggle={onToggle}>내용</Fold>);
+    expect(screen.getByText("내용")).toBeVisible();
+    expect(screen.getByText("접기")).toBeInTheDocument();
+  });
+
+  it("시각 −/+: 10분씩 넘기고, 끝에 닿은 쪽만 막힌다", () => {
+    const onStep = vi.fn();
+    render(<TimeStepper label="아침" time="05:00" canEarlier={false} onStep={onStep} />);
+    expect(screen.getByRole("button", { name: "아침 10분 앞당기기" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "아침 10분 늦추기" }));
+    expect(onStep).toHaveBeenCalledWith(10);
+  });
+
+  it("둘 중 고르기: 고른 쪽만 눌림으로 알린다", () => {
+    const onChange = vi.fn();
+    render(<ChoicePair label="받는 방법" options={[{ value: "kakao", label: "알림톡" }, { value: "app", label: "앱 알림" }]} value="kakao" onChange={onChange} />);
+    expect(screen.getByRole("button", { name: "알림톡" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "앱 알림" }));
+    expect(onChange).toHaveBeenCalledWith("app");
+  });
+
+  it("입력칸: 틀린 이유가 칸에 묶인다", () => {
+    render(<S6Field label="이름" error="이름을 넣어 주세요" />);
+    expect(screen.getByLabelText("이름")).toHaveAccessibleDescription("이름을 넣어 주세요");
   });
 });
