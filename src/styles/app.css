@@ -31,6 +31,7 @@ body {
   line-height: var(--line-height-body);
   overflow-wrap: anywhere;
   word-break: keep-all;
+  -webkit-font-smoothing: antialiased; /* 원문 body와 같게 — 없으면 맥에서 글자가 더 굵다 */
 }
 
 /* 제목: 원문 v13.69R 글꼴 · 색, 자간 -.01em */
