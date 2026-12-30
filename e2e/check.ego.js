@@ -430,7 +430,6 @@ const tapPart = async (k) => {
 };
 
 // ── 고민 분야로 시작 (#111) 도우미 ──
-const waitH1Starts = (t) => p.waitForFunction((t) => (document.querySelector("main h1")?.textContent || "").startsWith(t), t, { timeout: 15000 });
 const sentAnswers = () => ev(() => Object.values(JSON.parse(localStorage.getItem("pharmacy-web:check.sent") || "{}"))[0]?.answers);
 /** 분야 추가 확인을 끝까지 넘긴다 — 칸 뒤의 번호 질문까지 화면 높이에 맞게 여러 화면으로 나뉜다 (사용자 결정 2026-12-18 · 2026-12-21). 화면마다 재고 찍는다. 질문은 답하지 않아도 넘어간다 */
 const goalPages = async (S, goal) => {
@@ -453,29 +452,26 @@ const deepPath = async (since, days, sev) => {
   await press(sev);
   await next();
 };
-/** 생리 양 → 생리 자세히 3화면 → 임신 질문 n개(모두 '아니요') → 확인 → 보내기 → 홈 '체크를 보냈어요' */
+/** 생리 · 임신 · 수유 한 화면: 생리 양 → 생리 자세히 창 → 임신 질문 n개 모두 아니요 → 확인 → 보내기 → 홈 '체크를 보냈어요' */
 async function periodAndSend(S, pregQs) {
-  await waitH1("생리 양 · 지난 생리 기준");
-  const d0 = await checkDesign("생리 양");
+  await waitH1("생리 · 임신 · 수유");
+  const d0 = await checkDesign("생리 · 임신 · 수유");
   if (!(await nextBtn()).disabled) throw new Error("답 없이 다음이 열려 있어요");
   await press("보통");
+  await p.waitForSelector(".ui-sheet--drawer", { timeout: 5000 });
+  const ds = await checkDesign("생리 자세히 창");
+  await p.screenshot({ path: `${SHOTS}/check-${S.key}-goal-6-mens-sheet.png` });
+  const inSheet = (t) => p.click(`.ui-sheet button:has-text("${t}")`, { label: t });
+  for (const t of ["모름", "선홍색", "없음", "확인"]) await inSheet(t);
+  await p.waitForFunction(() => !document.querySelector(".ui-sheet"), null, { timeout: 5000 });
+  const more = await ev(() => document.querySelector("main .check-mens-more-state")?.textContent);
+  if (more !== "입력 완료") throw new Error("생리 자세히 줄: " + more);
+  const n = await ev(() => document.querySelectorAll("main .check-safe-row").length);
+  if (n !== pregQs) throw new Error(`임신 질문 ${n}개`);
+  if (!(await nextBtn()).disabled) throw new Error("임신 답 없이 다음이 열려 있어요");
+  await press(`아래 ${pregQs}개 모두 아니요`);
+  await p.screenshot({ path: `${SHOTS}/check-${S.key}-goal-7-period.png`, fullPage: true });
   await next();
-  // 생리 자세히 — 한 화면 한 질문 (원문 서랍 :36252)
-  await waitH1("마지막 생리 시작일");
-  await press("모름");
-  await next();
-  await waitH1("생리혈 색");
-  await press("선홍색");
-  await next();
-  await waitH1("덩어리");
-  await press("없음");
-  await next();
-  for (let i = 0; i < pregQs; i++) {
-    await waitH1Starts(["임신 중인가요?", "임신 준비 중인가요?", "현재 수유 중인가요?", "난임 시술 중인가요?", "임신 가능성을 배제할 수 없나요?"][i]);
-    if (!(await nextBtn()).disabled) throw new Error("답 없이 다음이 열려 있어요");
-    await press("아니요");
-    await next();
-  }
   await waitH1("마지막으로 확인해 주세요");
   const d1 = await checkDesign("확인(분야)");
   await p.screenshot({ path: `${SHOTS}/check-${S.key}-goal-8-review.png`, fullPage: true });
@@ -483,7 +479,7 @@ async function periodAndSend(S, pregQs) {
   await waitH1("체크를 보냈어요."); // 보낸 뒤 화면 (원문 postDone · 사용자 결정 2026-12-21) → 홈으로
   await p.click('main a:has-text("처음 화면으로")');
   await p.waitForFunction(() => document.querySelector('[data-testid="check-card"]')?.dataset.state === "sent", null, { timeout: 15000 });
-  return `${d0} / ${d1}`;
+  return `${d0} / ${ds} / ${d1}`;
 }
 
 try {
@@ -794,10 +790,10 @@ try {
     });
     await healthTail(S, "touch");
     await step(`${S.name}(분야): 추가 안전 확인(먹고 토함) → 생리 · 임신 → 보내기`, async () => {
-      await waitH1Starts("먹고 나서 일부러 토하거나");
+      await waitH1("추가 안전 확인");
       if (!(await nextBtn()).disabled) throw new Error("답 없이 다음이 열려 있어요");
-      const eyebrow = await ev(() => document.querySelector(".check-eyebrow")?.textContent || "");
-      if (eyebrow !== "추가 안전 확인") throw new Error("eyebrow: " + eyebrow);
+      const q = await ev(() => document.querySelector("main .check-extra-q")?.textContent || "");
+      if (!q.startsWith("먹고 나서 일부러 토하거나")) throw new Error("질문: " + q);
       await press("아니요");
       const dz = await checkDesign("추가 안전 확인");
       await p.screenshot({ path: `${SHOTS}/check-${S.key}-goal-5-extra.png`, fullPage: true });

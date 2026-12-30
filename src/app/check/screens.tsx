@@ -5,14 +5,14 @@ import type { CheckAnswers, CheckTarget } from "../../api/types";
 import { Checkbox, Chip, TextField } from "../../ui";
 import { BMI_SCALE, BMI_TICKS, KID_BMI_NOTE, ageBand, birthDots, birthMessage, birthMonthText, birthState, bmiOf, bmiPos, bmiZone, hwExample, parseSize, settleSize, showBmiBar, sizeBad } from "../../rules/check/basic";
 import { answerPick, choosePri, regionTap, setNone, setSex, togglePick, toggleTod, undoneRegions } from "../../rules/check/body";
-import { mensLeft, pickedIds } from "../../rules/check/order";
+import { pickedIds } from "../../rules/check/order";
 import { FIG_PARTS, doneRegions, figureParts, heatOf, mapRows, missedFor, preList } from "../../rules/check/figure";
 import { FIG_HEAT } from "../../rules/check/figureData";
 import { BodyFigure } from "./BodyFigure";
 import { packPages } from "./pagePack";
 import { AGE_BY_GUARDIAN_NOTE, APP_CONS, APP_CONS_RETRACT, APP_CONS_SENS_NOTE, APP_OPT, APP_REQ, isReqOnly, reqItems, toggleReqOnly } from "../../rules/check/consent";
-import { setExtra, setGoal, setGoalMemo, setGoalQ, setParentH, toggleCell, toggleSub } from "../../rules/check/goalCheckLink";
-import { CARD_EX, GOAL_BY_KEY, MENS_CLOT, MENS_COLOR, MENS_OPTIONS, cellOn, cellsOf, extraList, extraVal, goalsFor, pregAsked, setPreg } from "../../rules/check/goals";
+import { setGoal, setGoalMemo, setGoalQ, setParentH, toggleCell, toggleSub } from "../../rules/check/goalCheckLink";
+import { CARD_EX, GOAL_BY_KEY, cellOn, cellsOf, goalsFor } from "../../rules/check/goals";
 import { goalQCellKeys, goalQOptions, goalQsFor, type GoalQ } from "../../rules/check/goalQs";
 import { bySev, picksIn, type Facts, type Screen } from "../../rules/check/order";
 import { GUARDIAN_AGE, guardianFirst } from "../../rules/check/guardian";
@@ -708,90 +708,6 @@ function GoalQField({ n, x, sex, answers, onChange }: { n: number; x: GoalQ; sex
         </div>
       )}
     </fieldset>
-  );
-}
-
-/** 보기 가운데 하나 — 질문은 제목에 있으니 묶음 이름만 숨김 글로 */
-function Answer({ legend, options, value, onPick, row }: { row?: boolean; legend: string; options: [string, number][]; value: number | null | undefined; onPick: (v: number) => void }) {
-  return (
-    <fieldset className="check-q">
-      <legend className="ui-visually-hidden">{legend}</legend>
-      <div className={row ? "check-rows check-rows--four" : "check-rows"}>
-        {options.map(([t, v]) => (
-          <Choice key={v} title={t} selected={value === v} onPick={() => onPick(v)} />
-        ))}
-      </div>
-    </fieldset>
-  );
-}
-
-/** 추가 안전 확인 — 질문 하나 (먹고 토함 · 피임약 · 주의력결핍 약) */
-export function ExtraScreen({ screen, answers, onChange }: ScreenProps) {
-  const x = extraList(answers).find((q) => q.id === screen.arg)!;
-  return <Answer legend={x.q} options={x.options} value={extraVal(answers, x)} onPick={(v) => onChange(setExtra(answers, x.id, v as 0 | 1 | 2))} />;
-}
-
-/** 생리 양 — '없음'이 아니면 아래 '생리 자세히 · 시작일 · 색 · 덩어리' 줄과 남은 수 (원문 g6-more :36223). 누르면 남은 첫 화면으로.
- * '없음'을 고르면 생리 자세히 답은 지운다 (보내지 않을 답) */
-export function MensScreen({ facts, answers, onChange, onGo }: ScreenProps & { onGo: (id: string) => void }) {
-  const left = answers.mens != null && answers.mens >= 1 ? mensLeft(answers, facts.today) : null;
-  const d = answers.mensDetail ?? {};
-  const first = d.lmp == null ? "mens:lmp" : d.col == null ? "mens:col" : d.clot == null ? "mens:clot" : "mens:lmp";
-  return (
-    <div className="check-body">
-      <Answer
-        row
-        legend="생리 양 · 지난 생리 기준"
-        options={MENS_OPTIONS.map((t, i) => [t, i])}
-        value={answers.mens}
-        onPick={(v) => {
-          const { mensDetail: _d, ...rest } = answers;
-          onChange(v === 0 ? { ...rest, mens: v } : { ...answers, mens: v });
-        }}
-      />
-      {left != null && (
-        <button type="button" className={`check-mens-more${left ? "" : " check-mens-more--ok"}`} onClick={() => onGo(first)}>
-          <span className="check-mens-more-title">
-            생리 자세히 <small>· 시작일 · 색 · 덩어리</small>
-          </span>
-          <span className="check-mens-more-state">{left ? `${left}개 남음` : "입력 완료"}</span>
-        </button>
-      )}
-    </div>
-  );
-}
-
-/** 생리 자세히 — 질문 하나 (원문 서랍 :36252: 시작일은 날짜 + 모름, 색 · 덩어리는 보기) */
-export function MensDetailScreen({ screen, facts, answers, onChange }: ScreenProps) {
-  const d = answers.mensDetail ?? {};
-  const set = (next: Partial<NonNullable<CheckAnswers["mensDetail"]>>) => onChange({ ...answers, mensDetail: { ...d, ...next } });
-  if (screen.arg === "lmp") {
-    const date = d.lmp && d.lmp !== "unknown" ? d.lmp : "";
-    return (
-      <div className="check-body">
-        <div className="check-lmp">
-          <TextField label="마지막 생리 시작일" type="date" max={facts.today} value={date} onChange={(e) => set({ lmp: e.target.value || undefined })} />
-          <Chip selected={d.lmp === "unknown"} onChange={() => set({ lmp: d.lmp === "unknown" ? undefined : "unknown" })}>
-            모름
-          </Chip>
-        </div>
-      </div>
-    );
-  }
-  const col = screen.arg === "col";
-  return <Answer legend={col ? "생리혈 색" : "덩어리"} options={(col ? MENS_COLOR : MENS_CLOT).map((t, i) => [t, i])} value={col ? d.col : d.clot} onPick={(v) => set(col ? { col: v } : { clot: v })} />;
-}
-
-/** 임신 · 수유 질문 하나 (아니요 · 예 · 모름) */
-export function PregScreen({ screen, facts, answers, onChange }: ScreenProps) {
-  const q = pregAsked(facts.age, facts.sex, answers.preg).find((p) => p.id === screen.arg)!;
-  return (
-    <Answer
-      legend={q.q}
-      options={[["아니요", 0], ["예", 1], ["모름", 2]]}
-      value={answers.preg[q.id]}
-      onPick={(v) => onChange(setPreg(answers, q.id, v as 0 | 1 | 2))}
-    />
   );
 }
 

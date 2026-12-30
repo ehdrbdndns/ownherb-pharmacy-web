@@ -235,24 +235,21 @@ function chkDetail(f: Facts): ScreenSpec[] {
   return ids.flatMap((id, i) => deepSpecs(f, id, `${i + 1} / ${ids.length}`, undefined, [i + 1, ids.length]));
 }
 
-const PREG_MISS: Record<string, string> = {
-  now: "임신 중인지 골라 주세요",
-  plan: "임신 준비 중인지 골라 주세요",
-  lact: "수유 중인지 골라 주세요",
-  ivf: "난임 시술 중인지 골라 주세요",
-  maybe: "임신 가능성을 골라 주세요",
-};
-
-/** 추가 안전 확인: 질문마다 한 화면 */
+/** 추가 안전 확인: 물을 것이 있을 때만 한 화면 (원문 f5x · 사용자 결정(2026-12-30)). 막힘 글은 원문 :56443 — ‘모름’은 그 보기가 있는 질문이 남았을 때만 말한다 */
 function extraSafety(f: Facts): ScreenSpec[] {
-  return extraList(f.answers).map((x) => ({
-    id: `extra:${x.id}`,
-    step: "extra",
-    arg: x.id,
-    title: kidPrefix(f) + x.q,
-    eyebrow: "추가 안전 확인",
-    check: (g: Facts) => (extraVal(g.answers, x) != null ? null : x.miss ?? (x.options.length > 2 ? "답을 골라 주세요 · 모르면 ‘모름’" : "아니요 · 예 중에서 골라 주세요")),
-  }));
+  if (!extraList(f.answers).length) return [];
+  return [
+    {
+      id: "extra",
+      step: "extra",
+      title: kidPrefix(f) + "추가 안전 확인",
+      lead: "고른 분야에 따라 꼭 확인해야 하는 것만 여쭤요.",
+      check: (g) => {
+        const left = extraList(g.answers).filter((x) => extraVal(g.answers, x) == null);
+        return left.length ? `${left.length}개가 남았어요${left.some((x) => x.options.length > 2) ? " · 모르면 ‘모름’" : ""}` : null;
+      },
+    },
+  ];
 }
 
 /** 생리 자세히 남은 문항 — 시작일 · 색 · 덩어리 (원문 nLeft :36221) */
@@ -265,52 +262,21 @@ const lmpOk = (lmp: string | undefined, today: string) => lmp === "unknown" || (
 /** 생리 색 · 덩어리 막힘 — 원문 `생리 ${l}문항이 남았어요` (:36246, 색 · 덩어리 가운데 빈 것 수) */
 const mensQLeft = (a: CheckAnswers) => (a.mensDetail?.col == null ? 1 : 0) + (a.mensDetail?.clot == null ? 1 : 0);
 
-/** 생리 자세히 화면 셋 — 원문은 서랍 한 장(:36252)이지만 한 화면 한 질문 */
-function mensDetail(f: Facts): ScreenSpec[] {
-  if (f.answers.mens == null || f.answers.mens < 1) return [];
-  const eyebrow = "생리 자세히";
-  return [
-    {
-      id: "mens:lmp",
-      step: "mens-detail",
-      arg: "lmp",
-      title: kidPrefix(f) + "마지막 생리 시작일",
-      lead: "모르면 ‘모름’을 눌러 주세요.",
-      eyebrow,
-      check: (g) => (lmpOk(g.answers.mensDetail?.lmp, g.today) ? null : "마지막 생리 시작일을 고르거나 ‘모름’을 눌러 주세요"),
-    },
-    ...(["col", "clot"] as const).map((k) => ({
-      id: `mens:${k}`,
-      step: "mens-detail",
-      arg: k,
-      title: kidPrefix(f) + (k === "col" ? "생리혈 색" : "덩어리"),
-      eyebrow,
-      check: (g: Facts) => (g.answers.mensDetail?.[k] != null ? null : `생리 ${mensQLeft(g.answers)}문항이 남았어요`),
-    })),
-  ];
+/** 생리 · 임신 · 수유 막힘 — 원문 순서와 글 그대로 (:36652-36655) */
+function periodPregCheck(g: Facts): string | null {
+  const a = g.answers;
+  if (a.mens == null || a.mens < 0 || a.mens >= MENS_OPTIONS.length) return "생리 양을 골라 주세요 · 생리가 없으면 ‘없음’";
+  if (a.mens > 0) {
+    if (!lmpOk(a.mensDetail?.lmp, g.today)) return "마지막 생리 시작일을 고르거나 ‘모름’을 눌러 주세요";
+    if (mensQLeft(a)) return `생리 ${mensQLeft(a)}문항이 남았어요`;
+  }
+  const left = pregAsked(g.age, g.sex, a.preg).filter((p) => a.preg[p.id] == null).length;
+  return left ? `임신 · 수유 ${left}문항이 남았어요 · 모르면 ‘모름’` : null;
 }
 
-/** 생리 · 임신 · 수유 (여자 만 15~55세): 지난 생리 양 → 생리 자세히 → 임신 질문마다 한 화면. 만 15~18세는 '가능성' 하나 */
+/** 생리 · 임신 · 수유 (여자 만 15~55세): 생리 양 · 생리 자세히(창) · 임신 질문이 한 화면 (원문 dxf · 사용자 결정(2026-12-30)) */
 function periodPreg(f: Facts): ScreenSpec[] {
-  return [
-    {
-      id: "mens",
-      step: "mens",
-      title: kidPrefix(f) + "생리 양 · 지난 생리 기준", // 원문 dxf 묶음 이름 (:36219)
-      eyebrow: "생리 · 임신 · 수유",
-      check: (g) => (g.answers.mens != null && g.answers.mens >= 0 && g.answers.mens < MENS_OPTIONS.length ? null : "지난 생리 양을 골라 주세요"),
-    },
-    ...mensDetail(f),
-    ...pregAsked(f.age, f.sex, f.answers.preg).map((p) => ({
-      id: `preg:${p.id}`,
-      step: "preg",
-      arg: p.id,
-      title: kidPrefix(f) + p.q,
-      lead: "모르면 ‘모름’을 골라 주세요.",
-      eyebrow: "생리 · 임신 · 수유",
-      check: (g: Facts) => (g.answers.preg[p.id] != null ? null : PREG_MISS[p.id]),
-    })),
-  ];
+  return [{ id: "mens", step: "mens", title: kidPrefix(f) + "생리 · 임신 · 수유", lead: "모르면 ‘모름’을 골라 주세요.", check: periodPregCheck }];
 }
 
 /** 본인 대상인데 만 14세 미만 — 앱 동의의 '만 14세 이상' 대신 보호자 동의를 근거로 한다 */
@@ -554,11 +520,17 @@ export function firstIncomplete(ctx: CheckContext, steps: StepDef[] = CHECK_STEP
   return (list.find((s) => failOf(s, f)) ?? list[list.length - 1]).id;
 }
 
+/** 나뉘어 있다가 합친 화면 — 옛 자리에서 멈춘 답은 합친 화면으로 */
+const MERGED: [RegExp, string][] = [
+  [/^life:b2$/, "life:b"],
+  [/^(mens|preg):.+$/, "mens"],
+  [/^extra:.+$/, "extra"],
+];
 /** 다시 열 때 갈 화면: 저장한 자리(at). 그 앞에 덜 된 화면이 있거나 자리가 없어졌으면 덜 된 첫 화면 */
 export function resumeAt(ctx: CheckContext, steps: StepDef[] = CHECK_STEPS): string {
   const list = build(ctx, steps);
   const f = factsOf(ctx);
-  const at = ctx.answers.at === "life:b2" ? "life:b" : ctx.answers.at; // 나뉘어 있던 운동 · 스트레스 화면에서 멈춘 답
+  const at = MERGED.reduce((v, [old, id]) => v?.replace(old, id), ctx.answers.at);
   const i = at ? list.findIndex((s) => s.id === at) : -1;
   if (i < 0) return firstIncomplete(ctx, steps);
   return (list.slice(0, i).find((s) => failOf(s, f)) ?? list[i]).id;

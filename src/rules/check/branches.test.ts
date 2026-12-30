@@ -2,7 +2,7 @@
 // 기대값은 새 기준 문서에서 손으로 적었다: 두 갈래 N:28670-28688 · N:59020, 추가 안전 확인 N:56013-56020, 임신 N:55909 · N:2800, 키 · 몸무게 N:1754.
 import type { CheckAnswers } from "../../api/check";
 import { toggleCell, toggleSub, setExtra } from "./goalCheckLink";
-import { pregEff } from "./goals";
+import { extraList, pregAsked, pregEff } from "./goals";
 import { CELLS } from "./cells";
 import { setAllNo, setDx } from "./life";
 import { canNext, checkScreens, factsOf, newAnswers, resumeAt, submitError, type CheckContext } from "./order";
@@ -97,17 +97,21 @@ describe("두 갈래 — 고민 분야로 시작", () => {
 describe("두 갈래 — 불편한 곳으로 시작", () => {
   it("분야 카드 · 분야 체크 · 추가 안전 확인이 없고 몸 그림부터 간다 (분야 · 분야 체크 없음, N:59020)", () => {
     const list = ids(ctx({ ...WOMAN, start: "body", goal: "다이어트", body: { none: true, regions: [], picks: {} } }));
-    for (const s of ["goal", "goal-check", "extra:purge"]) expect(list).not.toContain(s);
+    for (const s of ["goal", "goal-check", "extra"]) expect(list).not.toContain(s);
     inOrder(list, ["start", "body", "review"]);
   });
 });
 
 describe("추가 안전 확인 — 분야를 골랐을 때만, 체크 답과 상관없이 한 번", () => {
-  const extra = (a: Partial<CheckAnswers>) => ids(ctx({ start: "goal", ...a })).filter((x) => x.startsWith("extra:"));
+  const extra = (a: Partial<CheckAnswers>) => {
+    const c = ctx({ start: "goal", ...a });
+    expect(ids(c).filter((x) => x.startsWith("extra"))).toEqual(extraList(c.answers).length ? ["extra"] : []); // 질문이 몇 개든 한 화면
+    return extraList(c.answers).map((x) => x.id);
+  };
   it("다이어트 → 먹고 토함 / 여성건강(여자) → 피임약 / 아이 성장 → 주의력결핍 약", () => {
-    expect(extra({ ...WOMAN, goal: "다이어트" })).toEqual(["extra:purge"]);
-    expect(extra({ ...WOMAN, goal: "여성" })).toEqual(["extra:oc"]);
-    expect(extra({ birth: bornAt(10), sex: "남", goal: "아이" })).toEqual(["extra:adhd"]);
+    expect(extra({ ...WOMAN, goal: "다이어트" })).toEqual(["purge"]);
+    expect(extra({ ...WOMAN, goal: "여성" })).toEqual(["oc"]);
+    expect(extra({ birth: bornAt(10), sex: "남", goal: "아이" })).toEqual(["adhd"]);
   });
   it("묻을 것이 없는 분야(수면 · 소화 …)는 이 단계가 없다", () => {
     expect(extra({ ...WOMAN, goal: "소화" })).toEqual([]);
@@ -116,23 +120,22 @@ describe("추가 안전 확인 — 분야를 골랐을 때만, 체크 답과 상
   it("불편한 곳으로 시작하면 묻지 않는다 (원문: 분야로 시작했을 때만 보임)", () => {
     expect(extra({ ...WOMAN, start: "body", goal: "다이어트" })).toEqual([]);
   });
-  it("답해야 다음. 주의력결핍 약만 '모름'이 있다", () => {
+  it("답해야 다음. ‘모르면 모름’은 '모름' 보기가 있는 질문이 남았을 때만 말한다", () => {
     const c = ctx({ start: "goal", ...WOMAN, goal: "다이어트" });
-    expect(canNext(c, "extra:purge").ok).toBe(false);
-    expect(canNext({ ...c, answers: setExtra(c.answers, "purge", 0) }, "extra:purge").ok).toBe(true);
+    expect(canNext(c, "extra")).toEqual({ ok: false, reason: "1개가 남았어요" });
+    expect(canNext({ ...c, answers: setExtra(c.answers, "purge", 0) }, "extra").ok).toBe(true);
     const kid = ctx({ start: "goal", birth: bornAt(10), sex: "남", goal: "아이" });
-    expect(canNext({ ...kid, answers: setExtra(kid.answers, "adhd", 2) }, "extra:adhd").ok).toBe(true);
+    expect(canNext(kid, "extra")).toEqual({ ok: false, reason: "1개가 남았어요 · 모르면 ‘모름’" });
+    expect(canNext({ ...kid, answers: setExtra(kid.answers, "adhd", 2) }, "extra").ok).toBe(true);
   });
   it("여성건강에서 '갱년기 관련 불편감'을 골랐으면 '여성호르몬 치료 중인가요?'(아니요 · 예 · 모름)를 더 묻는다 — 점검 중 찾은 빠진 질문 (원문 ikMeno fu73 :14956 · 막힘 :14987)", () => {
     const base = { ...newAnswers(), ...WOMAN, start: "goal" as const, goal: "여성" as const };
-    expect(extra(base)).toEqual(["extra:oc"]);
+    expect(extra(base)).toEqual(["oc"]);
     const meno = toggleSub(base, "4.4.20");
-    expect(extra(meno)).toEqual(["extra:oc", "extra:hrt"]);
-    const c = ctx(meno);
-    const s = checkScreens(c).find((x) => x.id === "extra:hrt")!;
-    expect(s.title).toBe("여성호르몬 치료 중인가요?");
-    expect(canNext(c, "extra:hrt")).toEqual({ ok: false, reason: "여성호르몬 치료 여부를 골라 주세요" });
-    expect(canNext(ctx(setExtra(meno, "hrt", 2)), "extra:hrt").ok).toBe(true);
+    expect(extra(meno)).toEqual(["oc", "hrt"]);
+    expect(canNext(ctx(meno), "extra")).toEqual({ ok: false, reason: "2개가 남았어요 · 모르면 ‘모름’" });
+    expect(canNext(ctx(setExtra(meno, "hrt", 2)), "extra")).toEqual({ ok: false, reason: "1개가 남았어요" });
+    expect(canNext(ctx(setExtra(setExtra(meno, "hrt", 2), "oc", 0)), "extra").ok).toBe(true);
     // 확인판 칸 '여성호르몬 치료' (원문 :14978)
     const cellOf = (a: CheckAnswers) => reviewBoard(factsOf({ answers: a, consented: true, today: TODAY })).cells.find((x) => x.label === "여성호르몬 치료");
     expect(cellOf(base)).toBeUndefined();
@@ -140,21 +143,26 @@ describe("추가 안전 확인 — 분야를 골랐을 때만, 체크 답과 상
   });
   it("분야 체크에서 '토한 적'을 이미 골랐으면 예로 읽어 다시 답하게 하지 않는다", () => {
     const a = toggleCell({ ...newAnswers(), ...WOMAN, start: "goal", goal: "다이어트" }, cell("dt.purge"));
-    expect(canNext({ answers: a, consented: true, today: TODAY }, "extra:purge").ok).toBe(true);
+    expect(canNext({ answers: a, consented: true, today: TODAY }, "extra").ok).toBe(true);
   });
 });
 
 describe("생리 · 임신 · 수유 — 나이 · 성별 규칙 (여자 만 15~55세만)", () => {
-  const pregIds = (a: Partial<CheckAnswers>) => ids(ctx({ start: "body", body: { none: true, regions: [], picks: {} }, ...a })).filter((x) => x === "mens" || x.startsWith("preg:"));
-  const ALL = ["mens", "preg:now", "preg:plan", "preg:lact", "preg:ivf", "preg:maybe"];
+  /** 이 화면이 있나 · 임신 질문들. 화면은 질문이 몇 개든 하나 */
+  const pregIds = (a: Partial<CheckAnswers>) => {
+    const c = ctx({ start: "body", body: { none: true, regions: [], picks: {} }, ...a });
+    const f = factsOf(c);
+    return [...ids(c).filter((x) => x === "mens" || x.startsWith("preg")), ...pregAsked(f.age, f.sex, c.answers.preg).map((p) => p.id)];
+  };
+  const ALL = ["mens", "now", "plan", "lact", "ivf", "maybe"];
 
-  it("만 19~55세 여자는 생리 양 + 임신 중 · 임신 준비 중 · 수유 중 · 난임 시술 중 · 임신 가능성 (질문마다 한 화면)", () => {
+  it("만 19~55세 여자는 한 화면에 생리 양 + 임신 중 · 임신 준비 중 · 수유 중 · 난임 시술 중 · 임신 가능성", () => {
     expect(pregIds({ ...WOMAN })).toEqual(ALL);
     expect(pregIds({ birth: "19710101", sex: "여" })).toEqual(ALL); // 만 55세
     expect(pregIds({ birth: bornAt(19), sex: "여" })).toEqual(ALL);
   });
   it("버그: 임신 중 '예'면 '임신 준비 중인가요?'를 다시 묻지 않는다 (아니요 · 모름이면 묻는다)", () => {
-    expect(pregIds({ ...WOMAN, preg: { now: 1 } })).toEqual(["mens", "preg:now", "preg:lact", "preg:ivf", "preg:maybe"]);
+    expect(pregIds({ ...WOMAN, preg: { now: 1 } })).toEqual(["mens", "now", "lact", "ivf", "maybe"]);
     expect(pregIds({ ...WOMAN, preg: { now: 0 } })).toEqual(ALL);
     expect(pregIds({ ...WOMAN, preg: { now: 2 } })).toEqual(ALL);
   });
@@ -162,7 +170,7 @@ describe("생리 · 임신 · 수유 — 나이 · 성별 규칙 (여자 만 15~
     const health = setAllNo({ answers: setDx(newAnswers(), "없음"), age: 36, sex: "여" }).health;
     const base = { ...WOMAN, start: "body" as const, body: { none: true, regions: [], picks: {} }, height: 162, weight: 55.5, health, mens: 2, mensDetail: { lmp: "unknown", col: 0, clot: 0 } };
     expect(submitError(ctx({ ...base, preg: { now: 1, lact: 0, ivf: 0, maybe: 0 } }))).toBeNull();
-    expect(submitError(ctx({ ...base, preg: { now: 0, lact: 0, ivf: 0, maybe: 0 } }))).toBe("임신 준비 중인지 골라 주세요");
+    expect(submitError(ctx({ ...base, preg: { now: 0, lact: 0, ivf: 0, maybe: 0 } }))).toBe("임신 · 수유 1문항이 남았어요 · 모르면 ‘모름’");
   });
   it("임신 중 '예'면 준비 중 답은 남기지 않는다 — 규칙 한 곳(pregEff), 옛 이어서 하기 답도", () => {
     expect(pregEff({ now: 1, plan: 1, lact: 0 })).toEqual({ now: 1, lact: 0 });
@@ -171,10 +179,9 @@ describe("생리 · 임신 · 수유 — 나이 · 성별 규칙 (여자 만 15~
   });
   it("만 15~18세 여자는 '임신 가능성이 있나요?' 한 문항만", () => {
     for (const age of [15, 18]) {
-      expect(pregIds({ birth: bornAt(age), sex: "여" })).toEqual(["mens", "preg:maybe"]);
+      expect(pregIds({ birth: bornAt(age), sex: "여" })).toEqual(["mens", "maybe"]);
     }
-    const q = checkScreens(ctx({ birth: bornAt(16), sex: "여", start: "body", body: { none: true, regions: [], picks: {} } })).find((s) => s.id === "preg:maybe");
-    expect(q?.title).toBe("임신 가능성이 있나요?");
+    expect(pregAsked(16, "여", {})[0].q).toBe("임신 가능성이 있나요?");
   });
   it("만 14세 이하 · 만 56세 이상 · 남자 · 나이를 모를 때는 숨긴다", () => {
     expect(pregIds({ birth: bornAt(14), sex: "여" })).toEqual([]);
@@ -184,17 +191,16 @@ describe("생리 · 임신 · 수유 — 나이 · 성별 규칙 (여자 만 15~
     expect(pregIds({ sex: "여" })).toEqual([]);
   });
   it("답해야 다음: 아니요 · 예 · 모름 모두 답으로 친다", () => {
-    const c = ctx({ ...WOMAN, start: "body", body: { none: true, regions: [], picks: {} } });
-    expect(canNext(c, "preg:now").ok).toBe(false);
-    for (const v of [0, 1, 2] as const) expect(canNext(ctx({ ...WOMAN, start: "body", body: c.answers.body, preg: { now: v } }), "preg:now").ok).toBe(true);
-    expect(canNext(c, "mens").ok).toBe(false);
-    expect(canNext(ctx({ ...WOMAN, start: "body", body: c.answers.body, mens: 0 }), "mens").ok).toBe(true);
+    const base = { ...WOMAN, start: "body" as const, body: { none: true, regions: [], picks: {} }, mens: 0 };
+    const rest = { plan: 0, lact: 0, ivf: 0, maybe: 0 } as const;
+    expect(canNext(ctx({ ...base, preg: rest }), "mens").ok).toBe(false);
+    for (const v of [0, 1, 2] as const) expect(canNext(ctx({ ...base, preg: { ...rest, now: v } }), "mens").ok).toBe(true);
   });
   it("보낼 때도 걸린다: 만 15~18세는 '가능성'만 답하면 보낼 수 있다", () => {
     const health = setAllNo({ answers: setDx(newAnswers(), "없음"), age: 16, sex: "여" }).health; // 건강 · 안전은 다 답한 것 (#110)
     const base = { birth: bornAt(16), sex: "여" as const, start: "body" as const, body: { none: true, regions: [], picks: {} }, height: 162, weight: 55.5, health };
-    expect(submitError(ctx({ ...base }))).toBe("지난 생리 양을 골라 주세요");
-    expect(submitError(ctx({ ...base, mens: 2, mensDetail: { lmp: "unknown", col: 0, clot: 0 } }))).toBe("임신 가능성을 골라 주세요");
+    expect(submitError(ctx({ ...base }))).toBe("생리 양을 골라 주세요 · 생리가 없으면 ‘없음’");
+    expect(submitError(ctx({ ...base, mens: 2, mensDetail: { lmp: "unknown", col: 0, clot: 0 } }))).toBe("임신 · 수유 1문항이 남았어요 · 모르면 ‘모름’");
     expect(submitError(ctx({ ...base, mens: 2, mensDetail: { lmp: "unknown", col: 0, clot: 0 }, preg: { maybe: 0 } }))).toBeNull();
   });
 });

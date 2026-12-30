@@ -1,11 +1,10 @@
 // 상담 전 체크 화면 본문 — 하루 시계 · 생활 4화면 · 건강 · 질병 · 안전 7문항 · 부위 화면의 위험 신호 / 직접 쓰기 (티켓 #110).
 // 틀(제목 · 진행 · 이전 / 다음)은 CheckPage가 그린다. 어떤 문항이 보이는지는 규칙 모듈(rules/check/life.ts)이 정한다.
 // 근거(N:): 하루 시계 N:1805 · N:36028 · 생활 4화면 N:35859 · 해당 없으면 한 번에 N:59725 · 안전 N:14267 · 위험 신호 N:22182 · 직접 쓰기 N:22183.
-import { useCallback, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { Button, Chip, Sheet, TextField } from "../../ui";
 import { setEtc } from "../../rules/check/body";
 import {
-  ANS3,
   DIET_USE,
   DX,
   HOURS,
@@ -50,6 +49,7 @@ import {
   setSleepHour,
   sleepHour,
 } from "../../rules/check/life";
+import { AskDots, AskRows, type Ans } from "./AskRows";
 import { labelLen, type ScreenProps } from "./screens";
 
 const ctxOf = ({ facts, answers }: Pick<ScreenProps, "facts" | "answers">): LifeCtx => ({ answers, age: facts.age, sex: facts.sex, target: facts.target });
@@ -458,7 +458,7 @@ export function LifeScreen({ screen, facts, answers, onChange }: ScreenProps) {
 
 // ═════════ 건강 · 질병 ═════════
 /** 창 안의 보기 묶음 하나 (원문 .g6-dr .ksub): 굵은 물음 · 글자 폭만큼의 단추, 고르면 청록 글자와 아래 선 */
-function SheetPicks<T extends string | number>({ q, options, on, onPick, tight }: { q: string; options: readonly (readonly [T, string])[]; on: (v: T) => boolean; onPick: (v: T) => void; tight?: boolean }) {
+export function SheetPicks<T extends string | number>({ q, options, on, onPick, tight }: { q: string; options: readonly (readonly [T, string])[]; on: (v: T) => boolean; onPick: (v: T) => void; tight?: boolean }) {
   return (
     <fieldset className={tight ? "check-sub-q check-sub-q--tight" : "check-sub-q"}>
       <legend>{q}</legend>
@@ -473,7 +473,7 @@ function SheetPicks<T extends string | number>({ q, options, on, onPick, tight }
   );
 }
 
-const sheetFoot = (close: () => void) => (
+export const sheetFoot = (close: () => void) => (
   <Button block autoFocus onClick={close}>
     확인
   </Button>
@@ -516,98 +516,40 @@ export function DxScreen({ answers, onChange }: ScreenProps) {
 }
 
 // ═════════ 안전 7문항 ═════════
-/** 제목 줄 오른쪽의 동그라미 — 문항마다 하나, 답에 따라 색이 다르다 (원문 .g6-dots) */
 export function SafetyDots({ facts, answers }: Pick<ScreenProps, "facts" | "answers">) {
   const c = ctxOf({ facts, answers });
-  const vals = safetyList(c).map((q) => ({ k: q.k, v: safetyVal(c, q.k) }));
-  return (
-    <span className="check-dots" role="img" aria-label={`복용 · 안전 ${vals.length}개 중 ${vals.filter((x) => x.v != null).length}개 답함`}>
-      {vals.map((x) => (
-        <i key={x.k} className={x.v == null ? undefined : `is-${SEG[x.v]}`} />
-      ))}
-    </span>
-  );
+  return <AskDots name="복용 · 안전" rows={safetyList(c).map((q) => ({ k: q.k, val: safetyVal(c, q.k) }))} />;
 }
-
-/** 아니요 · 예 · 모름의 모양 이름 (ANS3 순서) */
-const SEG = ["no", "yes", "unk"];
-/** 답한 줄의 안내 (원문 .g6-nt) */
-const SEG_NOTE = [null, "상담 때 한약사가 꼭 여쭤봐요", "상담 때 한약사가 확인해요"];
 
 export function SafetyScreen({ facts, answers, onChange }: ScreenProps) {
   const c = ctxOf({ facts, answers });
   const list = safetyList(c);
-  const left = list.filter((q) => safetyVal(c, q.k) == null);
   const detail = answers.health?.detail;
   const [open, setOpen] = useState<DetailKey | null>(null);
   const close = useCallback(() => setOpen(null), []);
-  // [모두 아니요]로 방금 채운 줄 — 위에서부터 하나씩 나타난다 (원문 g6pop, 줄마다 70ms)
-  const [filled, setFilled] = useState<string[]>([]);
-  const answer = (k: string, v: number) => {
-    setFilled([]);
+  const rows = list.map((q) => {
+    const val = safetyVal(c, q.k);
+    const fold = safetyFold(c, q.k);
+    return {
+      k: q.k,
+      q: safetyText(c, q),
+      val,
+      more: val === 1 && isDetailKey(q.k) ? (detail?.[q.k]?.length ?? 0) : null,
+      extra: fold && (
+        <p className="check-fold-text">
+          <b>앞에서 고름</b> · {fold.src} → ‘예’로 채웠어요 · 아니면 고쳐 주세요
+        </p>
+      ),
+    };
+  });
+  const answer = (k: string, v: Ans) => {
     onChange(setSafety(answers, k, v));
     if (v === 1 && isDetailKey(k)) setOpen(k); // '예'는 다시 눌러도 창이 열린다 (원문 ACT.ikS3)
   };
   return (
     <>
       <div className="check-body check-safe">
-        {left.length > 0 ? (
-          // 원문 allBtn :36203 — 하나도 안 답했으면 '아래 n개', 답한 게 있으면 '남은 n개'
-          <Button
-            variant="secondary"
-            block
-            className="check-all-no"
-            onClick={() => {
-              setFilled(left.map((q) => q.k));
-              onChange(setAllNo(c));
-            }}
-          >
-            {left.length === list.length ? `아래 ${list.length}개 모두 아니요` : `남은 ${left.length}개 모두 아니요`}
-          </Button>
-        ) : (
-          <p className="check-note check-note--done" aria-live="polite">
-            모두 답했어요 · 바꾸려면 줄을 눌러 주세요
-          </p>
-        )}
-        <div className="check-safe-rows">
-          {list.map((q) => {
-            const val = safetyVal(c, q.k);
-            const fold = safetyFold(c, q.k);
-            const more = val === 1 && isDetailKey(q.k) ? (detail?.[q.k]?.length ?? 0) : null;
-            const note = val == null ? null : SEG_NOTE[val];
-            const at = filled.indexOf(q.k);
-            return (
-              <fieldset key={q.k} className="check-q">
-                <legend className="ui-visually-hidden">{safetyText(c, q)}</legend>
-                <div className={`check-safe-row${val === 1 ? " is-yes" : ""}${at >= 0 ? " is-filled" : ""}`} style={at >= 0 ? ({ "--safe-at": at } as CSSProperties) : undefined}>
-                  <div className="check-safe-q">
-                    <span aria-hidden="true">{safetyText(c, q)}</span>
-                    {note && <span className={`check-safe-note is-${SEG[val!]}`}>{note}</span>}
-                  </div>
-                  <div className="check-seg">
-                    {ANS3.map((t, v) => (
-                      <Chip
-                        key={t}
-                        selected={val === v}
-                        className={`check-seg-${SEG[v]}`}
-                        onChange={() => answer(q.k, v)}
-                        aria-label={v === 1 && more != null ? `예 · ${more ? `자세히 ${more}개 고름` : "자세히 고르기"}` : undefined}
-                      >
-                        {t}
-                        {v === 1 && more != null && <i className="check-seg-n">{more || "+"}</i>}
-                      </Chip>
-                    ))}
-                  </div>
-                  {fold && (
-                    <p className="check-fold-text">
-                      <b>앞에서 고름</b> · {fold.src} → ‘예’로 채웠어요 · 아니면 고쳐 주세요
-                    </p>
-                  )}
-                </div>
-              </fieldset>
-            );
-          })}
-        </div>
+        <AskRows rows={rows} onAnswer={answer} onAllNo={() => onChange(setAllNo(c))} />
       </div>
       {open && (
         <Sheet title={SAFETY.find((q) => q.k === open)!.other} onClose={close} foot={sheetFoot(close)}>

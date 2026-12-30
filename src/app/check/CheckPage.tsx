@@ -23,15 +23,11 @@ import {
   BirthScreen,
   BodyScreen,
   ConsentScreen,
-  ExtraScreen,
   GoalCheckScreen,
   GoalScreen,
   MapScreen,
   DeepScreen,
-  MensDetailScreen,
-  MensScreen,
   MoreScreen,
-  PregScreen,
   PriScreen,
   RegionScreen,
   ReviewScreen,
@@ -41,6 +37,7 @@ import {
   type ScreenProps,
 } from "./screens";
 import { ClockScreen, DxScreen, LifeScreen, SafetyDots, SafetyScreen } from "./screensLife";
+import { ExtraScreen, MensScreen } from "./screensPeriod";
 import { GuardianBlock, GuardianItem, useGuardianRun } from "./GuardianScreen";
 import { HANDOFF_HINT, HandoffBody, useWho, type Me, type WhoBooking } from "./WhoScreen";
 import { QuestionFrame } from "./QuestionFrame";
@@ -455,13 +452,9 @@ function CheckFlow({
       case "extra":
         return <ExtraScreen {...props} />;
       case "mens":
-        return <MensScreen {...props} onGo={(id) => go(id)} />;
+        return <MensScreen {...props} />;
       case "deep":
         return <DeepScreen {...props} />;
-      case "mens-detail":
-        return <MensDetailScreen {...props} />;
-      case "preg":
-        return <PregScreen {...props} />;
       case "review":
         return (
           <ReviewScreen

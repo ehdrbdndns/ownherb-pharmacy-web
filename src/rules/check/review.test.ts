@@ -65,8 +65,7 @@ describe("마지막 확인 점검판 칸", () => {
     expect(v["식사·소변"]).toBe("보통 / 자주: 밀가루 / 소변: 맑다");
     const edit = Object.fromEntries(b.cells.map((c) => [c.label, c.edit]));
     expect(edit["식사·소변"]).toBe("life:a");
-    // 임신·수유는 임신 질문으로 연다 (생리 양 화면이 아니라)
-    expect(edit["임신·수유"]).toBe("preg:now");
+    expect(edit["임신·수유"]).toBe("mens");
   });
 
   it("불편한 곳으로 시작: 관심 분야 자리는 '불편한 곳'(부위 · 증상, 가장 불편한 것은 n점) · 분야별 체크 · 가장 불편한 것 칸은 없다", () => {

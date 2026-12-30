@@ -102,7 +102,7 @@ export function reviewBoard(f: Facts): ReviewBoard {
     const lmp = a.mensDetail?.lmp;
     const late = lmp && lmp !== "unknown" ? Math.floor((Date.parse(f.today) - Date.parse(lmp)) / 864e5) - 28 : null;
     const lmpText = ` · 마지막 생리 ${lmp === "unknown" ? "모름" : lmp || "—"}${late != null && late >= 7 ? ` · 예정일보다 ${late}일 늦음` : ""}`;
-    add("임신·수유", "hand", answered ? (on.length ? on.join(" · ") : "모두 아니요") + lmpText : "", asked.length ? `preg:${asked[0].id}` : "mens", {
+    add("임신·수유", "hand", answered ? (on.length ? on.join(" · ") : "모두 아니요") + lmpText : "", "mens", {
       warn: answered && (on.length > 0 || (late != null && late >= 7)),
     });
   }
@@ -122,10 +122,10 @@ export function reviewBoard(f: Facts): ReviewBoard {
   if (goalDoor && deep.length) add("자세히 여쭤볼 증상", "search", /* 용어집: 증상 (고른 증상 자세히) */ deep.map((id) => SYM_BY_ID[id].t).join(" · "), `deep:${deep[0]}`);
 
   const adhd = extraList(a).find((x) => x.id === "adhd");
-  if (adhd) add("주의력결핍 약", "doc", /* 용어집: 추가 안전 확인 */ ANS3[extraVal(a, adhd) ?? -1] ?? DASH, "extra:adhd");
+  if (adhd) add("주의력결핍 약", "doc", /* 용어집: 추가 안전 확인 */ ANS3[extraVal(a, adhd) ?? -1] ?? DASH, "extra");
   // 원문 :14978 — 갱년기 칸을 고른 여성건강
   const hrt = extraList(a).find((x) => x.id === "hrt");
-  if (hrt) add("여성호르몬 치료", "doc", /* 용어집: 추가 안전 확인 */ ANS3[extraVal(a, hrt) ?? -1] ?? DASH, "extra:hrt");
+  if (hrt) add("여성호르몬 치료", "doc", /* 용어집: 추가 안전 확인 */ ANS3[extraVal(a, hrt) ?? -1] ?? DASH, "extra");
 
   const empties = cells.filter((c) => c.empty).length;
   const red = cells.filter((c) => c.empty && c.must);

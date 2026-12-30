@@ -2718,7 +2718,7 @@ html:has(.check--strip) {
   font-size: var(--font-size-label);
 }
 
-/* 생리 자세히 줄 — 원문 g6-more (:36362-36366): 한 줄 가득 · 남은 수는 주의 색, 다 하면 완료 색 */
+/* 생리 자세히 줄: 아래 선만 · 남은 수는 주황, 다 하면 청록 (원문 v13.69R .g6-more 그려진 값) */
 .check-mens-more {
   display: flex;
   align-items: center;
@@ -2726,43 +2726,113 @@ html:has(.check--strip) {
   gap: var(--space-3);
   width: 100%;
   min-height: var(--control-height);
-  margin-top: var(--space-4);
-  padding: 0 var(--space-4);
-  border: var(--border-width-strong) solid var(--color-warn);
-  border-radius: var(--radius);
+  padding: 0 var(--exact-who-pad-x);
+  border: 0;
   background: transparent;
-  color: var(--color-text);
+  box-shadow: var(--shadow-hairline);
+  color: var(--color-text-body);
   font: inherit;
   font-size: var(--font-size-body);
+  font-weight: var(--font-weight-heavy);
   text-align: left;
   cursor: pointer;
 }
 .check-mens-more small {
-  font-size: var(--font-size-small);
   color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-semi);
 }
 .check-mens-more-state {
   flex: none;
+  color: var(--color-accent-hover);
   font-size: var(--font-size-small);
-  color: var(--color-warn);
 }
-.check-mens-more--ok {
-  border-color: var(--color-ok);
-}
-.check-mens-more--ok .check-mens-more-state {
-  color: var(--color-ok);
+.check-mens-more[data-left] .check-mens-more-state {
+  color: var(--color-danger);
 }
 
-/* 생리 시작일 — 날짜 칸 + 모름 (원문 g6-lmp 1fr 96px :36370) */
+/* 생리 · 임신 · 수유 한 화면 (원문 dxf): 묶음 사이 18 · 묶음 제목 17. '생리 양'은 원문처럼 오른쪽 */
+.check-body.check-period {
+  gap: var(--exact-cons-knob);
+}
+.check-period-h {
+  margin: 0;
+  padding: 0;
+  color: var(--color-text-body);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-q);
+  font-weight: var(--font-weight-heavy);
+  line-height: 1.3;
+}
+.check-period-h--end {
+  width: 100%;
+  margin-bottom: var(--exact-hw-gap);
+  text-align: right;
+}
+.check-period-h small,
+.check-sub-q > legend small {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-semi);
+}
+.check-period-preg {
+  display: grid;
+  gap: var(--exact-head-top);
+}
+.check-period-preg > .check-title-row {
+  margin-bottom: var(--exact-hw-gap);
+}
+.check-period-preg .check-safe-row {
+  min-height: calc(var(--space-12) + var(--space-4));
+}
+
+/* 생리 시작일 — 날짜 칸 + 모름 (원문 .ds-dr .g6-lmp 1fr 96) */
 .check-lmp {
   display: grid;
   grid-template-columns: minmax(0, 1fr) calc(var(--space-12) * 2);
   gap: var(--space-2);
-  align-items: end;
 }
-.check-lmp .ui-chip {
-  min-height: var(--control-height);
+.check-lmp .ui-field-input,
+.check-lmp .check-sub-opt {
+  min-height: var(--exact-miss-chip-h);
+}
+
+/* 추가 안전 확인 (원문 .f5x): 질문 17 아래 보기 한 줄 */
+.check-body.check-extra {
+  gap: var(--space-3);
+}
+.check-extra-row {
+  display: grid;
+  gap: var(--exact-rv-pad);
+  padding: var(--exact-who-pad-x);
+  border-bottom: var(--border-width) solid var(--color-line);
+}
+.check-extra-q {
+  margin: 0;
+  color: var(--color-text-body);
+  font-size: var(--font-size-q);
+  font-weight: var(--font-weight-bold);
+  line-height: 1.4;
+  word-break: keep-all;
+}
+.check-extra-opts {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+.check-extra-opts .ui-chip {
   justify-content: center;
+  min-height: var(--exact-miss-chip-h);
+  color: var(--color-text-body);
+  font-size: var(--font-size-body);
+  font-weight: var(--font-weight-bold);
+}
+.check-extra-opts .ui-chip[aria-pressed="true"] {
+  color: var(--color-accent-hover);
+}
+.check-extra-opts .ui-chip-mark {
+  display: none;
 }
 /* 분야 카드의 ✓: 오른쪽 위 동그라미 위에 바탕 없이 (원문 v13.69R ::after ✓) */
 .check-goal-card .ui-chip-mark {

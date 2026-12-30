@@ -18,7 +18,9 @@ export function nextTarget(root: Element): HTMLElement | null {
   const groups = [...new Set(options.map((o) => o.closest<HTMLElement>(".who-cards") ?? o.parentElement!))];
   const free = groups.find((g) => !options.some((o) => g.contains(o) && picked(o)));
   const group = free && free.offsetHeight > TALL ? options.find((o) => free.contains(o)) : free;
-  const found = [input?.closest<HTMLElement>(".ui-field") ?? input?.parentElement, group].filter((e): e is HTMLElement => !!e);
+  // 덜 채운 '생리 자세히' 줄 (원문도 이 줄에 빛을 둔다)
+  const more = [...root.querySelectorAll<HTMLElement>(".check-mens-more[data-left]")].find(seen);
+  const found = [more, input?.closest<HTMLElement>(".ui-field") ?? input?.parentElement, group].filter((e): e is HTMLElement => !!e);
   return found.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top)[0] ?? null;
 }
 

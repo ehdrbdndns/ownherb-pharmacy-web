@@ -2,7 +2,7 @@
 import type { CheckAnswers } from "../../api/check";
 import { answerPick, setEtc, toggleUrgent, togglePick } from "./body";
 import { clearClock, paintHour, setAllNo, setDx, setSafety, setThy } from "./life";
-import { canNext, checkScreens, firstIncomplete, newAnswers, nextScreen, prevScreen, progressOf, resumeAt, skipChkTo, submitError, syncPri, type CheckContext, type StepDef } from "./order";
+import { CHECK_STEPS, canNext, checkScreens, firstIncomplete, newAnswers, nextScreen, prevScreen, progressOf, resumeAt, skipChkTo, submitError, syncPri, type CheckContext, type StepDef } from "./order";
 import { BOWEL, COLD_HOT } from "./symptoms";
 
 const TODAY = "2026-12-14";
@@ -334,11 +334,11 @@ describe("진행 칸 (#134 — 원문 posN :54509-54529처럼 단계로 센다)"
   it("동의를 마쳐 동의 화면이 빠져도 N이 그대로 (원문 posN은 동의 단계를 늘 센다)", () => {
     expect(progressOf(ctx(ADULT, true), "basic")).toEqual(progressOf(ctx(ADULT, false), "basic"));
   });
-  it("생리 · 임신 · 수유는 한 칸 — 임신 '예'로 질문이 줄어도 N이 그대로", () => {
+  it("생리 · 임신 · 수유는 한 화면 한 칸 — 임신 '예'로 질문이 줄어도 N이 그대로", () => {
     const W = { ...ADULT, sex: "여" as const };
     const a = ctx(W);
     const b = ctx({ ...W, preg: { now: 1 } });
-    expect(checkScreens(b).length).toBeLessThan(checkScreens(a).length);
+    expect(checkScreens(b).length).toBe(checkScreens(a).length);
     expect(progressOf(b, "mens").total).toBe(progressOf(a, "mens").total);
   });
 });
@@ -373,10 +373,8 @@ describe("제목 · 도움말 — 원문 최종 휴대폰 화면 (#135 2차 다�
     expect(scr(c, "life:d").lead).toBe("평소 모습에 가장 가까운 것을 하나씩 골라 주세요.");
   });
 
-  it("생리 양: 제목 '생리 양 · 지난 생리 기준' (원문 :36219) · 머리 '생리 · 임신 · 수유'", () => {
-    const s = scr(ctx(GOAL), "mens");
-    expect(s.title).toBe("생리 양 · 지난 생리 기준");
-    expect(s.eyebrow).toBe("생리 · 임신 · 수유");
+  it("생리 · 임신 · 수유: 제목 · 도움말 (원문 dxf :36573)", () => {
+    expect(scr(ctx(GOAL), "mens")).toMatchObject({ title: "생리 · 임신 · 수유", lead: "모르면 ‘모름’을 골라 주세요." });
   });
 
   it("고른 증상 자세히: 한 증상에 한 화면 (원문 L1 pdeep :32807) — 제목 '고른 증상 자세히' · 아래에 고른 칸 이름 · 분야 · 번호 (사용자 결정(2026-12-30))", () => {
@@ -427,29 +425,39 @@ describe("이 단계 건너뛰기 — 분야 추가 확인 · 고른 증상 자�
   });
 });
 
-describe("생리 자세히 — 시작일 · 색 · 덩어리 (원문 g6 서랍 :36223-36265 · MQ :25412, 한 화면 한 질문)", () => {
-  const scr = (c: CheckContext, id: string) => checkScreens(c).find((s) => s.id === id)!;
+describe("생리 · 임신 · 수유 — 한 화면에서 원문 순서대로 막는다 (원문 :36652-36655 · 사용자 결정(2026-12-30))", () => {
   const W: Partial<CheckAnswers> = { birth: "19900501", sex: "여", height: 162, weight: 56, start: "body", body: { none: true, regions: [], picks: {} } };
-  const mensIds = (a: Partial<CheckAnswers>) => ids(ctx({ ...W, ...a })).filter((x) => x.startsWith("mens"));
-  it("생리 양이 '없음'이 아니면 생리 양 뒤에 세 화면, 없음 · 아직이면 없다", () => {
-    expect(mensIds({ mens: 2 })).toEqual(["mens", "mens:lmp", "mens:col", "mens:clot"]);
-    expect(mensIds({ mens: 0 })).toEqual(["mens"]);
-    expect(mensIds({ mens: null })).toEqual(["mens"]);
+  const why = (a: Partial<CheckAnswers>) => {
+    const r = canNext(ctx({ ...W, ...a }), "mens");
+    return r.ok ? null : r.reason;
+  };
+  const NO = { now: 0, plan: 0, lact: 0, ivf: 0, maybe: 0 } as const;
+  const ALL = { lmp: "2026-12-01", col: 1, clot: 0 };
+  it("생리 양 → 시작일 → 색 · 덩어리 → 임신 순서", () => {
+    expect(why({ preg: NO })).toBe("생리 양을 골라 주세요 · 생리가 없으면 ‘없음’");
+    expect(why({ mens: 2, preg: NO })).toBe("마지막 생리 시작일을 고르거나 ‘모름’을 눌러 주세요");
+    expect(why({ mens: 2, mensDetail: { lmp: "unknown" }, preg: NO })).toBe("생리 2문항이 남았어요");
+    expect(why({ mens: 2, mensDetail: { lmp: "unknown", col: 1 }, preg: NO })).toBe("생리 1문항이 남았어요");
+    expect(why({ mens: 2, mensDetail: ALL })).toBe("임신 · 수유 5문항이 남았어요 · 모르면 ‘모름’");
+    expect(why({ mens: 2, mensDetail: ALL, preg: NO })).toBeNull();
   });
-  it("제목은 원문 질문 · 머리 '생리 자세히' · 막힘 안내는 원문 그대로", () => {
-    const c = ctx({ ...W, mens: 2 });
-    expect(scr(c, "mens:lmp")).toMatchObject({ title: "마지막 생리 시작일", eyebrow: "생리 자세히", lead: "모르면 ‘모름’을 눌러 주세요." });
-    expect(scr(c, "mens:col").title).toBe("생리혈 색");
-    expect(scr(c, "mens:clot").title).toBe("덩어리");
-    expect(canNext(c, "mens:lmp")).toEqual({ ok: false, reason: "마지막 생리 시작일을 고르거나 ‘모름’을 눌러 주세요" });
-    expect(canNext(c, "mens:col")).toEqual({ ok: false, reason: "생리 2문항이 남았어요" });
-    const d = ctx({ ...W, mens: 2, mensDetail: { lmp: "unknown", col: 1 } });
-    expect(canNext(d, "mens:lmp").ok).toBe(true);
-    expect(canNext(d, "mens:col").ok).toBe(true);
-    expect(canNext(d, "mens:clot")).toEqual({ ok: false, reason: "생리 1문항이 남았어요" });
-    expect(canNext(ctx({ ...W, mens: 2, mensDetail: { lmp: "2026-12-01", col: 1, clot: 0 } }), "mens:clot").ok).toBe(true);
+  it("생리 '없음'이면 자세히는 묻지 않는다", () => {
+    expect(why({ mens: 0, preg: NO })).toBeNull();
   });
   it("미래 날짜는 받지 않는다 (원문 date max = 오늘)", () => {
-    expect(canNext(ctx({ ...W, mens: 2, mensDetail: { lmp: "2026-12-20" } }), "mens:lmp").ok).toBe(false);
+    expect(why({ mens: 2, mensDetail: { ...ALL, lmp: "2026-12-20" }, preg: NO })).toBe("마지막 생리 시작일을 고르거나 ‘모름’을 눌러 주세요");
+  });
+});
+
+describe("합친 화면 — 나뉘어 있던 옛 자리에서 멈춘 답은 합친 화면으로 이어진다", () => {
+  const at = (id: string, a: Partial<CheckAnswers> = {}) => {
+    const c = ctx({ birth: "19900501", sex: "여", height: 162, weight: 56, start: "goal", goal: "다이어트", body: { none: true, regions: [], picks: {} }, ...a, at: id });
+    // 앞 화면을 모두 답한 것으로 보려고 합친 두 화면만 남긴다
+    return resumeAt(c, CHECK_STEPS.filter((d) => d.step === "extra-safety" || d.step === "period-preg"));
+  };
+  it("mens:* · preg:* → mens, extra:* → extra", () => {
+    const done = { extra: { purge: 0 as const } };
+    for (const id of ["mens", "mens:lmp", "mens:clot", "preg:now", "preg:maybe"]) expect(at(id, done), id).toBe("mens");
+    expect(at("extra:purge", done)).toBe("extra");
   });
 });

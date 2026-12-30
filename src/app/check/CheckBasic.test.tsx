@@ -223,20 +223,32 @@ describe("버그: 생년월일 화면에서 Enter로 다음으로 넘어간다",
 describe("버그: 임신 중 '예'면 임신 준비 중을 다시 묻지 않는다", () => {
   const WOMAN = { birth: "19900501", sex: "여" as const, height: 162, weight: 56, start: "body" as const, body: { none: true, regions: [], picks: {} }, health: healthy(36, "여"), mens: 2, mensDetail: { lmp: "unknown", col: 0, clot: 0 } };
 
-  it("'임신 중인가요?' 예 → 다음은 '현재 수유 중인가요?'", async () => {
-    const { user } = await at("preg:now", WOMAN);
-    expect(await h1("임신 중인가요?")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "예" }));
-    await user.click(next());
-    expect(await h1("현재 수유 중인가요?")).toBeInTheDocument();
+  const row = (q: string | RegExp) => screen.queryByRole("group", { name: q });
+  const ans = (q: string | RegExp, name: string) => within(screen.getByRole("group", { name: q })).getByRole("button", { name });
+
+  it("'임신 중인가요?' 예 → '임신 준비 중인가요?' 줄이 빠지고, 아니요로 바꾸면 돌아온다", async () => {
+    const { user } = await at("preg:now", WOMAN); // 나뉘어 있던 옛 자리로도 이어진다
+    expect(await h1("생리 · 임신 · 수유")).toBeInTheDocument();
+    expect(row("임신 준비 중인가요?")).toBeInTheDocument();
+    await user.click(ans("임신 중인가요?", "예"));
+    expect(row("임신 준비 중인가요?")).toBeNull();
+    expect(screen.getByRole("img", { name: "임신 · 수유 4개 중 1개 답함" })).toBeInTheDocument();
+    expect(screen.getByText("상담 때 한약사가 꼭 여쭤봐요")).toBeInTheDocument();
+    await user.click(ans("임신 중인가요?", "아니요"));
+    expect(row("임신 준비 중인가요?")).toBeInTheDocument();
   });
 
-  it("아니요면 그대로 '임신 준비 중인가요?'를 묻는다", async () => {
-    const { user } = await at("preg:now", WOMAN);
-    expect(await h1("임신 중인가요?")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "아니요" }));
+  it("[아래 n개 모두 아니요]는 안 답한 줄만 채운다", async () => {
+    const { user, api } = await at("mens", WOMAN);
+    await h1("생리 · 임신 · 수유");
+    expect(screen.getByRole("button", { name: "아래 5개 모두 아니요" })).toBeInTheDocument();
+    await user.click(ans("현재 수유 중인가요?", "모름"));
+    expect(next()).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "남은 4개 모두 아니요" }));
+    expect(screen.getByText("모두 답했어요 · 바꾸려면 줄을 눌러 주세요")).toBeInTheDocument();
     await user.click(next());
-    expect(await h1("임신 준비 중인가요?")).toBeInTheDocument();
+    expect(await h1("마지막으로 확인해 주세요")).toBeInTheDocument();
+    expect((await api.check.draft())?.preg).toEqual({ now: 0, plan: 0, lact: 2, ivf: 0, maybe: 0 });
   });
 
   it("옛 이어서 하기에 임신 중 '예' + 준비 중 답이 남아 있어도 보낸 답에는 준비 중이 없다", async () => {
@@ -252,13 +264,9 @@ describe("버그: 임신 중 '예'면 임신 준비 중을 다시 묻지 않는�
 
   it("준비 중을 답한 뒤 돌아가 임신 중을 '예'로 바꾸면 확인 화면에도 준비 중이 없고 보낼 수 있다", async () => {
     const { user, api } = await at("preg:now", { ...WOMAN, preg: { now: 0, plan: 1, lact: 0, ivf: 0, maybe: 0 } });
-    expect(await h1("임신 중인가요?")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "예" }));
+    expect(await h1("생리 · 임신 · 수유")).toBeInTheDocument();
+    await user.click(ans("임신 중인가요?", "예"));
     await user.click(next());
-    for (const t of ["현재 수유 중인가요?", "난임 시술 중인가요?", /임신 가능성을 배제할 수 없나요/]) {
-      expect(await h1(t)).toBeInTheDocument();
-      await user.click(next());
-    }
     expect(await h1("마지막으로 확인해 주세요")).toBeInTheDocument();
     expect(screen.queryByText(/임신 준비 중인가요/)).toBeNull();
     expect(await api.check.draft()).not.toHaveProperty("preg.plan");
