@@ -1,14 +1,16 @@
 // 상담 전 체크 화면 본문 — 하루 시계 · 생활 4화면 · 건강 · 질병 · 안전 7문항 · 부위 화면의 위험 신호 / 직접 쓰기 (티켓 #110).
 // 틀(제목 · 진행 · 이전 / 다음)은 CheckPage가 그린다. 어떤 문항이 보이는지는 규칙 모듈(rules/check/life.ts)이 정한다.
 // 근거(N:): 하루 시계 N:1805 · N:36028 · 생활 4화면 N:35859 · 해당 없으면 한 번에 N:59725 · 안전 N:14267 · 위험 신호 N:22182 · 직접 쓰기 N:22183.
-import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { Button, Chip, Notice, TextField } from "../../ui";
-import { SUICIDE_HOTLINE, URGENT_ADVICE, isSelfHarm, setEtc, toggleUrgent, urgentIn } from "../../rules/check/body";
+import { useCallback, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { Button, Chip, Sheet, TextField } from "../../ui";
+import { setEtc } from "../../rules/check/body";
 import {
   ANS3,
+  DIET_USE,
   DX,
   HOURS,
-  SAFE_NOTE,
+  SAFETY,
+  SAFE_DETAIL,
   THY,
   cafText,
   clearBrush,
@@ -16,6 +18,7 @@ import {
   clockSource,
   clockView,
   fillNone,
+  isDetailKey,
   lifeFold,
   lifeLeft,
   lifeOpt,
@@ -31,16 +34,22 @@ import {
   safetyText,
   safetyVal,
   setAllNo,
+  setDietLast,
+  setDietUse,
   setDx,
   setLife,
   setSafety,
   setThy,
+  toggleDetail,
   type Brush,
+  type DetailKey,
   type LifeCtx,
   type LifeQ,
   type LifeScreenKey,
+  SLEEP_HOURS,
+  setSleepHour,
+  sleepHour,
 } from "../../rules/check/life";
-import { urgentOf } from "../../rules/check/symptoms";
 import { labelLen, type ScreenProps } from "./screens";
 
 const ctxOf = ({ facts, answers }: Pick<ScreenProps, "facts" | "answers">): LifeCtx => ({ answers, age: facts.age, sex: facts.sex, target: facts.target });
@@ -331,6 +340,7 @@ function LifeRow({ q, c, onChange }: { q: LifeQ; c: LifeCtx; onChange: (a: Scree
       <legend className="check-q-legend">
         {title}
         {q.multi && <span className="check-q-multi"> · 여러 개</span>}
+        {clockSource(c, q.k) && <span className="check-sl-src">하루 시계에서 가져왔어요</span>}
       </legend>
       <div className={`check-chips check-chips--${fig ? "fig" : q.o.some(([, t]) => labelLen(t) > 6) ? "c2" : "c3"}`}>
         {q.o.map(([v, t], i) => (
@@ -344,24 +354,92 @@ function LifeRow({ q, c, onChange }: { q: LifeQ; c: LifeCtx; onChange: (a: Scree
   );
 }
 
-export function LifeScreen({ screen, facts, answers, onChange, onGo }: ScreenProps & { onGo: (screenId: string) => void }) {
+/** 수면 시간 막대 — 4~10시간 눈금을 누르거나 끈다. 시계에 칠한 잠이 있으면 그 시간에 미리 놓는다 (원문 sleepBar :36346 · 끌기 :36420) */
+function SleepBar({ c, onChange }: { c: LifeCtx; onChange: (a: ScreenProps["answers"]) => void }) {
+  const drag = useRef<number | null>(null); // 끄는 중에 마지막으로 놓은 시간
+  const moved = useRef(false); // 끌고 난 뒤 따라오는 click은 무시
+  const h = sleepHour(c.answers);
+  const at = h == null ? null : Math.max(SLEEP_HOURS[0], Math.min(SLEEP_HOURS[6], h));
+  const pos = at == null ? undefined : `${((at - 4 + 0.5) / 7) * 100}%`;
+  const set = (n: number) => onChange(setSleepHour(c.answers, n));
+  const hourOf = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    return r.width ? 4 + Math.floor(Math.max(0, Math.min(0.999, (e.clientX - r.left) / r.width)) * 7) : null;
+  };
+  const end = () => {
+    drag.current = null;
+  };
+  return (
+    <div className="check-q check-sl" role="group" aria-labelledby="check-sl-name">
+      <p className="check-q-legend check-sl-head">
+        <span id="check-sl-name">수면 시간</span>
+        {clockSource(c, "sleepH5") && <span className="check-sl-src">하루 시계에서 가져왔어요</span>}
+        <b className={h == null ? "check-sl-v is-empty" : "check-sl-v"} aria-live="polite">
+          {h == null ? (
+            "고르기"
+          ) : (
+            <>
+              {h}
+              <small>시간</small>
+            </>
+          )}
+        </b>
+      </p>
+      <div
+        className="check-sl-track"
+        onPointerDown={(e) => {
+          drag.current = hourOf(e);
+          moved.current = false;
+        }}
+        onPointerMove={(e) => {
+          const n = drag.current == null ? null : hourOf(e);
+          if (n == null || n === drag.current) return;
+          if (!moved.current)
+            try {
+              e.currentTarget.setPointerCapture?.(e.pointerId);
+            } catch {
+              // 손가락이 이미 떨어졌으면 잡을 것이 없다
+            }
+          drag.current = n;
+          moved.current = true;
+          set(n);
+        }}
+        onPointerUp={end}
+        onPointerCancel={end}
+      >
+        <span className="check-sl-rail" />
+        {pos && <span className="check-sl-fill" style={{ width: pos }} />}
+        {pos && <span className="check-sl-knob" style={{ left: pos }} />}
+        {SLEEP_HOURS.map((n) => (
+          <button
+            key={n}
+            type="button"
+            className="check-sl-btn"
+            aria-pressed={at === n}
+            aria-label={`${n}시간`}
+            onClick={(e) => {
+              if (moved.current && e.detail > 0) {
+                moved.current = false;
+                return;
+              }
+              set(n);
+            }}
+          >
+            {n}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export function LifeScreen({ screen, facts, answers, onChange }: ScreenProps) {
   const key = screen.arg as LifeScreenKey;
   const c = ctxOf({ facts, answers });
   const rows = lifeRows(c, key);
   const left = lifeLeft(c, key);
-  const fromClock = [clockSource(c, "sleepH5"), clockSource(c, "caf")]
-    .filter((t, i) => t && ((key === "b" && i === 0) || (key === "c" && i === 1)))
-    .map((t) => t!.replace(/^하루 시계 /, ""));
   return (
     <div className="check-body">
-      {fromClock.length > 0 && (
-        <p className="check-clk">
-          <span>하루 시계에서 가져왔어요 · {fromClock.join(" · ")}</span>
-          <button type="button" className="ui-btn ui-btn--quiet" onClick={() => onGo(key === "c" ? "clock:caf" : "clock")}>
-            시계 고치기
-          </button>
-        </p>
-      )}
       {key === "c" &&
         (left.length ? (
           <Button variant="secondary" block className="check-hab" onClick={() => onChange(fillNone(c, "c"))}>
@@ -373,140 +451,197 @@ export function LifeScreen({ screen, facts, answers, onChange, onGo }: ScreenPro
             모두 답했어요 · 바꾸려면 아래 줄을 눌러 주세요
           </p>
         ))}
-      {rows.map((q) => (
-        <LifeRow key={q.k} q={q} c={c} onChange={onChange} />
-      ))}
-      {left.length > 0 && (
-        <p className="check-note">
-          {left.length}개 남았어요 · 비워 두고 넘어가도 돼요 · 상담 때 한약사가 여쭤봐요
-        </p>
-      )}
+      {rows.map((q) => (q.k === "sleepH5" ? <SleepBar key={q.k} c={c} onChange={onChange} /> : <LifeRow key={q.k} q={q} c={c} onChange={onChange} />))}
     </div>
   );
 }
 
 // ═════════ 건강 · 질병 ═════════
+/** 창 안의 보기 묶음 하나 (원문 .g6-dr .ksub): 굵은 물음 · 글자 폭만큼의 단추, 고르면 청록 글자와 아래 선 */
+function SheetPicks<T extends string | number>({ q, options, on, onPick, tight }: { q: string; options: readonly (readonly [T, string])[]; on: (v: T) => boolean; onPick: (v: T) => void; tight?: boolean }) {
+  return (
+    <fieldset className={tight ? "check-sub-q check-sub-q--tight" : "check-sub-q"}>
+      <legend>{q}</legend>
+      <div className="check-sub-opts">
+        {options.map(([v, t]) => (
+          <button key={v} type="button" className="check-sub-opt" aria-pressed={on(v)} onClick={() => onPick(v)}>
+            {t}
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+const sheetFoot = (close: () => void) => (
+  <Button block autoFocus onClick={close}>
+    확인
+  </Button>
+);
+
 export function DxScreen({ answers, onChange }: ScreenProps) {
   const dx = answers.health?.dx ?? [];
+  const thy = answers.health?.thy ?? null;
+  const [open, setOpen] = useState(false);
+  const close = useCallback(() => setOpen(false), []);
+  const pick = (t: string) => {
+    onChange(setDx(answers, t));
+    if (t === DX[0] && !dx.includes(t)) setOpen(true); // 갑상선 질환을 고르면 종류 창 (원문 ACT.ikDx)
+  };
   return (
-    <div className="check-body">
-      <fieldset className="check-q">
-        <legend className="ui-visually-hidden">진단받은 질환</legend>
-        <div className="check-dx-grid">
-          {DX.map((t) => (
-            <Chip key={t} selected={dx.includes(t)} onChange={() => onChange(setDx(answers, t))} className="check-choice">
-              {t}
-            </Chip>
-          ))}
-        </div>
-      </fieldset>
-      {dx.includes(DX[0]) && (
+    <>
+      <div className="check-body">
         <fieldset className="check-q">
-          <legend className="check-q-legend">갑상선 질환 종류</legend>
-          <div className="check-chips">
-            {THY.map((t, i) => (
-              <Chip key={t} selected={answers.health?.thy === i} onChange={() => onChange(setThy(answers, i))}>
-                {t}
-              </Chip>
-            ))}
+          <legend className="ui-visually-hidden">진단받은 질환</legend>
+          <div className="check-dx-grid">
+            {DX.map((t) => {
+              const kind = t === DX[0] && dx.includes(t) ? (thy != null ? THY[thy] : "종류 고르기") : null;
+              return (
+                <Chip key={t} selected={dx.includes(t)} onChange={() => pick(t)} className="check-choice" aria-label={kind ? `${t} · ${kind}` : undefined}>
+                  {t}
+                  {kind && <span className="check-dx-kind">{kind}</span>}
+                </Chip>
+              );
+            })}
           </div>
         </fieldset>
+      </div>
+      {open && (
+        <Sheet title="갑상선 질환" onClose={close} foot={sheetFoot(close)}>
+          <SheetPicks q="갑상선 질환 종류" options={THY.map((t, i) => [i, t] as const)} on={(i) => thy === i} onPick={(i) => onChange(setThy(answers, i))} />
+        </Sheet>
       )}
-    </div>
+    </>
   );
 }
 
 // ═════════ 안전 7문항 ═════════
-export function SafetyScreen({ facts, answers, onChange }: ScreenProps) {
+/** 제목 줄 오른쪽의 동그라미 — 문항마다 하나, 답에 따라 색이 다르다 (원문 .g6-dots) */
+export function SafetyDots({ facts, answers }: Pick<ScreenProps, "facts" | "answers">) {
   const c = ctxOf({ facts, answers });
-  const list = safetyList(c);
-  const left = list.filter((q) => safetyVal(c, q.k) == null).length;
+  const vals = safetyList(c).map((q) => ({ k: q.k, v: safetyVal(c, q.k) }));
   return (
-    <div className="check-body">
-      {left > 0 ? (
-        // 원문 allBtn :36203 — 하나도 안 답했으면 '아래 n개', 답한 게 있으면 '남은 n개'
-        <Button variant="secondary" block className="check-all-no" onClick={() => onChange(setAllNo(c))}>
-          {left === list.length ? `아래 ${list.length}개 모두 아니요` : `남은 ${left}개 모두 아니요`}
-        </Button>
-      ) : (
-        <p className="check-note check-note--done" aria-live="polite">
-          모두 답했어요 · 바꾸려면 줄을 눌러 주세요
-        </p>
-      )}
-      {list.map((q) => {
-        const val = safetyVal(c, q.k);
-        const fold = safetyFold(c, q.k);
-        return (
-          <fieldset key={q.k} className="check-q">
-            <legend className="ui-visually-hidden">{safetyText(c, q)}</legend>
-            <div className="check-safe-row">
-              <p className="check-safe-q" aria-hidden="true">
-                {safetyText(c, q)}
-              </p>
-              <div className="check-seg">
-                {ANS3.map((t, v) => (
-                  <Chip key={t} selected={val === v} onChange={() => onChange(setSafety(answers, q.k, v))}>
-                    {t}
-                  </Chip>
-                ))}
-              </div>
-              {fold && (
-                <p className="check-fold-text">
-                  <b>앞에서 고름</b> · {fold.src} → ‘예’로 채웠어요 · 아니면 고쳐 주세요
-                </p>
-              )}
-            </div>
-          </fieldset>
-        );
-      })}
-      <p className="check-note">{SAFE_NOTE}</p>
-    </div>
+    <span className="check-dots" role="img" aria-label={`복용 · 안전 ${vals.length}개 중 ${vals.filter((x) => x.v != null).length}개 답함`}>
+      {vals.map((x) => (
+        <i key={x.k} className={x.v == null ? undefined : `is-${SEG[x.v]}`} />
+      ))}
+    </span>
   );
 }
 
-// ═════════ 몸 그림 부위 화면 — 바로 진료가 먼저인 증상 · 그 밖에 · 직접 쓰기 ═════════
-export function UrgentAndEtc({ ri, answers, onChange, hideUrgent }: { ri: number; answers: ScreenProps["answers"]; onChange: ScreenProps["onChange"]; hideUrgent?: boolean }) {
-  const picked = urgentIn(answers, ri);
+/** 아니요 · 예 · 모름의 모양 이름 (ANS3 순서) */
+const SEG = ["no", "yes", "unk"];
+/** 답한 줄의 안내 (원문 .g6-nt) */
+const SEG_NOTE = [null, "상담 때 한약사가 꼭 여쭤봐요", "상담 때 한약사가 확인해요"];
+
+export function SafetyScreen({ facts, answers, onChange }: ScreenProps) {
+  const c = ctxOf({ facts, answers });
+  const list = safetyList(c);
+  const left = list.filter((q) => safetyVal(c, q.k) == null);
+  const detail = answers.health?.detail;
+  const [open, setOpen] = useState<DetailKey | null>(null);
+  const close = useCallback(() => setOpen(null), []);
+  // [모두 아니요]로 방금 채운 줄 — 위에서부터 하나씩 나타난다 (원문 g6pop, 줄마다 70ms)
+  const [filled, setFilled] = useState<string[]>([]);
+  const answer = (k: string, v: number) => {
+    setFilled([]);
+    onChange(setSafety(answers, k, v));
+    if (v === 1 && isDetailKey(k)) setOpen(k); // '예'는 다시 눌러도 창이 열린다 (원문 ACT.ikS3)
+  };
+  return (
+    <>
+      <div className="check-body check-safe">
+        {left.length > 0 ? (
+          // 원문 allBtn :36203 — 하나도 안 답했으면 '아래 n개', 답한 게 있으면 '남은 n개'
+          <Button
+            variant="secondary"
+            block
+            className="check-all-no"
+            onClick={() => {
+              setFilled(left.map((q) => q.k));
+              onChange(setAllNo(c));
+            }}
+          >
+            {left.length === list.length ? `아래 ${list.length}개 모두 아니요` : `남은 ${left.length}개 모두 아니요`}
+          </Button>
+        ) : (
+          <p className="check-note check-note--done" aria-live="polite">
+            모두 답했어요 · 바꾸려면 줄을 눌러 주세요
+          </p>
+        )}
+        <div className="check-safe-rows">
+          {list.map((q) => {
+            const val = safetyVal(c, q.k);
+            const fold = safetyFold(c, q.k);
+            const more = val === 1 && isDetailKey(q.k) ? (detail?.[q.k]?.length ?? 0) : null;
+            const note = val == null ? null : SEG_NOTE[val];
+            const at = filled.indexOf(q.k);
+            return (
+              <fieldset key={q.k} className="check-q">
+                <legend className="ui-visually-hidden">{safetyText(c, q)}</legend>
+                <div className={`check-safe-row${val === 1 ? " is-yes" : ""}${at >= 0 ? " is-filled" : ""}`} style={at >= 0 ? ({ "--safe-at": at } as CSSProperties) : undefined}>
+                  <div className="check-safe-q">
+                    <span aria-hidden="true">{safetyText(c, q)}</span>
+                    {note && <span className={`check-safe-note is-${SEG[val!]}`}>{note}</span>}
+                  </div>
+                  <div className="check-seg">
+                    {ANS3.map((t, v) => (
+                      <Chip
+                        key={t}
+                        selected={val === v}
+                        className={`check-seg-${SEG[v]}`}
+                        onChange={() => answer(q.k, v)}
+                        aria-label={v === 1 && more != null ? `예 · ${more ? `자세히 ${more}개 고름` : "자세히 고르기"}` : undefined}
+                      >
+                        {t}
+                        {v === 1 && more != null && <i className="check-seg-n">{more || "+"}</i>}
+                      </Chip>
+                    ))}
+                  </div>
+                  {fold && (
+                    <p className="check-fold-text">
+                      <b>앞에서 고름</b> · {fold.src} → ‘예’로 채웠어요 · 아니면 고쳐 주세요
+                    </p>
+                  )}
+                </div>
+              </fieldset>
+            );
+          })}
+        </div>
+      </div>
+      {open && (
+        <Sheet title={SAFETY.find((q) => q.k === open)!.other} onClose={close} foot={sheetFoot(close)}>
+          <SheetPicks q={SAFE_DETAIL[open].q} options={SAFE_DETAIL[open].o.map((t) => [t, t] as const)} on={(t) => !!detail?.[open]?.includes(t)} onPick={(t) => onChange(toggleDetail(answers, open, t))} />
+          {open === "diet" && <SheetPicks q="지금도 쓰고 계세요?" options={DIET_USE} on={(v) => detail?.dietUse === v} onPick={(v) => onChange(setDietUse(answers, v))} />}
+          {open === "diet" && detail?.dietUse === "stopped" && (
+            <SheetPicks tight q="마지막 사용" options={MONTHS} on={(m) => detail.dietLast === m} onPick={(m) => onChange(setDietLast(answers, m))} />
+          )}
+        </Sheet>
+      )}
+    </>
+  );
+}
+const MONTHS = Array.from({ length: 12 }, (_, i) => [i + 1, `${i + 1}월`] as const);
+
+// ═════════ 몸 그림 부위 화면 — 그 밖에 · 직접 쓰기 ═════════
+export function EtcField({ ri, answers, onChange }: { ri: number; answers: ScreenProps["answers"]; onChange: ScreenProps["onChange"] }) {
   const etc = answers.body.etc?.[String(ri)] ?? "";
   // 직접 쓰기는 접어 둔다 — 눌러야 칸이 열린다 (적은 글이 있으면 열린 채) (사용자 결정 2026-12-21)
   const [etcOpen, setEtcOpen] = useState(etc !== "");
+  if (!etcOpen)
+    return (
+      <button type="button" className="check-row-btn" onClick={() => setEtcOpen(true)}>
+        + 목록에 없는 증상 적기
+      </button>
+    );
   return (
-    <>
-      {etcOpen ? (
-        <TextField
-          label="목록에 없는 증상"
-          hint="목록에 없는 불편함을 적어 주세요"
-          maxLength={200}
-          autoFocus={etc === ""}
-          value={etc}
-          onChange={(e) => onChange(setEtc(answers, ri, e.target.value))}
-        />
-      ) : (
-        <button type="button" className="check-row-btn" onClick={() => setEtcOpen(true)}>
-          + 목록에 없는 증상 적기
-        </button>
-      )}
-      {/* 원문처럼 붉은 경고 칸 (원문 :22307 chip(…,'warn')) · 이름은 원문 '바로 진료가 먼저인 증상' 대신 문장으로 (사용자 결정 2026-12-21) */}
-      {(!hideUrgent || picked.length > 0) && (
-        <div className="check-urgent check-urgent--warn">
-          <fieldset className="check-q">
-            <legend className="check-q-legend check-sec">이런 증상은 병원 진료가 먼저예요</legend>
-            <div className="check-chips">
-              {urgentOf(ri).map((s) => (
-                <Chip key={s.id} className="check-chip-warn" selected={answers.body.urgent?.includes(s.id) ?? false} onChange={() => onChange(toggleUrgent(answers, s.id))}>
-                  {s.t}
-                </Chip>
-              ))}
-            </div>
-          </fieldset>
-        </div>
-      )}
-      {picked.length > 0 && (
-        <Notice tone="danger" title="병원 진료가 먼저예요">
-          <p>{URGENT_ADVICE}</p>
-          {picked.some(isSelfHarm) && <p>{SUICIDE_HOTLINE}</p>}
-        </Notice>
-      )}
-    </>
+    <TextField
+      label="목록에 없는 증상"
+      hint="목록에 없는 불편함을 적어 주세요"
+      maxLength={200}
+      autoFocus={etc === ""}
+      value={etc}
+      onChange={(e) => onChange(setEtc(answers, ri, e.target.value))}
+    />
   );
 }

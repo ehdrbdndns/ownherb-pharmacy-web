@@ -71,7 +71,6 @@ export const OURS_ONLY = {
 };
 /** 그림 견주기에서만 남는 자리 — 위 허락에 딸린 것. box: [x0, y0, x1, y1] */
 export const PIXEL = [
-  { why: "새 항목 점의 색", states: /^consents/, box: [48, 176, 72, 640], max: 255 },
   { why: "결정 19: 막힌 '다음' 뒤 푸른빛을 뺌", states: /^checkin-(score|second|one|first|after|missed|overall|timing|alerts)/, box: [0, 576, 390, 800], max: 60 },
   { why: "결정 14: 숨긴 사진 줄과 그만큼 올라온 안내 글", states: /^ask-2(-filled|-side)?$/, box: [16, 656, 374, 736], max: 255 },
 ];

@@ -93,19 +93,26 @@
   }
 }
 
-.s6-frame [data-tap] {
-  position: relative;
+.s6-frame [data-tap][data-tap][data-tap] {
   isolation: isolate;
+  overflow: visible; /* 빛이 단추 밖까지 퍼진다 (원문 .b8tap) */
 }
 
-.s6-frame [data-tap]::after {
+.s6-frame [data-tap-still] {
+  scrollbar-width: none; /* 막대만 숨긴다 — 잠그면 누른 뒤 늘어난 글이 0.7초 잘린다 */
+}
+
+.s6-frame [data-tap][data-tap][data-tap]::after {
   position: absolute;
+  inset: auto;
   top: 50%;
   left: 50%;
   z-index: -1;
   width: 240%;
   aspect-ratio: 1;
+  border: 0;
   border-radius: 50%;
+  box-shadow: none;
   background: var(--s6-wash);
   mix-blend-mode: screen;
   opacity: 0;

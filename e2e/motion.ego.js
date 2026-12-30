@@ -49,6 +49,23 @@ async function main() {
     if (off.length) bad(`${label} :: ${off.join(" / ")}`); else console.log(`OK   ${label} :: ${u.ms}ms ×${u.times} · 11시점 같음 · 시작 ${o.after} → ${u.after}ms`);
   };
   const each = async (label, orig, ours) => { try { const o = await orig(); same(label, o, await ours()); } catch (e) { bad(`${label} :: ${String(e.message || e).split("\n")[0]}`); } };
+  // 눈에 보이는 단추 · 탭 · 체크 줄을 모두 눌러 본다: 너비의 2.4배 빛이 단추 밖까지 퍼지는지. 숨쉬는 빛이 있는 켜진 주 단추(ready)만 없다
+  const washAll = async (label, root, ready) => {
+    const r = await B.evaluate(([root, ready]) => {
+      const out = { n: 0, bad: [] };
+      for (const e of document.querySelectorAll(`:is(${root}) :is(button, a:not(.logo), .ui-check)`)) {
+        if (!e.getClientRects().length || e.disabled) continue;
+        e.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+        const c = getComputedStyle(e), a = getComputedStyle(e, "::after"), on = /wash/.test(a.animationName), want = !e.matches(ready), name = (e.getAttribute("aria-label") || e.textContent).trim().slice(0, 16) + "." + e.className;
+        const wide = parseFloat(a.width) / e.clientWidth;
+        out.n++;
+        if (on !== want) out.bad.push(name + (want ? " 빛 없음" : " 빛이 있으면 안 됨"));
+        else if (want && (Math.abs(parseFloat(a.width) - 2.4 * e.clientWidth) > 1.3 /* clientWidth는 정수라 ±0.5px */ || Math.abs(parseFloat(a.height) - parseFloat(a.width)) > 1 || c.overflow !== "visible" || a.zIndex !== "-1" || c.position === "static" || parseFloat(a.borderTopWidth) || a.boxShadow !== "none" || !a.backgroundImage.includes("0.42"))) out.bad.push(`${name} 크기 ×${wide.toFixed(2)} ${a.height} ${c.overflow} ${c.position}`);
+      }
+      return out;
+    }, [root, ready]);
+    if (r.bad.length || !r.n) bad(`${label} :: ${r.bad.join(" / ") || "단추가 없음"}`); else console.log(`OK   ${label} :: 누를 수 있는 곳 ${r.n}개 모두`);
+  };
   const size = (p, w, h) => p.cdp("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile: false });
   const media = (p, v) => p.cdp("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: v }] });
   const wait = (p, ms) => p.waitForTimeout(ms);
@@ -64,6 +81,10 @@ async function main() {
     const cell = async (path) => { await B.goto(`${APP}/stage6/${path}`, { timeout: 30000 }); await B.waitForSelector(".s6-frame", { timeout: 15000 }); };
 
     if (want("6")) {
+    await B.waitForSelector("a[href*='/stage6/']", { timeout: 15000 });
+    const all = await B.evaluate(() => [...new Set([...document.querySelectorAll("a[href*='/stage6/']")].map((a) => new URL(a.href).pathname.split("/stage6/")[1]))]);
+    const [part, parts] = (CFG.part || "1/1").split("/").map(Number); // PART=1/2 · 2/2를 다른 포트로 같이 돌리면 화면을 나눠 누른다
+    for (const s of all.filter((_, i) => i % parts === part - 1)) { await cell(s); await washAll(`6 누름 빛 ${s}`, ".s6-frame", ".s6-foot-btn[data-ready]"); }
     // ── 6단계
     await reach("checkin-score-1"); await cell("checkin/checkin-score-1");
     await each("6 점검 단추 줄 뒤 숨쉬기", () => grab(A, "b8breath", "#kq .ph-foot"), () => grab(B, "s6-breath", ".s6-foot-row"));
@@ -109,6 +130,10 @@ async function main() {
     const hit = (sel, text) => B.evaluate(([s, t]) => window.__hit(s, t), [sel, text]), h1 = (t) => B.waitForFunction((t) => (document.querySelector("main h1")?.textContent || "").includes(t), t, { timeout: 8000 });
     await hit("main a", "이름 · 전화번호로 시작"); await B.waitForSelector("input[type=tel]", { timeout: 8000 });
     await B.fill("input[autocomplete=name]", "김지수"); await B.fill("input[type=tel]", "010-1234-5678"); await hit("main button", "확인하고 시작"); await h1("동의");
+    const READY = ".check .ui-btn--primary.ui-btn--block, .ui-sheet-foot > .ui-btn--primary";
+    await washAll("2 누름 빛 동의 설정", ".onb", READY);
+    await hit("main button", "선택 동의"); await B.waitForSelector(".ui-sheet-foot", { timeout: 5000 }); await washAll("2 누름 빛 선택 동의 서랍", ".ui-sheet", READY);
+    await hit(".ui-sheet-foot button", "확인"); await wait(B, 800);
     const ck = await grab(B, "check-draw", "*", 0, [".ui-check-input"]);
     await each("체크가 그려짐", () => A.evaluate(() => { const s = document.createElement("i"); s.id = "ckprobe"; s.style.animation = "ckdraw .32s ease-out"; document.body.appendChild(s); }).then(() => grab(A, "ckdraw", "#ckprobe")), async () => ck);
     await hit("main button", "동의하고 시작"); await B.waitForSelector('[data-testid=check-card]', { timeout: 8000 });
@@ -118,10 +143,26 @@ async function main() {
     await each("2 켜진 단추 숨쉬기", () => grab(A, "b8breath", "#ik .b8ready"), () => grab(B, "glow-breath", ".check-foot .ui-btn--primary"));
     await each("2 켜질 때 피어남", async () => { await A.evaluate(() => { const e = window.__see("#ik .b8ready"); e.classList.remove("b8bloom"); void e.offsetWidth; e.classList.add("b8bloom"); }); return grab(A, "b8bloom", "#ik .b8ready", 1300); }, async () => { await B.goto(APP + "/check", { timeout: 30000 }); await h1("누가"); return grab(B, "glow-bloom", ".check-foot .ui-btn--primary", 1300); });
     await each("2 고른 칸이 튐", () => grab(A, "pickPop", "#ik button", 0, ["#ik button", "휴대폰 없는"]), () => grab(B, "pick-pop", "main button", 0, ["main button", "휴대폰 없는"]));
-    await each("2 누른 자리의 빛", () => grab(A, "b8tap", "*", 0, ["#ik button", "본인", true]), () => grab(B, "tap-wash", "*", 0, ["main button", "본인", true]));
+    await each("2 누른 자리의 빛", () => grab(A, "b8tap", "*", 0, ["#ik button", "이전", true]), () => grab(B, "tap-wash", "*", 0, [".check-foot button, .check-foot a", "이전", true]));
+    // 이름 칸이 펼쳐지면 [다음] 대신 빈 이름 칸 뒤에서 빛이 숨쉰다
+    await each("2 이름 칸 뒤 숨쉬기", () => grab(A, "b8breath", "#ik .w117-f label"), () => grab(B, "glow-breath", ".who-form .ui-field"));
+    // 진짜로 누르고 있기 · 떼기: 대상 카드는 원문도 우리도 큰 빛 없이 22px 동그라미 자리만 바뀐다 (큰 원이 퍼지던 것)
+    const hold = async (p, sel, text) => {
+      const [x, y] = await p.evaluate(([s, t]) => { const e = window.__see(s, t); e.scrollIntoView({ block: "nearest" }); const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, [sel, text]);
+      const look = () => p.evaluate(([s, t]) => { const e = window.__see(s, t), a = getComputedStyle(e, "::after"); return { px: Math.round(parseFloat(a.width)), ring: a.opacity !== "0" && !/tap/.test(a.animationName), on: e.getAttribute("aria-pressed") }; }, [sel, text]);
+      const mouse = (type, buttons) => p.cdp("Input.dispatchMouseEvent", { type, x, y, button: "left", buttons, clickCount: 1 });
+      await mouse("mousePressed", 1); await wait(p, 60); const down = await look(); await mouse("mouseReleased", 0); await wait(p, 600); return JSON.stringify([down, await look()]);
+    };
+    { const o = await hold(A, "#ik button", "다른 분"), u = await hold(B, "main button", "다른 분"); if (o !== u || !u.includes('"px":22')) bad(`2 대상 카드 누르고 떼기 :: ${o} → ${u}`); else console.log("OK   2 대상 카드 누르고 떼기 :: " + u); }
     await hit("main button", "본인"); await wait(B, 200); await hit(".check-foot button", "다음"); await h1("생년월일"); await B.fill("main input[inputmode=numeric]", "19900501"); await wait(B, 200); await hit(".check-foot button", "다음"); await h1("기본정보");
+    // 우리는 '여자'가 처음부터 골라져 있어(사용자 결정 2026-12-30) 빛이 키 칸에 있다 — 원문도 성별을 고른 뒤와 견준다
+    await each("2 키 칸 뒤 숨쉬기", async () => { await A.evaluate(() => { S.ik.sex = "여"; S.ik.step = IKI("basic"); renderIntake(); }); return grab(A, "b8breath", "#ik .k-main *:not(button)"); }, () => grab(B, "glow-breath", ".check-hw"));
     await hit("main button", "남자"); const hw = await B.evaluate(() => { const l = [...document.querySelectorAll("main .check-hw-input")]; l.forEach((e, i) => (e.id = "hw" + i)); return l.length; });
     for (let i = 0; i < hw; i++) await B.fill("#hw" + i, ["170", "65"][i]); await wait(B, 200); await hit(".check-foot button", "다음"); await wait(B, 500);
+    // '무엇부터 이야기할까요?'의 문 두 개에는 원문도 숨쉬는 빛 · 누른 빛이 보이지 않는다
+    { await A.evaluate(() => { S.ik.step = IKI("goal"); renderIntake(); }); await wait(A, 700);
+      const lit = (p, sel) => p.evaluate((sel) => { const e = window.__see(sel); e.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })); return document.getAnimations().filter((a) => a.animationName && a.effect.target && e.contains(a.effect.target)).map((a) => a.animationName); }, sel);
+      const o = await lit(A, "#ik .d89"), u = await lit(B, ".check-door-btn"); if (o.length || u.length) bad(`2 문 두 개 :: ${o} → ${u}`); else console.log("OK   2 문 두 개 :: 둘 다 빛 없음"); }
     await B.evaluate(() => { const e = window.__see("main button", "어디가 아프신가요"); if (e) e.click(); }); await wait(B, 300);
     if (!(await B.evaluate(() => !!document.querySelector('main .fig-part[role="button"]')))) { await hit(".check-foot button", "다음"); }
     await B.waitForSelector('main .fig-part[role="button"]', { timeout: 8000 });

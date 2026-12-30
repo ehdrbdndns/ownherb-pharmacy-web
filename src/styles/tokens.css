@@ -43,6 +43,13 @@
   --color-alert-fill: #C2412D; /* 꼭 채워야 하는 칸의 '!' · 고리 조각 (원문 v13.69R 마지막 확인) */
   --color-ring-empty: #5B6B7A; /* 고리 빈 조각 · 안내 줄 자물쇠 */
   --color-ring-in: #DCE8EE2E; /* 고리 빈 조각 안쪽 */
+  /* 하루 시계 칸 — 잠 · 식사 · 커피와 차 · 불편한 때 · 빈 칸 (원문 v13.69R이 그린 값 N:59698) */
+  --color-slider-line: #DCE8EE33; /* 수면 시간 막대 테두리 · 손잡이 둘레 */
+  --color-clock-sleep: #6F96FF;
+  --color-clock-meal: #FFC93C;
+  --color-clock-coffee: #B5652E;
+  --color-clock-bad: #8695A3;
+  --color-clock-empty: #FFFFFF12;
   --color-skeleton: #25456E;
 
   /* 은은한 빛 — 원문 v13.69R 값 그대로 (tokens.ts glow, docs/style-colors.md). 단추 안 빛은 숨쉰다 (motion.css).
@@ -133,7 +140,13 @@
   --exact-form-title: 83px; /* 연결: 머리 줄 ↔ 제목 */
   --exact-cons-title: 11px; /* 동의: 머리 줄 ↔ 제목 */
   --exact-cons-row: 77px; /* 동의 항목 줄 */
+  --exact-cons-knob: 18px; /* 선택 동의: 스위치 동그라미 · 줄 끝 › */
   --exact-dot-at: 5px; /* 고른 칸 동그라미 자리 */
+  --exact-sl-rail-top: 15px; /* 수면 시간 막대: 막대 자리 · 두께 · 손잡이 자리 · 눈금 (원문 :36506) */
+  --exact-sl-rail: 10px;
+  --exact-sl-knob-top: 6px;
+  --exact-sl-tick: 2px;
+  --exact-sl-ring: 3px;
   --exact-goal-ring: 5px; /* 고른 분야 동그라미 안쪽 테 */
   --exact-dot-check: 11px; /* 동그라미 속 ✓ */
   --exact-who-ring: 22px; /* 대상 카드 동그라미 */
@@ -147,6 +160,7 @@
   --exact-rv-mark: 22px; /* 칸 오른쪽 위 · '빈 칸' 앞 동그라미 */
   --exact-rv-icon: 30px;
   --exact-rv-pad: 10px;
+  --exact-sym-gap: 22px; /* 증상 고르기: 찾기 ↔ 자주 고르는 증상 ↔ 묶음 아래 */
   --exact-rv-line: 6px; /* 그림 ↔ 이름 ↔ 값 */
   --exact-sent-pad-top: 18px;
   --exact-sent-line-top: 26px; /* 단계 사이 점선 */
@@ -241,6 +255,7 @@
   --motion-part-on: 2.4s ease-in-out;
   --part-glow: drop-shadow(0 0 5px rgba(36, 105, 121, 0.55));
   --part-glow-on: drop-shadow(0 0 4px rgba(36, 105, 121, 0.45));
+  --next-glow: radial-gradient(circle, rgba(97, 164, 176, 0.3) 0%, rgba(97, 164, 176, 0.12) 38%, rgba(97, 164, 176, 0) 70%); /* 지금 채울 곳 뒤 (b8glow) */
   --tap-wash: radial-gradient(circle, rgba(159, 207, 216, 0.42) 0%, rgba(97, 164, 176, 0.16) 40%, rgba(97, 164, 176, 0) 68%);
   --gleam-size: 38% 1px;
   --gleam: linear-gradient(90deg, #9FCFD800, #BEE0E7F2, #9FCFD800);

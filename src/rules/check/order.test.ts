@@ -13,7 +13,7 @@ const ids = (c: CheckContext, steps?: StepDef[]) => checkScreens(c, steps).map((
 const ADULT: Partial<CheckAnswers> = { birth: "19900501", sex: "남", height: 174, weight: 72, start: "body" };
 const full = { since: 2, days: 3, intensity: 7 };
 /** 1순위 고민 뒤 ~ 확인 앞: 하루 시계 · 생활 4화면 · 건강 · 안전 (#110) */
-const TAIL = ["clock", "clock:meal", "clock:caf", "clock:bad", "life:a", "life:b", "life:b2", "life:c", "life:d", "dx", "safety"];
+const TAIL = ["clock", "clock:meal", "clock:caf", "clock:bad", "life:a", "life:b", "life:c", "life:d", "dx", "safety"];
 /** 건강 · 질병 · 안전 7문항을 다 답한 답 (만 36세) */
 const HEALTHY = setAllNo({ answers: setDx(newAnswers(), "없음"), age: 36, sex: "여" }).health;
 
@@ -105,10 +105,14 @@ describe("다음으로 가기 (답해야 다음)", () => {
   it("증상 자세히 머리 · 막힘 안내는 원문 b81 ask (:22186-22193)", () => {
     const c = ctx({ ...ADULT, body: { none: false, regions: [0], picks: { "0.0.0": {}, "0.0.1": {} } } });
     const s = checkScreens(c).filter((x) => x.step === "deep");
-    expect(s.map((x) => x.eyebrow)).toEqual(["머리 · 얼굴 · 증상 1 / 2", "머리 · 얼굴 · 증상 2 / 2"]);
+    // 원문대로 제목은 몸 그림 그대로, 아래 줄에 증상 이름 (사용자 결정(2026-12-30))
+    expect(s.map((x) => x.sub)).toEqual([
+      { name: "두통", count: "머리 · 얼굴 · 증상 1 / 2" },
+      { name: "편두통(한쪽 머리)", count: "머리 · 얼굴 · 증상 2 / 2" },
+    ]);
     expect(canNext(c, "deep:0.0.0")).toEqual({ ok: false, reason: "지난 7일 중 며칠 있었는지 골라 주세요" });
     expect(canNext(ctx({ ...ADULT, body: { none: false, regions: [0], picks: { "0.0.0": { days: 2 }, "0.0.1": {} } } }), "deep:0.0.0")).toEqual({ ok: false, reason: "얼마나 불편한지 1~10에서 골라 주세요" });
-    expect(s[0]).toMatchObject({ title: "‘두통’ 증상은 어느 정도인가요?", region: 0 }); // 분야 체크 증상과 같은 꼴 (사용자 결정 2026-12-21)
+    expect(s[0]).toMatchObject({ title: "어디가 불편하세요?", region: 0 });
   });
 
   it("증상 자세히는 답해야 다음: 며칠 1~4 · 강도 1~10 — 언제부터는 막지 않는다 (원문 must :55979)", () => {
@@ -228,17 +232,17 @@ describe("체크 순서 — 하루 시계 · 생활 4화면 · 건강 · 안전 
 
   it("1순위 고민 뒤: 하루 시계 → 생활 4화면 → 건강 · 질병 → 안전 7문항 → 확인 (하루 시계는 생활 앞)", () => {
     const s = ids(ctx({ ...ADULT, body: oneSym }));
-    expect(s.slice(s.indexOf("deep:0.0.0") + 1)).toEqual(["more", "map", "clock", "clock:meal", "clock:caf", "clock:bad", "life:a", "life:b", "life:b2", "life:c", "life:d", "dx", "safety", "review"]);
+    expect(s.slice(s.indexOf("deep:0.0.0") + 1)).toEqual(["more", "map", "clock", "clock:meal", "clock:caf", "clock:bad", "life:a", "life:b", "life:c", "life:d", "dx", "safety", "review"]);
   });
 
   it("'불편한 곳 없어요'여도 하루 시계 · 생활 · 건강 · 안전은 묻는다", () => {
     const s = ids(ctx({ ...ADULT, body: { none: true, regions: [], picks: {} } }));
-    expect(s.slice(s.indexOf("body") + 1)).toEqual(["clock", "clock:meal", "clock:caf", "clock:bad", "life:a", "life:b", "life:b2", "life:c", "life:d", "dx", "safety", "review"]);
+    expect(s.slice(s.indexOf("body") + 1)).toEqual(["clock", "clock:meal", "clock:caf", "clock:bad", "life:a", "life:b", "life:c", "life:d", "dx", "safety", "review"]);
   });
 
   it("하루 시계 · 생활 화면은 비워 둬도 넘어간다 (빈 칸은 상담 때 한약사가 여쭤봄)", () => {
     const c = ctx({ ...ADULT, body: oneSym });
-    for (const id of ["clock", "life:a", "life:b", "life:b2", "life:c", "life:d"]) expect(canNext(c, id).ok).toBe(true);
+    for (const id of ["clock", "life:a", "life:b", "life:c", "life:d"]) expect(canNext(c, id).ok).toBe(true);
   });
 
   it("건강 · 질병은 질환(또는 '없음')을 골라야 다음, 안전 문항은 모두 답해야 다음", () => {
@@ -361,8 +365,8 @@ describe("제목 · 도움말 — 원문 최종 휴대폰 화면 (#135 2차 다�
 
   it("부위 화면 · 생활 b · c: 원문 최종 화면에 그려지지 않는 도움말은 없다", () => {
     const c = ctx({ ...ADULT, body: { none: false, regions: [0], picks: {} } });
-    expect(scr(c, "region:0").lead).toBe("있는 증상을 모두 골라 주세요"); // 부위 화면은 안내 한 줄 (사용자 결정 2026-12-21)
-    expect(scr(c, "region:0")).toMatchObject({ title: "어떤 증상이 있나요?", eyebrow: "머리 · 얼굴 · 부위 1 / 1" });
+    expect(scr(c, "region:0").lead).toBeUndefined();
+    expect(scr(c, "region:0")).toMatchObject({ title: "어디가 불편하세요?", sub: { name: "머리 · 얼굴", count: "부위 1 / 1" } });
     expect(scr(c, "life:b").lead).toBeUndefined();
     expect(scr(c, "life:c").lead).toBeUndefined();
     expect(scr(c, "life:a").lead).toBe("평소 모습에 가장 가까운 것을 골라 주세요.");
@@ -375,13 +379,13 @@ describe("제목 · 도움말 — 원문 최종 휴대폰 화면 (#135 2차 다�
     expect(s.eyebrow).toBe("생리 · 임신 · 수유");
   });
 
-  it("고른 증상 자세히: 한 증상에 한 화면 (원문 L1 pdeep :32807) — 제목은 증상 이름 · 머리 '분야 · 증상 i / n' (사용자 결정 2026-12-21)", () => {
+  it("고른 증상 자세히: 한 증상에 한 화면 (원문 L1 pdeep :32807) — 제목 '고른 증상 자세히' · 아래에 고른 칸 이름 · 분야 · 번호 (사용자 결정(2026-12-30))", () => {
     const c = ctx({ ...GOAL, body: { none: true, regions: [], picks: { "2.3.0": { fromGoalCheck: true }, "2.3.3": { fromGoalCheck: true } } } });
     const deep = checkScreens(c).filter((x) => x.unit === "goal-check" && x.step !== "goal-check");
     expect(deep.map((x) => x.id)).toEqual(["deep:2.3.0", "deep:2.3.3"]);
-    expect(deep[0].title).toBe("‘식후 더부룩’ 증상은 어느 정도인가요?");
-    expect(deep[0].eyebrow).toBe("소화·숙취 · 증상 1 / 2");
-    expect(deep[0].lead).toBe("앞에서 고르신 증상을 조금 더 여쭤볼게요."); // 무슨 설문인지 알게 (사용자 결정 2026-12-21)
+    expect(deep[0].title).toBe("고른 증상 자세히");
+    expect(deep[0].sub).toMatchObject({ name: "식후 더부룩함", goal: "소화·숙취", at: [1, 2] });
+    expect(deep[1].sub).toMatchObject({ name: "신물이 올라옴", at: [2, 2] }); // 갈래로 고른 것은 증상 이름
     // 답해야 다음: 며칠 · 얼마나 (언제부터는 막지 않음 — 원문 must :55979)
     expect(canNext(c, "deep:2.3.0")).toEqual({ ok: false, reason: "지난 7일 중 며칠 있었는지 골라 주세요" });
     const d = ctx({ ...GOAL, body: { none: true, regions: [], picks: { "2.3.0": { fromGoalCheck: true, days: 2 } } } });
@@ -393,9 +397,10 @@ describe("제목 · 도움말 — 원문 최종 휴대폰 화면 (#135 2차 다�
 
 describe("분야 추가 확인 · 증상 화면 배치 (사용자 결정 2026-12-21)", () => {
   const G: Partial<CheckAnswers> = { birth: "19900501", sex: "여", height: 162, weight: 56, start: "goal", goal: "소화" };
-  it("분야 추가 확인: 윗줄 '분야 추가 확인' · 큰 제목은 고른 분야", () => {
+  it("분야 추가 확인: 제목은 '분야 추가 확인' (원문 ik-chk · 사용자 결정(2026-12-30))", () => {
     const s = checkScreens(ctx({ ...G, body: { none: true, regions: [], picks: {} } })).find((x) => x.step === "goal-check")!;
-    expect(s).toMatchObject({ title: "소화·숙취", eyebrow: "분야 추가 확인" });
+    expect(s).toMatchObject({ title: "분야 추가 확인" });
+    expect(s.eyebrow).toBeUndefined();
   });
   it("넷째 질문(추위 · 더위 방향 · 대변 모양)은 같은 증상의 다음 화면 — 윗줄 · 제목은 그대로", () => {
     for (const id of [COLD_HOT, BOWEL]) {
@@ -403,7 +408,7 @@ describe("분야 추가 확인 · 증상 화면 배치 (사용자 결정 2026-12
       const deep = checkScreens(c).filter((x) => x.step === "deep");
       expect(deep.map((x) => x.id)).toEqual([`deep:${id}`, `deep:${id}:more`]);
       expect(deep[1].title).toBe(deep[0].title);
-      expect(deep[1].eyebrow).toBe(deep[0].eyebrow);
+      expect(deep[1].sub).toEqual(deep[0].sub);
       expect(canNext(c, `deep:${id}`).ok).toBe(true);
       expect(canNext(c, `deep:${id}:more`).ok).toBe(false);
     }

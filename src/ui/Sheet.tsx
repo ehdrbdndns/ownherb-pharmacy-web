@@ -9,9 +9,11 @@ export interface SheetProps {
   onClose: () => void;
   /** 단추 · 내용 */
   children: ReactNode;
+  /** 주면 서랍 꼴 (원문 DS.drawer): 제목 줄에 ✕ · 가운데만 스크롤 · 이 단추는 바닥에 붙음 · 아래에서 미끄러져 올라옴 */
+  foot?: ReactNode;
 }
 
-export function Sheet({ title, text, onClose, children }: SheetProps) {
+export function Sheet({ title, text, onClose, children, foot }: SheetProps) {
   const id = useId();
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -20,17 +22,40 @@ export function Sheet({ title, text, onClose, children }: SheetProps) {
     document.addEventListener("keydown", key);
     return () => document.removeEventListener("keydown", key);
   }, [onClose]);
+  const lead = text && (
+    <p id={`${id}-d`} className="ui-sheet-text">
+      {text}
+    </p>
+  );
+  if (foot)
+    return (
+      <div className="ui-sheet ui-sheet--drawer" onClick={(e) => e.target === e.currentTarget && onClose()}>
+        <div className="ui-sheet-box" role="dialog" aria-modal="true" aria-labelledby={`${id}-t`} aria-describedby={text ? `${id}-d` : undefined}>
+          <header className="ui-sheet-head">
+            <h2 id={`${id}-t`} className="ui-sheet-title">
+              {title}
+            </h2>
+            <button type="button" className="ui-sheet-x" aria-label="닫기" onClick={onClose}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </button>
+          </header>
+          <div className="ui-sheet-body">
+            {lead}
+            {children}
+          </div>
+          <div className="ui-sheet-foot">{foot}</div>
+        </div>
+      </div>
+    );
   return (
     <div className="ui-sheet" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="ui-sheet-box" role="dialog" aria-modal="true" aria-labelledby={`${id}-t`} aria-describedby={text ? `${id}-d` : undefined}>
         <h2 id={`${id}-t`} className="ui-sheet-title">
           {title}
         </h2>
-        {text && (
-          <p id={`${id}-d`} className="ui-sheet-text">
-            {text}
-          </p>
-        )}
+        {lead}
         {children}
       </div>
     </div>

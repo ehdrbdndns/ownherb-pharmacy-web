@@ -157,7 +157,8 @@ describe("움직임 · 깜빡임", () => {
     expect(M).toMatch(/@keyframes glow-breath \{\s*0%,\s*100% \{\s*opacity: 0\.55;\s*\}\s*50% \{\s*opacity: 1;/);
     const endless = [...M.matchAll(/([^{}]+)\{([^{}]*infinite[^{}]*)\}/g)].map((m) => m[1].trim());
     expect(endless).toEqual([
-      ".check .ui-btn--primary.ui-btn--block:not(:disabled)::before",
+      ".check .ui-btn--primary.ui-btn--block:not(:disabled)::before,\n.ui-sheet-foot > .ui-btn--primary:not(:disabled)::before",
+      "[data-next]::before", // 지금 채울 곳 (b8glow)
       '.fig-part[role="button"]:not(.is-on, .is-hot) path',
       '.fig-part[role="button"].is-on path',
     ]);

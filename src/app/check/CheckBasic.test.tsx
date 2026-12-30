@@ -52,16 +52,25 @@ describe("기본정보 — 원문 한 화면 (작성 · 생년월일 · 나이 �
     expect(screen.getByText("kg")).toBeInTheDocument();
   });
 
-  it("키 · 몸무게를 적기 전에는 [다음]이 막힌다 — '키와 몸무게를 적어 주세요' → '성별을 골라 주세요'", async () => {
+  it("키 · 몸무게를 적기 전에는 [다음]이 막힌다 — 성별은 처음부터 '여자'가 골라져 있다 (사용자 결정 2026-12-30)", async () => {
     const { user } = await at("basic");
     expect(await h1("기본정보")).toBeInTheDocument();
     expect(next()).toBeDisabled();
     expect(screen.getByText("키와 몸무게를 적어 주세요")).toBeInTheDocument();
     await user.type(field(/^키/), "162");
     await user.type(field(/^몸무게/), "55.5");
-    expect(screen.getByText("성별을 골라 주세요")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "여자" }));
+    expect(screen.getByRole("button", { name: "여자" })).toHaveAttribute("aria-pressed", "true");
     expect(next()).toBeEnabled();
+    await user.click(screen.getByRole("button", { name: "남자" }));
+    expect(screen.getByRole("button", { name: "여자" })).toHaveAttribute("aria-pressed", "false");
+    expect(next()).toBeEnabled();
+  });
+
+  it("이미 '남자'를 고른 사람은 그대로 남자", async () => {
+    await at("basic", { sex: "남" });
+    expect(await h1("기본정보")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "남자" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "여자" })).toHaveAttribute("aria-pressed", "false");
   });
 
   it("범위 밖이면 원문 문구 '키를 다시 확인해 주세요 · 120~220cm' · 만 13세 미만은 범위가 따로", async () => {

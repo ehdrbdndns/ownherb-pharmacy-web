@@ -42,7 +42,9 @@ describe("분야 추가 질문 — 어떤 질문을 묻나", () => {
 
 describe("분야 추가 질문 — 체크 칸을 대신한다 (원문 CHK_FROM)", () => {
   it("소화 '찬 음식을 먹은 뒤 변화': 칸은 숨기고, 더부룩함 · 설사면 칸을 켠다 · 변화 없음이면 끈다", () => {
-    expect([...goalQCellKeys(goalQsFor({ age: 36, sex: "여" }, A("소화")))]).toEqual(["dg.coldfood"]);
+    expect([...goalQCellKeys({ age: 36, sex: "여" }, A("소화"))]).toEqual(["dg.coldfood"]);
+    // 생리 문항을 따로 묻는 나이: 질문도 체크 칸도 없다 (원문 :29444 · 사용자 결정(2026-12-30))
+    expect([...goalQCellKeys({ age: 36, sex: "여" }, A("여성"))]).toEqual(expect.arrayContaining(["fm.cycle", "fm.heavy", "fm.light"]));
     const on = setGoalQ(A("소화"), "dgCold", 1);
     expect(cellOn(on, cell("dg.coldfood"))).toBe(true);
     expect(cellOn(setGoalQ(on, "dgCold", 0), cell("dg.coldfood"))).toBe(false);

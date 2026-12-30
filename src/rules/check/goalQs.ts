@@ -83,11 +83,11 @@ export const GOAL_QS: GoalQ[] = [
   { id: "mlAlc", goal: "남성", q: "음주·흡연", options: ALC, hide: (a) => lifeNum(a, "alc") != null },
   { id: "mlRecov", goal: "남성", q: "운동 후 회복 시간", options: ["당일", "1~2일", "3일 이상"], cells: [["ml.recovery", (v) => v >= 1]] },
   { id: "mlUro", goal: "남성", q: "비뇨기과 진료 여부", options: ["없음", "진료함", "치료 중"] },
-  // 이너뷰티 (:2769 · 물·커피 → 하루 물 섭취량 :24922)
+  // 이너뷰티 (:2769 · 물·커피 → 하루 물 섭취량 :24922) — 생리 주기와 트러블 관계는 생리 문항을 따로 묻는 나이에는 뺀다 (원문 v13.69R :29444)
   { id: "btArea", goal: "뷰티", q: "피부 고민 부위·시기", options: ["얼굴 전체", "T존", "볼 · 턱", "생리 전후만"] },
   { id: "btWater", goal: "뷰티", q: "하루 물 섭취량", options: ["2컵 이하", "3~5컵", "6~8컵", "9컵 이상 (1컵 200mL)"] },
   { id: "btStool", goal: "뷰티", q: "대변 형태", options: STOOL, hide: (a) => lifeNum(a, "stool4") != null },
-  { id: "btMens", goal: "뷰티", q: "생리 주기와 트러블 관계", options: ["관계 없음", "생리 전후 심해짐", "해당 없음"], fem: true, hide: mensNone, cells: [["bt.mens", (v) => v === 1]] },
+  { id: "btMens", goal: "뷰티", q: "생리 주기와 트러블 관계", options: ["관계 없음", "생리 전후 심해짐", "해당 없음"], fem: true, noPreg: true, hide: mensNone, cells: [["bt.mens", (v) => v === 1]] },
   // 소화·숙취 (:2770)
   { id: "digestWhen", goal: "소화", q: "불편한 시점(공복·식후)", options: ["공복", "식후 바로", "식후 2시간 이후", "일정하지 않음"] },
   { id: "dgStool", goal: "소화", q: "대변 횟수와 형태", options: STOOL, hide: (a) => lifeNum(a, "stool4") != null },
@@ -123,8 +123,11 @@ export interface GoalQFacts {
 export const goalQsFor = (f: GoalQFacts, a: CheckAnswers): GoalQ[] =>
   GOAL_QS.filter((x) => x.goal === a.goal && (!x.fem || f.sex === "여") && !(x.noPreg && pregAsk(f.age, f.sex)) && !x.hide?.(a));
 
-/** 지금 물으니 화면에서 숨기는 체크 칸 이름표 */
-export const goalQCellKeys = (qs: GoalQ[]): Set<string> => new Set(qs.flatMap((x) => (x.cells ?? []).map(([k]) => k)));
+/** 화면에서 숨기는 체크 칸 이름표: 지금 질문으로 묻는 칸 + 생리 문항에서 따로 묻는 칸(원문 :29444 · 사용자 결정(2026-12-30)) */
+export const goalQCellKeys = (f: GoalQFacts, a: CheckAnswers): Set<string> => {
+  const elsewhere = pregAsk(f.age, f.sex) ? GOAL_QS.filter((x) => x.goal === a.goal && x.noPreg) : [];
+  return new Set([...goalQsFor(f, a), ...elsewhere].flatMap((x) => (x.cells ?? []).map(([k]) => k)));
+};
 
 /** 마지막 확인 칸에 붙일 '질문: 답' (지금 분야 · 지금 묻는 것만) */
 export function goalQText(f: GoalQFacts, a: CheckAnswers): string[] {
@@ -141,3 +144,7 @@ export function goalQText(f: GoalQFacts, a: CheckAnswers): string[] {
     return v == null || x.options[v] == null ? [] : [`${name}: ${x.options[v]}`];
   });
 }
+
+/** 보기 [번호, 글] — 남자에게는 생리 보기를 뺀다 (원문 :28692). 번호는 그대로 */
+export const goalQOptions = (x: GoalQ, sex: CheckSex | null): [number, string][] =>
+  x.options.map((t, i): [number, string] => [i, t]).filter(([, t]) => sex === "여" || !t.includes("생리"));

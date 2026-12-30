@@ -116,14 +116,16 @@ button {
   pointer-events: none;
 }
 
-.check .ui-btn--primary.ui-btn--block {
+.check .ui-btn--primary.ui-btn--block,
+.ui-sheet-foot > .ui-btn--primary {
   position: relative;
   isolation: isolate;
   container-type: inline-size; /* 번짐 반지름이 칸 너비를 따라가게 (tokens.css --glow-button) */
 }
 
 /* 번짐 상자 = 칸과 같은 크기: 번짐은 칸 안에서 끝나고 칸 밖으로 넘치지 않는다 */
-.check .ui-btn--primary.ui-btn--block::before {
+.check .ui-btn--primary.ui-btn--block::before,
+.ui-sheet-foot > .ui-btn--primary::before {
   content: "";
   position: absolute;
   inset: 0;

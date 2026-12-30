@@ -54,8 +54,9 @@ export function MainNav() {
   );
 }
 
-/** 원문은 휴대폰 안의 단추 모두 — 단추 모양 링크도 같이 */
-const tap = tapGlow("button, a.ui-btn, a.home-check");
+/** 원문은 휴대폰 안의 단추 모두 — 원문에서 단추인 링크 · 탭 · 체크 줄도 같이. 원문에도 없는 곳: 숨쉬는 빛이 있는 켜진 주 단추 ·
+ *  오른쪽 동그라미가 있는 대상 카드(who.css) · '무엇부터 이야기할까요?'의 문 두 개 */
+const tap = tapGlow("button:not(.check .ui-btn--primary.ui-btn--block, .ui-sheet-foot > .ui-btn--primary, .who-card, .check-door-btn), a:not(.logo), .ui-check");
 
 /**
  * 틀 하나로 두 모양을 그린다: tabs = 탭 틀(아래 탭 · 왼쪽 메뉴), 아니면 탭 없는 온보딩 틀(Frame.tsx).

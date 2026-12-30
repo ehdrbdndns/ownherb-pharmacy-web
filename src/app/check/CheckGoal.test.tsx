@@ -41,7 +41,7 @@ async function throughHealth(user: UserEvent) {
   await user.selectOptions(screen.getByRole("combobox", { name: "잠드는 시각" }), "23");
   await user.selectOptions(screen.getByRole("combobox", { name: "일어나는 시각" }), "7");
   for (let i = 0; i < 4; i++) await user.click(next());
-  for (const t of ["식사 · 소변", "평소 잠은 어떤가요?", "운동과 스트레스는 어느 정도인가요?", "술 · 담배 · 최근 변화", "평소 몸의 경향"]) {
+  for (const t of ["식사 · 소변", "수면 · 운동 · 스트레스", "술 · 담배 · 최근 변화", "평소 몸의 경향"]) {
     expect(await h1(t)).toBeInTheDocument();
     await user.click(next());
   }
@@ -92,11 +92,9 @@ describe("상담 전 체크 — 고민 분야로 시작", () => {
     await user.click(screen.getByRole("button", { name: /소화·숙취/ }));
     await user.click(next());
 
-    // 분야 체크 (원문 g06 꼴 · 사용자 결정 2026-12-18 · 2026-12-21): 윗줄 '분야 추가 확인' · 큰 제목은 고른 분야 · '[분야]' 본문 제목과 '여기를 선택해 주세요' 꼬리표 없음 · 건너뛰기는 아래 띠 바로 위
-    expect(await h1("소화·숙취")).toBeInTheDocument();
-    expect(screen.getByText("분야 추가 확인")).toHaveClass("check-eyebrow");
-    expect(screen.getByRole("heading", { level: 1 })).toHaveClass("check-title--display");
-    expect(screen.queryByText("[소화·숙취]")).toBeNull();
+    // 분야 체크 (원문 g06 꼴 · 사용자 결정(2026-12-30)): 제목 '분야 추가 확인' · 본문 제목 '[분야]' · '여기를 선택해 주세요' 꼬리표 없음 · 건너뛰기는 아래 띠 바로 위
+    expect(await h1("분야 추가 확인")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "[소화·숙취]" })).toBeInTheDocument();
     expect(screen.queryByText("여기를 선택해 주세요")).toBeNull();
     expect(document.querySelector(".check-foot .check-skip + .check-strip")).not.toBeNull();
     await user.click(screen.getByRole("button", { name: "식후 더부룩함" }));
@@ -119,10 +117,8 @@ describe("상담 전 체크 — 고민 분야로 시작", () => {
     await user.click(within(when).getByRole("button", { name: "식후 바로" }));
     await user.click(next());
 
-    // 고른 증상 자세히: 한 증상에 한 화면 — 제목은 증상 이름(크게), 머리 '분야 · 증상 i / n' (원문 L1 pdeep :32807 · 사용자 결정 2026-12-21)
-    expect(await h1("‘식후 더부룩’ 증상은 어느 정도인가요?")).toBeInTheDocument();
-    expect(screen.getByText("소화·숙취 · 증상 1 / 2")).toBeInTheDocument();
-    expect(screen.queryByRole("heading", { level: 1, name: "고른 증상 자세히" })).toBeNull(); // 제목은 '증상, 어느 정도인가요?' (사용자 결정 2026-12-21)
+    // 고른 증상 자세히: 한 증상에 한 화면 — 제목 그대로, 아래에 고른 칸 이름 · 분야 · 번호 (원문 L1 pdeep · 사용자 결정(2026-12-30))
+    expect(await h1("고른 증상 자세히")).toHaveAccessibleDescription("식후 더부룩함 소화·숙취 1 / 2");
     // 건너뛰기 줄은 가운데 [추가 질문 모두 건너뛰기] 단추 하나 (이름 · 사용자 결정 2026-12-21 — '이 단계'는 지금 화면만으로 읽힘) — 원문 pro56의 '더 자세히 · 건너뛰어도…' 글은 뺀다 (사용자 결정 2026-12-21)
     expect(screen.queryByText(/건너뛰어도 상담 때 한약사와 해요/)).toBeNull();
     expect(document.querySelector(".check-skip")?.children).toHaveLength(1);
@@ -131,16 +127,15 @@ describe("상담 전 체크 — 고민 분야로 시작", () => {
     // 세 질문이 한 화면에: 언제부터 · 며칠 · 얼마나
     // 번호 없음 · 막지 않는 '언제부터'는 '(선택)' · 증상 이름은 큰 제목 (사용자 결정 2026-12-21)
     expect(screen.getByRole("group", { name: /^언제부터\s*\(선택\)$/ })).toBeInTheDocument();
-    expect(screen.getByRole("group", { name: "지난 7일 중 며칠 있었나요? (대략이면 돼요)" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "지난 7일 중 며칠 있었나요? 대략이면 돼요" })).toBeInTheDocument();
     expect(screen.getByRole("group", { name: /^얼마나 불편했나요/ })).toBeInTheDocument();
-    expect(screen.getByText("앞에서 고르신 증상을 조금 더 여쭤볼게요.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "남은 증상 2개 건너뛰기" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "1달 안" }));
     await user.click(screen.getByRole("button", { name: "3~4일" }));
     await user.click(screen.getByRole("button", { name: "4" }));
     await user.click(next());
-    expect(await h1("‘신물이 올라옴’ 증상은 어느 정도인가요?")).toBeInTheDocument();
-    expect(screen.getByText("소화·숙취 · 증상 2 / 2")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 2, name: "신물이 올라옴" })).toBeInTheDocument();
+    expect(await h1("고른 증상 자세히")).toHaveAccessibleDescription("신물이 올라옴 소화·숙취 2 / 2");
     await user.click(screen.getByRole("button", { name: "1주 안" }));
     await user.click(screen.getByRole("button", { name: "매일" }));
     await user.click(screen.getByRole("button", { name: "8" }));
@@ -226,15 +221,15 @@ describe("상담 전 체크 — 고민 분야로 시작", () => {
     expect(await h1("그 밖에 불편한 곳")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /마음/ }));
     await user.click(next());
-    expect(await screen.findByText(/^마음 · 부위 \d+ \/ \d+$/)).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 2, name: "마음" })).toBeInTheDocument();
     // 분야 체크로 고른 '쉽게 예민해짐'은 이 부위 화면에서도 고른 것으로 보인다 (다시 누르면 분야 체크에서도 빠진다)
     await user.click(screen.getAllByRole("button", { name: "자고 일어나도 피곤" })[0]);
     await user.click(next());
     // 직접 고른 증상은 몸 그림 쪽 자세히에서만 묻는다
-    expect(await h1("‘자고 일어나도 피곤’ 증상은 어느 정도인가요?")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 2, name: "자고 일어나도 피곤" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /건너뛰기$/ })).toBeNull(); // 건너뛰기는 분야 추가 확인 증상에만
     for (let i = 0; i < 4; i++) await user.click(screen.getByRole("button", { name: "이전" })); // 마음 → 그 밖에 → 자세히(한 화면) → 분야 추가 확인
-    expect(await h1("수면·스트레스")).toBeInTheDocument();
+    expect(await h1("분야 추가 확인")).toBeInTheDocument();
     pressed("자고 일어나도 피곤함"); // 몸 그림에서 고른 증상이 분야 체크에도 켜짐 (반대 방향)
     pressed("쉽게 예민해짐");
   });
@@ -285,13 +280,13 @@ describe("이 단계 건너뛰기 (원문 pro56Skip :20294 · :26850 — 분야 
     expect(await screen.findByRole("group", { name: "고민 분야" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /소화·숙취/ }));
     await user.click(next());
-    expect(await h1("소화·숙취")).toBeInTheDocument();
+    expect(await h1("분야 추가 확인")).toBeInTheDocument();
     // 안내 문장은 뺀다 — 한 화면에 담기 위해 (사용자 결정 2026-12-21)
     expect(screen.queryByText(/고른 관심 분야에서만/)).toBeNull();
     expect(screen.getByRole("button", { name: "추가 질문 모두 건너뛰기" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "식후 더부룩함" }));
     await user.click(next());
-    expect(await h1("‘식후 더부룩’ 증상은 어느 정도인가요?")).toBeInTheDocument();
+    expect(await h1("고른 증상 자세히")).toBeInTheDocument();
     // 증상 화면에서는 넘어갈 것이 보이게 '남은 증상 n개' (사용자 결정 2026-12-21)
     await user.click(screen.getByRole("button", { name: "남은 증상 1개 건너뛰기" }));
     expect(await h1("그 밖에 불편한 곳")).toBeInTheDocument();
@@ -351,7 +346,7 @@ describe("생리 양 화면의 '생리 자세히' 줄 (원문 g6-more :36223)", 
 });
 
 describe("분야 추가 확인 — 스크롤 없이 화면 나누기 (사용자 결정 2026-12-21 · 원문 pageChk :35485)", () => {
-  it("한 화면에 안 들어가면 나누고 (진행은 맨 위 진행 줄 하나 — 나눈 화면마다 조금씩 차고, 화면 읽기는 '분야 질문 n / N'을 덧붙임) [다음] · [이전]은 이 단계 안에서 먼저 넘긴다. 뒤 단계에서 돌아오면 마지막 화면", async () => {
+  it("한 화면에 안 들어가면 나누고 (맨 위 진행 줄이 나눈 화면마다 조금씩 차고, 본문 위에 '분야 질문 n / N' 막대) [다음] · [이전]은 이 단계 안에서 먼저 넘긴다. 뒤 단계에서 돌아오면 마지막 화면", async () => {
     // 체크 칸 상자 260(줄 넷 × 60 + 머리 20) · 질문마다 300 — 창 768: 상자 + 질문 하나 | 질문 둘 | 질문 하나 → 3화면
     const rect = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
       const h = this.matches(".check-gchk-box") ? 260 : this.matches(".check-gchk-grid") ? 60 : this.hasAttribute("data-page-item") ? 300 : 0;
@@ -363,15 +358,15 @@ describe("분야 추가 확인 — 스크롤 없이 화면 나누기 (사용자 
       expect(await screen.findByRole("group", { name: "고민 분야" })).toBeInTheDocument();
       await user.click(screen.getByRole("button", { name: /소화·숙취/ }));
       await user.click(next());
-      expect(await h1("소화·숙취")).toBeInTheDocument();
+      expect(await h1("분야 추가 확인")).toBeInTheDocument();
       const bar = () => screen.getByRole("progressbar");
       const at = (t: string) => waitFor(() => expect(bar().getAttribute("aria-valuetext")).toMatch(new RegExp(` · 분야 질문 ${t}$`)));
       const now = () => Number(bar().getAttribute("aria-valuenow"));
       const legends = () => screen.queryAllByText(/^\d\. /).map((e) => e.textContent!.slice(0, 1));
 
       await at("1 / 3");
-      expect(screen.getByText("분야 추가 확인 · 1 / 3")).toBeInTheDocument(); // 윗줄에도 나눈 화면 번호 (증상 화면 '증상 i / n'과 같은 꼴)
-      expect(document.querySelector(".check-gsub")).toBeNull(); // 따로 된 '분야 질문' 막대는 없다
+      expect(screen.getByText("분야 질문 1 / 3")).toBeInTheDocument(); // 원문 .g3-sub 막대 (사용자 결정(2026-12-30))
+      expect(document.querySelectorAll(".check-gsteps i")).toHaveLength(3);
       const p1 = now();
       expect(screen.getByRole("button", { name: "식후 더부룩함" })).toBeInTheDocument();
       expect(legends()).toEqual(["1"]);
@@ -379,8 +374,8 @@ describe("분야 추가 확인 — 스크롤 없이 화면 나누기 (사용자 
       await user.click(next());
       await at("2 / 3");
       expect(now()).toBeGreaterThan(p1);
-      expect(screen.getByRole("heading", { level: 1, name: "소화·숙취" })).toBeInTheDocument();
-      expect(screen.getByText("분야 추가 확인 · 2 / 3")).toBeInTheDocument();
+      expect(screen.getByRole("heading", { level: 1, name: "분야 추가 확인" })).toBeInTheDocument();
+      expect(screen.getByText("분야 질문 2 / 3")).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: "식후 더부룩함" })).toBeNull();
       expect(legends()).toEqual(["2", "3"]);
 
@@ -392,13 +387,41 @@ describe("분야 추가 확인 — 스크롤 없이 화면 나누기 (사용자 
       await at("3 / 3");
       expect(legends()).toEqual(["4"]);
       await user.click(next());
-      await waitFor(() => expect(screen.queryByRole("heading", { level: 1, name: "소화·숙취" })).toBeNull());
+      await waitFor(() => expect(screen.queryByRole("heading", { level: 1, name: "분야 추가 확인" })).toBeNull());
 
       await user.click(screen.getByRole("button", { name: /이전/ }));
-      expect(await h1("소화·숙취")).toBeInTheDocument();
+      expect(await h1("분야 추가 확인")).toBeInTheDocument();
       await at("3 / 3");
     } finally {
       rect.mockRestore();
     }
+  });
+});
+
+describe("이너뷰티 체크 — 원문처럼 다섯 묶음 아홉 칸 (:15316 · 사용자 결정(2026-12-30))", () => {
+  const open = async (sex: "여" | "남") => {
+    const { user } = renderApp({ now: NOW, path: "/check", mock: await started("19900501", sex) });
+    await screen.findByRole("group", { name: "고민 분야" });
+    await user.click(screen.getByRole("button", { name: /이너뷰티/ }));
+    await user.click(next());
+    await h1("분야 추가 확인");
+  };
+  const names = (g: string) => within(screen.getByRole("group", { name: g })).getAllByRole("button").map((b) => b.textContent);
+
+  it("묶음 이름과 칸 · 생리 문항을 따로 묻는 나이의 여자에게는 '생리 주기와 트러블 관계'가 없다", async () => {
+    await open("여");
+    expect(names("안색·톤")).toEqual(["안색이 칙칙하거나 다크서클이 짙음", "얼굴이 쉽게 붉어짐"]);
+    expect(names("트러블·붉은기")).toEqual(["뾰루지·트러블이 잦음"]);
+    expect(names("건조·탄력")).toEqual(["피부가 건조하거나 탄력이 떨어짐 (오후 당김 포함)", "눈이 마름"]);
+    expect(names("장·붓기")).toEqual(["장이 불편함(변비·가스)", "아침 얼굴 붓기"]);
+    expect(names("모발·손톱")).toEqual(["머리카락이 가늘어짐·빠짐", "손톱이 잘 깨짐"]);
+    expect(names("1. 피부 고민 부위·시기")).toEqual(["얼굴 전체", "T존", "볼 · 턱", "생리 전후만"]);
+    expect(screen.queryByRole("group", { name: /트러블 관계/ })).toBeNull();
+    expect(screen.queryByText("화장이 잘 안 먹음")).toBeNull();
+  });
+
+  it("남자에게는 '생리 전후만' 보기가 없다 (원문 :28692)", async () => {
+    await open("남");
+    expect(names("1. 피부 고민 부위·시기")).toEqual(["얼굴 전체", "T존", "볼 · 턱"]);
   });
 });

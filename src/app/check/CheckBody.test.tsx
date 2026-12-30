@@ -93,7 +93,7 @@ describe("몸 그림 — 부위 고르기 (어디가 불편하세요?)", () => {
     expect(await h1("어디가 불편하세요?")).toBeInTheDocument();
     expect(row(/머리 · 얼굴/)).toHaveTextContent("1가지 답함");
     await user.click(row(/머리 · 얼굴/));
-    expect(await screen.findByText(/^머리 · 얼굴 · 부위 \d+ \/ \d+$/)).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 2, name: "머리 · 얼굴" })).toBeInTheDocument();
     expect(within(screen.getByRole("group", { name: "자주 고르는 증상" })).getByRole("button", { name: "두통" })).toHaveAttribute("aria-pressed", "true");
     expect((await api.check.draft())?.body).toMatchObject({ regions: [0], picks });
   });
@@ -102,7 +102,7 @@ describe("몸 그림 — 부위 고르기 (어디가 불편하세요?)", () => {
 describe("하루 중 언제 · 다른 부위는 어떠세요?", () => {
   it("증상 자세히는 한 화면 (하루 중 언제 없음 · 사용자 결정 2026-12-21) → 부위를 마치면 '다른 부위는 어떠세요?'", async () => {
     const { user, api } = renderApp({ now: NOW, path: "/check", mock: await seeded({ at: "deep:0.0.0", body: { none: false, regions: [0], picks: { "0.0.0": {} }, urgent: [], etc: {} } }) });
-    expect(await h1("‘두통’ 증상은 어느 정도인가요?")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 2, name: "두통" })).toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "하루 중 언제 · 여러 개" })).toBeNull();
     await user.click(screen.getByRole("button", { name: "1달 안" }));
     await user.click(screen.getByRole("button", { name: "3~4일" }));
@@ -126,7 +126,7 @@ describe("하루 중 언제 · 다른 부위는 어떠세요?", () => {
     expect(foot()).toHaveTextContent("1곳 더 고름 · 증상 고르기");
     expect(screen.getByRole("button", { name: "없어요 · 몸 그림 확인" })).toBeInTheDocument();
     await user.click(foot());
-    expect(await screen.findByText(/^마음 · 부위 \d+ \/ \d+$/)).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 2, name: "마음" })).toBeInTheDocument();
     await user.click(screen.getAllByRole("button", { name: "잠들기 어려움" })[0]);
     await user.click(foot());
     await user.click(screen.getByRole("button", { name: "1년 넘게" }));
@@ -138,7 +138,7 @@ describe("하루 중 언제 · 다른 부위는 어떠세요?", () => {
 
     // 답한 부위를 누르면 고치러 들어가고, 다시 여기로 돌아온다
     await user.click(row(/머리 · 얼굴/));
-    expect(await screen.findByText(/^머리 · 얼굴 · 부위 \d+ \/ \d+$/)).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 2, name: "머리 · 얼굴" })).toBeInTheDocument();
     await user.click(foot());
     await user.click(foot()); // 증상 자세히 한 화면
     expect(await screen.findByRole("heading", { level: 2, name: "다른 부위는 어떠세요?" })).toBeInTheDocument();
@@ -155,7 +155,7 @@ describe("하루 중 언제 · 다른 부위는 어떠세요?", () => {
     const miss = screen.getByRole("group", { name: "자주 놓치는 것" });
     expect(within(miss).getAllByRole("button").map((b) => b.textContent)).toEqual(["잠", "대변", "생리", "추위 · 더위", "소변"]);
     await user.click(within(miss).getByRole("button", { name: "대변" }));
-    expect(await screen.findByText(/^아랫배 · 허리 · 부위 \d+ \/ \d+$/)).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 2, name: "아랫배 · 허리" })).toBeInTheDocument();
     expect(screen.getByRole("searchbox", { name: "증상 찾기" })).toHaveValue("대변");
 
     await user.click(screen.getByRole("button", { name: "이전" }));
@@ -181,7 +181,7 @@ describe("하루 중 언제 · 다른 부위는 어떠세요?", () => {
     expect(await screen.findByRole("heading", { level: 2, name: "다른 부위는 어떠세요?" })).toBeInTheDocument();
     expect(row(/팔 · 손/)).toHaveTextContent("답함");
     await user.click(row(/팔 · 손/));
-    expect(await screen.findByText(/^팔 · 손 · 부위 \d+ \/ \d+$/)).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 2, name: "팔 · 손" })).toBeInTheDocument();
     expect((await api.check.draft())?.body.regions).toEqual([0, 3]);
   });
 });

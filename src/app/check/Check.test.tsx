@@ -37,15 +37,13 @@ async function throughHealth(user: UserEvent) {
 
   expect(await h1("식사 · 소변")).toBeInTheDocument();
   await user.click(next()); // 비워 둬도 넘어간다
-  expect(await h1("평소 잠은 어떤가요?")).toBeInTheDocument();
-  expect(screen.getByText("생활 습관 · 2 / 5")).toBeInTheDocument();
-  expect(screen.getByText(/하루 시계에서 가져왔어요 · ‘잠’ 8시간/)).toBeInTheDocument();
-  expect(screen.queryByRole("group", { name: /수면 시간/ })).toBeNull(); // 시계로 채워서 다시 묻지 않는다
-  await user.click(next());
-  expect(await h1("운동과 스트레스는 어느 정도인가요?")).toBeInTheDocument(); // 수면 화면을 둘로 나눔 (사용자 결정 2026-12-21)
+  expect(await h1("수면 · 운동 · 스트레스")).toBeInTheDocument();
+  expect(screen.getByText("하루 시계에서 가져왔어요")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "8시간" })).toHaveAttribute("aria-pressed", "true"); // 시계 값이 막대에 미리 놓인다
   await user.click(next());
   expect(await h1("술 · 담배 · 최근 변화")).toBeInTheDocument();
-  expect(screen.queryByRole("group", { name: /커피/ })).toBeNull();
+  // 시계에 커피를 안 칠했으면 '안 마심'이 미리 골라져 있다
+  expect(within(screen.getByRole("group", { name: /커피.*하루 시계에서 가져왔어요/ })).getByRole("button", { name: "안 마심" })).toHaveAttribute("aria-pressed", "true");
   await user.click(screen.getByRole("button", { name: /해당 없으면 한 번에 고르기/ }));
   expect(screen.getByText(/모두 답했어요/)).toBeInTheDocument();
   await user.click(next());
@@ -134,7 +132,7 @@ describe("상담 전 체크 — 불편한 곳으로 시작", () => {
     expect(next()).toHaveTextContent("2곳 고름 · 증상 고르기"); // 원문 b81Go (:22178)
     await user.click(next());
 
-    expect(await screen.findByText(/^머리 · 얼굴 · 부위 \d+ \/ \d+$/)).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 2, name: "머리 · 얼굴" })).toBeInTheDocument();
     // 맨 위 '자주 고르는 증상' 줄의 두통 (원문처럼 아래 묶음에도 같은 증상이 있다)
     // 원문 b81SymNext 단추 (:22184): 고른 것이 없으면 '고를 것 없음 · 다음', 고르면 'n개 고름 · 다음'
     expect(next()).toHaveTextContent("증상 없음");
@@ -143,7 +141,7 @@ describe("상담 전 체크 — 불편한 곳으로 시작", () => {
     await user.click(next());
 
     // 증상 자세히: 증상마다 한 화면 — 언제부터 · 며칠 · 얼마나 (사용자 결정 2026-12-21). 며칠 · 강도는 답해야 다음, 언제부터는 막지 않는다 (원문 must :55979)
-    expect(await h1("‘두통’ 증상은 어느 정도인가요?")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 2, name: "두통" })).toBeInTheDocument();
     expect(screen.getByText("머리 · 얼굴 · 증상 1 / 1")).toBeInTheDocument();
     expect(screen.getByRole("group", { name: /^언제부터/ })).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "지난 7일 중 며칠 있었나요? (대략이면 돼요)" })).toBeInTheDocument();
@@ -159,10 +157,10 @@ describe("상담 전 체크 — 불편한 곳으로 시작", () => {
     await user.click(screen.getByRole("button", { name: "7" }));
     await user.click(next());
 
-    expect(await screen.findByText(/^마음 · 부위 \d+ \/ \d+$/)).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 2, name: "마음" })).toBeInTheDocument();
     await user.click(screen.getAllByRole("button", { name: "잠들기 어려움" })[0]);
     await user.click(next());
-    expect(await h1("‘잠들기 어려움’ 증상은 어느 정도인가요?")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 2, name: "잠들기 어려움" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "1년 넘게" }));
     await user.click(screen.getByRole("button", { name: "매일" }));
     await user.click(screen.getByRole("button", { name: "9" }));
@@ -238,13 +236,13 @@ describe("상담 전 체크 — 불편한 곳으로 시작", () => {
     await mock.api.check.saveDraft({ ...newAnswers(), birth: "19900501", sex: "여", height: 162, weight: 56, start: "body", body: { none: false, regions: [2], picks: { "2.3.1": {} } }, at: "deep:2.3.1" });
     const first = renderApp({ now: NOW, path: "/check", mock });
 
-    expect(await h1("‘속쓰림’ 증상은 어느 정도인가요?")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 2, name: "속쓰림" })).toBeInTheDocument();
     await first.user.click(screen.getByRole("button", { name: "3달 안" }));
     await first.user.click(screen.getByRole("button", { name: "3~4일" }));
     first.unmount();
 
     renderApp({ now: NOW, path: "/check", mock: first.mock });
-    expect(await h1("‘속쓰림’ 증상은 어느 정도인가요?")).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 2, name: "속쓰림" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "3달 안" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "3~4일" })).toHaveAttribute("aria-pressed", "true");
   });

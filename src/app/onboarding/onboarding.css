@@ -416,8 +416,9 @@ html:has(.onb .check-foot) {
   align-items: center;
   gap: var(--space-3);
   width: 100%;
-  min-height: var(--control-height);
-  padding: var(--space-3) 0;
+  min-height: calc(var(--space-12) + var(--space-3));
+  margin-top: var(--exact-who-at);
+  padding: 0 var(--space-4);
   border: 0;
   box-shadow: var(--shadow-hairline);
   background: none;
@@ -429,26 +430,91 @@ html:has(.onb .check-foot) {
 }
 .start-cons-opt b {
   flex: 1;
-  font-weight: inherit;
+  font-weight: var(--font-weight-bold);
 }
 .start-cons-opt-n {
+  padding: 0 var(--space-2);
   color: var(--color-accent-hover);
+  font-size: var(--font-size-small);
+  font-weight: var(--font-weight-bold);
   font-variant-numeric: tabular-nums;
 }
-/* 선택 서랍 — 줄마다 이름 · <자세히 보기> · 스위치 */
+.start-cons-opt svg {
+  flex: none;
+  width: var(--exact-cons-knob);
+  height: var(--exact-cons-knob);
+  color: var(--color-text-control);
+}
+/* 선택 서랍 (원문 g5d) — 줄 전체가 스위치, 40 × 24 각진 길에 동그라미 18 */
 .start-cons-sw {
   display: grid;
+  gap: var(--space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .start-cons-sw li {
+  position: relative;
+  min-height: calc(var(--space-12) + var(--space-2));
+  padding: var(--space-2) calc(var(--space-12) + var(--space-2)) var(--space-2) var(--space-3);
+}
+.start-cons-sw-hit {
+  position: absolute;
+  inset: 0;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  min-height: var(--control-height);
+  justify-content: flex-end;
+  width: 100%;
+  padding: 0 var(--space-3);
+  border: 0;
   box-shadow: var(--shadow-hairline);
+  background: none;
+  cursor: pointer;
+}
+.start-cons-sw-hit[aria-checked="true"] {
+  box-shadow: inset 0 calc(-1 * var(--border-width)) 0 var(--color-accent);
+}
+.start-cons-sw-hit > i {
+  display: flex;
+  align-items: center;
+  width: var(--space-10);
+  height: var(--space-6);
+  padding: 0 var(--exact-who-line);
+  background: var(--color-accent-soft);
+  transition: background-color var(--motion-duration) var(--motion-ease);
+}
+.start-cons-sw-hit > i::before {
+  width: var(--exact-cons-knob);
+  height: var(--exact-cons-knob);
+  border-radius: 50%;
+  background: var(--color-bg);
+  content: "";
+  transition: transform var(--motion-duration) var(--motion-ease);
+}
+.start-cons-sw-hit[aria-checked="true"] > i {
+  background: var(--color-accent-fill);
+}
+.start-cons-sw-hit[aria-checked="true"] > i::before {
+  transform: translateX(var(--space-4));
+}
+.start-cons-sw-text {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--space-1);
+  pointer-events: none;
+}
+/* 누르는 곳 44는 그대로 두고 줄 높이만 원문만큼 줄인다 */
+.start-cons-sw-text > .start-cons-more {
+  margin-block: calc(-1 * var(--space-2));
+  pointer-events: auto;
+}
+.start-cons-sw-text > small {
+  flex-basis: 100%;
+  color: var(--color-text-control);
+  font-size: var(--font-size-small);
+  line-height: 1.45;
 }
 .start-cons-sheet-tag {
   font-size: var(--font-size-small);
@@ -474,6 +540,12 @@ html:has(.onb .check-foot) {
   z-index: 3;
   padding: var(--space-3) 0 calc(var(--space-3) + env(safe-area-inset-bottom));
   background: var(--color-bg);
+}
+
+/* 큰 빛이 단추 줄 둘레에서 네모로 잘려 보이지 않게, 퍼지는 동안 단추 줄부터 아래를 통째로 가린다 (원문도 아래 칸에서 한 줄로 끊긴다) */
+:has([data-tap]) > .start-actions--sticky {
+  box-shadow: 0 0 0 100vmax var(--color-bg);
+  clip-path: inset(0 -100vmax -100vmax);
 }
 
 /* 전체 동의 줄은 59 (원문 v13.69R) · 체크 칸 테두리는 옅게 */

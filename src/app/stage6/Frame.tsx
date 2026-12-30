@@ -32,10 +32,9 @@ export interface S6FrameProps {
   children: ReactNode;
 }
 
-/** 누른 단추에서 푸른빛이 퍼진다 (원문 :59465-59470). 원문은 모든 단추에 걸지만 누르면 화면을 새로 그려 대부분 바로 사라진다 —
- * 끝까지 보이는 것(이전 · 예약하기 · 자세히 · 바뀐 기록 · 카카오톡 모양 보기)에만 건다. 모양은 motion.css의 [data-tap] */
-const WASH = ".s6-foot-prev, .s6-sm, .s6-consents-more, .s6-consents-history, .s6-alarm-preview";
-const wash = tapGlow(WASH);
+/** 누른 단추에서 푸른빛이 크게 퍼진다 (원문 :59465-59470). 원문처럼 모든 단추 · 아래 탭 (사용자 결정(2026-12-30)) —
+ * 이미 숨쉬는 빛이 있는 켜진 주 단추만 원문에도 없다. 모양은 motion.css의 [data-tap] */
+const wash = tapGlow("button:not(.s6-foot-btn[data-ready]), a:not(.logo)");
 
 export function S6Frame({ pad, tab, title, onBack, foot, children }: S6FrameProps) {
   return (

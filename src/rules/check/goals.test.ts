@@ -47,7 +47,8 @@ describe("분야 체크 85칸", () => {
   it("남자에게는 여자 전용 칸(생리 전후 트러블 등)이 보이지 않고, 숨긴 옛 칸(생리량 변화)은 아무에게도 안 보인다", () => {
     const keys = (g: Parameters<typeof cellsOf>[0], sex: "여" | "남") => cellsOf(g, sex).map((c) => c.key);
     expect(keys("뷰티", "남")).not.toContain("bt.mens");
-    expect(keys("뷰티", "여")).toContain("bt.mens");
+    // 원문처럼 아홉 칸 · 다섯 묶음 순서 (:15316 · 사용자 결정(2026-12-30)) — 생리 전후 트러블은 질문이 대신한다
+    expect(keys("뷰티", "여")).toEqual(["bt.tone", "bt.redness", "bt.trouble", "bt.dry", "bt.dryeye", "bt.gut", "bt.morningpuff", "bt.hairthin", "bt.nailbreak"]);
     expect(keys("다이어트", "남")).not.toContain("dt.mens");
     expect(keys("여성", "여")).not.toContain("fm.amtchg");
     expect(keys("여성", "여")).toContain("fm.heavy");

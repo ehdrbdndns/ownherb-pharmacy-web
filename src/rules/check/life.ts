@@ -1,12 +1,12 @@
 // 하루 시계 · 생활 4화면 · 건강 · 안전 7문항 규칙 (티켓 #110) — 화면과 무관한 순수 함수.
 // consult-app/src/domain/checkLife.ts를 복사해 새 기준(v13.15R)으로 고침 — 원본은 고치지 않는다.
-// 근거(새 기준 N:): 하루 시계는 생활 앞 · 칠한 값으로 수면 시간 · 커피 문항을 채우고 숨김 N:1805 · '하루 시계에서 가져왔어요' + [시계 고치기] N:29645 ·
+// 근거(새 기준 N:): 하루 시계는 생활 앞 · 칠한 값으로 수면 시간 · 커피 문항을 미리 채움 N:1805 (v13.69R: 숨기지 않고 고칠 수 있게 보여 줌 N:36346 · N:36474) · '하루 시계에서 가져왔어요' N:29645 ·
 //   보통 하루 예시(옅게) · [이대로 맞아요] · [모두 지우기] N:36028-36047 · 잠 구간 5칸 N:14708 · 커피 칸 수 → 0 · 1~2잔 · 3잔 이상 N:36074 ·
 //   생활 4화면(식사 · 대변 · 소변 / 수면 · 운동 · 스트레스 / 술 · 담배 · 최근 변화 / 평소 몸의 경향) N:35859-35870 · 화면 문항 N:35962-35972 ·
 //   술 질문 하나 · 식사 시간 질문 뺌 N:55907 · 해당 없으면 한 번에 고르기(아직 안 고른 줄만) N:1668 · N:59725-59757 ·
 //   술 · 담배 만 13세 이상 · 카페인 문구 12세 이하 N:1855(v12.84) · 질환 · 갑상선 종류 N:26812 · 안전 문항 '예 · 아니요 · 모름' 모두 답해야 N:14267 · N:26814.
 // 앞 답(몸 그림)으로 알 수 있는 칸은 저장하지 않고 읽을 때 계산한다 — 몸 그림이 바뀌어도 맞게 따라간다 (옛 구현과 같은 방식).
-import type { CheckAnswers, CheckClock, CheckHealth, CheckSex, CheckTarget, LifeAnswers } from "../../api/check";
+import type { CheckAnswers, CheckClock, CheckHealth, CheckSafetyDetail, CheckSex, CheckTarget, LifeAnswers } from "../../api/check";
 import { coreOf } from "./core";
 import { A01O, A02O, BOWEL, SYM_BY_ID } from "./symptoms";
 
@@ -73,7 +73,21 @@ export function setHour(a: CheckAnswers, brush: Brush, hour: number, on: boolean
     else delete h[k];
     delete under[k];
   }
-  return { ...a, clock: withUnder({ h, bad: base.bad, edited: true }, under) };
+  return reclock(a, withUnder({ h, bad: base.bad, edited: true }, under));
+}
+/** 시계의 잠 · 커피 칸 수가 달라지면 따로 고쳐 둔 수면 시간 · 커피를 버리고 시계를 다시 따른다 (원문 :23965 — 나중에 만진 쪽이 이긴다).
+ *  원문 커피는 한 번 채우면 시계를 고쳐도 안 바뀌는데, 앞뒤가 다른 답이 남아 잠과 같게 했다 */
+function reclock(a: CheckAnswers, clock: CheckClock): CheckAnswers {
+  const now = clockCounts(clock);
+  const was = clockCounts(a.clock ?? EMPTY);
+  if (!a.life) return { ...a, clock };
+  const life = { ...a.life };
+  if (now.slp && now.slp !== was.slp) {
+    delete life.sleepH5;
+    delete life.sleepHr;
+  }
+  if (now.caf !== was.caf) delete life.caf;
+  return { ...a, life, clock };
 }
 const withUnder = (c: CheckClock, under: Record<string, "slp">): CheckClock => (Object.keys(under).length ? { ...c, under } : c);
 
@@ -106,7 +120,7 @@ export function setSleep(a: CheckAnswers, from: number, to: number): CheckAnswer
     if (h[String(x)]) under[String(x)] = "slp";
     else h[String(x)] = "slp";
   }
-  return { ...a, clock: withUnder({ h, bad: base.bad, edited: true }, under) };
+  return reclock(a, withUnder({ h, bad: base.bad, edited: true }, under));
 }
 
 /** [안 마셔요] · [없어요] — 그 종류 칸을 모두 비운다 (식사 · 커피 · 차 · 불편한 때) */
@@ -114,6 +128,10 @@ export function clearBrush(a: CheckAnswers, brush: Brush): CheckAnswers {
   const base = a.clock ?? EMPTY;
   if (brush === "bad") return { ...a, clock: { h: base.h, bad: [], edited: true } };
   let out: CheckAnswers = a.clock ? a : { ...a, clock: EMPTY };
+  if (brush === "caf" && out.life) {
+    const { caf: _, ...life } = out.life; // '안 마셔요'가 마지막 답이다
+    out = { ...out, life };
+  }
   for (const [k, v] of Object.entries(base.h)) if (v === brush) out = setHour(out, brush, Number(k), false);
   return { ...out, clock: { ...out.clock!, edited: true } };
 }
@@ -137,7 +155,7 @@ function fromClock(a: CheckAnswers): { sleepH5?: { v: number; n: number }; caf?:
 }
 
 // ═════════ 생활 4화면 ═════════
-export type LifeScreenKey = "a" | "b" | "b2" | "c" | "d";
+export type LifeScreenKey = "a" | "b" | "c" | "d";
 export interface LifeQ {
   k: string;
   t: string;
@@ -151,9 +169,8 @@ export interface LifeQ {
 export const LIFE_SCREENS: { key: LifeScreenKey; title: string; lead: string }[] = [
   { key: "a", title: "식사 · 소변", lead: "평소 모습에 가장 가까운 것을 골라 주세요." },
   // b · c는 원문 화면에 도움말이 없다 (ik-lifeB · ik-lifeC)
-  // 수면 · 운동 · 스트레스 한 화면은 휴대폰에서 넘쳐 둘로 나누고, 큰 제목을 묻는 말로 (시험 적용 · 사용자 결정 2026-12-21)
-  { key: "b", title: "평소 잠은 어떤가요?", lead: "" },
-  { key: "b2", title: "운동과 스트레스는 어느 정도인가요?", lead: "" },
+  // 둘로 나눴던 수면 · 운동 · 스트레스를 원문처럼 한 화면으로 되돌림 (사용자 결정(2026-12-30))
+  { key: "b", title: "수면 · 운동 · 스트레스", lead: "" },
   { key: "c", title: "술 · 담배 · 최근 변화", lead: "" },
   { key: "d", title: "평소 몸의 경향", lead: "평소 모습에 가장 가까운 것을 하나씩 골라 주세요." },
 ];
@@ -178,7 +195,7 @@ const Q: Record<string, LifeQ> = Object.fromEntries(
       { k: "alc", t: "술", o: [[0, "거의 안 마심"], [2, "가끔"], [3, "주 3회 이상"]], minAge: 13 },
       { k: "smk", t: "담배 (전자담배 포함)", o: [[0, "아니요"], [1, "예"], [2, "끊은 지 1년 안"]], minAge: 13 },
       { k: "caf", t: "커피 · 에너지음료 · 진한 차 (하루)", o: [[0, "안 마심"], [1, "1~2잔"], [3, "3잔 이상"]] },
-      { k: "chg", t: "최근 3개월 사이 바뀐 것", o: [[0, "이직"], [1, "이사"], [2, "다이어트 시작"], [3, "운동 시작"], [4, "새 약 복용"], [5, "없음"]], multi: true, only: 5 },
+      { k: "chg", t: "최근 3개월 사이 바뀐 것", o: [[0, "학교 · 직장이 바뀜"], [1, "이사"], [2, "다이어트 시작"], [3, "운동 시작"], [4, "새 약 복용"], [5, "없음"]], multi: true, only: 5 },
       { k: "con1", t: "땀을 흘리고 나면 어떤가요?", o: [[0, "지친다"], [1, "변화 없음"], [2, "개운하다"]] },
       { k: "con2", t: "갈증은 어떤가요?", o: [[0, "드물다"], [1, "보통"], [2, "자주 난다"]] },
       { k: "con5", t: "입안 느낌은 어떤가요?", o: [[0, "마른다"], [1, "보통"], [2, "텁텁하다"]] },
@@ -197,8 +214,7 @@ export const cafText = (age: number | null) => (age != null && age <= 12 ? "콜�
 const SCREEN_KEYS: Record<Exclude<LifeScreenKey, "d">, string[]> = {
   // '대변 모양'(stool4)은 묻지 않는다 — 원문 noStool (:59082-59099, 12.11 결정). 몸 그림 '변비' 등에서 접어 채운 값(lifeFold)은 그대로 쓴다
   a: ["mealAmt", "food", "con3"],
-  b: ["sleepH5", "sleepQ"],
-  b2: ["ex", "stress5"],
+  b: ["sleepH5", "sleepQ", "ex", "stress5"],
   c: ["alc", "smk", "caf", "chg"],
 };
 
@@ -209,17 +225,16 @@ function conAsk(c: LifeCtx): string[] {
   if (s.A01 == null) out.push("con0");
   if (s.K01 == null) out.push("con4");
   if (s.K03 == null && s.K04 == null) out.push("con6");
-  return out;
+  return out.sort(); // 원문은 문항 번호 순서
 }
 
 /** 이 사람에게 이 화면에서 묻는 문항 (나이 · 하루 시계 · 앞 답에 따라). 앞 답으로 접히는 문항도 목록에는 있다 */
 export function lifeRows(c: LifeCtx, screen: LifeScreenKey): LifeQ[] {
   const keys = screen === "d" ? conAsk(c) : SCREEN_KEYS[screen];
-  const clock = fromClock(c.answers);
+  // 수면 시간 · 커피는 시계 값을 미리 골라 놓고 보여 준다 (원문 sleepBar :36346 · prefill :36474)
   return keys
     .map((k) => Q[k])
-    .filter((q) => q.minAge == null || c.age == null || c.age >= q.minAge)
-    .filter((q) => !(q.k in clock));
+    .filter((q) => q.minAge == null || c.age == null || c.age >= q.minAge);
 }
 
 const own = (a: CheckAnswers, k: string): number | number[] | null => {
@@ -277,15 +292,16 @@ export function lifeFold(c: LifeCtx, k: string): { v: number | number[]; src: st
   return fromFront(c.answers, k);
 }
 
-/** 그 칸의 값 = 하루 시계 → 고객이 고른 값 → 앞 답. 없으면 null */
+/** 그 칸의 값 = 고객이 고른 값 → 하루 시계 → 앞 답. 없으면 null (원문 setSleep :36403 · prefill :36474) */
 export function lifeVal(c: LifeCtx, k: string): number | number[] | null {
   const clock = fromClock(c.answers) as Record<string, { v: number } | undefined>;
-  return clock[k]?.v ?? own(c.answers, k) ?? fromFront(c.answers, k)?.v ?? null;
+  return own(c.answers, k) ?? clock[k]?.v ?? fromFront(c.answers, k)?.v ?? null;
 }
 
 /** 하루 시계가 이 칸을 채웠으면 그 글 ('하루 시계 ‘잠’ 7시간'), 아니면 null */
 export function clockSource(c: LifeCtx, k: string): string | null {
   const clock = fromClock(c.answers);
+  if (own(c.answers, k) != null) return null;
   if (k === "sleepH5" && clock.sleepH5) return `하루 시계 ‘잠’ ${clock.sleepH5.n}시간`;
   if (k === "caf" && clock.caf) return `하루 시계 ‘커피 · 차’ ${clock.caf.n}번`;
   return null;
@@ -326,6 +342,51 @@ export function setLife(a: CheckAnswers, k: string, v: number, c: LifeCtx): Chec
   } else life[k] = v;
   return { ...a, life };
 }
+/** 수면 막대 눈금 4 ~ 10시간 */
+export const SLEEP_HOURS = [4, 5, 6, 7, 8, 9, 10];
+/** 수면 막대의 시간 (원문 sleepHr :36338): 막대에서 고른 시간 → 시계에 칠한 시간 → 구간의 대표 시간. 아직 없으면 null.
+ *  시계에 4시간보다 적게 · 10시간보다 많이 칠했으면 그 시간 그대로 (손잡이만 끝에 멈춘다) */
+export function sleepHour(a: CheckAnswers): number | null {
+  const n = fromClock(a).sleepH5?.n ?? null;
+  const b = own(a, "sleepH5");
+  if (typeof b !== "number") return n;
+  const hr = own(a, "sleepHr");
+  if (typeof hr === "number" && sleepBucket(hr) === b) return hr;
+  return n != null && sleepBucket(n) === b ? n : SLEEP_HOURS[b];
+}
+/** 수면 막대에서 h시간 고르기. 보내는 값은 구간(sleepH5)이고, sleepHr은 막대 자리를 기억하려고 쓰는 중에만 둔다.
+ *  시계에 잠을 칠해 두었으면 시계도 같은 시간으로 맞춘다 (사용자 지적 2026-12-30). 원문은 시계가 그대로 남고, 시계를 다시 지나가면 막대에서 고친 값이 사라진다 */
+export function setSleepHour(a: CheckAnswers, h: number): CheckAnswers {
+  const b = fitSleep(a, h);
+  return { ...b, life: { ...b.life, sleepH5: sleepBucket(h), sleepHr: h } };
+}
+/** 시계의 잠을 h시간으로: 잠드는 시각은 그대로 두고 일어나는 시각만 당기거나 늦춘다. 칠한 잠이 없으면 언제 자는지 모르므로 그대로 둔다 */
+function fitSleep(a: CheckAnswers, hours: number): CheckAnswers {
+  const r = a.clock && sleepRange(a.clock.h, a.clock.under);
+  if (!a.clock || !r || r.n === hours) return a;
+  const h = { ...a.clock.h };
+  const under = { ...a.clock.under };
+  let n = r.n;
+  let to = r.to;
+  for (let step = 0; n < hours && step < 24; step++) {
+    // 식사 · 커피 칸은 그대로 두고 밑에 잠을 남긴다 (setSleep과 같음)
+    if (!h[String(to)]) {
+      h[String(to)] = "slp";
+      n++;
+    } else if (h[String(to)] !== "slp") under[String(to)] = "slp";
+    to = (to + 1) % 24;
+  }
+  // 줄일 때는 끝에서부터 지우고, 끝에 남은 '가려진 잠'도 같이 지운다
+  for (let last = (to + 23) % 24; n > hours || h[String(last)] !== "slp"; last = (last + 23) % 24) {
+    if (h[String(last)] === "slp") {
+      delete h[String(last)];
+      n--;
+    }
+    delete under[String(last)];
+  }
+  return reclock(a, withUnder({ h, bad: a.clock.bad, edited: true }, under));
+}
+
 /** [고치기]: 앞 답으로 접힌 칸을 펼친다 */
 export const openLife = (a: CheckAnswers, k: string): CheckAnswers => ({ ...a, lifeOpen: [...new Set([...(a.lifeOpen ?? []), k])] });
 
@@ -388,7 +449,38 @@ export const SAFETY: SafeQ[] = [
   { k: "bleed", t: "이유 없이 멍이 잘 들거나 잇몸 출혈 · 코피가 잦아요", other: "멍 · 잇몸 출혈 · 코피가 잦음" },
   { k: "fall", t: "최근 1년 안에 어지러워 넘어지거나 넘어질 뻔한 적이 있어요", other: "어지러워 넘어진 적", show: (a) => a != null && a >= 65 },
 ];
-export const SAFE_NOTE = "‘예’ 또는 ‘모름’으로 답한 항목은 한약사가 상담에서 직접 확인해요. 조제가 달라지거나 미뤄질 수 있어요.";
+/** '예'를 누르면 열리는 창 (원문 v13.69R G-ik6 SUB · :14682). 제목은 SAFETY의 other. 약봉투 사진 올리기는 넣지 않는다 (사용자 결정(2026-12-30)) — 그래서 '기타'의 '(이름 또는 약봉투 사진)'도 뺐다 */
+export type DetailKey = "meds" | "diet" | "herbx" | "allergy";
+export const SAFE_DETAIL: Record<DetailKey, { q: string; o: string[] }> = {
+  meds: {
+    q: "어떤 것인가요? (여러 개)",
+    o: [
+      "건강기능식품 · 영양제",
+      "혈압약",
+      "이뇨제(붓기 빼는 약)",
+      "피를 묽게 하는 약(아스피린 · 와파린 등)",
+      "당뇨약",
+      "갑상선약",
+      "우울 · 불안 · 수면 약",
+      "피임약 · 여성호르몬제",
+      "난임 치료 약(배란유도제 · 주사 포함)",
+      "여드름약(이소트레티노인)",
+      "주의력결핍 약",
+      "스테로이드",
+      "진통소염제를 자주 먹음",
+      "항암 · 면역억제제",
+      "기타",
+    ],
+  },
+  diet: { q: "어떤 약인가요?", o: ["위고비", "마운자로", "삭센다", "경구 비만치료제(먹는 약)", "식욕억제제(펜터민 등)", "기타"] },
+  herbx: { q: "어떤 점이 불편했나요?", o: ["두근거림", "불면", "요요·식욕 폭발", "소화 불편", "설사", "발진", "눈 · 피부가 노래짐", "간 수치가 올랐다는 말을 들음", "부종"] },
+  allergy: { q: "어떤 알레르기인가요?", o: ["약재", "견과류", "갑각류", "꽃가루", "꿀 · 벌 제품", "대두 · 밀", "기타"] },
+};
+export const isDetailKey = (k: string): k is DetailKey => k in SAFE_DETAIL;
+export const DIET_USE = [
+  ["using", "예, 쓰고 있어요"],
+  ["stopped", "그만뒀어요"],
+] as const;
 export const safetyList = (c: { age: number | null }) => SAFETY.filter((q) => !q.show || q.show(c.age));
 export const safetyText = (c: { target?: CheckTarget }, q: SafeQ) => (c.target && c.target !== "self" ? q.other : q.t);
 
@@ -401,7 +493,40 @@ export function safetyFold(c: LifeCtx, k: string): { v: number; src: string } | 
 export const safetyVal = (c: LifeCtx, k: string): number | null => healthOf(c.answers).safety[k] ?? safetyFold(c, k)?.v ?? null;
 export const setSafety = (a: CheckAnswers, k: string, v: number): CheckAnswers => {
   const h = healthOf(a);
-  return { ...a, health: { ...h, safety: { ...h.safety, [k]: v } } };
+  return { ...a, health: withDetail({ ...h, safety: { ...h.safety, [k]: v } }, v === 1 ? h.detail : dropDetail(h.detail, k)) };
+};
+/** 빈 자세한 답은 남기지 않는다 */
+function withDetail(h: CheckHealth, detail: CheckSafetyDetail | undefined): CheckHealth {
+  const { detail: _, ...rest } = h;
+  return detail && Object.keys(detail).length ? { ...rest, detail } : rest;
+}
+/** '예'가 아니게 되면 그 문항의 자세한 답도 지운다 (원문 ikS3 :14749) */
+function dropDetail(d: CheckSafetyDetail | undefined, k: string): CheckSafetyDetail | undefined {
+  if (!d || !isDetailKey(k)) return d;
+  const { [k]: _, ...rest } = d;
+  if (k === "diet") {
+    delete rest.dietUse;
+    delete rest.dietLast;
+  }
+  return rest;
+}
+/** '예' 창의 보기 하나를 켜고 끈다 (저장은 보기 순서대로) */
+export function toggleDetail(a: CheckAnswers, k: DetailKey, t: string): CheckAnswers {
+  const h = healthOf(a);
+  const was = h.detail?.[k] ?? [];
+  const now = SAFE_DETAIL[k].o.filter((o) => (o === t ? !was.includes(t) : was.includes(o)));
+  const { [k]: _, ...rest } = h.detail ?? {};
+  return { ...a, health: withDetail(h, now.length ? { ...rest, [k]: now } : rest) };
+}
+/** 지금도 쓰는지 — '쓰고 있어요'면 마지막 달은 지운다 */
+export function setDietUse(a: CheckAnswers, use: "using" | "stopped"): CheckAnswers {
+  const h = healthOf(a);
+  const { dietLast, ...rest } = h.detail ?? {};
+  return { ...a, health: withDetail(h, { ...rest, dietUse: use, ...(use === "stopped" && dietLast != null ? { dietLast } : {}) }) };
+}
+export const setDietLast = (a: CheckAnswers, month: number): CheckAnswers => {
+  const h = healthOf(a);
+  return { ...a, health: withDetail(h, { ...h.detail, dietLast: month }) };
 };
 /** [모두 아니요] — 아직 안 답한 줄만 '아니요'로 */
 export function setAllNo(c: LifeCtx): CheckAnswers {
@@ -422,5 +547,7 @@ export function healthEff(c: LifeCtx): CheckHealth {
     const v = safetyVal(c, q.k);
     if (v != null) safety[q.k] = v;
   }
-  return { dx: h.dx, thy: h.thy, safety };
+  let detail = h.detail;
+  for (const k of Object.keys(SAFE_DETAIL)) if (safety[k] !== 1) detail = dropDetail(detail, k);
+  return withDetail({ dx: h.dx, thy: h.thy, safety }, detail);
 }

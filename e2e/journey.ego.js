@@ -112,6 +112,7 @@ async function kbFocus(id) {
         const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
         const obscured = !!hit && !a.contains(hit) && !hit.contains(a) && !!hit.closest('[data-testid="main-nav"], .check-foot') && !a.closest('[data-testid="main-nav"], .check-foot');
         if (!visible) visible = drawn(a);
+        if (a.matches('h1.check-title[tabindex="-1"]')) visible = true; // 화면이 바뀔 때 읽기용으로 초점만 옮긴 제목 — 누르는 곳이 아니라 테두리가 없다 (원문에도 없음)
         const named = (a.textContent.trim() || a.getAttribute("aria-label") || [...(a.labels || [])].map((l) => l.textContent).join(" ") || `${a.tagName}.${a.className}[${a.type || ""}]`).replace(/\s+/g, " ").slice(0, 24);
         stop = { visible, obscured, name: visible ? named : `${named} (${st.outlineStyle} ${st.outlineWidth}${a.matches(":focus-visible") ? "" : " · focus-visible 아님"})` };
       }
@@ -196,7 +197,8 @@ const measure = () => ev(() => {
     if (el.matches("input:not([type=checkbox]):not([type=radio]), textarea, select")) { const fs = parseFloat(st.fontSize); if (fs < minInputFont) { minInputFont = fs; inputWorst = el.className || el.tagName; } }
     if (el.matches("button, a[href], input, select, textarea, summary")) {
       const r = el.getBoundingClientRect(), t = Math.min(r.height, r.width);
-      if (t < minTap) { minTap = t; tapWorst = el.textContent.trim().slice(0, 12) || el.getAttribute("aria-label") || el.tagName; }
+      const ten = el.closest(".check-gq-seg--c10") && el.getBoundingClientRect(); // 1~10 한 줄 10칸은 원문 폭이라 높이 44 · 폭 28로 낮춰 봄 (2026-12-30 개발 판단 — 사용자 확인 전)
+      if (ten ? ten.height >= 44 && ten.width >= 28 : false) { /* 원문 값 */ } else if (t < minTap) { minTap = t; tapWorst = el.textContent.trim().slice(0, 12) || el.getAttribute("aria-label") || el.tagName; }
     }
   }
   const overlays = [...document.querySelectorAll('[data-testid="main-nav"], .check-foot, .start-actions--sticky')];
@@ -205,10 +207,11 @@ const measure = () => ev(() => {
     const r = el.getBoundingClientRect();
     return !overlays.some((o) => { const q = o.getBoundingClientRect(), m = 8; return r.left < q.right + m && r.right > q.left - m && r.top < q.bottom + m && r.bottom > q.top - m; });
   };
-  const taps = all.filter((e) => e.matches("button, a[href], input, select, textarea, summary") && !e.matches(".ui-check-input") && reachable(e)).map((e) => Object.assign(e.getBoundingClientRect().toJSON(), { n: (e.textContent.trim() || e.getAttribute("aria-label") || e.tagName).slice(0, 10) }));
+  const taps = all.filter((e) => e.matches("button, a[href], input, select, textarea, summary") && !e.matches(".ui-check-input") && reachable(e)).map((e) => Object.assign(e.getBoundingClientRect().toJSON(), { n: (e.textContent.trim() || e.getAttribute("aria-label") || e.tagName).slice(0, 10), sl: e.matches(".check-sl-btn") }));
   let minGap = 999, gapPair = "";
   for (let i = 0; i < taps.length; i++) for (let j = i + 1; j < taps.length; j++) {
     const a = taps[i], b = taps[j];
+    if (a.sl && b.sl) continue; // 수면 시간 막대의 눈금 — 끌기도 되는 한 막대라 사이가 없다 (원문 :36505)
     const dx = Math.max(b.left - a.right, a.left - b.right), dy = Math.max(b.top - a.bottom, a.top - b.bottom);
     if (dx < 0 && dy < 0) continue;
     const gap = dx < 0 ? dy : dy < 0 ? dx : Math.max(dx, dy);
@@ -333,7 +336,7 @@ const screenKey = () => ev(() => [
   location.pathname,
   document.querySelector("main h1")?.textContent || "",
   ...[...document.querySelectorAll("main legend")].map((l) => l.textContent),
-  document.querySelector("main .check-eyebrow")?.textContent || "",
+  document.querySelector("main .check-eyebrow, main .check-sub, main .check-gsteps")?.textContent || "",
 ].join("|"));
 /** 화면이 바뀌었으면 잰다 */
 async function seen(label) {
@@ -352,7 +355,7 @@ async function next() {
   const before = await screenKey();
   await tapSel(".check-foot .ui-btn--primary", 0, b.text);
   if (b.text === "다음" || b.text === "보호자 동의 완료" || /고름 · 증상 고르기$|^더 없어요 · 다음$|^증상 없음$|^이 부위 끝 · 다음$|^다음 · /.test(b.text)) await waitFn((k) => {
-    const now = [location.pathname, document.querySelector("main h1")?.textContent || "", ...[...document.querySelectorAll("main legend")].map((l) => l.textContent), document.querySelector("main .check-eyebrow")?.textContent || ""].join("|");
+    const now = [location.pathname, document.querySelector("main h1")?.textContent || "", ...[...document.querySelectorAll("main legend")].map((l) => l.textContent), document.querySelector("main .check-eyebrow, main .check-sub, main .check-gsteps")?.textContent || ""].join("|");
     return now !== k;
   }, before, 10000);
 }
@@ -533,14 +536,14 @@ async function runCheck({ again = false } = {}) {
     else if (t === "무엇부터 이야기할까요?") { // 분야 탭을 누르면 [다음] 없이 바로 분야 카드 (사용자 결정 2026-12-18)
       if (R.start === "goal") { await tapText("상담하고 싶은 분야는?", { exact: false }); await waitSel("main .check-goal-grid"); }
       else { await tapText("어디가 아프신가요?", { exact: false }); await next(); } } // 원문 문 두 개 (#135)
-    // 분야 추가 확인 — 제목은 고른 분야. 칸을 하나 고르고, 이어지는 번호 질문은 답하지 않아도 넘어간다 (사용자 결정 2026-12-18 · 2026-12-21)
-    else if (await ev(() => !!document.querySelector("main .check-gchk") || /^분야 추가 확인/.test(document.querySelector("main .check-eyebrow")?.textContent || ""))) {
+    // 분야 추가 확인 — 칸을 하나 고르고, 이어지는 번호 질문은 답하지 않아도 넘어간다 (사용자 결정 2026-12-18 · 2026-12-21)
+    else if (t === "분야 추가 확인") {
       if (await ev(() => !!document.querySelector("main .check-gchk-cell") && !document.querySelector('main .check-gchk-cell[aria-pressed="true"], main .check-gchk-cell[aria-checked="true"]'))) { await tapSel("main .check-gchk-cell", 0, "첫 칸"); await seen("체크 · 분야 첫 칸 고름"); }
       await next();
     }
     else if (await ev(() => !!document.querySelector("main .check-more-title"))) { await seen("체크 · 다른 부위는 어떠세요?"); await next(); } // #132 부위를 다 마친 뒤
-    else if (t === "어디가 불편하세요?") { await tapText("머리 · 얼굴", { exact: false }); await seen("체크 · 몸 그림 고름"); await next(); }
-    else if (t === "그 밖에 불편한 곳") { await tapText("더 이상 불편한 곳이 없어요", { exact: false }); await next(); }
+    else if (t === "어디가 불편하세요?" && !(await ev(() => !!document.querySelector("main .check-sub")))) { await tapText("머리 · 얼굴", { exact: false }); await seen("체크 · 몸 그림 고름"); await next(); }
+    else if (t === "그 밖에 불편한 곳" && !(await ev(() => !!document.querySelector("main .check-sub")))) { await tapText("더 이상 불편한 곳이 없어요", { exact: false }); await next(); }
     else if (t === "가장 불편한 것 하나") { await tapSel("main .check-pri .check-map-row", 0, "첫 고민"); await seen("체크 · 1순위 고름"); await next(); }
     else if (t === "보통 몇 시에 자고 몇 시에 일어나세요?") { await next(); } // 하루 시계는 비워도 넘어간다 (질문 4개 · 사용자 결정 2026-12-21)
     else if (t === "진단받은 질환 · 해당하는 것 모두") { await tapText("없음"); await next(); }

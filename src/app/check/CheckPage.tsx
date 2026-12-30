@@ -40,7 +40,7 @@ import {
   isSymptomStep,
   type ScreenProps,
 } from "./screens";
-import { ClockScreen, DxScreen, LifeScreen, SafetyScreen } from "./screensLife";
+import { ClockScreen, DxScreen, LifeScreen, SafetyDots, SafetyScreen } from "./screensLife";
 import { GuardianBlock, GuardianItem, useGuardianRun } from "./GuardianScreen";
 import { HANDOFF_HINT, HandoffBody, useWho, type Me, type WhoBooking } from "./WhoScreen";
 import { QuestionFrame } from "./QuestionFrame";
@@ -447,7 +447,7 @@ function CheckFlow({
       case "clock":
         return <ClockScreen {...props} />;
       case "life":
-        return <LifeScreen {...props} onGo={go} />;
+        return <LifeScreen {...props} />;
       case "dx":
         return <DxScreen {...props} />;
       case "safety":
@@ -467,7 +467,6 @@ function CheckFlow({
           <ReviewScreen
             booking={bookingLine}
             facts={props.facts}
-            answers={answers}
             onEdit={(id) => go(id, "edit", answers.goal)}
           />
         );
@@ -586,7 +585,7 @@ function CheckFlow({
                 : "다음";
   // 진행은 단계로 센다 (원문 ikPos :3664 — #134 버그: 부위 · 증상을 고르면 칸 수가 뛰었다)
   const pg = progressOf(ctx, screen.id);
-  // 분야 추가 확인을 나눴으면 맨 위 진행 줄이 나눈 화면마다 조금씩 찬다 — 따로 된 '분야 질문 n / N' 막대 대신 (사용자 결정 2026-12-21)
+  // 분야 추가 확인을 나눴으면 맨 위 진행 줄이 나눈 화면마다 조금씩 찬다 (사용자 결정 2026-12-21)
   const gSplit = screen.step === "goal-check" && gPages > 1;
   const progress = Math.round(((gSplit ? pg.n - 1 + (gCur + 1) / gPages : pg.n) / pg.total) * 100);
   // 대상 화면: 칸이 열리면 아래 [다음] 자리가 칸 안 단추가 된다 (G-ik2) · 다른 분에게 보낸 뒤에는 [다음]을 막는다 (원문 :23970)
@@ -612,12 +611,12 @@ function CheckFlow({
           </Button>
         ) : undefined,
       }}
-      // 분야 추가 확인을 나눴으면 윗줄에 '분야 추가 확인 · 1 / 2' (증상 화면의 '증상 i / n'과 같은 꼴 · 사용자 결정 2026-12-21)
-      eyebrow={gSplit ? `${screen.eyebrow} · ${gCur + 1} / ${gPages}` : screen.eyebrow}
+      eyebrow={screen.eyebrow}
       chip={answers.target === "kid" ? "아이 기준" : undefined}
       title={screen.title}
-      // 대상(분야 · 부위) 이름 제목은 크게 — 분야 추가 확인도 몸 그림 증상 화면과 같은 크기. 증상 화면은 묻는 문장이라 보통 크기 (사용자 결정 2026-12-21)
-      titleClassName={(isSymptomStep(screen.step) && screen.region != null) || screen.step === "goal-check" ? "check-title check-title--display" : "check-title"}
+      titleEnd={screen.step === "safety" ? <SafetyDots facts={props.facts} answers={answers} /> : undefined}
+      titleClassName={isSymptomStep(screen.step) && screen.region != null ? "check-title check-title--display" : "check-title"}
+      sub={screen.sub}
       lead={screen.lead}
       hint={foot ? foot.hint : verdict.ok ? null : verdict.reason}
       hintId="check-hint"

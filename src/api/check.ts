@@ -49,7 +49,7 @@ export interface CheckBody {
   none: boolean;
   regions: number[];
   picks: Record<string, SymptomAnswer>;
-  /** '바로 진료가 먼저인 증상'(위험 신호) 증상 id (고른 순). 몸 그림 부위 화면에 따로 있다 — 자세히 묻지 않고 1순위 고민 후보도 아니다 (#110, N:22182) */
+  /** '바로 진료가 먼저인 증상'(위험 신호) 증상 id (고른 순). 지금은 고르는 상자를 원문대로 손님 화면에서 숨겨 새로 채워지지 않는다(2026-12-30) — 자세히 묻지 않고 1순위 고민 후보도 아니다 (#110, N:22182) */
   urgent?: string[];
   /** '그 밖에 · 직접 쓰기': 부위 번호(글자) → 목록에 없는 불편함 (#110, N:22183) */
   etc?: Record<string, string>;
@@ -79,7 +79,8 @@ export interface CheckClock {
   under?: Record<string, "slp">;
 }
 
-/** 생활 한 칸의 저장 값 (고객이 직접 고른 것만). 하나 고르기 = 보기 번호 · 여러 개 = 보기 번호 목록 */
+/** 생활 한 칸의 저장 값 (고객이 직접 고른 것만). 하나 고르기 = 보기 번호 · 여러 개 = 보기 번호 목록.
+ *  쓰는 중에는 sleepHr(수면 막대에서 고른 시간 4~10)이 더 있고, 보낸 답에는 구간 sleepH5만 있다 */
 export type LifeAnswers = Record<string, number | number[]>;
 
 /** 건강 · 질병과 안전 7문항. dx = 고른 질환(없음 포함) · thy = 갑상선 종류 0~3 · safety = 안전 문항 키 → 0 아니요 · 1 예 · 2 모름 */
@@ -87,6 +88,24 @@ export interface CheckHealth {
   dx: string[];
   thy: number | null;
   safety: Record<string, number>;
+  /** 안전 문항에 '예'라고 한 뒤 창에서 고른 자세한 답. 고르지 않아도 되고, 하나도 없으면 통째로 없다 */
+  detail?: CheckSafetyDetail;
+}
+
+/** '예' 창의 답 — 고른 보기의 글 그대로 (여러 개). 답이 '예'가 아니면 그 문항의 것은 없다 */
+export interface CheckSafetyDetail {
+  /** 지금 먹는 약 · 건강기능식품 */
+  meds?: string[];
+  /** 최근 3개월 비만치료제 · 식욕억제제 */
+  diet?: string[];
+  /** 그 약을 지금도 쓰는지: using 쓰고 있음 · stopped 그만둠 */
+  dietUse?: "using" | "stopped";
+  /** 그만뒀을 때 마지막으로 쓴 달 1~12 */
+  dietLast?: number;
+  /** 한약을 먹고 불편했던 점 */
+  herbx?: string[];
+  /** 약재 · 음식 알레르기 */
+  allergy?: string[];
 }
 
 /** 핵심 18문항 점수(0~4)와 불편 합계(K01~K15만 더함, 0~60). 보낼 때 서버가 계산해 붙인다 (#110) */

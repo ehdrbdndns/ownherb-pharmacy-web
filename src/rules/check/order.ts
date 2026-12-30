@@ -19,7 +19,7 @@ import { reqItems, reqLeftText } from "./consent";
 import type { GuardianConsent, GuardianHow } from "../../api/guardian";
 import { guardianFirst, needsGuardian } from "./guardian";
 import { WHO_LEAD, WHO_TITLE } from "./target";
-import { GOAL_BY_KEY, MENS_OPTIONS, extraList, extraVal, goalsFor, pregAsked } from "./goals";
+import { GOAL_BY_KEY, cellsOf, MENS_OPTIONS, extraList, extraVal, goalsFor, pregAsked } from "./goals";
 import { A01O, A02O, BOWEL, COLD_HOT, DAYS, REGIONS, SYM_BY_ID, regionOf } from "./symptoms";
 
 export interface CheckContext {
@@ -55,6 +55,8 @@ export interface Screen {
   lead?: string;
   /** 제목 위 작은 줄 (예: '고른 증상 2 / 3 · 머리 · 얼굴') */
   eyebrow?: string;
+  /** 제목 아래 한 줄: 왼쪽 이름 · 오른쪽 몇 번째 (원문 .b81-h — 부위 · 증상 화면). goal · at은 분야로 고른 증상: 분야 이름 · 번호 칸 · 막대 (원문 .l1p-h) */
+  sub?: { name: string; count: string; goal?: string; at?: [number, number] };
   /** 몸 그림 부위 화면 · 그 부위 증상의 자세히 화면이면 부위 번호 (찾는 글 · 많이 고른 더하기가 이것으로 옮김을 가른다, bodySession.ts) */
   region?: number;
   /** 진행 'n / N'에서 한 칸으로 세는 묶음 (#134 — 원문 ikPos :3664는 단계로 센다: 몸 그림은 부위 · 증상 화면이 몇 개든 한 칸). 없으면 화면 id */
@@ -130,15 +132,16 @@ type SymPick = CheckAnswers["body"]["picks"][string];
  *  하루 중 언제(원문 b81 ask :22189)는 원문 pdeep에 없고 한 화면에 넣으려 묻지 않는다 (사용자 결정 2026-12-21 — 앞서 받은 답은 그대로 둔다).
  *  추위 · 더위 방향 · 대변 모양은 넷째 질문이라 같은 증상의 다음 화면(':more').
  *  답해야 다음: 며칠 · 얼마나 · 방향 · 대변 모양 (원문 must :55979, 언제부터는 막지 않음). 분야 체크 증상은 '추가 질문 모두 건너뛰기'를 눌렀으면 막지 않는다 */
-function deepSpecs(f: Facts, id: string, eyebrow: string, region?: number): ScreenSpec[] {
+function deepSpecs(f: Facts, id: string, eyebrow: string, region?: number, at?: [number, number]): ScreenSpec[] {
   const skip = (x: Facts) => region == null && !!x.answers.skipChk;
   const base = {
     step: "deep",
     arg: id,
-    title: `${kidPrefix(f)}‘${SYM_BY_ID[id].t}’ 증상은 어느 정도인가요?`,
-    eyebrow,
-    lead: "앞에서 고르신 증상을 조금 더 여쭤볼게요.",
-    ...(region == null ? {} : { region }),
+    // 분야로 고른 증상은 원문 pdeep 꼴: 제목 '고른 증상 자세히' · 아래에 증상 · 분야 · 번호 (사용자 결정(2026-12-30))
+    // 몸 그림에서 고른 증상은 원문대로 제목은 그대로 두고 아래에 '증상 이름 ─ 부위 · 증상 i / n' 한 줄 (사용자 결정(2026-12-30))
+    ...(region == null
+      ? { title: `${kidPrefix(f)}고른 증상 자세히`, sub: { name: goalSymName(f, id), count: eyebrow, goal: goalName(f), at } }
+      : { title: `${kidPrefix(f)}${bodyTitle(f)}`, sub: { name: SYM_BY_ID[id].t, count: eyebrow }, region }),
   };
   const main: ScreenSpec = {
     ...base,
@@ -170,10 +173,9 @@ function bodyDetail(f: Facts): ScreenSpec[] {
       id: `region:${ri}`,
       step: "region",
       arg: String(ri),
-      // 윗줄 '부위 이름 · 부위 i / n' · 큰 제목은 묻는 말 · 안내 한 줄 — 이름만 있는 제목은 무엇을 하라는지 몰라서 (사용자 결정 2026-12-21, 원문 안내 :22179 '해당하는 것을 모두')
-      title: `${kidPrefix(f)}어떤 증상이 있나요?`,
-      eyebrow: `${r.t} · 부위 ${n + 1} / ${regions.length}`,
-      lead: "있는 증상을 모두 골라 주세요",
+      // 원문대로: 제목은 몸 그림 화면 그대로, 아래에 '부위 이름 ─ 부위 i / n' 한 줄 (사용자 결정(2026-12-30) — 2026-12-21의 '어떤 증상이 있나요?' · 안내 한 줄을 되돌림)
+      title: `${kidPrefix(f)}${bodyTitle(f)}`,
+      sub: { name: r.t, count: `부위 ${n + 1} / ${regions.length}` },
       region: ri,
       // 고를 증상이 없으면 그대로 다음 — 원문 '고를 것 없음 · 다음'은 그 부위를 마친 것으로 두고 다음 부위로 (b81SymNext :22184 · :22214, #135)
     };
@@ -225,10 +227,12 @@ const consentStep = (show: (f: Facts) => boolean): StepDef => ({
 });
 
 /** 분야 체크로 고른 증상마다 한 화면 (#111) — 꼴은 deepSpecs. 윗줄 '분야 · 증상 i / n' */
+const goalName = (f: Facts) => (f.answers.goal ? GOAL_BY_KEY[f.answers.goal].t : "분야 체크");
+/** 분야에서 고른 칸의 글 그대로 (원문 pdeep 제목). 갈래로 고른 증상은 증상 이름 */
+const goalSymName = (f: Facts, id: string) => (f.answers.goal && cellsOf(f.answers.goal, f.sex).find((c) => !c.sub && c.ids.includes(id))?.label) || SYM_BY_ID[id].t;
 function chkDetail(f: Facts): ScreenSpec[] {
   const ids = pickedIds(f.answers).filter((id) => f.answers.body.picks[id].fromGoalCheck);
-  const goal = f.answers.goal ? GOAL_BY_KEY[f.answers.goal].t : "분야 체크";
-  return ids.flatMap((id, i) => deepSpecs(f, id, `${goal} · 증상 ${i + 1} / ${ids.length}`));
+  return ids.flatMap((id, i) => deepSpecs(f, id, `${i + 1} / ${ids.length}`, undefined, [i + 1, ids.length]));
 }
 
 const PREG_MISS: Record<string, string> = {
@@ -362,10 +366,8 @@ export const CHECK_STEPS: StepDef[] = [
   },
   {
     step: "goal-check",
-    // 윗줄 '분야 추가 확인'(단계) · 큰 제목은 고른 분야 — 원문 화면 ik-chk의 '[분야]' 본문 제목을 제목 자리로 올린다.
-    // 다음 증상 화면(윗줄 '분야 · 증상 i / n' · 제목 증상 이름)과 몸 그림 부위 화면(윗줄 '부위 i / n' · 제목 부위)과 같은 꼴 (사용자 결정 2026-12-21)
-    title: (f) => (f.answers.goal ? GOAL_BY_KEY[f.answers.goal].t : "분야 추가 확인"),
-    eyebrow: "분야 추가 확인",
+    // 제목 '분야 추가 확인' · 본문 맨 위에 '분야 질문 n / N' 막대와 '[분야]' (원문 ik-chk · 사용자 결정(2026-12-30) — 2026-12-21에 분야 이름을 제목으로 올렸던 것을 되돌림)
+    title: "분야 추가 확인",
     // 원문 안내 '고른 관심 분야에서만 조금 더 여쭤봐요. 앞에서 답한 것은 다시 묻지 않아요.'는 뺀다 — 스크롤 없이 한 화면에 담기 위해 (사용자 결정 2026-12-21)
     lead: "",
     when: { branch: "goal" },
@@ -428,13 +430,11 @@ export const CHECK_STEPS: StepDef[] = [
   {
     step: "life",
     expand: (f) =>
-      LIFE_SCREENS.map((s, i) => ({
+      LIFE_SCREENS.map((s) => ({
         id: `life:${s.key}`,
         step: "life",
         arg: s.key,
         title: kidPrefix(f) + s.title,
-        // 윗줄 = 묶음 이름 · 위치 — 먼저 수면 두 화면에만 시험 적용 (사용자 결정 2026-12-21)
-        eyebrow: s.key === "b" || s.key === "b2" ? `생활 습관 · ${i + 1} / ${LIFE_SCREENS.length}` : undefined,
         lead: s.lead || undefined,
         // check 없음 = 막지 않는다: 빈 칸이 있어도 넘어가고 상담 때 한약사가 여쭤본다 (N:35859 SOFT · N:35980)
       })),
@@ -558,7 +558,8 @@ export function firstIncomplete(ctx: CheckContext, steps: StepDef[] = CHECK_STEP
 export function resumeAt(ctx: CheckContext, steps: StepDef[] = CHECK_STEPS): string {
   const list = build(ctx, steps);
   const f = factsOf(ctx);
-  const i = ctx.answers.at ? list.findIndex((s) => s.id === ctx.answers.at) : -1;
+  const at = ctx.answers.at === "life:b2" ? "life:b" : ctx.answers.at; // 나뉘어 있던 운동 · 스트레스 화면에서 멈춘 답
+  const i = at ? list.findIndex((s) => s.id === at) : -1;
   if (i < 0) return firstIncomplete(ctx, steps);
   return (list.slice(0, i).find((s) => failOf(s, f)) ?? list[i]).id;
 }

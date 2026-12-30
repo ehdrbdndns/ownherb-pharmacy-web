@@ -47,6 +47,14 @@ export const color = {
   alertFill: "#C2412D",
   ringEmpty: "#5B6B7A",
   ringIn: "#DCE8EE2E",
+  /** 수면 시간 막대 테두리 · 손잡이 둘레 */
+  sliderLine: "#DCE8EE33",
+  /** 하루 시계 칸: 잠 · 식사 · 커피와 차 · 불편한 때 · 빈 칸 (원문 v13.69R이 그린 값) */
+  clockSleep: "#6F96FF",
+  clockMeal: "#FFC93C",
+  clockCoffee: "#B5652E",
+  clockBad: "#8695A3",
+  clockEmpty: "#FFFFFF12",
 } as const;
 
 export type ColorToken = keyof typeof color;
@@ -82,7 +90,7 @@ export const contrastRules = {
   /** 채운 바탕 위 글자 [글자, 바탕] */
   fills: [["onAccent", "accentFill"], ["onAccent", "alertFill"]],
   /** 대비 검사 밖: 장식만 (뼈대 덩어리 · 나눔 헤어라인) */
-  decor: ["skeleton", "line", "lineStrong", "tabPill", "ringEmpty", "ringIn"],
+  decor: ["skeleton", "line", "lineStrong", "tabPill", "ringEmpty", "ringIn", "sliderLine", "clockSleep", "clockMeal", "clockCoffee", "clockBad", "clockEmpty"],
 } as const satisfies {
   surfaces: readonly ColorToken[];
   textOn: readonly ColorToken[];
@@ -154,7 +162,14 @@ export const exact = {
   formTitle: 83,
   consTitle: 11,
   consRow: 77,
+  consKnob: 18,
   dotAt: 5,
+  /** 수면 시간 막대 */
+  slRailTop: 15,
+  slRail: 10,
+  slKnobTop: 6,
+  slTick: 2,
+  slRing: 3,
   goalRing: 5,
   dotCheck: 11,
   whoRing: 22,
@@ -169,6 +184,7 @@ export const exact = {
   rvMark: 22,
   rvIcon: 30,
   rvPad: 10,
+  symGap: 22,
   rvLine: 6,
   sentPadTop: 18,
   sentLineTop: 26,

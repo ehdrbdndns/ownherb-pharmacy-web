@@ -41,3 +41,16 @@ it("꺼진 단추 · 단추가 아닌 글에는 붙지 않는다", () => {
   fireEvent.pointerDown(screen.getByText("글"));
   expect(document.querySelector("[data-tap]")).toBeNull();
 });
+
+it("넘치지 않는 스크롤 칸은 빛이 퍼지는 동안만 막대를 숨긴다 (큰 빛 때문에 스크롤 막대가 번쩍이지 않게)", () => {
+  vi.useFakeTimers();
+  render(
+    <div data-testid="box" style={{ overflowY: "auto" }} onPointerDown={tapGlow("button")}>
+      <button>켜기</button>
+    </div>,
+  );
+  fireEvent.pointerDown(screen.getByRole("button"));
+  expect(screen.getByTestId("box")).toHaveAttribute("data-tap-still");
+  vi.advanceTimersByTime(700);
+  expect(screen.getByTestId("box")).not.toHaveAttribute("data-tap-still");
+});

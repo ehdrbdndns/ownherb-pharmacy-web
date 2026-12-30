@@ -31,7 +31,7 @@ describe("색 표 — 원문 색 그대로 (사용자 결정(2026-12-28)), 읽�
     const checked = new Set<string>([...surfaces, ...textOn, ...bands, ...textOnBand, ...linesOn, ...fills.flat()]);
     const unchecked = Object.keys(color).filter((k) => !checked.has(k));
     expect(unchecked.sort()).toEqual([...decor].sort());
-    expect(decor).toEqual(["skeleton", "line", "lineStrong", "tabPill", "ringEmpty", "ringIn"]);
+    expect(decor).toEqual(["skeleton", "line", "lineStrong", "tabPill", "ringEmpty", "ringIn", "sliderLine", "clockSleep", "clockMeal", "clockCoffee", "clockBad", "clockEmpty"]);
   });
 });
 

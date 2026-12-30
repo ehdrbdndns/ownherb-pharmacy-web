@@ -316,29 +316,45 @@ describe("1 · 앱 처음 연 사람 → 앱 시작 → 이름 · 번호 → 동
     expect(screen.getByRole("button", { name: "동의하고 시작" })).toBeEnabled();
   });
 
-  it("동의 설정: '필수 항목만 모두 동의' 없음 · 선택 다섯은 펼쳐 보임 · [동의하고 시작]은 아래에 붙음 (사용자 결정 2026-12-18)", async () => {
+  it("동의 설정: '필수 항목만 모두 동의' 없음 · 선택 다섯은 한 줄로 빼고 누르면 서랍 (사용자 결정 2026-12-30) · [동의하고 시작]은 아래에 붙음", async () => {
     const { user, api } = fromLink({ now: NOW });
     await user.click(await screen.findByRole("link", { name: "이름 · 전화번호로 시작" }));
     await login(user, "김지수", "01012345678");
     await screen.findByRole("heading", { level: 1, name: /동의 설정을 해 주세요/ });
     expect(screen.queryByRole("checkbox", { name: "필수 항목만 모두 동의" })).toBeNull();
-    expect(screen.queryByRole("button", { name: /^선택 동의 5가지/ })).toBeNull();
-    const opts = [/알림 · 앱 점검 받기/, /점검 답을 경과 기록으로 저장/, /본사 제공 · 공동 이용/, /광고성 정보 받기/, /워치 · 건강 앱 기록 보내기/];
-    for (const n of opts) expect(screen.getByRole("checkbox", { name: n })).not.toBeChecked();
+    const optRow = () => screen.getByRole("button", { name: /^선택 동의 5가지/ });
+    expect(optRow()).toHaveTextContent("0 / 5 켬");
+    expect(screen.queryByRole("switch")).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: /광고성 정보 받기/ })).toBeNull();
     const start = screen.getByRole("button", { name: "동의하고 시작" });
     expect(start.closest(".start-actions--sticky")).not.toBeNull();
 
     // 전체 동의는 필수 · 선택 모두 켠다
     const all = screen.getByRole("checkbox", { name: "전체 동의 (선택 포함)" });
     await user.click(all);
-    for (const n of opts) expect(screen.getByRole("checkbox", { name: n })).toBeChecked();
+    expect(optRow()).toHaveTextContent("5 / 5 켬");
     await user.click(all);
+    expect(optRow()).toHaveTextContent("0 / 5 켬");
     expect(start).toBeDisabled();
 
-    // 필수 셋 + 선택 하나
+    // 필수 셋 + 서랍에서 선택 하나
     for (const n of [/만 14세 이상입니다/, /앱 이용 · 개인정보 수집/, /건강 관련 민감정보/]) await user.click(screen.getByRole("checkbox", { name: n }));
-    await user.click(screen.getByRole("checkbox", { name: /광고성 정보 받기/ }));
     expect(start).toBeEnabled();
+    await user.click(optRow());
+    const drawer = () => screen.getByRole("dialog", { name: "선택 동의 5가지" });
+    expect(drawer()).toHaveAccessibleDescription("선택은 동의하지 않아도 앱과 상담을 그대로 쓸 수 있어요.");
+    expect(within(drawer()).getAllByRole("switch")).toHaveLength(5);
+    const mkt = () => within(drawer()).getByRole("switch", { name: "광고성 정보 받기" });
+    expect(mkt()).toHaveAccessibleDescription(/계절 관리 팁/);
+    await user.click(mkt());
+    expect(mkt()).toBeChecked();
+    // <자세히 보기>를 닫으면 서랍으로 돌아온다
+    await user.click(within(drawer()).getByRole("button", { name: "알림 · 앱 점검 받기 자세히 보기" }));
+    await user.click(within(screen.getByRole("dialog", { name: "알림 · 앱 점검 받기" })).getByRole("button", { name: "닫기" }));
+    expect(mkt()).toBeChecked();
+    await user.click(within(drawer()).getByRole("button", { name: "확인" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(optRow()).toHaveTextContent("1 / 5 켬");
     await user.click(start);
     expect(await screen.findByTestId("stage-confirmed")).toBeInTheDocument();
     expect(await api.link.consent()).toMatchObject({ req: { age: true, basic: true, sens: true }, opt: { mkt: true, noti: false } });

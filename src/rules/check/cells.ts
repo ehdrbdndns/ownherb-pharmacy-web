@@ -16,6 +16,8 @@ export interface Cell {
   femaleOnly?: true;
   /** 화면에는 안 보임 (원문이 '생리량 많아짐 · 줄어듦'으로 나눠서 옛 칸을 숨김, N:14930) */
   hidden?: true;
+  /** 묶음 이름 — 이너뷰티만 (원문 BSUB · BIDX :15316). 같은 묶음은 이어서 둔다 */
+  group?: string;
 }
 
 export const CELLS: Cell[] = [
@@ -39,7 +41,8 @@ export const CELLS: Cell[] = [
   { key: "fm.heavy", goal: "여성", label: "생리량이 많아짐 (패드 자주 교체)", ids: [], femaleOnly: true },
   { key: "fm.light", goal: "여성", label: "생리량이 줄어듦", ids: [], femaleOnly: true },
   { key: "fm.discharge", goal: "여성", label: "냉 · 대하가 많음", ids: ["4.4.9"], femaleOnly: true },
-  { key: "fm.oc", goal: "여성", label: "피임약 · 호르몬제 복용 중", ids: [], femaleOnly: true },
+  // 화면에서만 숨김: 원문도 칸이 아니라 질문으로 묻고, 우리는 추가 안전 확인(oc)이 묻는다
+  { key: "fm.oc", goal: "여성", label: "피임약 · 호르몬제 복용 중", ids: [], femaleOnly: true, hidden: true },
   { key: "kd.short", goal: "아이", label: "또래보다 키가 작음", ids: [] },
   { key: "kd.growth", goal: "아이", label: "성장 속도가 걱정됨", ids: [] },
   { key: "kd.eatless", goal: "아이", label: "식사량이 적음", ids: ["2.4.5"] },
@@ -71,22 +74,23 @@ export const CELLS: Cell[] = [
   { key: "ml.stress", goal: "남성", label: "스트레스가 많음", ids: ["6.6.1"] },
   { key: "ml.focus", goal: "남성", label: "집중력이 떨어짐", ids: ["6.0.4"] },
   { key: "ml.digest", goal: "남성", label: "소화가 불편함", ids: ["2.3.0"], alt: ["2.3.0", "2.3.12"] },
-  { key: "bt.dry", goal: "뷰티", label: "피부가 건조하거나 탄력이 떨어짐 (오후 당김 포함)", ids: ["6.5.0"] },
-  { key: "bt.trouble", goal: "뷰티", label: "뾰루지·트러블이 잦음", ids: ["6.5.2"], alt: ["6.5.2", "0.7.4"] },
-  { key: "bt.tone", goal: "뷰티", label: "안색이 칙칙하거나 다크서클이 짙음", ids: ["6.5.3"] },
-  { key: "bt.hairnail", goal: "뷰티", label: "모발·손톱이 약함", ids: ["3.2.0"] },
-  { key: "bt.gut", goal: "뷰티", label: "장이 불편함(변비·가스)", ids: ["4.2.1", "2.5.0"], sub: [["변비", "4.2.1"], ["가스", "2.5.0"]] },
-  { key: "bt.swell", goal: "뷰티", label: "쉽게 붓는다", ids: ["6.7.4"], alt: ["6.7.4", "0.7.0"] },
-  { key: "bt.makeup", goal: "뷰티", label: "화장이 잘 안 먹음", ids: ["6.5.93"] },
-  { key: "bt.darkcircle", goal: "뷰티", label: "다크서클이 짙음", ids: ["0.3.11"] },
-  { key: "bt.mens", goal: "뷰티", label: "생리 전후 트러블", ids: ["6.5.94"], femaleOnly: true },
-  { key: "bt.redness", goal: "뷰티", label: "얼굴이 쉽게 붉어짐", ids: ["6.5.7"], alt: ["6.5.7", "0.7.6"] },
-  { key: "bt.pmtight", goal: "뷰티", label: "오후에 얼굴이 당김", ids: ["0.7.7"] },
-  { key: "bt.wrinkle", goal: "뷰티", label: "잔주름·탄력 저하", ids: [] },
-  { key: "bt.morningpuff", goal: "뷰티", label: "아침 얼굴 붓기", ids: ["0.7.0"] },
-  { key: "bt.hairthin", goal: "뷰티", label: "머리카락이 가늘어짐·빠짐", ids: ["0.2.2"] },
-  { key: "bt.nailbreak", goal: "뷰티", label: "손톱이 잘 깨짐", ids: ["3.2.0"] },
-  { key: "bt.dryeye", goal: "뷰티", label: "눈이 마름", ids: ["0.3.95"] },
+  // 이너뷰티는 원문처럼 다섯 묶음 · 아홉 칸. 겹치는 칸은 다른 칸에 합쳐 화면에서만 숨긴다 (원문 :15310-15318 · 사용자 결정(2026-12-30))
+  { key: "bt.tone", goal: "뷰티", label: "안색이 칙칙하거나 다크서클이 짙음", ids: ["6.5.3"], group: "안색·톤" },
+  { key: "bt.redness", goal: "뷰티", label: "얼굴이 쉽게 붉어짐", ids: ["6.5.7"], alt: ["6.5.7", "0.7.6"], group: "안색·톤" },
+  { key: "bt.trouble", goal: "뷰티", label: "뾰루지·트러블이 잦음", ids: ["6.5.2"], alt: ["6.5.2", "0.7.4"], group: "트러블·붉은기" },
+  { key: "bt.dry", goal: "뷰티", label: "피부가 건조하거나 탄력이 떨어짐 (오후 당김 포함)", ids: ["6.5.0"], group: "건조·탄력" },
+  { key: "bt.dryeye", goal: "뷰티", label: "눈이 마름", ids: ["0.3.95"], group: "건조·탄력" },
+  { key: "bt.gut", goal: "뷰티", label: "장이 불편함(변비·가스)", ids: ["4.2.1", "2.5.0"], sub: [["변비", "4.2.1"], ["가스", "2.5.0"]], group: "장·붓기" },
+  { key: "bt.morningpuff", goal: "뷰티", label: "아침 얼굴 붓기", ids: ["0.7.0"], group: "장·붓기" },
+  { key: "bt.hairthin", goal: "뷰티", label: "머리카락이 가늘어짐·빠짐", ids: ["0.2.2"], group: "모발·손톱" },
+  { key: "bt.nailbreak", goal: "뷰티", label: "손톱이 잘 깨짐", ids: ["3.2.0"], group: "모발·손톱" },
+  { key: "bt.hairnail", goal: "뷰티", label: "모발·손톱이 약함", ids: ["3.2.0"], hidden: true },
+  { key: "bt.swell", goal: "뷰티", label: "쉽게 붓는다", ids: ["6.7.4"], alt: ["6.7.4", "0.7.0"], hidden: true },
+  { key: "bt.makeup", goal: "뷰티", label: "화장이 잘 안 먹음", ids: ["6.5.93"], hidden: true },
+  { key: "bt.darkcircle", goal: "뷰티", label: "다크서클이 짙음", ids: ["0.3.11"], hidden: true },
+  { key: "bt.pmtight", goal: "뷰티", label: "오후에 얼굴이 당김", ids: ["0.7.7"], hidden: true },
+  { key: "bt.wrinkle", goal: "뷰티", label: "잔주름·탄력 저하", ids: [], hidden: true },
+  { key: "bt.mens", goal: "뷰티", label: "생리 전후 트러블", ids: ["6.5.94"], femaleOnly: true, hidden: true },
   { key: "dg.bloat", goal: "소화", label: "식후 더부룩함", ids: ["2.3.0"] },
   { key: "dg.belch", goal: "소화", label: "트림·신물이 올라옴", ids: ["2.3.2", "2.3.3"], sub: [["트림", "2.3.2"], ["신물", "2.3.3"]] },
   { key: "dg.loose", goal: "소화", label: "변이 무름", ids: ["4.2.2"] },

@@ -107,21 +107,52 @@ describe("하루 시계 — 질문 4개 (사용자 결정 2026-12-21)", () => {
     expect(await h1("보통 몇 시에 자고 몇 시에 일어나세요?")).toBeInTheDocument();
     for (let i = 0; i < 4; i++) await user.click(next());
     await user.click(next()); // 식사 · 소변
-    expect(await h1("평소 잠은 어떤가요?")).toBeInTheDocument();
-    expect(screen.getByRole("group", { name: /수면 시간/ })).toBeInTheDocument();
+    expect(await h1("수면 · 운동 · 스트레스")).toBeInTheDocument();
+    expect(within(screen.getByRole("group", { name: "수면 시간" })).getByText("고르기")).toBeInTheDocument();
     expect(screen.queryByText(/하루 시계에서 가져왔어요/)).toBeNull();
   });
 
-  it("생활 화면의 [시계 고치기]는 하루 시계로 돌아간다", async () => {
+  it("수면 막대를 고치고 앞의 시계로 돌아가면 시계도 같은 시간이다", async () => {
+    const mock = await seeded({ at: "clock" });
+    const { user } = renderApp({ now: NOW, path: "/check", mock });
+    expect(await h1("보통 몇 시에 자고 몇 시에 일어나세요?")).toBeInTheDocument();
+    await user.selectOptions(screen.getByRole("combobox", { name: "잠드는 시각" }), "23");
+    await user.selectOptions(screen.getByRole("combobox", { name: "일어나는 시각" }), "7");
+    for (let i = 0; i < 5; i++) await user.click(next());
+    expect(await h1("수면 · 운동 · 스트레스")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "5시간" }));
+    for (let i = 0; i < 5; i++) await user.click(screen.getByRole("button", { name: "이전" }));
+    expect(await h1("보통 몇 시에 자고 몇 시에 일어나세요?")).toBeInTheDocument();
+    expect(screen.getByText("23시에 자서 4시에 일어나요 · 잠 5시간")).toBeInTheDocument();
+    // 시계를 다시 지나가도 고친 시간이 남는다
+    for (let i = 0; i < 5; i++) await user.click(next());
+    expect(screen.getByRole("button", { name: "5시간" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("수면 막대는 시계에 칠한 시간에 미리 놓이고, 눌러서 바로 고친다 (원문 sleepBar :36346)", async () => {
     const mock = await seeded({ at: "life:b" });
     await mock.api.check.saveDraft({ ...newAnswers(), birth: "19900501", sex: "여", height: 162, weight: 56, start: "body", body: { none: true, regions: [], picks: {} }, clock: { h: { "1": "slp", "2": "slp", "3": "slp", "4": "slp", "5": "slp", "6": "slp" }, bad: [], edited: true }, at: "life:b" });
-    const { user } = renderApp({ now: NOW, path: "/check", mock });
-    expect(await h1("평소 잠은 어떤가요?")).toBeInTheDocument();
-    expect(screen.getByText(/하루 시계에서 가져왔어요 · ‘잠’ 6시간/)).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "시계 고치기" }));
-    expect(await h1("보통 몇 시에 자고 몇 시에 일어나세요?")).toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: "잠드는 시각" })).toHaveValue("1");
-    expect(screen.getByRole("combobox", { name: "일어나는 시각" })).toHaveValue("7");
+    const { user, api } = renderApp({ now: NOW, path: "/check", mock });
+    expect(await h1("수면 · 운동 · 스트레스")).toBeInTheDocument();
+    expect(screen.getByText("하루 시계에서 가져왔어요")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "6시간" })).toHaveAttribute("aria-pressed", "true");
+    await user.click(screen.getByRole("button", { name: "9시간" }));
+    expect(screen.getByRole("button", { name: "9시간" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByText("하루 시계에서 가져왔어요")).toBeNull();
+    await waitFor(async () => expect((await api.check.draft())?.life).toMatchObject({ sleepH5: 4, sleepHr: 9 }));
+  });
+  it("수면 막대는 끌어서도 고치고, 끌기 끝의 누름이 값을 되돌리지 않는다", async () => {
+    const mock = await seeded({ at: "life:b" });
+    renderApp({ now: NOW, path: "/check", mock });
+    await h1("수면 · 운동 · 스트레스");
+    const four = screen.getByRole("button", { name: "4시간" });
+    const track = four.parentElement!;
+    track.getBoundingClientRect = () => ({ left: 0, width: 350 }) as DOMRect;
+    fireEvent.pointerDown(four, { clientX: 10 });
+    fireEvent.pointerMove(track, { clientX: 175 });
+    fireEvent.pointerUp(track, { clientX: 175 });
+    fireEvent.click(four, { detail: 1 });
+    expect(screen.getByRole("button", { name: "7시간" })).toHaveAttribute("aria-pressed", "true");
   });
 });
 
@@ -134,9 +165,9 @@ describe("생활 4화면", () => {
     expect(screen.getByRole("button", { name: "단 음식" }).querySelector("svg")).toBeNull();
   });
   it("운동 · 스트레스 보기의 막대는 고른 정도만큼 찬다", async () => {
-    const mock = await seeded({ at: "life:b2" });
+    const mock = await seeded({ at: "life:b2" /* 나뉘어 있을 때 멈춘 답도 합친 화면에서 이어진다 */ });
     renderApp({ now: NOW, path: "/check", mock });
-    expect(await h1("운동과 스트레스는 어느 정도인가요?")).toBeInTheDocument();
+    expect(await h1("수면 · 운동 · 스트레스")).toBeInTheDocument();
     const on = (t: string) => screen.getByRole("button", { name: t }).querySelectorAll("rect.is-on").length;
     expect([on("거의 안 함"), on("주 1~2회"), on("주 3회 이상")]).toEqual([1, 2, 3]);
     expect([on("적음"), on("보통"), on("많음")]).toEqual([1, 2, 3]);
@@ -182,7 +213,17 @@ describe("건강 · 질병 · 안전 7문항", () => {
     await user.click(screen.getByRole("button", { name: "갑상선 질환" }));
     expect(next()).toBeDisabled();
     expect(screen.getByText("갑상선 질환 종류를 골라 주세요")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "저하증" }));
+    // 종류는 아래에서 올라오는 창에서 고른다 (원문 v13.69R)
+    const sheet = within(screen.getByRole("dialog", { name: "갑상선 질환" }));
+    await user.click(sheet.getByRole("button", { name: "확인" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    const chip = () => screen.getByRole("button", { name: /^갑상선 질환/ });
+    expect(chip()).toHaveTextContent("종류 고르기");
+    await user.click(chip()); // 다시 누르면 풀리고
+    await user.click(chip()); // 고르면 창이 또 열린다
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "저하증" }));
+    await user.click(screen.getByRole("button", { name: "확인" }));
+    expect(chip()).toHaveTextContent("저하증");
     expect(next()).toBeEnabled();
   });
 
@@ -199,46 +240,55 @@ describe("건강 · 질병 · 안전 7문항", () => {
     // 답한 줄(앞에서 채운 '멍')이 있으면 '남은 n개 모두 아니요' (원문 allBtn :36203 — 하나도 안 답했으면 '아래 n개')
     expect(screen.getByRole("button", { name: "남은 5개 모두 아니요" })).toBeInTheDocument();
     await user.click(meds.getByRole("button", { name: "예" }));
+    const sheet = within(screen.getByRole("dialog", { name: "지금 먹는 약 · 건강기능식품" }));
+    expect(sheet.queryByText(/사진/)).toBeNull(); // 약봉투 사진 올리기는 넣지 않는다 (사용자 결정(2026-12-30))
+    await user.click(sheet.getByRole("button", { name: "혈압약" }));
+    await user.click(sheet.getByRole("button", { name: "당뇨약" }));
+    await user.click(sheet.getByRole("button", { name: "확인" }));
+    expect(meds.getByText("상담 때 한약사가 꼭 여쭤봐요")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "남은 4개 모두 아니요" })); // 이미 고른 줄은 그대로
-    expect(meds.getByRole("button", { name: "예" })).toHaveAttribute("aria-pressed", "true");
+    expect(meds.getByRole("button", { name: "예 · 자세히 2개 고름" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("img", { name: "복용 · 안전 6개 중 6개 답함" })).toBeInTheDocument();
     const allergy = within(screen.getByRole("group", { name: /알레르기/ }));
     await user.click(allergy.getByRole("button", { name: "모름" }));
     expect(next()).toBeEnabled();
-    expect((await api.check.draft())?.health?.safety).toMatchObject({ meds: 1, allergy: 2, herbx: 0 });
+    expect((await api.check.draft())?.health).toMatchObject({ safety: { meds: 1, allergy: 2, herbx: 0 }, detail: { meds: ["혈압약", "당뇨약"] } });
+    // '아니요'로 바꾸면 자세한 답도 지워진다
+    await user.click(meds.getByRole("button", { name: "아니요" }));
+    expect((await api.check.draft())?.health).not.toHaveProperty("detail");
   });
 });
 
-describe("몸 그림 — 바로 진료가 먼저인 증상 · 그 밖에 · 직접 쓰기", () => {
-  it("위험 신호 증상을 고르면 병원 진료가 먼저라는 안내가 보이고, 자세히 묻는 화면은 없다", async () => {
-    const mock = await seeded({ at: "region:2", body: { none: false, regions: [2], picks: {}, urgent: [], etc: {} } });
+describe("비만치료제 '예' 창", () => {
+  it("'그만뒀어요'를 고르면 마지막으로 쓴 달을 고른다 · 안 골라도 다음으로 갈 수 있다", async () => {
+    const mock = await seeded({ at: "safety", health: { dx: ["없음"], thy: null, safety: { meds: 0, herbx: 0, allergy: 0, op2w: 0, bleed: 0 } } });
     const { user, api } = renderApp({ now: NOW, path: "/check", mock });
-    expect(await screen.findByText(/^가슴 · 배 · 부위 \d+ \/ \d+$/)).toBeInTheDocument();
-    expect(next()).toHaveTextContent("증상 없음"); // 원문 b81SymNext — 고르지 않아도 다음 (#135)
-    await user.click(screen.getByRole("button", { name: "가슴을 조이는 통증" }));
-    expect(screen.getByRole("heading", { name: /병원 진료가 먼저예요/ })).toBeInTheDocument();
-    expect(screen.getByText(/한약보다 병원 진료가 먼저예요\. 체크는 이어서 해도 되고, 한약사가 상담 때 꼭 확인해요/)).toBeInTheDocument();
-    expect(screen.queryByText(/자살예방 상담전화/)).toBeNull();
+    expect(await h1("복용 · 안전 확인")).toBeInTheDocument();
+    await user.click(within(screen.getByRole("group", { name: /비만치료제/ })).getByRole("button", { name: "예" }));
+    const sheet = within(screen.getByRole("dialog", { name: "최근 3개월 비만치료제 · 식욕억제제" }));
+    expect(sheet.queryByRole("group", { name: "마지막 사용" })).toBeNull();
+    await user.click(sheet.getByRole("button", { name: "그만뒀어요" }));
+    expect(next()).toBeEnabled(); // 달은 고르지 않아도 된다
+    await user.click(within(sheet.getByRole("group", { name: "마지막 사용" })).getByRole("button", { name: "8월" }));
+    await user.click(sheet.getByRole("button", { name: "확인" }));
     expect(next()).toBeEnabled();
-    expect((await api.check.draft())?.body.urgent).toEqual(["2.w.0"]);
-    await user.click(next());
-    // 증상 자세히 화면 없이 바로 '다른 부위는 어떠세요?' (#132)
-    expect(await screen.findByRole("heading", { level: 2, name: "다른 부위는 어떠세요?" })).toBeInTheDocument();
-    await user.click(next());
-    expect(await h1("보통 몇 시에 자고 몇 시에 일어나세요?")).toBeInTheDocument();
+    expect((await api.check.draft())?.health?.detail).toEqual({ dietUse: "stopped", dietLast: 8 });
   });
+});
 
-  it("'스스로를 해치고 싶은 생각이 듦'을 고르면 자살예방 상담전화 109 안내가 더해진다", async () => {
+describe("몸 그림 — 그 밖에 · 직접 쓰기", () => {
+  it("바로 진료 상자는 원문대로 보이지 않는다 (사용자 결정(2026-12-30))", async () => {
     const mock = await seeded({ at: "region:6", body: { none: false, regions: [6], picks: {}, urgent: [], etc: {} } });
-    const { user } = renderApp({ now: NOW, path: "/check", mock });
-    expect(await screen.findByText(/^마음 · 부위 \d+ \/ \d+$/)).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "스스로를 해치고 싶은 생각이 듦" }));
-    expect(screen.getByText(/자살예방 상담전화 109\(24시간\)/)).toBeInTheDocument();
+    renderApp({ now: NOW, path: "/check", mock });
+    expect(await screen.findByRole("heading", { level: 2, name: "마음" })).toBeInTheDocument();
+    expect(screen.queryByText(/병원 진료가 먼저/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "스스로를 해치고 싶은 생각이 듦" })).toBeNull();
   });
 
   it("'그 밖에 · 직접 쓰기'에 적은 글이 저장된다", async () => {
     const mock = await seeded({ at: "region:0", body: { none: false, regions: [0], picks: {}, urgent: [], etc: {} } });
     const { user, api } = renderApp({ now: NOW, path: "/check", mock });
-    expect(await screen.findByText(/^머리 · 얼굴 · 부위 \d+ \/ \d+$/)).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 2, name: "머리 · 얼굴" })).toBeInTheDocument();
     expect(next()).toBeEnabled();
     await user.click(screen.getByRole("button", { name: "+ 목록에 없는 증상 적기" })); // 직접 쓰기는 접혀 있다 (사용자 결정 2026-12-21)
     await user.type(screen.getByRole("textbox", { name: /목록에 없는 증상/ }), "눈이 시려요");
